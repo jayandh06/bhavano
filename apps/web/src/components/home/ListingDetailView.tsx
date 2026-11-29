@@ -26,6 +26,7 @@ import { ListingLoginNudge } from "./ListingLoginNudge";
 import { fetchLoginNudgeSettings } from "@/lib/bff";
 import { Icon, isIconName } from "./Icon";
 import { SERVER_MARKET } from "@/lib/serverMarket";
+import { SCHOOL_VIEW_NOTE } from "@bhavano/types/assignedSchools";
 
 /** Mirrors the map in my-listings/page.tsx — kept local rather than shared/exported since it's a
  * 4-value lookup, not worth coupling the two components over. */
@@ -293,6 +294,7 @@ export async function ListingDetailView({
                       ))}
                     </div>
                   )}
+                  {section === "schools" && <p className="mt-3 mb-0 text-[12px] text-muted">{SCHOOL_VIEW_NOTE}</p>}
                 </div>
               ))}
             </div>

@@ -21,6 +21,7 @@ exports.amenityFieldsFor = amenityFieldsFor;
 exports.categoryFieldsFor = categoryFieldsFor;
 const market_1 = require("./market");
 const usCategoryFields_1 = require("./usCategoryFields");
+const assignedSchools_1 = require("./assignedSchools");
 exports.SECTION_LABELS = {
     basics: "Property details",
     pricing: "Pricing & fees",
@@ -33,6 +34,7 @@ exports.SECTION_LABELS = {
     itemDetails: "Item details",
     serviceDetails: "Service details",
     plotDetails: "Plot details",
+    schools: "Assigned schools (optional)",
 };
 /** Fixed display order for sections — independent of the order fields are declared in a
  * category's array, so a field can be added anywhere without reshuffling its section's
@@ -44,6 +46,7 @@ exports.SECTION_ORDER = [
     "plotDetails",
     "pricing",
     "basics",
+    "schools",
     "roomDetails",
     "spaceDetails",
     "workspaceDetails",
@@ -337,6 +340,11 @@ function listingAttributeIssues(category, transactionType, attributes, price, ma
             if (issue)
                 issues.push({ key: field.key, text: issue });
         }
+        else if (field.format === "schoolName") {
+            const issue = (0, assignedSchools_1.schoolNameIssue)(field.label, value);
+            if (issue)
+                issues.push({ key: field.key, text: issue });
+        }
         else if (field.type === "select" || field.type === "multi-select") {
             const allowed = new Set(field.options?.map((option) => option.value));
             const picked = Array.isArray(value) ? value : [value];
@@ -375,6 +383,9 @@ function listingCompleteness(category, transactionType, attributes, marketId) {
         if (!fieldIsVisible(field, transactionType, attributes, marketId))
             return false;
         if (field.section === "amenities" || field.section === "furnishing")
+            return false;
+        // Never nudged for: the school questions are entirely the poster's choice.
+        if (field.section === "schools")
             return false;
         if (field.key === "website" || field.key === "fromBroker" || field.key.startsWith("brokerage"))
             return false;
@@ -1990,5 +2001,12 @@ function categoryFieldsFor(category, marketId = "in") {
         fields = (marketId === "us" ? usCategoryFields_1.US_CATEGORY_FIELDS[category] : undefined) ?? exports.CATEGORY_FIELD_CONFIG[category].map((field) => inMarketCurrency(field, marketId));
         marketFields.set(key, fields);
     }
-    return fields;
+    if (market_1.MARKETS[marketId].assignedSchools)
+        return fields;
+    let without = marketFields.get(`${key}|no-schools`);
+    if (!without) {
+        without = fields.filter((field) => field.section !== "schools");
+        marketFields.set(`${key}|no-schools`, without);
+    }
+    return without;
 }

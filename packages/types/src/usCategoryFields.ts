@@ -1,5 +1,6 @@
 import type { ListingCategory, TransactionType } from "./index";
 import type { FieldDef, FieldOption, FieldSection } from "./categoryFields";
+import { SCHOOL_FIELDS } from "./assignedSchools";
 
 /**
  * What a US listing is asked, per category (docs/plans/us-listing-model.md, phase 2). A list of the US's own, not India's
@@ -150,6 +151,7 @@ function homeFields({ lot, floor }: { lot?: boolean; floor?: boolean }): FieldDe
     yesNo("utilitiesIncluded", "Utilities included", "basics", ["rent"]),
     { key: "societyName", label: "Community / building name", type: "text", compact: true, section: "basics", placeholder: "e.g. The Domain" },
     yesNo("gatedCommunity", "Gated community", "basics"),
+    ...SCHOOL_FIELDS,
     ...availability("basics", ["rent"], HOME_LEASE_TERMS),
     { key: "petPolicy", label: "Pets", type: "multi-select", section: "basics", transactionTypes: ["rent"], options: PET_POLICY },
     yesNo("newConstruction", "New construction", "basics", ["sell"]),

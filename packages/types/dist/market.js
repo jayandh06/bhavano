@@ -41,6 +41,7 @@ exports.MARKETS = {
         phoneOtpAvailable: true,
         paymentsEnabled: true,
         appPaymentsEnabled: true,
+        assignedSchools: false,
         indiaContent: true,
         contactConsentPreTicked: true,
         categories: ["house", "apartment", "villa", "pg", "storage", "coworking", "furniture", "interiors", "plot", "commercial"],
@@ -70,6 +71,7 @@ exports.MARKETS = {
         phoneOtpAvailable: false,
         paymentsEnabled: false,
         appPaymentsEnabled: false,
+        assignedSchools: false,
         indiaContent: false,
         contactConsentPreTicked: false,
         // Houses, apartments, condos, townhouses, manufactured homes, multi-family buildings, rooms, land ("plot"), storage and commercial space

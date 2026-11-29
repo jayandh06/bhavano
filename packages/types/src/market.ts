@@ -57,6 +57,9 @@ export interface MarketConfig {
   /** The phone apps may sell too. Apart from `paymentsEnabled` because the app stores have their own payment rules: a market can
    * sell on its website while its apps offer nothing. The apps read it through `appMarket`. */
   appPaymentsEnabled: boolean;
+  /** The poster of a home may state its assigned schools. Off until a US lawyer has checked the wording (Fair Housing);
+   * see docs/plans/us-assigned-schools.md. */
+  assignedSchools: boolean;
   /** India-only content is offered: calculators, blog and guides, RERA, Indian languages, in-app legal text. */
   indiaContent: boolean;
   /** The "owners and agents may call or message me" box starts ticked. Off where a ticked box may not count as consent to calls and texts. */
@@ -95,6 +98,7 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     phoneOtpAvailable: true,
     paymentsEnabled: true,
     appPaymentsEnabled: true,
+    assignedSchools: false,
     indiaContent: true,
     contactConsentPreTicked: true,
     categories: ["house", "apartment", "villa", "pg", "storage", "coworking", "furniture", "interiors", "plot", "commercial"],
@@ -124,6 +128,7 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     phoneOtpAvailable: false,
     paymentsEnabled: false,
     appPaymentsEnabled: false,
+    assignedSchools: false,
     indiaContent: false,
     contactConsentPreTicked: false,
     // Houses, apartments, condos, townhouses, manufactured homes, multi-family buildings, rooms, land ("plot"), storage and commercial space

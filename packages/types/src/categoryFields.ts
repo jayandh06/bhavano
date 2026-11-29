@@ -3,6 +3,7 @@ import type { AreaUnit } from "./areaUnit";
 import { groupInr } from "./priceWords";
 import { formatMoney, isMarketField, MARKETS, type MarketId } from "./market";
 import { MANUFACTURED_FIELDS, MULTIFAMILY_FIELDS, US_CATEGORY_FIELDS } from "./usCategoryFields";
+import { schoolNameIssue } from "./assignedSchools";
 
 export interface FieldOption {
   value: string;
@@ -23,7 +24,8 @@ export type FieldSection =
   | "workspaceDetails"
   | "itemDetails"
   | "serviceDetails"
-  | "plotDetails";
+  | "plotDetails"
+  | "schools";
 
 export const SECTION_LABELS: Record<FieldSection, string> = {
   basics: "Property details",
@@ -37,6 +39,7 @@ export const SECTION_LABELS: Record<FieldSection, string> = {
   itemDetails: "Item details",
   serviceDetails: "Service details",
   plotDetails: "Plot details",
+  schools: "Assigned schools (optional)",
 };
 
 /** Fixed display order for sections — independent of the order fields are declared in a
@@ -49,6 +52,7 @@ export const SECTION_ORDER: FieldSection[] = [
   "plotDetails",
   "pricing",
   "basics",
+  "schools",
   "roomDetails",
   "spaceDetails",
   "workspaceDetails",
@@ -93,6 +97,10 @@ export interface FieldDef {
    * this on short fields like plot dimensions ("30 x 40 ft") that read fine at half width and
    * pair naturally alongside the field before/after them. */
   compact?: boolean;
+  /** `text` only: the longest answer the forms and the server accept. */
+  maxLength?: number;
+  /** `text` only: what the answer must look like, checked by the forms and the server (`schoolNameIssue`). */
+  format?: "schoolName";
   /** A single emoji shown next to the label in both the posting form and the listing detail
    * page — set on amenity/furnishing fields, where a quick visual scan matters more than for a
    * plain count or select. Not required elsewhere. */
@@ -464,6 +472,9 @@ export function listingAttributeIssues(
     if (field.type === "number" || field.type === "area") {
       const issue = numberFieldIssue(field, value);
       if (issue) issues.push({ key: field.key, text: issue });
+    } else if (field.format === "schoolName") {
+      const issue = schoolNameIssue(field.label, value);
+      if (issue) issues.push({ key: field.key, text: issue });
     } else if (field.type === "select" || field.type === "multi-select") {
       const allowed = new Set(field.options?.map((option) => option.value));
       const picked = Array.isArray(value) ? value : [value];
@@ -513,6 +524,8 @@ export function listingCompleteness(
     if (field.required || field.defaultValue !== undefined) return false;
     if (!fieldIsVisible(field, transactionType, attributes, marketId)) return false;
     if (field.section === "amenities" || field.section === "furnishing") return false;
+    // Never nudged for: the school questions are entirely the poster's choice.
+    if (field.section === "schools") return false;
     if (field.key === "website" || field.key === "fromBroker" || field.key.startsWith("brokerage")) return false;
     const yesNo = field.type === "select" && field.options?.length === 2 && field.options.every((o) => o.value === "yes" || o.value === "no");
     return !yesNo;
@@ -2173,6 +2186,12 @@ export function categoryFieldsFor(category: ListingCategory, marketId: MarketId 
     fields = (marketId === "us" ? US_CATEGORY_FIELDS[category] : undefined) ?? CATEGORY_FIELD_CONFIG[category].map((field) => inMarketCurrency(field, marketId));
     marketFields.set(key, fields);
   }
-  return fields;
+  if (MARKETS[marketId].assignedSchools) return fields;
+  let without = marketFields.get(`${key}|no-schools`);
+  if (!without) {
+    without = fields.filter((field) => field.section !== "schools");
+    marketFields.set(`${key}|no-schools`, without);
+  }
+  return without;
 }
 

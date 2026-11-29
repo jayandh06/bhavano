@@ -6,6 +6,7 @@ import { RateLimitService } from '../rate-limit/rate-limit.service';
 import { GenerateListingCopyDto } from './dto/generate-listing-copy.dto';
 import { LISTING_COPY_LLM_PROVIDER, type ListingCopyLlmProvider, type StructuredListingFields } from './providers/listing-copy-llm.provider';
 import { NEARBY_LANDMARKS_PROVIDER, type NearbyLandmarksProvider } from './providers/nearby-landmarks.provider';
+import { withoutSchoolAnswers } from '@bhavano/types/assignedSchools';
 
 @Injectable()
 export class AiService {
@@ -85,7 +86,7 @@ export class AiService {
           priceQualifier: listing.priceQualifier || undefined,
           cityName: listing.city.name,
           areaName: listing.area.name,
-          attributes: (listing.attributes as Record<string, unknown>) ?? undefined,
+          attributes: listing.attributes ? withoutSchoolAnswers(listing.attributes as Record<string, unknown>) : undefined,
         },
         tier: isListingBoosted(listing) ? 'featured' : 'free',
         lat: listing.lat ?? undefined,
@@ -107,7 +108,7 @@ export class AiService {
         priceQualifier: dto.priceQualifier,
         cityName: dto.cityName,
         areaName: dto.areaName,
-        attributes: dto.attributes,
+        attributes: dto.attributes ? withoutSchoolAnswers(dto.attributes) : undefined,
         language: dto.language,
       },
       tier: 'free',
