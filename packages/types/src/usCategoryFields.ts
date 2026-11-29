@@ -176,9 +176,10 @@ function homeFields({ lot, floor, poolType }: { lot?: boolean; floor?: boolean; 
     amenity("lift", "Elevator", "🛗"),
     amenity("gym", "Fitness center", "🏋️"),
     amenity("swimmingPool", "Pool", "🏊"),
-    ...(poolType ? [POOL_TYPE] : []),
     amenity("clubHouse", "Clubhouse", "🏛️"),
     amenity("playArea", "Playground", "🎠"),
+    // After every amenity, so the switches stay together (the app lays fields out in this order).
+    ...(poolType ? [POOL_TYPE] : []),
   ];
 }
 
