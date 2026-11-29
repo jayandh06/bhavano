@@ -11,6 +11,7 @@ import { websiteUrl } from "@bhavano/types/websiteUrl";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { Icon, isIconName } from "../Icon";
 import { useMarket } from "../../lib/market";
+import { SCHOOL_VIEW_NOTE } from "@bhavano/types/assignedSchools";
 
 
 /**
@@ -84,6 +85,7 @@ export function ListingAttributeSections({
               ))}
             </View>
           )}
+          {section === "schools" && <Text style={{ fontSize: 12, color: colors.muted, marginTop: 10 }}>{SCHOOL_VIEW_NOTE}</Text>}
         </View>
       ))}
     </View>

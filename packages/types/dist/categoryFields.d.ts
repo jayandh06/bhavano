@@ -8,7 +8,7 @@ export interface FieldOption {
 /** Section a field is grouped under in the posting/editing UI — each renders as its own
  * accordion with a header from `SECTION_LABELS`. Order of display follows `SECTION_ORDER`,
  * not declaration order in a category's field list. */
-export type FieldSection = "basics" | "pricing" | "preferences" | "furnishing" | "amenities" | "roomDetails" | "spaceDetails" | "workspaceDetails" | "itemDetails" | "serviceDetails" | "plotDetails";
+export type FieldSection = "basics" | "pricing" | "preferences" | "furnishing" | "amenities" | "roomDetails" | "spaceDetails" | "workspaceDetails" | "itemDetails" | "serviceDetails" | "plotDetails" | "schools";
 export declare const SECTION_LABELS: Record<FieldSection, string>;
 /** Fixed display order for sections — independent of the order fields are declared in a
  * category's array, so a field can be added anywhere without reshuffling its section's
@@ -42,6 +42,10 @@ export interface FieldDef {
      * this on short fields like plot dimensions ("30 x 40 ft") that read fine at half width and
      * pair naturally alongside the field before/after them. */
     compact?: boolean;
+    /** `text` only: the longest answer the forms and the server accept. */
+    maxLength?: number;
+    /** `text` only: what the answer must look like, checked by the forms and the server (`schoolNameIssue`). */
+    format?: "schoolName";
     /** A single emoji shown next to the label in both the posting form and the listing detail
      * page — set on amenity/furnishing fields, where a quick visual scan matters more than for a
      * plain count or select. Not required elsewhere. */

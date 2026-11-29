@@ -23,6 +23,7 @@ import { useClickOutside } from "@/lib/useClickOutside";
 import { Icon, isIconName } from "./Icon";
 import { useMarket } from "@/lib/useMarket";
 import { marketAreaUnits } from "@bhavano/types/market";
+import { SCHOOL_FORM_NOTE } from "@bhavano/types/assignedSchools";
 
 /** Half of the stacked arrow column beside a counter's value — no border or radius of its own,
  * since the wrapper supplies the frame. */
@@ -372,6 +373,8 @@ function CategoryFieldInput({
         )
       }
       onBlur={field.type === "number" ? () => raiseToMin(value, field.min ?? 0, onChange) : undefined}
+      maxLength={field.maxLength}
+      aria-label={field.format ? field.label : undefined}
       placeholder={field.placeholder}
       className={fieldClass}
     />
@@ -778,6 +781,7 @@ export function CategoryFieldsAccordion({
             return (
               <div className="flex flex-col gap-4 px-4 pb-4">
                 {extra}
+                {section === "schools" && <p className="m-0 text-[12px] text-muted">{SCHOOL_FORM_NOTE}</p>}
                 {groupSectionFields(section, fields, market.id).map((group, i) => (
                   <div
                     key={group.id}

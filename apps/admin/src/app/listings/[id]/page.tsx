@@ -28,6 +28,7 @@ import { FullPageLink } from "@/components/FullPageLink";
 import { CopyButton } from "@/components/CopyButton";
 import { SKIP_REMEMBER_PARAM } from "@/lib/rememberedFilters";
 import { adminMarket } from "@/lib/market";
+import { schoolNamesToReview } from "@bhavano/types/assignedSchools";
 /** Styling for each `ListingEngagementRowDto.action` value — gold for contact reveals since
  * that's the paid-feature action (same color `boostPromo`/gold-tier UI elsewhere in admin uses
  * for anything tied to a paid credit), green for a free like, muted for a plain view. */
@@ -211,6 +212,11 @@ export default async function ListingModerationPage({
           </div>
           {listing.specs.length > 0 && (
             <div style={{ fontSize: 13, color: "var(--text-soft)", marginBottom: 8 }}>Specs: {listing.specs.join(", ")}</div>
+          )}
+          {schoolNamesToReview(listing.attributes).length > 0 && (
+            <p style={{ fontSize: 13, color: "#b3413a", fontWeight: 600 }}>
+              Check the school answers: {schoolNamesToReview(listing.attributes).join("; ")} reads like a rating or praise, not a name.
+            </p>
           )}
           {Object.keys(listing.attributes).length > 0 && (
             <div style={{ fontSize: 13, color: "var(--text-soft)", marginBottom: 8 }}>

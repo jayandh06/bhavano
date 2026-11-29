@@ -9,6 +9,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./assignedSchools": {
+      "types": "./dist/assignedSchools.d.ts",
+      "default": "./dist/assignedSchools.js"
+    },
     "./tokens": {
       "types": "./dist/tokens.d.ts",
       "default": "./dist/tokens.js"

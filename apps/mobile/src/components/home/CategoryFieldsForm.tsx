@@ -21,6 +21,7 @@ import { Icon } from "../Icon";
 import { CompletenessMeter } from "./CompletenessMeter";
 import { useMarket } from "../../lib/market";
 import { marketAreaUnits } from "@bhavano/types/market";
+import { SCHOOL_FORM_NOTE } from "@bhavano/types/assignedSchools";
 
 type FieldConfig = (typeof CATEGORY_FIELD_CONFIG)[ListingCategory][number];
 type Attributes = Record<string, string | string[]>;
@@ -241,6 +242,7 @@ export function CategoryFieldsForm({
             value={typeof attributes[field.key] === "string" ? (attributes[field.key] as string) : ""}
             onChangeText={(v) => onAttributesChange((prev) => ({ ...prev, [field.key]: sanitizeFieldInput(field, v) }))}
             keyboardType={field.type === "number" ? (field.decimal ? "decimal-pad" : "number-pad") : "default"}
+            maxLength={field.maxLength}
             placeholder={field.placeholder}
             placeholderTextColor={colors.muted}
             style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
@@ -301,6 +303,7 @@ export function CategoryFieldsForm({
             {label}
           </Text>
           {section !== "other" && sectionExtras?.[section]}
+          {section === "schools" && <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{SCHOOL_FORM_NOTE}</Text>}
           {groupSectionFields(section, fields, market.id).map((group, i) => (
             <View key={group.id} style={group.label && i > 0 ? [styles.attrGroup, { borderTopColor: colors.border }] : undefined}>
               {group.label && <Text style={[styles.attrGroupHeading, { color: colors.muted }]}>{group.label}</Text>}

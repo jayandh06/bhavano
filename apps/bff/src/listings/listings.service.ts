@@ -149,6 +149,7 @@ import { isMetaTraffic, sendMetaConversion } from '../ads/meta-capi';
 import { MARKET } from '../market/market-config';
 import { allowsPerUnitPrice, marketDealIssue } from '@bhavano/types/postingRules';
 import { entitlementFor } from '@bhavano/types/market';
+import { schoolNameIssue } from '@bhavano/types/assignedSchools';
 
 /** `create`'s admin-assisted mode — see ListingsService.createAssisted. */
 export interface AssistedCreateOptions {
@@ -3883,8 +3884,9 @@ export class ListingsService {
       // `area` is a number with an accompanying unit — the number itself normalizes exactly like
       // `number` does; the unit sibling key isn't touched here; validated/defaulted in
       // assertValidAttributes and normalizeAreaUnit below.
-      if (field.type !== 'number' && field.type !== 'area') continue;
       const value = normalized[field.key];
+      if (field.format === 'schoolName' && typeof value === 'string') normalized[field.key] = value.trim();
+      if (field.type !== 'number' && field.type !== 'area') continue;
       if (typeof value !== 'string' || value.trim() === '') continue;
       const parsed = Number(value);
       if (Number.isFinite(parsed)) normalized[field.key] = parsed;
@@ -3922,6 +3924,9 @@ export class ListingsService {
           const issue = numberFieldIssue(field, value);
           if (issue) throw new BadRequestException(issue);
           if (field.type === 'area') this.assertValidAreaUnit(field, attributes[`${field.key}Unit`]);
+        } else if (field.format === 'schoolName') {
+          const issue = schoolNameIssue(field.label, value);
+          if (issue) throw new BadRequestException(issue);
         } else if (field.type === 'multi-select') {
           if (
             !Array.isArray(value) ||

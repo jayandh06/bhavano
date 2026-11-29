@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LEGAL_ENTITY, entityOperatorSentence } from "@bhavano/types/legalEntity";
 import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayout";
 import { DraftNotice } from "./DraftNotice";
+import { MARKETS } from "@bhavano/types/market";
 
 /** The US Terms of Service (draft for counsel review, docs/plans/us-legal-pages.md). India's terms are app/terms/page.tsx and name Indian law, OTP sign-in and Razorpay. */
 export function UsTerms() {
@@ -51,6 +52,12 @@ export function UsTerms() {
           </Link>
           .
         </p>
+        {MARKETS.us.assignedSchools && (
+          <p className="m-0 mt-2">
+            If you state the schools assigned to a property, you confirm they are accurate to the best of your knowledge. Bhavano does
+            not check school information; anyone relying on it should confirm it with the school district.
+          </p>
+        )}
       </PageSection>
 
       <PageSection heading="5. Fair housing">

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.US_CATEGORY_FIELDS = exports.MULTIFAMILY_FIELDS = exports.MANUFACTURED_FIELDS = void 0;
+const assignedSchools_1 = require("./assignedSchools");
 /**
  * What a US listing is asked, per category (docs/plans/us-listing-model.md, phase 2). A list of the US's own, not India's
  * with fields hidden. Read it through `categoryFieldsFor(category, "us")`.
@@ -134,6 +135,7 @@ function homeFields({ lot, floor }) {
         yesNo("utilitiesIncluded", "Utilities included", "basics", ["rent"]),
         { key: "societyName", label: "Community / building name", type: "text", compact: true, section: "basics", placeholder: "e.g. The Domain" },
         yesNo("gatedCommunity", "Gated community", "basics"),
+        ...assignedSchools_1.SCHOOL_FIELDS,
         ...availability("basics", ["rent"], HOME_LEASE_TERMS),
         { key: "petPolicy", label: "Pets", type: "multi-select", section: "basics", transactionTypes: ["rent"], options: PET_POLICY },
         yesNo("newConstruction", "New construction", "basics", ["sell"]),
