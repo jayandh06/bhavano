@@ -1,6 +1,6 @@
 # US payments with an Indian company (Razorpay or Stripe India)
 
-## Status: Razorpay chosen and its code built 2026-11-28; US payments are still switched off
+## Status: Razorpay chosen, code built, international payments approved and policy pages written (2026-11-29); US payments still switched off
 
 Part of [us-market-expansion.md](us-market-expansion.md). Today the US sells nothing (`paymentsEnabled: false`) and India uses
 Razorpay (website, Android) and Apple In-App Purchase (iPhone). India's behaviour does not change.
@@ -89,8 +89,8 @@ current policies before designing that phase.
 Not run against Razorpay: no order has been created in dollars with real or test keys.
 
 ## Switching the US on (after approval, keys and the pages)
-1. Build the refund and delivery pages from the approved wording.
-2. Update the US Terms, which say the site is free to use, with the payment and refund terms.
+1. Done: the refund and delivery pages.
+2. Done: the US Terms show payment and refund terms by themselves once the switch is on (counsel has not reviewed them).
 3. Confirm the prices in the US admin. Keep US listing fees at zero while the apps cannot pay: a fee would hold ads posted in an app.
 4. Keep the Featured nudge messages off in the US until the apps sell: an app shows them as plain text offering Featured.
 5. Set `paymentsEnabled: true` for the US in `packages/types/src/market.ts`, update the tests that expect it off, and deploy.

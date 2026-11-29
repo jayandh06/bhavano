@@ -13,7 +13,7 @@ export default function TermsPage() {
   // The US has its own terms (US law placeholders, Fair Housing, no OTP sign-in or Razorpay); India's text below is unchanged.
   if (buildMarket().id === "us") return <UsTerms />;
   return (
-    <StaticPageLayout title="Terms of Service" updated="2 November 2026">
+    <StaticPageLayout title="Terms of Service" updated="29 November 2026">
       <PageSection heading="1. Acceptance of these terms">
         <p className="m-0">
           By accessing or using Bhavano (the &quot;Platform&quot;) you agree to be bound by these Terms of Service.
@@ -99,7 +99,11 @@ export default function TermsPage() {
         <p className="m-0">
           Some features are paid: Featured ads (a one-time payment for a fixed number of days), Instant Alerts, and
           subscriptions such as Bhavano Plus, Seller Slot Packs and Agent Pro. The price and length are shown before
-          you pay. On the website, payments are processed by Razorpay.
+          you pay. On the website, payments are processed by Razorpay. Refunds and cancellation are described in our{" "}
+          <Link href="/refund-policy" className="text-green font-bold">
+            Refund and cancellation policy
+          </Link>
+          .
         </p>
         <p className="m-0 mt-2">
           <strong>Purchases in the Bhavano iPhone app</strong> are charged to your Apple ID when you confirm the

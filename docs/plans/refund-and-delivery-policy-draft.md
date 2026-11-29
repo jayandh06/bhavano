@@ -1,11 +1,14 @@
-# Draft: refund, cancellation and delivery policy
+# Refund, cancellation and delivery policy
 
-## Status: proposed 2026-11-28, awaiting the owner's approval. Not on the website
+## Status: approved by the owner and built 2026-11-29
 
-Razorpay [requires these pages](https://razorpay.com/docs/us/payments/international-payments/international-debit-credit-cards) before it
-enables international cards: terms, privacy, refund and cancellation, and shipping. The site has no refund or shipping page today. The
-wording below is a proposal, not legal advice: have it checked, change what does not match how you want to run the business, and
-approve it. The pages are built only after that, in both markets. See [us-stripe-payments.md](us-stripe-payments.md).
+The pages are `/refund-policy` and `/delivery-policy` (`components/legal/RefundPolicy.tsx`). India shows them, with footer links, from
+its next website deploy; the US shows them only once US payments are on. A market whose apps sell also names the apps and Apple's
+subscriptions. Not added to the sitemap (that needs the owner's yes). Listing fees are not mentioned: they are zero in the US.
+
+Razorpay [requires these pages](https://razorpay.com/docs/us/payments/international-payments/international-debit-credit-cards) for
+international cards. The wording below is what the pages say. It is not legal advice, and counsel has not reviewed it. See
+[us-stripe-payments.md](us-stripe-payments.md).
 
 ---
 
@@ -42,8 +45,8 @@ minutes of the payment being confirmed. If it has not appeared within 24 hours, 
 
 ---
 
-## Decisions for the owner
-| # | Question | Proposed |
+## Decisions
+| # | Question | Approved |
 |---|---|---|
 | 1 | Refunds after a service starts | None, except our errors and double charges |
 | 2 | Time to ask | 7 days |

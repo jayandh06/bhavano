@@ -7,7 +7,7 @@ import { MARKETS } from "@bhavano/types/market";
 /** The US Terms of Service (draft for counsel review, docs/plans/us-legal-pages.md). India's terms are app/terms/page.tsx and name Indian law, OTP sign-in and Razorpay. */
 export function UsTerms() {
   return (
-    <StaticPageLayout title="Terms of Service" updated="26 November 2026">
+    <StaticPageLayout title="Terms of Service" updated={MARKETS.us.paymentsEnabled ? "29 November 2026" : "26 November 2026"}>
       <DraftNotice />
 
       <PageSection heading="1. Acceptance of these terms">
@@ -114,10 +114,27 @@ export function UsTerms() {
       </PageSection>
 
       <PageSection heading="10. Paid features">
-        <p className="m-0">
-          The Platform on this site is free to use for now. If we introduce paid features, their price and length will be shown before you
-          pay, and these Terms will be updated with the payment and renewal terms.
-        </p>
+        {MARKETS.us.paymentsEnabled ? (
+          <>
+            <p className="m-0">
+              Some features are paid: Featured ads (a one-time payment for a fixed number of days), Instant Alerts, plans and contact
+              credits. The price in US dollars and the length are shown before you pay.
+            </p>
+            <p className="m-0 mt-2">
+              Payments are processed by Razorpay, and you are charged by {LEGAL_ENTITY.legalName}, a company registered in India, so your
+              bank may add a foreign transaction fee. Purchases do not renew automatically. See our{" "}
+              <Link href="/refund-policy" className="text-green font-bold">
+                Refund and cancellation policy
+              </Link>
+              .
+            </p>
+          </>
+        ) : (
+          <p className="m-0">
+            The Platform on this site is free to use for now. If we introduce paid features, their price and length will be shown before
+            you pay, and these Terms will be updated with the payment and renewal terms.
+          </p>
+        )}
       </PageSection>
 
       <PageSection heading="11. Changes to these terms">

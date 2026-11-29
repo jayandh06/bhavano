@@ -7,6 +7,7 @@ import { postHref } from "@/lib/postHref";
 import { GooglePlayBadge } from "./GooglePlayBadge";
 import { AppStoreBadge } from "./AppStoreBadge";
 import { marketCopy } from "@/lib/marketCopy";
+import { buildMarket } from "@/lib/marketRobots";
 
 // Market wording (India's strings unchanged): lib/marketCopy.ts.
 const COPY = marketCopy();
@@ -202,12 +203,18 @@ export async function Footer({
       </div>
       <div className="max-w-[1280px] mx-auto mt-8 pt-5 border-t border-on-green/20 flex flex-wrap items-center justify-between gap-4">
         <span className="text-xs text-on-green/75">{entityCopyright(2026)}</span>
-        <div className="flex gap-5 text-xs">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
           <Link href="/about" prefetch={false}>About Us</Link>
           <Link href="/trust" prefetch={false}>Trust &amp; Safety</Link>
           {COPY.indiaContent && <Link href="/blog" prefetch={false}>Blog</Link>}
           <Link href="/terms" prefetch={false}>Terms of Service</Link>
           <Link href="/privacy" prefetch={false}>Privacy Policy</Link>
+          {buildMarket().paymentsEnabled && (
+            <>
+              <Link href="/refund-policy" prefetch={false}>Refund Policy</Link>
+              <Link href="/delivery-policy" prefetch={false}>Delivery Policy</Link>
+            </>
+          )}
           <Link href="/contact" prefetch={false}>Contact Us</Link>
         </div>
       </div>
