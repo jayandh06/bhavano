@@ -18,6 +18,7 @@ exports.brokerageFeeIssue = brokerageFeeIssue;
 exports.brokerageFeeNote = brokerageFeeNote;
 exports.inferBrokerageFeeType = inferBrokerageFeeType;
 exports.amenityFieldsFor = amenityFieldsFor;
+exports.amenityBadgeLabel = amenityBadgeLabel;
 exports.categoryFieldsFor = categoryFieldsFor;
 const market_1 = require("./market");
 const usCategoryFields_1 = require("./usCategoryFields");
@@ -1967,7 +1968,17 @@ exports.AMENITY_KEYS = [
 /** The amenity fields of one category, in the order the config declares them — empty for the
  * categories that have none (plot, commercial, furniture, interiors, storage). */
 function amenityFieldsFor(category, marketId = "in") {
-    return (exports.CATEGORY_FIELD_CONFIG[category] ? categoryFieldsFor(category, marketId) : []).filter((field) => field.section === "amenities");
+    // A follow-up to an amenity (a pool's type) is not one itself: nothing to tick in a search or a request.
+    return (exports.CATEGORY_FIELD_CONFIG[category] ? categoryFieldsFor(category, marketId) : []).filter((field) => field.section === "amenities" && !field.dependsOn);
+}
+/** What a listing page's amenity badge says: the amenity's name, or "Private pool" / "Community pool" where the pool's type
+ * was given. */
+function amenityBadgeLabel(field, attributes) {
+    if (field.key === "swimmingPool" && attributes.poolType === "private")
+        return "Private pool";
+    if (field.key === "swimmingPool" && attributes.poolType === "community")
+        return "Community pool";
+    return field.label;
 }
 const marketFields = new Map();
 /** A money field as a market without rupees words it: its own symbol in the label, and no rupee minimum on the

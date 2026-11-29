@@ -2149,7 +2149,18 @@ export const AMENITY_KEYS: string[] = [
 /** The amenity fields of one category, in the order the config declares them — empty for the
  * categories that have none (plot, commercial, furniture, interiors, storage). */
 export function amenityFieldsFor(category: ListingCategory, marketId: MarketId = "in"): FieldDef[] {
-  return (CATEGORY_FIELD_CONFIG[category] ? categoryFieldsFor(category, marketId) : []).filter((field) => field.section === "amenities");
+  // A follow-up to an amenity (a pool's type) is not one itself: nothing to tick in a search or a request.
+  return (CATEGORY_FIELD_CONFIG[category] ? categoryFieldsFor(category, marketId) : []).filter(
+    (field) => field.section === "amenities" && !field.dependsOn,
+  );
+}
+
+/** What a listing page's amenity badge says: the amenity's name, or "Private pool" / "Community pool" where the pool's type
+ * was given. */
+export function amenityBadgeLabel(field: { key: string; label: string }, attributes: Record<string, unknown>): string {
+  if (field.key === "swimmingPool" && attributes.poolType === "private") return "Private pool";
+  if (field.key === "swimmingPool" && attributes.poolType === "community") return "Community pool";
+  return field.label;
 }
 
 const marketFields = new Map<string, FieldDef[]>();

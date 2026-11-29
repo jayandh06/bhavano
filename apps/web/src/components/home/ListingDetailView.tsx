@@ -11,6 +11,7 @@ import {
   formatFieldLabel,
   formatFieldValue,
   groupFieldsBySection,
+  amenityBadgeLabel,
 } from "@bhavano/types/categoryFields";
 import { resolveDefaultCity } from "@/lib/defaultCity";
 import { Footer } from "./Footer";
@@ -264,7 +265,7 @@ export async function ListingDetailView({
                           className="text-[13px] font-semibold text-text-soft bg-surface-alt px-3 py-1.5 rounded-md"
                         >
                           {isIconName(field.iconName) && <Icon name={field.iconName} className="mr-1.5 text-muted" />}
-                          {field.label}
+                          {amenityBadgeLabel(field, attributes)}
                         </span>
                       ))}
                     </div>

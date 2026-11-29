@@ -232,6 +232,12 @@ export declare const AMENITY_KEYS: string[];
 /** The amenity fields of one category, in the order the config declares them — empty for the
  * categories that have none (plot, commercial, furniture, interiors, storage). */
 export declare function amenityFieldsFor(category: ListingCategory, marketId?: MarketId): FieldDef[];
+/** What a listing page's amenity badge says: the amenity's name, or "Private pool" / "Community pool" where the pool's type
+ * was given. */
+export declare function amenityBadgeLabel(field: {
+    key: string;
+    label: string;
+}, attributes: Record<string, unknown>): string;
 /** The fields of one market: what a form or a listing page shows and what its checks say. India gets
  * `CATEGORY_FIELD_CONFIG` itself; the US gets its own list (`US_CATEGORY_FIELDS`), and for a category without one the
  * shared list worded in dollars. Which fields a market offers is still decided by `fieldIsVisible`. */

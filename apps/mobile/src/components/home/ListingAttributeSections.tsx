@@ -6,6 +6,7 @@ import {
   formatFieldLabel,
   formatFieldValue,
   groupFieldsBySection,
+  amenityBadgeLabel,
 } from "@bhavano/types/categoryFields";
 import { websiteUrl } from "@bhavano/types/websiteUrl";
 import { useAppTheme } from "../../theme/ThemeContext";
@@ -53,7 +54,7 @@ export function ListingAttributeSections({
               {fields.map((field) => (
                 <View key={field.key} style={[styles.badge, { backgroundColor: colors.surfaceAlt }]}>
                   {isIconName(field.iconName) && <Icon name={field.iconName} size={13} color={colors.muted} />}
-                  <Text style={{ fontSize: 12.5, fontWeight: "600", color: colors.textSoft }}>{field.label}</Text>
+                  <Text style={{ fontSize: 12.5, fontWeight: "600", color: colors.textSoft }}>{amenityBadgeLabel(field, attrs)}</Text>
                 </View>
               ))}
             </View>

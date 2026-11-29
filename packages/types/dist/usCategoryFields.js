@@ -89,8 +89,18 @@ const fromBroker = {
 function count(key, label, section, required = false) {
     return { key, label, type: "number", min: 0, maxDigits: 2, stepper: true, defaultValue: "0", section, ...(required ? { required } : {}) };
 }
-/** A home. `lot` for one that stands on its own land (house, townhouse); `floor` for one inside a building. */
-function homeFields({ lot, floor }) {
+/** Asked once Pool is ticked, on homes that can have their own: whose pool it is. */
+const POOL_TYPE = {
+    key: "poolType",
+    label: "Pool type",
+    type: "select",
+    section: "amenities",
+    dependsOn: { key: "swimmingPool", value: "yes" },
+    options: [option("private", "Private"), option("community", "Community")],
+};
+/** A home. `lot` for one that stands on its own land (house, townhouse); `floor` for one inside a building; `poolType` where the
+ * pool may be the home's own (house, townhouse). */
+function homeFields({ lot, floor, poolType }) {
     return [
         { ...count("bedrooms", "Bedrooms", "basics", true), min: undefined },
         { ...count("bathrooms", "Full bathrooms", "basics", true), min: undefined },
@@ -147,6 +157,7 @@ function homeFields({ lot, floor }) {
         amenity("lift", "Elevator", "🛗"),
         amenity("gym", "Fitness center", "🏋️"),
         amenity("swimmingPool", "Pool", "🏊"),
+        ...(poolType ? [POOL_TYPE] : []),
         amenity("clubHouse", "Clubhouse", "🏛️"),
         amenity("playArea", "Playground", "🎠"),
     ];
@@ -286,7 +297,7 @@ const MANUFACTURED_FIELDS = [
     { ...dollars("lotRent", "Monthly lot rent ($)", ["sell", "rent"]), section: "basics", dependsOn: { key: "lotOwnership", value: "leased" } },
 ];
 exports.MANUFACTURED_FIELDS = MANUFACTURED_FIELDS;
-const HOUSE_FIELDS = homeFields({ lot: true });
+const HOUSE_FIELDS = homeFields({ lot: true, poolType: true });
 const UNIT_FIELDS = homeFields({ floor: true });
 /** The US categories with a list of their own. Room for rent is a US-only category, so its one list serves. */
 exports.US_CATEGORY_FIELDS = {
