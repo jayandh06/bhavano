@@ -412,10 +412,13 @@ function groupFieldsByChain(fields: FieldDef[]): FieldRun[] {
 
   const runs: FieldRun[] = [];
   let standaloneRun: FieldDef[] = [];
+  // What an amenity opens (a pool's type) goes under all the switches, which stay one checklist.
+  const amenityFollowUps: FieldDef[] = [];
   for (const root of roots) {
     const chain = collectChain(root);
-    if (chain.length === 1) {
+    if (chain.length === 1 || root.section === "amenities") {
       standaloneRun.push(root);
+      amenityFollowUps.push(...chain.slice(1));
       continue;
     }
     if (standaloneRun.length > 0) {
@@ -425,6 +428,7 @@ function groupFieldsByChain(fields: FieldDef[]): FieldRun[] {
     runs.push({ kind: "chain", fields: chain });
   }
   if (standaloneRun.length > 0) runs.push({ kind: "standalone", fields: standaloneRun });
+  if (amenityFollowUps.length > 0) runs.push({ kind: "chain", fields: amenityFollowUps });
   return runs;
 }
 

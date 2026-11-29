@@ -22,6 +22,13 @@ describe('pool type', () => {
     for (const category of MARKETS.in.categories) expect(keys(category, 'in')).not.toContain('poolType');
   });
 
+  it('comes after every amenity, so the switches stay together', () => {
+    for (const category of ['house', 'townhouse'] as const) {
+      const section = categoryFieldsFor(category, 'us').filter((f) => f.section === 'amenities').map((f) => f.key);
+      expect(section[section.length - 1]).toBe('poolType');
+    }
+  });
+
   it('is kept only while Pool is ticked, and never required', () => {
     const prune = (attributes: Record<string, string>) => pruneHiddenAttributes('house', 'sell', attributes, 'us');
     expect(prune({ swimmingPool: 'yes', poolType: 'private' })).toEqual({ swimmingPool: 'yes', poolType: 'private' });

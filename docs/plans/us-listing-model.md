@@ -229,7 +229,7 @@ rupees. The US admin screens were not viewed.
 
 ## Pool type (built 2026-11-29)
 
-US houses and townhouses ask **Pool type** (Private or Community) once Pool is ticked. Optional, and cleared if Pool is unticked.
+US houses and townhouses ask **Pool type** (Private or Community) once Pool is ticked. It appears under all the amenity switches. Optional, and cleared if Pool is unticked.
 The listing page's badge then reads "Private pool" or "Community pool". Search is unchanged: the Pool filter still finds both, and
 there is no private-only filter. Condos, apartments and manufactured homes keep the single Pool tick. No database change; India is
 unchanged. The app shows it from its next build.
