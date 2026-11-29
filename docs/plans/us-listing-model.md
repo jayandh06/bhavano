@@ -227,6 +227,13 @@ Seen live after that deploy: the commercial lease form asks the area first and w
 apartment filter reads "Any bedrooms", a price-filtered US heading reads "$1k and $2.5k" and the India one stays in
 rupees. The US admin screens were not viewed.
 
+## Pool type (built 2026-11-29)
+
+US houses and townhouses ask **Pool type** (Private or Community) once Pool is ticked. Optional, and cleared if Pool is unticked.
+The listing page's badge then reads "Private pool" or "Community pool". Search is unchanged: the Pool filter still finds both, and
+there is no private-only filter. Condos, apartments and manufactured homes keep the single Pool tick. No database change; India is
+unchanged. The app shows it from its next build.
+
 ## SEO
 
 US pages are not indexed yet (`indexable: false`), so no ranking is at risk. Addresses that stop existing (apartments for
