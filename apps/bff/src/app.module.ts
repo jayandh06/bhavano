@@ -6,6 +6,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { ListingsModule } from './listings/listings.module';
+import { SchoolsModule } from './schools/schools.module';
 import { LocationsModule } from './locations/locations.module';
 import { AuthModule } from './auth/auth.module';
 import { UploadsModule } from './uploads/uploads.module';
@@ -54,6 +55,7 @@ import { LoggingModule } from './logging/logging.module';
     PrismaModule,
     ListingsModule,
     LocationsModule,
+    SchoolsModule,
     AuthModule,
     UploadsModule,
     UsersModule,

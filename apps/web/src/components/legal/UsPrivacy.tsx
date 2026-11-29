@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LEGAL_ENTITY, entityOperatorSentence } from "@bhavano/types/legalEntity";
+import { MARKETS } from "@bhavano/types/market";
 import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayout";
 import { DraftNotice } from "./DraftNotice";
 
@@ -55,6 +56,8 @@ export function UsPrivacy() {
             <strong>Precise location:</strong> collected only if you choose to use your current location, or drop a pin on the map while
             posting. Your device asks permission first. We send the coordinates to Google&apos;s mapping services to work out the city and
             area, and we do not track your location in the background.
+            {MARKETS.us.assignedSchools &&
+              " When you post or edit a home, we also send the pin's coordinates to the U.S. Census Bureau's geocoding service to find its school district."}
           </li>
         </ul>
       </PageSection>

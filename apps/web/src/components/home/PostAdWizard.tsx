@@ -2744,6 +2744,7 @@ export function PostAdWizard({
               onAttributesChange={setAttributes}
               fieldNote={brokerageNote}
               feedback={fieldFeedback}
+              schoolLocation={pin}
               sectionExtras={{
                 pricing: (
                   <div id="post-field-price" className={`flex flex-col gap-3 ${ringFor("price")}`} onBlur={() => markTouched("price")}>

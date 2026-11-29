@@ -2779,3 +2779,26 @@ model PostFeedback {
   @@index([createdAt])
   @@index([userId])
 }
+
+/// US public schools by district, loaded yearly by prisma/loadUsSchools.ts to fill the posting form's pick lists
+/// (docs/plans/us-assigned-schools.md). Empty in India. It says nothing about which school serves an address.
+model School {
+  /// National school id (NCES).
+  id           String  @id
+  /// National district id, the one the Census geocoder returns for a map point.
+  districtId   String
+  districtName String
+  stateFips    Int
+  /// As shown; `officialName` is as the directory writes it.
+  name         String
+  officialName String
+  lowGrade     Int?
+  highGrade    Int?
+  elementary   Boolean
+  middle       Boolean
+  high         Boolean
+  dataYear     Int
+
+  @@index([districtId])
+  @@index([stateFips])
+}

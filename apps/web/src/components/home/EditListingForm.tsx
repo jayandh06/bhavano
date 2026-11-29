@@ -109,6 +109,8 @@ export function EditListingForm({
   } | null>(null);
 
   const fieldConfig = categoryFieldsFor(listing.category, market.id);
+  const savedPin =
+    listing.exactLat !== undefined && listing.exactLng !== undefined ? { lat: listing.exactLat, lng: listing.exactLng } : null;
   const priceUnitAreaField =
     allowsPerUnitPrice(listing.transactionType, market.id)
       ? fieldConfig.find((field) => field.type === "area")
@@ -271,6 +273,8 @@ export function EditListingForm({
           transactionType={listing.transactionType}
           attributes={attributes}
           onAttributesChange={setAttributes}
+          schoolLocation={locationChange ?? savedPin}
+          savedSchoolLocation={savedPin}
           fieldNote={brokerageNote}
           sectionExtras={{
             pricing: (

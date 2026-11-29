@@ -13,6 +13,30 @@ export const SCHOOL_NAME_MAX_LENGTH = 80;
 
 export const SCHOOL_FIELD_KEYS = ["schoolDistrict", "elementarySchool", "middleSchool", "highSchool"] as const;
 
+/** Kept beside the names, so the pick lists can be shown again: the national id of the district found from the map location, or two
+ * of them separated by a comma where elementary and secondary districts differ. Not a question, and never shown. */
+export const SCHOOL_DISTRICT_ID_KEY = "schoolDistrictId";
+export const SCHOOL_DISTRICT_ID_PATTERN = /^\d{7}(,\d{7}){0,2}$/;
+
+/** What the server answers for a map location: the district there and its public schools, each list alphabetical. A school in a
+ * list is only one of the district's schools, not necessarily the one that serves the address. */
+export interface SchoolListsDto {
+  district: { id: string; name: string } | null;
+  elementary: string[];
+  middle: string[];
+  high: string[];
+}
+
+/** Shown in a form when a new location cleared the school answers. */
+export const SCHOOL_DISTRICT_CHANGED_NOTE = "This location is in a different school district, so the school answers were cleared.";
+
+/** Shown when the pin's district could not be looked up and some school answers are already filled in. */
+export const SCHOOL_LOOKUP_FAILED_NOTE = "The school district couldn't be looked up for this location. Check these answers.";
+
+/** The credit the lists' licence (ODC-By) asks for. */
+export const SCHOOL_LIST_CREDIT = "School lists: U.S. Department of Education data via the Urban Institute's Education Data Portal (ODC-By).";
+export const SCHOOL_LIST_CREDIT_URL = "https://educationdata.urban.org/documentation/";
+
 /** Beside the boxes in a posting or edit form. */
 export const SCHOOL_FORM_NOTE = "Enter only the schools this address is assigned to. Check with the district if unsure.";
 
@@ -62,9 +86,34 @@ export function schoolNamesToReview(attributes: Record<string, unknown> | null |
   return SCHOOL_FIELD_KEYS.map((key) => attributes?.[key]).filter((value): value is string => typeof value === "string" && PRAISE.test(value));
 }
 
+/**
+ * The form's answers after looking up a location. The first lookup fills an empty district box and keeps anything typed. A location
+ * in a different district than the one remembered replaces the district and clears the three schools (`cleared`, so the poster can
+ * be told).
+ */
+export function applySchoolLookup(
+  attributes: Record<string, string | string[]>,
+  district: SchoolListsDto["district"],
+): { attributes: Record<string, string | string[]>; cleared: boolean } {
+  const before = attributes[SCHOOL_DISTRICT_ID_KEY];
+  if (district ? before === district.id : !before) return { attributes, cleared: false };
+  const next = { ...attributes };
+  let cleared = false;
+  if (before) {
+    cleared = SCHOOL_FIELD_KEYS.some((key) => key !== "schoolDistrict" && Boolean(next[key]));
+    for (const key of SCHOOL_FIELD_KEYS) delete next[key];
+    delete next[SCHOOL_DISTRICT_ID_KEY];
+  }
+  if (district) {
+    next[SCHOOL_DISTRICT_ID_KEY] = district.id;
+    if (!next.schoolDistrict && district.name) next.schoolDistrict = district.name;
+  }
+  return { attributes: next, cleared };
+}
+
 /** The answers without the school ones, for anything that must not see them. */
 export function withoutSchoolAnswers<T extends Record<string, unknown>>(attributes: T): T {
   const rest: Record<string, unknown> = { ...attributes };
-  for (const key of SCHOOL_FIELD_KEYS) delete rest[key];
+  for (const key of [...SCHOOL_FIELD_KEYS, SCHOOL_DISTRICT_ID_KEY]) delete rest[key];
   return rest as T;
 }

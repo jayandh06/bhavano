@@ -1,6 +1,6 @@
 # US listings: the poster states the assigned schools
 
-## Status: phase 1 built 2026-11-29, switched off until the lawyer's check; phases 2 and 3 not built
+## Status: phases 1 and 2 built 2026-11-29, switched off until the lawyer's check; phase 3 (app) not built
 
 Part of [us-listing-model.md](us-listing-model.md). US only; India's forms and pages do not change.
 
@@ -56,11 +56,12 @@ National public school data (the Common Core of Data), tested through the
 [Urban Institute Education Data API](https://educationdata.urban.org/documentation/):
 `/api/v1/schools/ccd/directory/2023/?leaid=4808940` returned 127 schools: 79 elementary, 19 middle, 20 high, 9 other or not stated.
 
-- Loaded into our own database once a year, not called while someone posts. **Check the reuse and attribution terms** first, and
-  whether to load the government's file directly instead.
-- Closed schools are left out. A school appears in each list its grades cover when its level is "other".
-- Names arrive abbreviated and in capitals (`ALLISON EL`, `ANDERSON H S`): the loader writes readable ones (Allison Elementary,
-  Anderson High School), keeping the original beside it. Spot-check before release.
+- Loaded into our own database once a year, not called while someone posts. The portal licenses its data under
+  [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/) (checked 2026-11-29; no commercial limit stated), so the form credits
+  it under the lists. It also asks to be told about public projects that use the data (the owner's choice).
+- Closed, inactive and not-yet-open schools are left out.
+- Names arrive abbreviated and often in capitals (`ALLISON EL`, `ANDERSON H S`): the loader writes readable ones (Allison
+  Elementary, Anderson High School), keeping the original beside it. Spot-check before release.
 - Public schools only, and about a year or more behind. It lists a district's schools, **not which serve an address**.
 
 ## Checks on what is typed
@@ -87,6 +88,36 @@ Listing answers stay in the one set of values they are stored in now: the names 
 be shown again when editing. The India database migration goes out with an India deploy, confirmed with the owner first. Rebuild the
 committed `packages/types/dist`.
 
+## Phase 2 as built (2026-11-29)
+- **Table** `School` (migration `20261129180000_add_school`, both databases; empty in India): national school id, district id and
+  name, state, readable and official name, lowest and highest grade, three yes/no list columns, data year. No status column, since
+  only operating schools are stored.
+- **Loader** `prisma/loadUsSchools.ts` (`pnpm load:us-schools`, `--states`, `--year`, `--dry-run`): all states, newest year 2024.
+  Runs only with `MARKET=us`; replaces one state per transaction and keeps a state whose download is empty or under half of what is
+  stored. The directory refuses a request without a client name, so it sends a generic one.
+- **Which list:** by stated level, and by grades taught (1 to 4 elementary, 7 to 8 middle, 9 to 12 high), so K-8 schools are in two.
+  Every other open public school of the district is listed, including alternative and juvenile programmes.
+- **New York City:** the Census has one district (`3620580`); the directory's numbered geographic districts are filed under it.
+  Charter schools that are their own district are not in a district's list (type the name).
+- **Server** `GET /schools/by-location?lat&lng` (district plus three alphabetical lists) and `GET /schools/by-district?id`; 404
+  while the market does not ask. The Census call has an 8-second limit and answers are cached by point. Elementary and secondary
+  districts are returned together.
+- **Saved with the listing:** `schoolDistrictId`, kept only for categories that ask, never shown, not given to the AI writer.
+- **Website:** the district fills from the pin; elementary, middle and high boxes search the lists and accept any typed name. A pin
+  in another district clears the schools and says so. A failed lookup is tried once more, leaves the answers and, if any are filled,
+  asks the poster to check them. Opening the edit form writes nothing for a listing saved without a district id.
+- **Admin:** a flagged name that is in the district's list is no longer warned about. The admin edit form keeps typed boxes.
+- **Privacy:** the US policy mentions the Census lookup while the switch is on (update its date at release).
+- **Checked:** unit tests; the loader's mapping on real data for four states without writing; all 15 launch cities' districts match
+  the directory (New York through the mapping); the website fields in a browser on desktop and phone widths, using the real lookup
+  code over Texas data held in memory. **Not run:** the migration or loader against a database, the full posting or edit pages.
+
+## Release steps
+1. Lawyer's check of the fields and wording.
+2. Deploy the US (the migration runs), then load the schools in the server container: `pnpm load:us-schools` (about 100,000 rows;
+   check the database disk first).
+3. Set `assignedSchools: true` for the US, update the tests that expect it off, deploy the US again, and try a real posting.
+
 ## Phase 1 as built (2026-11-29)
 - **Switch:** `assignedSchools` in `packages/types/src/market.ts`, off for both markets. With it off no form asks and no listing page
   shows the answers; the US Terms line is hidden too. To release: get the lawyer's check, set it to `true` for the US, update the
@@ -100,7 +131,7 @@ committed `packages/types/dist`.
 
 ## Phases
 1. The four typed fields with their checks and the listing page. (Built.)
-2. School table and loader, district filling and pick lists on the website.
+2. School table and loader, district filling and pick lists on the website. (Built.)
 3. The app.
 
 ## Check while building
