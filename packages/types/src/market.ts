@@ -137,7 +137,7 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     publishRequiresVerifiedPhone: false,
     phoneOtpAvailable: false,
     paymentsEnabled: true,
-    iosPaymentsEnabled: false,
+    iosPaymentsEnabled: true,
     androidPaymentsEnabled: false,
     androidReportsToGoogle: true,
     phoneAlerts: false,

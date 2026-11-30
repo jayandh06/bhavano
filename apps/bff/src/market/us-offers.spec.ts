@@ -77,9 +77,10 @@ describe('what the apps sell', () => {
     expect(appMarket('in')).toBe(MARKETS.in);
   });
 
-  it('stays nothing in the US while only its website sells', () => {
+  it('is the iPhone app alone in the US', () => {
     expect(MARKETS.us.paymentsEnabled).toBe(true);
-    expect(appMarket('us').paymentsEnabled).toBe(false);
+    expect(appMarket('us', 'ios').paymentsEnabled).toBe(true);
+    expect(appMarket('us', 'android').paymentsEnabled).toBe(false);
     expect(appMarket('us')).toBe(appMarket('us'));
     expect(appMarket('us').currency).toBe('USD');
   });
