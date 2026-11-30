@@ -7,7 +7,7 @@ import { MARKETS } from "@bhavano/types/market";
 /** The US Terms of Service (draft for counsel review, docs/plans/us-legal-pages.md). India's terms are app/terms/page.tsx and name Indian law, OTP sign-in and Razorpay. */
 export function UsTerms() {
   return (
-    <StaticPageLayout title="Terms of Service" updated={MARKETS.us.paymentsEnabled ? "29 November 2026" : "26 November 2026"}>
+    <StaticPageLayout title="Terms of Service" updated="30 November 2026">
       <DraftNotice />
 
       <PageSection heading="1. Acceptance of these terms">
