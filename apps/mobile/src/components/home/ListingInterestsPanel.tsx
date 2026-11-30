@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Linking, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Platform, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { ListingInterestDto } from "@bhavano/types";
 import type { LeadContactSummaryDto } from "@bhavano/types/seekerContact";
@@ -12,6 +12,7 @@ import {
 } from "../../lib/bffClient";
 import { appWebUrl } from "../../lib/appWebUrl";
 import { useMarket } from "../../lib/market";
+import { mayPointToWebsiteToBuy } from "../../lib/storeSale";
 import { marketDateFormatter, type MarketId } from "@bhavano/types/market";
 
 const timeFormatter = (id: MarketId) => marketDateFormatter(id, {
@@ -93,9 +94,11 @@ export function ListingInterestsPanel({
     } catch (e) {
       if ((e as { status?: number })?.status === 402) {
         setError(
-          market.paymentsEnabled
-            ? "You have no contact credits. Buy a pack on the Bhavano website (Profile), or make this ad Featured to see every number free."
-            : "You’ve used your free reveals. You can still message them.",
+          !market.paymentsEnabled
+            ? "You’ve used your free reveals. You can still message them."
+            : mayPointToWebsiteToBuy(market, Platform.OS)
+              ? "You have no contact credits. Buy a pack on the Bhavano website (Profile), or make this ad Featured to see every number free."
+              : "You have no contact credits. Make this ad Featured to see every number free.",
         );
       } else {
         setError(e instanceof Error ? e.message : "Couldn't unlock this contact");

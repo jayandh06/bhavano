@@ -14,6 +14,7 @@ import {
   type MarketPhase,
 } from "./marketState";
 import { isUsPhone } from "./deviceRegion";
+import { appPlatform } from "./platform";
 
 export { getCurrentMarketId, marketKey, marketSwitchEnabled } from "./marketState";
 
@@ -71,5 +72,5 @@ export function useMarketPhase(): MarketPhase {
 
 /** The market config for the screen being drawn; re-renders when the market changes. `paymentsEnabled` here means this app sells. */
 export function useMarket(): MarketConfig {
-  return appMarket(useSyncExternalStore(subscribeMarket, getCurrentMarketId, getCurrentMarketId));
+  return appMarket(useSyncExternalStore(subscribeMarket, getCurrentMarketId, getCurrentMarketId), appPlatform());
 }

@@ -41,6 +41,8 @@ exports.MARKETS = {
         phoneOtpAvailable: true,
         paymentsEnabled: true,
         appPaymentsEnabled: true,
+        androidPaymentsEnabled: true,
+        androidReportsToGoogle: false,
         phoneAlerts: true,
         assignedSchools: false,
         indiaContent: true,
@@ -72,6 +74,8 @@ exports.MARKETS = {
         phoneOtpAvailable: false,
         paymentsEnabled: true,
         appPaymentsEnabled: false,
+        androidPaymentsEnabled: false,
+        androidReportsToGoogle: true,
         phoneAlerts: false,
         assignedSchools: true,
         indiaContent: false,
@@ -110,17 +114,19 @@ function entitlementFor(sells, entitlement) {
     return sells ? entitlement : { ...entitlement, canUpgradeByBoosting: false };
 }
 const APP_MARKETS = new Map();
-/** A market as the phone apps see it: `paymentsEnabled` there means the app itself sells. The same object each time for a market, so
- * it is safe as a hook dependency. */
-function appMarket(id) {
+/** A market as a phone app sees it: `paymentsEnabled` there means that app itself sells ("android" goes by its own switch). The same
+ * object each time for a market and answer, so it is safe as a hook dependency. */
+function appMarket(id, platform) {
     const market = exports.MARKETS[id];
-    if (market.paymentsEnabled === market.appPaymentsEnabled)
+    const sells = platform === "android" ? market.androidPaymentsEnabled : market.appPaymentsEnabled;
+    if (market.paymentsEnabled === sells)
         return market;
     let seen = APP_MARKETS.get(id);
     if (!seen) {
-        seen = { ...market, paymentsEnabled: market.appPaymentsEnabled };
+        seen = { ...market };
         APP_MARKETS.set(id, seen);
     }
+    Object.assign(seen, market, { paymentsEnabled: sells });
     return seen;
 }
 /** The market every existing deployment and every caller that names none uses. */

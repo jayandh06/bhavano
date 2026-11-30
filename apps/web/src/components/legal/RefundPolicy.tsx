@@ -17,13 +17,13 @@ const contact = (
  * wording for both markets, except that a market whose apps sell also names the apps, and Apple's subscriptions.
  */
 export function RefundPolicy({ marketId }: { marketId: MarketId }) {
-  const appsSell = MARKETS[marketId].appPaymentsEnabled;
+  const { androidPaymentsEnabled: androidSells, appPaymentsEnabled: appleSells } = MARKETS[marketId];
   return (
     <StaticPageLayout title="Refund and cancellation policy" updated={POLICY_UPDATED}>
       <PageSection heading="What this covers">
         <p className="m-0">{ENTITY_TAGLINE}.</p>
         <p className="m-0 mt-2">
-          Paid features bought on the Bhavano website{appsSell ? " or Android app" : ""}: Featured ads, Instant Alerts, plans and
+          Paid features bought on the Bhavano website{androidSells ? " or Android app" : ""}: Featured ads, Instant Alerts, plans and
           contact credits.
         </p>
       </PageSection>
@@ -62,7 +62,7 @@ export function RefundPolicy({ marketId }: { marketId: MarketId }) {
       <PageSection heading="Cancellation">
         <p className="m-0">
           Purchases on the website are one-time payments and do not renew automatically.
-          {appsSell &&
+          {appleSells &&
             " Subscriptions bought in the iPhone app renew through Apple: cancel them in your Apple ID settings, and ask Apple for refunds on them."}
         </p>
       </PageSection>

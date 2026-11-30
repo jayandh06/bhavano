@@ -34,6 +34,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertPaymentsEnabled } from '../market/payments-available';
 import { MARKET } from '../market/market-config';
 import { NotificationsService } from '../notifications/notifications.service';
+import { GooglePlayReportingService } from './google-play/google-play-reporting.service';
 import { ReferralsService } from '../referrals/referrals.service';
 import {
   GoogleAdsConversionProvider,
@@ -54,6 +55,10 @@ import { platformFeeFor } from '@bhavano/types/platformFeePricing';
 import type { PurchaseSource } from '@bhavano/types/purchaseSource';
 import { ListingsService } from '../listings/listings.service';
 import { isMetaTraffic, sendMetaConversion } from '../ads/meta-capi';
+
+interface RazorpayRefundPayload {
+  payload: { refund: { entity: { id: string; payment_id: string; amount: number; created_at: number } } };
+}
 
 interface RazorpayWebhookPayload {
   event: string;
@@ -78,6 +83,8 @@ export interface PurchaseContext {
   adsTrackingAuthorized?: boolean;
   platform?: string;
   source?: PurchaseSource;
+  /** An Android app sale that must be reported to Google (see `appSale`). */
+  googleBillingToken?: string;
 }
 
 // Same literal as AdminService's and ListingsService's copies: the placeholder owner of bulk-imported ads.
@@ -95,6 +102,7 @@ export class PaymentsService {
     private readonly googleAdsConversionProvider: GoogleAdsConversionProvider,
     private readonly listingsService: ListingsService,
     private readonly referralsService: ReferralsService,
+    private readonly googlePlay: GooglePlayReportingService,
   ) {}
 
   /** Every charge goes through here, so a market without payments is refused once. Free activations (credits, 100% codes) never call it. */
@@ -1071,6 +1079,10 @@ export class PaymentsService {
     }
 
     const event = JSON.parse(rawBody.toString()) as RazorpayWebhookPayload;
+    if (event.event === 'refund.processed') {
+      await this.handleRefund(event as unknown as RazorpayRefundPayload);
+      return;
+    }
     if (event.event !== 'payment.captured') return;
 
     const { id: razorpayPaymentId, order_id: razorpayOrderId } = event.payload.payment.entity;
@@ -1093,8 +1105,24 @@ export class PaymentsService {
     // were recorded by Google Ads as zero conversions. Fire-and-forget, and after the row is
     // already marked paid — a reporting call must never delay or fail an activation.
     void this.reportPurchaseConversion({ ...payment, paidAt });
+    // A sale the Android app must report to Google: sent now, and retried by its own job if this fails.
+    if (payment.googleBillingToken) {
+      void this.googlePlay.reportSale(payment.id).catch((error: unknown) => this.logger.error(`Google Play report failed: ${String(error)}`));
+    }
 
     await this.fulfilPaidPayment(payment);
+  }
+
+  /** A refund changes nothing a payment bought. A sale reported to Google Play has its refund reported too. */
+  private async handleRefund(event: RazorpayRefundPayload): Promise<void> {
+    const refund = event.payload.refund.entity;
+    const payment = await this.prisma.payment.findUnique({ where: { razorpayPaymentId: refund.payment_id } });
+    if (!payment?.googleBillingToken) return;
+    await this.googlePlay.recordRefund(payment.id, {
+      id: refund.id,
+      amount: refund.amount,
+      refundedAt: new Date(refund.created_at * 1000),
+    });
   }
 
   /** Grants whatever a paid payment bought. Shared by the Razorpay webhook and the Apple

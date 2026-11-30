@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Image, Pressable, Share, StyleSheet, Text, View, Linking } from "react-native";
+import { Image, Platform, Pressable, Share, StyleSheet, Text, View, Linking } from "react-native";
 import { useRouter } from "expo-router";
 import type { ListingCardDto } from "@bhavano/types";
 import { listingPriceText } from "@bhavano/types/priceWords";
@@ -14,6 +14,7 @@ import { Icon } from "../Icon";
 import { ListingPrice } from "./PriceWithWords";
 import { PHOTO_CYCLE_MS } from "../../lib/photoCycle";
 import { useMarket } from "../../lib/market";
+import { mayPointToWebsiteToBuy } from "../../lib/storeSale";
 
 export function ListingCard({
   item,
@@ -125,7 +126,7 @@ export function ListingCard({
     } catch (e) {
       if (e instanceof BffError && e.status === 402) {
         setContactError(
-          market.paymentsEnabled
+          market.paymentsEnabled && mayPointToWebsiteToBuy(market, Platform.OS)
             ? "You've used your free reveals. Buy contact-reveal credits at bhavano.com to unlock more."
             : "You've used your free reveals.",
         );

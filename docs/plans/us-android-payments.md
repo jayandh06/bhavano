@@ -1,6 +1,6 @@
 # US payments in the Android app: Razorpay under Google's alternative billing
 
-## Status: proposed 2026-11-29, nothing built
+## Status: built 2026-11-30, switched off (`androidPaymentsEnabled: false` for the US); not tried against Google
 
 The owner wants US payments on the website **and the Android app**. Part of [us-stripe-payments.md](us-stripe-payments.md) (Razorpay
 chosen). The iPhone app stays without offers: Apple requires in-app "boosts" to use Apple's own purchases
@@ -19,6 +19,32 @@ From [the US programme page](https://support.google.com/googleplay/android-devel
 - Customer support, a dispute process, and links for order history and refunds.
 
 **Not stated:** whether paid listing promotion (Feature) counts as "digital content or services". **Ask Google before release.**
+
+## As built (2026-11-30)
+- **Switches** (`market.ts`): `androidPaymentsEnabled` (India on, US off) and `androidReportsToGoogle` (US on, India off).
+  `appPaymentsEnabled` now means both apps sell; Featured messages and Apple purchases still go by it. The app reads
+  `appMarket(id, platform)`.
+- **App:** a local Expo module (`apps/mobile/modules/play-alternative-billing`, Billing Library 8.3.0) calls Google's
+  alternative-billing-only steps: availability, information screen, token. `expo-iap` stays excluded on Android: version 6.0.2 has no
+  calls for this programme. Every order goes through one function, which sends the token (`X-Google-Billing-Token`) and
+  `X-App-Platform`; a cancelled notice shows nothing, any other failure stops the purchase.
+- **No website pointers** on US Android: "complete payment" opens the in-app Plans checkout, and nothing says to buy credits on
+  the website. So **contact credits cannot be bought in the US Android app** (it has no purchase screen for them).
+- **Order history** gains "Refunds and support" (the refund policy page).
+- **Server:** an app order is judged by `appSale`; US Android orders need the token, which is kept on the payment
+  (migration `20261130150000_google_play_reporting`). After the Razorpay webhook marks it paid, the sale is reported to Google;
+  `refund.processed` reports refunds (table `PaymentRefund`). Unsent reports retry every 10 minutes and log `OVERDUE` after 12 hours.
+- **Reported amounts:** the whole price as pre-tax, tax 0, region US. **Confirm with the accountant.**
+- **Not verified:** nothing has run against Google or on a phone. Google's guide names Billing Library 6.1+ or 6.2.1+ for these
+  calls and later release notes list no removal; whether Featured ads qualify is still not stated by Google.
+
+## To switch on
+1. Enrol in alternative billing in Play Console for the US, and ask Google whether Featured ads, plans and credits qualify.
+2. Create a service account with "Manage orders and subscriptions"; put its key file, base64 on one line, in
+   `GOOGLE_PLAY_SERVICE_ACCOUNT_KEY` in the US server's `.env`.
+3. In the Razorpay dashboard, add the `refund.processed` event to the US webhook.
+4. Test on a build with `androidPaymentsEnabled: true` against a test deployment, with licence testers; check the report arrives.
+5. Set it `true`, deploy the US, release the Android app.
 
 ## Choice: alternative billing only
 Google also offers "user choice billing" (Google's screen offers Play or Razorpay). That needs every product set up in Play too.

@@ -2,6 +2,7 @@ const mockStorage = { getItem: jest.fn(), setItem: jest.fn(), getAllKeys: jest.f
 jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true, default: mockStorage }));
 const mockUsPhone = jest.fn();
 jest.mock("./deviceRegion", () => ({ isUsPhone: () => mockUsPhone() }));
+jest.mock("./platform", () => ({ appPlatform: () => "android" }));
 
 type Market = typeof import("./market");
 type MarketState = typeof import("./marketState");

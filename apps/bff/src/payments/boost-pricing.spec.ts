@@ -184,6 +184,7 @@ function makePayments(
     {} as GoogleAdsConversionProvider,
     {} as ListingsService,
     { getRedeemableCreditSummary: jest.fn().mockResolvedValue(referralCredit) } as unknown as ReferralsService,
+    { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
   );
   (service as unknown as { getRazorpay: () => unknown }).getRazorpay = () => ({ orders: { create } });
   return { service, prisma, razorpayCreate: create };
@@ -298,6 +299,7 @@ describe('PaymentsService.createBoostOrder — redeeming a referral credit', () 
       {} as GoogleAdsConversionProvider,
       {} as ListingsService,
       referralsService,
+      { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
     );
     (service as unknown as { getRazorpay: () => unknown }).getRazorpay = () => ({ orders: { create } });
     return { service, prisma, referralsService, razorpayCreate: create };
@@ -438,6 +440,7 @@ describe('PaymentsService.createListingPublishOrder — skipping Boost with no p
       {} as GoogleAdsConversionProvider,
       { completePendingPublish } as unknown as ListingsService,
       {} as ReferralsService,
+      { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
     );
     return { service, prisma, completePendingPublish };
   }

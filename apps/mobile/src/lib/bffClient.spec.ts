@@ -5,6 +5,9 @@
 jest.mock("./trackingConsent", () => ({ isTrackingAuthorized: () => null }));
 // Same for ./installReferrer (react-native, expo-application, AsyncStorage).
 jest.mock("./installReferrer", () => ({ installAcquisitionFields: () => Promise.resolve({}) }));
+// Which app this is, and the store steps before a sale (react-native).
+jest.mock("./platform", () => ({ appPlatform: () => "android" }));
+jest.mock("./storeSale", () => ({ currentSaleHeaders: () => Promise.resolve({ "X-Google-Billing-Token": "token-from-google" }) }));
 // And expo-constants (an untransformed ES module), which savePostFeedback reads the app version from.
 jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: { version: "1.2.3" } } }));
 

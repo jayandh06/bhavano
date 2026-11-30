@@ -52,9 +52,15 @@ export interface MarketConfig {
     phoneOtpAvailable: boolean;
     /** Anything can be bought here (Featured ads, plans, contact credits), on the website and by the server. */
     paymentsEnabled: boolean;
-    /** The phone apps may sell too. Apart from `paymentsEnabled` because the app stores have their own payment rules: a market can
-     * sell on its website while its apps offer nothing. The apps read it through `appMarket`. */
+    /** Both phone apps may sell too. Apart from `paymentsEnabled` because the app stores have their own payment rules: a market can
+     * sell on its website while its apps offer nothing. What reaches people in either app (Featured messages) and Apple purchases
+     * go by this. The apps read it through `appMarket`. */
     appPaymentsEnabled: boolean;
+    /** The Android app may sell. It can be ahead of the iPhone app, never behind `appPaymentsEnabled`. */
+    androidPaymentsEnabled: boolean;
+    /** Every Android app sale follows Google's alternative billing programme: Google's steps in the app, and a report of the sale and
+     * of any refund to Google. See docs/plans/us-android-payments.md. */
+    androidReportsToGoogle: boolean;
     /** Featured ads and Instant Alerts send WhatsApp and SMS alerts here. Where false, nothing offers or promises them. */
     phoneAlerts: boolean;
     /** The poster of a home may state its assigned schools. Off until a US lawyer has checked the wording (Fair Housing);
@@ -79,9 +85,9 @@ export declare const MARKETS: Record<MarketId, MarketConfig>;
 export declare function entitlementFor<T extends {
     canUpgradeByBoosting: boolean;
 }>(sells: boolean, entitlement: T): T;
-/** A market as the phone apps see it: `paymentsEnabled` there means the app itself sells. The same object each time for a market, so
- * it is safe as a hook dependency. */
-export declare function appMarket(id: MarketId): MarketConfig;
+/** A market as a phone app sees it: `paymentsEnabled` there means that app itself sells ("android" goes by its own switch). The same
+ * object each time for a market and answer, so it is safe as a hook dependency. */
+export declare function appMarket(id: MarketId, platform?: string): MarketConfig;
 /** The market every existing deployment and every caller that names none uses. */
 export declare const DEFAULT_MARKET_ID: MarketId;
 export declare function isMarketId(value: unknown): value is MarketId;

@@ -1,6 +1,6 @@
 # US payments with an Indian company (Razorpay or Stripe India)
 
-## Status: US website payments switched on in code (2026-11-30); apps still sell nothing; no real US payment made yet
+## Status: US website payments live since 2026-11-30, first real payment confirmed; apps still sell nothing
 
 Part of [us-market-expansion.md](us-market-expansion.md). Today the US sells nothing (`paymentsEnabled: false`) and India uses
 Razorpay (website, Android) and Apple In-App Purchase (iPhone). India's behaviour does not change.
@@ -104,7 +104,9 @@ Not run against Razorpay: no order has been created in dollars with real or test
   "requirement captured" copy was removed, so it now points to the plans like India's.
 - US admin settings read 2026-11-30: Featured $5 (7 days), $10 (15), $10 (30); coworking, PG, storage and furniture $5; Instant
   Alerts $5; seller slot pack $5; Agent Pro $10; Plus $5, $10, $15; 5 contact credits $5; listing fees 0.
-- **Still open:** the Razorpay webhook in the dashboard (`payment.captured`); one real US$5 purchase and refund; tax advice.
+- **Confirmed 2026-11-30:** a US$5 Featured purchase on the website was marked paid by the webhook about a minute after checkout
+  opened, and the ad became Featured with Instant Alerts.
+- **Still open:** a refund test; tax advice.
 - **To switch off:** set `paymentsEnabled: false` for the US, update the tests, deploy.
 
 ## Open questions
