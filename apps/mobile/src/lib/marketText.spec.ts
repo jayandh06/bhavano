@@ -25,7 +25,7 @@ describe("the US", () => {
   it("sells nothing in the app, and has no phone codes, India content or ticked consent box", () => {
     // The website sells; the app reads `appMarket`, which goes by the app's own switch.
     expect(appMarket("us")).toMatchObject({ paymentsEnabled: false, phoneOtpAvailable: false, indiaContent: false, contactConsentPreTicked: false });
-    expect(MARKETS.us.appPaymentsEnabled).toBe(false);
+    expect(MARKETS.us.iosPaymentsEnabled).toBe(false);
   });
 
   it("offers its own categories: no PG or coworking, with condo, townhouse, multi-family, land and room", () => {

@@ -1,12 +1,17 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { bothAppsSell } from '@bhavano/types/market';
 import { MARKET } from './market-config';
 
 const unavailable = () => new ForbiddenException({ code: 'PAYMENTS_UNAVAILABLE', message: 'Payments are not available yet.' });
 
-/** Refuses what only an app can complete (an Apple purchase) or what offers a purchase inside one (a Featured message), where the
- * apps do not sell, even if the website does. */
-export function assertAppPaymentsEnabled(): void {
-  if (!MARKET.paymentsEnabled || !MARKET.appPaymentsEnabled) throw unavailable();
+/** Refuses what only the iPhone app can complete (an Apple purchase) where that app does not sell, even if the website does. */
+export function assertIosPaymentsEnabled(): void {
+  if (!MARKET.paymentsEnabled || !MARKET.iosPaymentsEnabled) throw unavailable();
+}
+
+/** Refuses what offers a purchase to people in either app (a Featured message) unless both apps sell. */
+export function assertBothAppsSell(): void {
+  if (!bothAppsSell(MARKET)) throw unavailable();
 }
 
 /** Refuses anything that would take money where nothing is sold. Free grants do not pass through here. */
@@ -31,8 +36,12 @@ export function appSale(client?: string, appPlatform?: string, googleToken?: str
     if (!token || token.length > MAX_TOKEN_LENGTH) throw needsGoogle;
     return { googleBillingToken: token };
   }
-  // An iPhone, or a build too old to say which phone it is.
-  assertAppPaymentsEnabled();
-  if (!appPlatform && MARKET.androidReportsToGoogle) throw needsGoogle;
+  if (appPlatform) {
+    assertIosPaymentsEnabled();
+    return {};
+  }
+  // A build too old to say which phone it is, so both apps must sell.
+  assertBothAppsSell();
+  if (MARKET.androidReportsToGoogle) throw needsGoogle;
   return {};
 }

@@ -15,7 +15,7 @@ import { AuthGuard } from '../auth/guards/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/guards/auth.guard';
 import { PaymentsService } from './payments.service';
-import { AppleIapService } from './apple/apple-iap.service';
+import { APPLE_FORWARDED_HEADER, AppleIapService } from './apple/apple-iap.service';
 import { AppleNotificationDto, CreateAppleIntentDto, VerifyAppleTransactionDto } from './dto/apple-iap.dto';
 import { parseTrackingAuthorized } from '../ads/tracking-authorized';
 import { appSale } from '../market/payments-available';
@@ -180,8 +180,11 @@ export class PaymentsController {
    * refunds). Public: authenticated by the signature on the payload, not by a session. */
   @Post('apple/notifications')
   @HttpCode(200)
-  async appleNotifications(@Body() dto: AppleNotificationDto): Promise<{ success: true }> {
-    await this.appleIap.handleNotification(dto.signedPayload);
+  async appleNotifications(
+    @Body() dto: AppleNotificationDto,
+    @Headers(APPLE_FORWARDED_HEADER) forwarded?: string,
+  ): Promise<{ success: true }> {
+    await this.appleIap.handleNotification(dto.signedPayload, !!forwarded);
     return { success: true };
   }
 

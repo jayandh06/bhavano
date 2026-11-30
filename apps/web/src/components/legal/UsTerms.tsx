@@ -122,12 +122,19 @@ export function UsTerms() {
             </p>
             <p className="m-0 mt-2">
               Payments are processed by Razorpay, and you are charged by {LEGAL_ENTITY.legalName}, a company registered in India, so your
-              bank may add a foreign transaction fee. Purchases do not renew automatically. See our{" "}
+              bank may add a foreign transaction fee. {MARKETS.us.iosPaymentsEnabled ? "Purchases made this way" : "Purchases"} do not
+              renew automatically. See our{" "}
               <Link href="/refund-policy" className="text-green font-bold">
                 Refund and cancellation policy
               </Link>
               .
             </p>
+            {MARKETS.us.iosPaymentsEnabled && (
+              <p className="m-0 mt-2">
+                Purchases in the iPhone app are charged by Apple to your Apple ID. Plans bought there renew automatically until you
+                cancel them in your Apple ID settings, and Apple handles refunds for them.
+              </p>
+            )}
           </>
         ) : (
           <p className="m-0">

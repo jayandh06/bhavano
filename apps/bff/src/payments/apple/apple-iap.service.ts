@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   Environment,
@@ -12,7 +12,7 @@ import { BOOST_DURATIONS, type BoostDurationDays } from '@bhavano/types/boostPri
 import { PrismaService } from '../../prisma/prisma.service';
 import { CONTACT_REVEAL_SETTINGS_ID, DEFAULT_CONTACT_REVEAL_SETTINGS } from '../../contact-reveal/contact-reveal.constants';
 import { PaymentsService } from '../payments.service';
-import { assertAppPaymentsEnabled } from '../../market/payments-available';
+import { assertIosPaymentsEnabled } from '../../market/payments-available';
 import { appleRootCertificates } from './apple-root-certificates';
 import { APPLE_PRODUCT_PREFIX, appleProductById, boostProductId, boostTierFor, type AppleProduct } from './apple-products';
 
@@ -39,6 +39,9 @@ export interface AppleVerifyResult {
 const DEFAULT_BUNDLE_ID = 'com.finfolia.bhavano';
 // The app's Apple id (also `ascAppId` in apps/mobile/eas.json). Not a secret.
 const DEFAULT_APP_APPLE_ID = 6811878602;
+const FORWARD_TIMEOUT_MS = 10_000;
+/** Marks a notification that another server passed on, so it is never passed on again. */
+export const APPLE_FORWARDED_HEADER = 'x-apple-forwarded';
 
 /** In-App Purchase on the iOS app: record what is about to be bought, verify Apple's signed
  * transaction, and fulfil through the same code as the Razorpay webhook. See
@@ -102,7 +105,7 @@ export class AppleIapService {
   // ---------------------------------------------------------------- intent
 
   async createIntent(userId: string, input: CreateAppleIntentInput): Promise<AppleIntentResult> {
-    assertAppPaymentsEnabled();
+    assertIosPaymentsEnabled();
     if (input.type === 'subscription') {
       const product = appleProductById(input.productId);
       if (!product || product.kind !== 'subscription') throw new BadRequestException('Unknown subscription product');
@@ -223,8 +226,12 @@ export class AppleIapService {
   /** App Store Server Notifications V2. Apple calls this when a subscription renews, lapses or is
    * refunded, and when a consumable is refunded: events that happen with no app open. Always
    * answers success for a notification that verifies, even one it has nothing to do for, so Apple
-   * does not keep retrying it. */
-  async handleNotification(signedPayload: string): Promise<void> {
+   * does not keep retrying it.
+   *
+   * Apple takes one notification address per app, and one app serves every market, so one server is
+   * given them all. With APPLE_NOTIFICATIONS_FORWARD_URL set, a purchase this database does not know
+   * is passed on, still signed, for the other server to verify. `forwarded` marks one received that way. */
+  async handleNotification(signedPayload: string, forwarded = false): Promise<void> {
     const notification = await this.decodeNotification(signedPayload);
     const type = String(notification.notificationType ?? '');
     const signedTx = notification.data?.signedTransactionInfo;
@@ -235,6 +242,12 @@ export class AppleIapService {
     const tx = await this.decodeTransaction(signedTx);
     const product = appleProductById(tx.productId);
     if (!product || !tx.transactionId) return;
+
+    const forwardUrl = this.config.get<string>('APPLE_NOTIFICATIONS_FORWARD_URL')?.trim();
+    if (forwardUrl && !forwarded && !(await this.isKnownHere(tx))) {
+      await this.forward(forwardUrl, signedPayload, type);
+      return;
+    }
 
     switch (type) {
       case 'DID_RENEW':
@@ -251,6 +264,40 @@ export class AppleIapService {
         // access already ends on the expiry date we stored, so there is nothing to change.
         this.logger.log(`Apple notification ${type} for ${tx.productId} — no action needed`);
     }
+  }
+
+  /** Whether the purchase behind a notification was made on this server. The order id Apple carries
+   * (`appAccountToken`) decides: Apple keeps one `originalTransactionId` when someone subscribes
+   * again, so an earlier payment here does not mean the newest purchase was made here. */
+  private async isKnownHere(tx: JWSTransactionDecodedPayload): Promise<boolean> {
+    if (await this.prisma.payment.findUnique({ where: { appleTransactionId: tx.transactionId as string } })) return true;
+    if (tx.appAccountToken) {
+      return !!(await this.prisma.applePurchaseIntent.findUnique({ where: { id: tx.appAccountToken } }));
+    }
+    if (!tx.originalTransactionId) return false;
+    return !!(await this.prisma.payment.findFirst({ where: { appleOriginalTransactionId: tx.originalTransactionId } }));
+  }
+
+  /** A failure is answered with an error, so Apple sends the notification again later. */
+  private async forward(url: string, signedPayload: string, type: string): Promise<void> {
+    let failure: string;
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', [APPLE_FORWARDED_HEADER]: '1' },
+        body: JSON.stringify({ signedPayload }),
+        signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
+      });
+      if (response.ok) {
+        this.logger.log(`Apple notification ${type} is for another server; passed it on`);
+        return;
+      }
+      failure = `status ${response.status}`;
+    } catch (error) {
+      failure = String(error);
+    }
+    this.logger.error(`Could not pass on Apple notification ${type}: ${failure}`);
+    throw new ServiceUnavailableException('Could not deliver this notification. Please retry.');
   }
 
   /** A renewal is a new charge with its own transactionId, so it gets its own payment row and

@@ -17,7 +17,7 @@ const contact = (
  * wording for both markets, except that a market whose apps sell also names the apps, and Apple's subscriptions.
  */
 export function RefundPolicy({ marketId }: { marketId: MarketId }) {
-  const { androidPaymentsEnabled: androidSells, appPaymentsEnabled: appleSells } = MARKETS[marketId];
+  const { androidPaymentsEnabled: androidSells, iosPaymentsEnabled: appleSells } = MARKETS[marketId];
   return (
     <StaticPageLayout title="Refund and cancellation policy" updated={POLICY_UPDATED}>
       <PageSection heading="What this covers">

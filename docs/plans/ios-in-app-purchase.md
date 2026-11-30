@@ -38,6 +38,9 @@ Known gaps: refunded consumables are recorded but their benefit is not reversed 
 to review); there is no `GET` for Apple purchase history beyond the existing `/purchases` list;
 boosts ignore the web's per-listing-value price bands (flat tiers only).
 
+**One notification address for every market (2026-11-30):** see [US iPhone payments](us-ios-payments.md) for how notices for
+US purchases are passed to the US server.
+
 ## Original plan
 
 **Trigger.** 2026-10-15, App Review rejected build 1.0.1 (21) under **Guideline 3.1.1**: "the
