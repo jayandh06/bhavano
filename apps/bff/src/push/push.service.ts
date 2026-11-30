@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { MessageDto } from '@bhavano/types';
 import { PrismaService } from '../prisma/prisma.service';
+import { bothAppsSell } from '@bhavano/types/market';
 import { MARKET } from '../market/market-config';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -291,7 +292,7 @@ export class PushService {
   ): Promise<void> {
     await this.sendToUser(recipientId, {
       title: listingTitle,
-      body: isBoosted || !MARKET.appPaymentsEnabled
+      body: isBoosted || !bothAppsSell(MARKET)
         ? `How's "${listingTitle}" doing? Check your views and messages.`
         : `🌟 Feature "${listingTitle}" to get seen first`,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,

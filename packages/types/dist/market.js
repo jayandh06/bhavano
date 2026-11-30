@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DEFAULT_MARKET_ID = exports.MARKETS = void 0;
 exports.entitlementFor = entitlementFor;
+exports.bothAppsSell = bothAppsSell;
 exports.appMarket = appMarket;
 exports.isMarketId = isMarketId;
 exports.getMarket = getMarket;
@@ -40,7 +41,7 @@ exports.MARKETS = {
         publishRequiresVerifiedPhone: true,
         phoneOtpAvailable: true,
         paymentsEnabled: true,
-        appPaymentsEnabled: true,
+        iosPaymentsEnabled: true,
         androidPaymentsEnabled: true,
         androidReportsToGoogle: false,
         phoneAlerts: true,
@@ -73,7 +74,7 @@ exports.MARKETS = {
         publishRequiresVerifiedPhone: false,
         phoneOtpAvailable: false,
         paymentsEnabled: true,
-        appPaymentsEnabled: false,
+        iosPaymentsEnabled: false,
         androidPaymentsEnabled: false,
         androidReportsToGoogle: true,
         phoneAlerts: false,
@@ -113,12 +114,17 @@ exports.MARKETS = {
 function entitlementFor(sells, entitlement) {
     return sells ? entitlement : { ...entitlement, canUpgradeByBoosting: false };
 }
+/** Whether something that reaches people in either app (a Featured message) may offer a purchase. Such a message cannot be aimed at
+ * one kind of phone, so the website and both apps must sell. */
+function bothAppsSell(market) {
+    return market.paymentsEnabled && market.iosPaymentsEnabled && market.androidPaymentsEnabled;
+}
 const APP_MARKETS = new Map();
 /** A market as a phone app sees it: `paymentsEnabled` there means that app itself sells ("android" goes by its own switch). The same
  * object each time for a market and answer, so it is safe as a hook dependency. */
 function appMarket(id, platform) {
     const market = exports.MARKETS[id];
-    const sells = platform === "android" ? market.androidPaymentsEnabled : market.appPaymentsEnabled;
+    const sells = platform === "android" ? market.androidPaymentsEnabled : market.iosPaymentsEnabled;
     if (market.paymentsEnabled === sells)
         return market;
     let seen = APP_MARKETS.get(id);

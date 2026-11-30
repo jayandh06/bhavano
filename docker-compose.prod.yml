@@ -34,6 +34,9 @@ services:
       # Sign in with Apple — see AppleProvider.expectedAudience. Defaults to the app's own bundle
       # id (com.finfolia.bhavano) if unset, so this only needs setting if that ever changes.
       APPLE_BUNDLE_ID: ${APPLE_BUNDLE_ID}
+      # Apple sends every purchase notice to one address. Those for purchases made in another market are passed on here
+      # (docs/plans/us-ios-payments.md). Empty passes nothing on. Never set on the server that receives them.
+      APPLE_NOTIFICATIONS_FORWARD_URL: ${APPLE_NOTIFICATIONS_FORWARD_URL:-}
       # No admin signup flow exists — a phone/email matching one of these gets promoted
       # to role=admin automatically on login.
       ADMIN_PHONES: ${ADMIN_PHONES}

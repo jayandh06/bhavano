@@ -46,9 +46,10 @@ describe("pointing to the website to buy", () => {
 });
 
 describe("what each app sells", () => {
-  const was = { android: MARKETS.us.androidPaymentsEnabled };
+  const was = { android: MARKETS.us.androidPaymentsEnabled, ios: MARKETS.us.iosPaymentsEnabled };
   afterEach(() => {
     MARKETS.us.androidPaymentsEnabled = was.android;
+    MARKETS.us.iosPaymentsEnabled = was.ios;
   });
 
   it("is nothing in the US as shipped, and everything in India", () => {
@@ -64,5 +65,11 @@ describe("what each app sells", () => {
     expect(appMarket("us", "ios").paymentsEnabled).toBe(false);
     expect(appMarket("us").paymentsEnabled).toBe(false);
     expect(appMarket("us", "android")).toBe(appMarket("us", "android"));
+  });
+
+  it("lets the US iPhone app sell without the Android app", () => {
+    MARKETS.us.iosPaymentsEnabled = true;
+    expect(appMarket("us", "ios").paymentsEnabled).toBe(true);
+    expect(appMarket("us", "android").paymentsEnabled).toBe(false);
   });
 });

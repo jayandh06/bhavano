@@ -54,11 +54,10 @@ export interface MarketConfig {
   phoneOtpAvailable: boolean;
   /** Anything can be bought here (Featured ads, plans, contact credits), on the website and by the server. */
   paymentsEnabled: boolean;
-  /** Both phone apps may sell too. Apart from `paymentsEnabled` because the app stores have their own payment rules: a market can
-   * sell on its website while its apps offer nothing. What reaches people in either app (Featured messages) and Apple purchases
-   * go by this. The apps read it through `appMarket`. */
-  appPaymentsEnabled: boolean;
-  /** The Android app may sell. It can be ahead of the iPhone app, never behind `appPaymentsEnabled`. */
+  /** The iPhone app may sell too, through Apple. Apart from `paymentsEnabled` because the app stores have their own payment rules: a
+   * market can sell on its website while an app offers nothing. Apple purchases go by this. The apps read it through `appMarket`. */
+  iosPaymentsEnabled: boolean;
+  /** The Android app may sell. Neither app's switch depends on the other's. */
   androidPaymentsEnabled: boolean;
   /** Every Android app sale follows Google's alternative billing programme: Google's steps in the app, and a report of the sale and
    * of any refund to Google. See docs/plans/us-android-payments.md. */
@@ -105,7 +104,7 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     publishRequiresVerifiedPhone: true,
     phoneOtpAvailable: true,
     paymentsEnabled: true,
-    appPaymentsEnabled: true,
+    iosPaymentsEnabled: true,
     androidPaymentsEnabled: true,
     androidReportsToGoogle: false,
     phoneAlerts: true,
@@ -138,7 +137,7 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     publishRequiresVerifiedPhone: false,
     phoneOtpAvailable: false,
     paymentsEnabled: true,
-    appPaymentsEnabled: false,
+    iosPaymentsEnabled: false,
     androidPaymentsEnabled: false,
     androidReportsToGoogle: true,
     phoneAlerts: false,
@@ -180,13 +179,19 @@ export function entitlementFor<T extends { canUpgradeByBoosting: boolean }>(sell
   return sells ? entitlement : { ...entitlement, canUpgradeByBoosting: false };
 }
 
+/** Whether something that reaches people in either app (a Featured message) may offer a purchase. Such a message cannot be aimed at
+ * one kind of phone, so the website and both apps must sell. */
+export function bothAppsSell(market: Pick<MarketConfig, "paymentsEnabled" | "iosPaymentsEnabled" | "androidPaymentsEnabled">): boolean {
+  return market.paymentsEnabled && market.iosPaymentsEnabled && market.androidPaymentsEnabled;
+}
+
 const APP_MARKETS = new Map<MarketId, MarketConfig>();
 
 /** A market as a phone app sees it: `paymentsEnabled` there means that app itself sells ("android" goes by its own switch). The same
  * object each time for a market and answer, so it is safe as a hook dependency. */
 export function appMarket(id: MarketId, platform?: string): MarketConfig {
   const market = MARKETS[id];
-  const sells = platform === "android" ? market.androidPaymentsEnabled : market.appPaymentsEnabled;
+  const sells = platform === "android" ? market.androidPaymentsEnabled : market.iosPaymentsEnabled;
   if (market.paymentsEnabled === sells) return market;
   let seen = APP_MARKETS.get(id);
   if (!seen) {

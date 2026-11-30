@@ -22,7 +22,8 @@ From [the US programme page](https://support.google.com/googleplay/android-devel
 
 ## As built (2026-11-30)
 - **Switches** (`market.ts`): `androidPaymentsEnabled` (India on, US off) and `androidReportsToGoogle` (US on, India off).
-  `appPaymentsEnabled` now means both apps sell; Featured messages and Apple purchases still go by it. The app reads
+  `appPaymentsEnabled` became `iosPaymentsEnabled`, independent of Android ([US iPhone payments](us-ios-payments.md)):
+  Apple purchases go by it, and Featured messages need both apps to sell (`bothAppsSell`). The app reads
   `appMarket(id, platform)`.
 - **App:** a local Expo module (`apps/mobile/modules/play-alternative-billing`, Billing Library 8.3.0) calls Google's
   alternative-billing-only steps: availability, information screen, token. `expo-iap` stays excluded on Android: version 6.0.2 has no

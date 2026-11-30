@@ -1,5 +1,5 @@
 import { MARKET } from '../../market/market-config';
-import { appSale } from '../../market/payments-available';
+import { appSale, assertBothAppsSell, assertIosPaymentsEnabled } from '../../market/payments-available';
 import { GooglePlayReportingService, type PlayRequest } from './google-play-reporting.service';
 
 const was = { ...MARKET };
@@ -7,7 +7,7 @@ const usWithAndroid = () =>
   Object.assign(MARKET, {
     countryCode: 'US',
     paymentsEnabled: true,
-    appPaymentsEnabled: false,
+    iosPaymentsEnabled: false,
     androidPaymentsEnabled: true,
     androidReportsToGoogle: true,
   });
@@ -50,8 +50,19 @@ describe("an app's order", () => {
     usWithAndroid();
     refused(() => appSale('app', 'ios', 'tok'), 'PAYMENTS_UNAVAILABLE');
     refused(() => appSale('app', undefined, 'tok'), 'PAYMENTS_UNAVAILABLE');
-    MARKET.appPaymentsEnabled = true;
+    MARKET.iosPaymentsEnabled = true;
     refused(() => appSale('app'), 'GOOGLE_BILLING_REQUIRED');
+  });
+
+  it('is taken from the US iPhone app once it sells, whatever Android does', () => {
+    usWithAndroid();
+    Object.assign(MARKET, { iosPaymentsEnabled: true, androidPaymentsEnabled: false });
+    expect(appSale('app', 'ios')).toEqual({});
+    refused(() => appSale('app', 'android', 'tok'), 'PAYMENTS_UNAVAILABLE');
+    // An old build might be either phone.
+    refused(() => appSale('app'), 'PAYMENTS_UNAVAILABLE');
+    refused(assertBothAppsSell, 'PAYMENTS_UNAVAILABLE');
+    expect(assertIosPaymentsEnabled).not.toThrow();
   });
 
   it('is refused from every app where neither sells', () => {

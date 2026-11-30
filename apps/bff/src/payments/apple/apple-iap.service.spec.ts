@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { AppleIapService } from './apple-iap.service';
 import { APPLE_PRODUCTS, APPLE_PRODUCT_PREFIX, appleProductById, boostProductId, boostTierFor } from './apple-products';
 import { appleRootCertificates } from './apple-root-certificates';
@@ -36,7 +36,7 @@ function makeService() {
   ] as never);
 
   prisma.payment.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ id: 'pay1', ...data }));
-  return { service, prisma, payments, decoded };
+  return { service, prisma, payments, decoded, config };
 }
 
 const subTx = (over: Tx = {}): Tx => ({
@@ -270,6 +270,7 @@ describe('AppleIapService.handleNotification', () => {
     return ctx;
   }
 
+
   it('rejects a notification whose signature does not verify', async () => {
     const { service } = makeService();
     await expect(service.handleNotification('bad')).rejects.toBeInstanceOf(BadRequestException);
@@ -319,6 +320,86 @@ describe('AppleIapService.handleNotification', () => {
 
     expect(prisma.payment.update).toHaveBeenCalledWith({ where: { id: 'pay2' }, data: { status: 'refunded' } });
     expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  describe('with another server to pass notifications on to', () => {
+    const URL_OTHER = 'https://other.example.test/payments/apple/notifications';
+    let send: jest.SpyInstance;
+    beforeEach(() => {
+      send = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true, status: 200 } as Response);
+    });
+    afterEach(() => send.mockRestore());
+
+    function withForwarding(type: string, tx: Tx) {
+      const ctx = setup(type, tx);
+      ctx.config.get.mockImplementation((key: string) => (key === 'APPLE_NOTIFICATIONS_FORWARD_URL' ? URL_OTHER : undefined));
+      ctx.prisma.payment.findUnique.mockResolvedValue(null);
+      ctx.prisma.payment.findFirst.mockResolvedValue(null);
+      ctx.prisma.applePurchaseIntent.findUnique.mockResolvedValue(null);
+      return ctx;
+    }
+
+    it('passes on a purchase this server does not know, still signed and marked', async () => {
+      const { service, prisma, payments } = withForwarding('DID_RENEW', subTx());
+      await service.handleNotification('signed');
+      expect(send).toHaveBeenCalledWith(
+        URL_OTHER,
+        expect.objectContaining({
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-apple-forwarded': '1' },
+          body: JSON.stringify({ signedPayload: 'signed' }),
+        }),
+      );
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+      expect(payments.fulfilPaidPayment).not.toHaveBeenCalled();
+    });
+
+    it('goes by the order id, even where an earlier subscription of the same Apple ID was bought here', async () => {
+      const { service, prisma } = withForwarding('DID_RENEW', subTx({ transactionId: 'tx9' }));
+      prisma.payment.findFirst.mockResolvedValue({ userId: 'u1' });
+      await service.handleNotification('signed');
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+    });
+
+    it('keeps a purchase ordered or already recorded here', async () => {
+      const ordered = withForwarding('DID_RENEW', subTx({ transactionId: 'tx2' }));
+      ordered.prisma.applePurchaseIntent.findUnique.mockResolvedValue(intent());
+      await ordered.service.handleNotification('signed');
+      expect(ordered.prisma.payment.create).toHaveBeenCalledTimes(1);
+
+      const recorded = withForwarding('REFUND', subTx());
+      recorded.prisma.payment.findUnique.mockResolvedValue({ id: 'pay1', userId: 'u1' });
+      await recorded.service.handleNotification('signed');
+      expect(recorded.prisma.payment.update).toHaveBeenCalledTimes(1);
+
+      const noOrderId = withForwarding('DID_RENEW', subTx({ transactionId: 'tx3', appAccountToken: undefined }));
+      noOrderId.prisma.payment.findFirst.mockResolvedValue({ userId: 'u1' });
+      await noOrderId.service.handleNotification('signed');
+      expect(noOrderId.prisma.payment.create).toHaveBeenCalledTimes(1);
+
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('never passes on one that was passed to it', async () => {
+      const { service } = withForwarding('DID_RENEW', subTx());
+      await service.handleNotification('signed', true);
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('answers with an error when the other server does not take it, so Apple sends it again', async () => {
+      const { service } = withForwarding('DID_RENEW', subTx());
+      send.mockResolvedValueOnce({ ok: false, status: 502 } as Response);
+      await expect(service.handleNotification('signed')).rejects.toBeInstanceOf(ServiceUnavailableException);
+      send.mockRejectedValueOnce(new Error('timeout'));
+      await expect(service.handleNotification('signed')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+
+    it('checks the signature before passing anything on', async () => {
+      const { service } = withForwarding('DID_RENEW', subTx());
+      await expect(service.handleNotification('bad')).rejects.toBeInstanceOf(BadRequestException);
+      expect(send).not.toHaveBeenCalled();
+    });
   });
 
   it('answers success for events it has nothing to do for', async () => {

@@ -89,6 +89,8 @@ export function UsPrivacy() {
             <li>
               <strong>Payments:</strong> when you buy a paid feature, Razorpay processes the payment. You enter your card or other payment
               details with Razorpay; we do not receive or store them. We keep a record of what you bought, the amount and the date.
+              {MARKETS.us.iosPaymentsEnabled &&
+                " In the iPhone app, Apple processes the payment instead and sends us a signed record of the purchase, without your payment details."}
             </li>
           )}
           <li>

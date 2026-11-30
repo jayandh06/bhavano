@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminService } from './admin.service';
 import { getReminderSettings } from './reminder-settings';
+import { bothAppsSell } from '@bhavano/types/market';
 import { MARKET, MARKET_TIME_ZONE } from '../market/market-config';
 
 /** Tells a seller their Featured period is ending, by default 3 days and 1 day before (Admin → Settings → Reminders sets the days and
@@ -56,7 +57,7 @@ export class FeaturedExpiryReminderJob {
   /** Exposed for a one-off run and for tests; returns how many reminders went out. */
   async sendReminders(now = new Date()): Promise<number> {
     // Only where the apps sell too: this message also reaches people in an app, which could not act on it.
-    if (!MARKET.paymentsEnabled || !MARKET.appPaymentsEnabled) return 0;
+    if (!bothAppsSell(MARKET)) return 0;
     const senderId = await this.resolveSenderId();
     if (!senderId) {
       this.logger.warn('No sending admin found (set BOOST_NUDGE_SENDER_USER_ID or create an admin user)');
