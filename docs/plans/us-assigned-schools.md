@@ -1,6 +1,6 @@
 # US listings: the poster states the assigned schools
 
-## Status: phases 1 and 2 built 2026-11-29, switched off until the lawyer's check; phase 3 (app) not built
+## Status: phases 1 and 2 built and deployed to the US, schools loaded (2026-11-30), switched off until the lawyer's check; phase 3 (app) not built
 
 Part of [us-listing-model.md](us-listing-model.md). US only; India's forms and pages do not change.
 
@@ -110,12 +110,14 @@ committed `packages/types/dist`.
 - **Privacy:** the US policy mentions the Census lookup while the switch is on (update its date at release).
 - **Checked:** unit tests; the loader's mapping on real data for four states without writing; all 15 launch cities' districts match
   the directory (New York through the mapping); the website fields in a browser on desktop and phone widths, using the real lookup
-  code over Texas data held in memory. **Not run:** the migration or loader against a database, the full posting or edit pages.
+  code over Texas data held in memory. **Not run:** the full posting or edit pages.
+- **On the US servers (2026-11-30):** `sha-372581ff` deployed (migration applied); the loader stored 96,696 schools of 18,075
+  districts for 2024, no state skipped (table 18 MB). All 15 launch cities' districts have schools. India not deployed.
 
 ## Release steps
 1. Lawyer's check of the fields and wording.
-2. Deploy the US (the migration runs), then load the schools in the server container: `pnpm load:us-schools` (about 100,000 rows;
-   check the database disk first).
+2. Done 2026-11-30: US deployed and schools loaded. Each year, reload in the server container (`/app/apps/bff`):
+   `npx tsx prisma/loadUsSchools.ts --year <year>`.
 3. Set `assignedSchools: true` for the US, update the tests that expect it off, deploy the US again, and try a real posting.
 
 ## Phase 1 as built (2026-11-29)
