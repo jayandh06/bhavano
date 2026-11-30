@@ -1,9 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SCHOOL_FIELDS = exports.SCHOOL_VIEW_NOTE = exports.SCHOOL_FORM_NOTE = exports.SCHOOL_LIST_CREDIT_URL = exports.SCHOOL_LIST_CREDIT = exports.SCHOOL_LOOKUP_FAILED_NOTE = exports.SCHOOL_DISTRICT_CHANGED_NOTE = exports.SCHOOL_DISTRICT_ID_PATTERN = exports.SCHOOL_DISTRICT_ID_KEY = exports.SCHOOL_FIELD_KEYS = exports.SCHOOL_NAME_MAX_LENGTH = void 0;
+exports.SCHOOL_LIST_OF = exports.SCHOOL_FIELDS = exports.SCHOOL_VIEW_NOTE = exports.SCHOOL_FORM_NOTE = exports.SCHOOL_LIST_CREDIT_URL = exports.SCHOOL_LIST_CREDIT = exports.SCHOOL_LOOKUP_FAILED_NOTE = exports.SCHOOL_DISTRICT_CHANGED_NOTE = exports.SCHOOL_DISTRICT_ID_PATTERN = exports.SCHOOL_DISTRICT_ID_KEY = exports.SCHOOL_FIELD_KEYS = exports.SCHOOL_NAME_MAX_LENGTH = void 0;
 exports.schoolNameIssue = schoolNameIssue;
 exports.schoolNamesToReview = schoolNamesToReview;
 exports.applySchoolLookup = applySchoolLookup;
+exports.applyPinLookup = applyPinLookup;
+exports.filterSchools = filterSchools;
+exports.schoolPointKey = schoolPointKey;
 exports.withoutSchoolAnswers = withoutSchoolAnswers;
 /**
  * The schools the poster of a US home says it is assigned to (docs/plans/us-assigned-schools.md, phase 1). A school's name is a
@@ -93,6 +96,44 @@ function applySchoolLookup(attributes, district) {
             next.schoolDistrict = district.name;
     }
     return { attributes: next, cleared };
+}
+/** `applySchoolLookup` for a form's pin. At the pin already saved on a listing being edited, answers saved without a district are
+ * left alone, so opening the form writes nothing. */
+function applyPinLookup(attributes, district, atSavedPin) {
+    if (atSavedPin && !attributes[exports.SCHOOL_DISTRICT_ID_KEY])
+        return { attributes, cleared: false };
+    return applySchoolLookup(attributes, district);
+}
+/** The pick list each school question draws from. The district has none: it is filled from the map and can be retyped. */
+exports.SCHOOL_LIST_OF = {
+    elementarySchool: "elementary",
+    middleSchool: "middle",
+    highSchool: "high",
+};
+const searchWords = (text) => text
+    .normalize("NFD")
+    .replace(/\p{M}|['’.]/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+/**
+ * The names to offer for what has been typed, in the list's own (alphabetical) order: every typed word must start some word of the
+ * name, ignoring accents, apostrophes and punctuation. A box holding a whole name from the list offers the whole list again, so
+ * another can be chosen.
+ */
+function filterSchools(names, typed) {
+    const query = searchWords(typed);
+    if (query.length === 0 || names.includes(typed))
+        return names;
+    return names.filter((name) => {
+        const parts = searchWords(name);
+        const joined = parts.join("");
+        return query.every((word) => parts.some((part) => part.startsWith(word)) || joined.startsWith(word));
+    });
+}
+/** One key per map point (about a metre), to tell whether an answer is still about the pin on screen. */
+function schoolPointKey(point) {
+    return point ? `${point.lat.toFixed(5)},${point.lng.toFixed(5)}` : null;
 }
 /** The answers without the school ones, for anything that must not see them. */
 function withoutSchoolAnswers(attributes) {

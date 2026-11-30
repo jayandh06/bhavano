@@ -25,12 +25,13 @@ import { useMarket } from "@/lib/useMarket";
 import { marketAreaUnits } from "@bhavano/types/market";
 import {
   SCHOOL_DISTRICT_CHANGED_NOTE,
+  SCHOOL_LIST_OF,
   SCHOOL_FORM_NOTE,
   SCHOOL_LIST_CREDIT,
   SCHOOL_LIST_CREDIT_URL,
   SCHOOL_LOOKUP_FAILED_NOTE,
+  type SchoolListsDto,
 } from "@bhavano/types/assignedSchools";
-import { SCHOOL_LIST_OF, type SchoolLists } from "@/lib/schoolLists";
 import { SchoolPicker } from "./SchoolPicker";
 import { useSchoolLists } from "./useSchoolLists";
 
@@ -210,7 +211,7 @@ function isChoiceButtons(field: FieldDef): boolean {
 }
 
 /** The district's pick lists, once the pin has been looked up. */
-const SchoolListsContext = createContext<SchoolLists | null>(null);
+const SchoolListsContext = createContext<SchoolListsDto | null>(null);
 
 /** Renders one field's input control — the same switch every category-field form in the app
  * needs (toggle / multi-select / select / number / text), factored out so it isn't copy-pasted

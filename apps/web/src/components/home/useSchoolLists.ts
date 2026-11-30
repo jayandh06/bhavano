@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { applySchoolLookup, SCHOOL_DISTRICT_ID_KEY, type SchoolListsDto } from "@bhavano/types/assignedSchools";
+import { applyPinLookup, schoolPointKey, type SchoolListsDto } from "@bhavano/types/assignedSchools";
 import { lookupSchoolsAction } from "@/app/actions/schools";
-import { pointKey } from "@/lib/schoolLists";
 
 type Point = { lat: number; lng: number };
 type Attributes = Record<string, string | string[]>;
@@ -17,7 +16,7 @@ const lookUp = (point: Point) => lookupSchoolsAction(point.lat, point.lng).catch
 /**
  * Looks up the school district at the form's map pin: fills the district box, clears the schools when the pin moves to another
  * district (`cleared`), and returns the district's pick lists. A failed lookup is tried once more and then changes nothing
- * (`failed`). See `applySchoolLookup`.
+ * (`failed`). See `applyPinLookup`.
  */
 export function useSchoolLists({
   enabled,
@@ -34,7 +33,7 @@ export function useSchoolLists({
   attributes: Attributes;
   onAttributesChange: (updater: (prev: Attributes) => Attributes) => void;
 }): { lists: SchoolListsDto | null; loading: boolean; cleared: boolean; failed: boolean } {
-  const key = enabled ? pointKey(location) : null;
+  const key = enabled ? schoolPointKey(location) : null;
   const [answer, setAnswer] = useState<{ key: string; lists: SchoolListsDto | null } | null>(null);
   const [clearedAt, setClearedAt] = useState<string | null>(null);
   // Read when an answer arrives, without making every keystroke run the effects again.
@@ -57,11 +56,12 @@ export function useSchoolLists({
       setAnswer({ key, lists });
       if (!lists) return;
       const { savedLocation: saved, attributes: now, onAttributesChange: change } = latest.current;
-      if (key === pointKey(saved) && !now[SCHOOL_DISTRICT_ID_KEY]) return;
-      const result = applySchoolLookup(now, lists.district);
+      const atSavedPin = key === schoolPointKey(saved);
+      const result = applyPinLookup(now, lists.district, atSavedPin);
       if (result.attributes === now) return;
       if (result.cleared) setClearedAt(key);
-      change((prev) => applySchoolLookup(prev, lists.district).attributes);
+      const { district } = lists;
+      change((prev) => applyPinLookup(prev, district, atSavedPin).attributes);
     }, SETTLE_MS);
     return () => {
       stale = true;

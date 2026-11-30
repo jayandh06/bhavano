@@ -114,6 +114,8 @@ import { PerUnitTotalHint, PriceWordsHint } from "./PriceWithWords";
 import { iosPurchases } from "../../lib/iosPurchasesClient";
 import { IosBoostSheet } from "./IosPurchaseSheets";
 import { useMarket } from "../../lib/market";
+import { useSchoolLists } from "../../lib/useSchoolLists";
+import { SchoolSection } from "./SchoolSection";
 import { marketAreaUnits, type MarketId, entitlementFor } from "@bhavano/types/market";
 import { AnnualRateInput } from "./AnnualRateInput";
 
@@ -1350,6 +1352,13 @@ export function PostAdWizard({
   // own pricing-section fields (pg/coworking has neither brokerage nor maintenance fee), since
   // the Price/qualifier inputs below must always show somewhere.
   const fieldSections = groupFieldsBySection(visibleFields, market.id);
+  // Here rather than in the section itself, which is not on screen while the pin is being placed.
+  const schoolLookup = useSchoolLists({
+    enabled: visibleFields.some((field) => field.section === "schools"),
+    location: pin,
+    attributes,
+    onAttributesChange: setAttributes,
+  });
   const orderIndex = (section: FieldSection | "other") =>
     section === "other" ? SECTION_ORDER.length : sectionOrderFor(market.id).indexOf(section);
   const sections = fieldSections.some((s) => s.section === "pricing")
@@ -2488,12 +2497,25 @@ export function PostAdWizard({
             {/* Two per row: these are mostly one-word labels over a small control, so a full-width
                 row wasted most of its width and made the section three screens long. Long sections are split into the
                 shared sub-groups (Rooms, Size & floor, ...), the same ones the website shows. */}
-            {groupSectionFields(section, fields, market.id).map((group, i) => (
-              <View key={group.id} style={group.label && i > 0 ? [styles.attrGroup, { borderTopColor: colors.border }] : undefined}>
-                {group.label && <Text style={[styles.attrGroupHeading, { color: colors.muted }]}>{group.label}</Text>}
-                <View style={styles.attrGrid}>{group.fields.flatMap(renderFieldCells)}</View>
-              </View>
-            ))}
+            {section === "schools" ? (
+              <SchoolSection
+                fields={fields}
+                attributes={attributes}
+                onAttributesChange={setAttributes}
+                lookup={schoolLookup}
+                fieldRef={(key) => anchor(`attr:${key}`)}
+                fieldMessage={(key) => msg(`attr:${key}`)}
+                onFieldFocus={(key) => (lastTouchedRef.current = `attr:${key}`)}
+                onFieldDone={fieldTouched}
+              />
+            ) : (
+              groupSectionFields(section, fields, market.id).map((group, i) => (
+                <View key={group.id} style={group.label && i > 0 ? [styles.attrGroup, { borderTopColor: colors.border }] : undefined}>
+                  {group.label && <Text style={[styles.attrGroupHeading, { color: colors.muted }]}>{group.label}</Text>}
+                  <View style={styles.attrGrid}>{group.fields.flatMap(renderFieldCells)}</View>
+                </View>
+              ))
+            )}
             </View>
             ))}
           </View>

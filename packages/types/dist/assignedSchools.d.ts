@@ -49,5 +49,24 @@ export declare function applySchoolLookup(attributes: Record<string, string | st
     attributes: Record<string, string | string[]>;
     cleared: boolean;
 };
+/** `applySchoolLookup` for a form's pin. At the pin already saved on a listing being edited, answers saved without a district are
+ * left alone, so opening the form writes nothing. */
+export declare function applyPinLookup(attributes: Record<string, string | string[]>, district: SchoolListsDto["district"], atSavedPin: boolean): {
+    attributes: Record<string, string | string[]>;
+    cleared: boolean;
+};
+/** The pick list each school question draws from. The district has none: it is filled from the map and can be retyped. */
+export declare const SCHOOL_LIST_OF: Record<string, "elementary" | "middle" | "high">;
+/**
+ * The names to offer for what has been typed, in the list's own (alphabetical) order: every typed word must start some word of the
+ * name, ignoring accents, apostrophes and punctuation. A box holding a whole name from the list offers the whole list again, so
+ * another can be chosen.
+ */
+export declare function filterSchools(names: string[], typed: string): string[];
+/** One key per map point (about a metre), to tell whether an answer is still about the pin on screen. */
+export declare function schoolPointKey(point: {
+    lat: number;
+    lng: number;
+} | null | undefined): string | null;
 /** The answers without the school ones, for anything that must not see them. */
 export declare function withoutSchoolAnswers<T extends Record<string, unknown>>(attributes: T): T;
