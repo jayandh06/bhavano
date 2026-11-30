@@ -141,7 +141,7 @@ import { Icon, isIconName } from "./Icon";
 import { AlertChannelPicker, type AlertChannelChoice } from "./AlertChannelPicker";
 import { UploadZone } from "./UploadZone";
 import { useMarket } from "@/lib/useMarket";
-import { withBasePath } from "@/lib/basePath";
+import { underBasePath, withBasePath } from "@/lib/basePath";
 import { isMarketCategory } from "@bhavano/types/market";
 import { AnnualRateInput } from "./AnnualRateInput";
 
@@ -3228,7 +3228,7 @@ export function PostAdWizard({
           {/* A full load, so the next ad starts from an empty wizard rather than this one's state. */}
           <button
             type="button"
-            onClick={() => window.location.assign("/post?from=post_another_ad")}
+            onClick={() => window.location.assign(underBasePath("/post?from=post_another_ad"))}
             className="text-[13px] font-bold text-muted hover:text-text transition-colors bg-transparent border-0 cursor-pointer"
           >
             Post another ad &rarr;

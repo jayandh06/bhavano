@@ -12,6 +12,7 @@ import {
   signOutAction,
   verifyOtpAction,
 } from "@/app/actions/auth";
+import { underBasePath } from "@/lib/basePath";
 import { fetchProfileAction, resolvePostLoginRedirectAction } from "@/app/actions/users";
 import { pushDataLayerEvent, toE164IN } from "@/lib/gtm";
 import { AUTH_POPUP_MESSAGE } from "./AuthPopupComplete";
@@ -210,7 +211,16 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
       // Soft navigations keep AuthGate mounted — allow a quiet recheck once the cookie lands.
       sessionBasicsCheckedRef.current = false;
       const opened = await promptMandatoryBasicsIfNeeded();
-      if (!opened) onLoginSuccess();
+      if (opened) return;
+      // Never "Logged in successfully" without a session: the header would still offer Login.
+      if (await hasSessionAction()) {
+        onLoginSuccess();
+        return;
+      }
+      setPending(false);
+      setLoginStep("choose");
+      setShowLoginModal(true);
+      setError("Sign-in did not complete. Please try again.");
       return;
     }
     const profile = profileResult.profile;
@@ -404,7 +414,7 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     const popup = window.open(
-      "/auth/google",
+      underBasePath("/auth/google"),
       "bhavano-google-auth",
       "width=500,height=640,menubar=no,toolbar=no,location=no,status=no",
     );
