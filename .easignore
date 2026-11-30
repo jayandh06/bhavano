@@ -74,3 +74,10 @@ data/geoip/
 leads_output/
 ads_keyword_audit.out.txt
 *.zip
+
+# Local scripts, backups and artwork at the repo root, and Claude Code files: never part of a build, and not to be uploaded.
+/*.py
+/ads_*
+/app.json
+/assets/
+.claude/
