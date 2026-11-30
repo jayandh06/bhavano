@@ -1,6 +1,6 @@
 # US listings: the poster states the assigned schools
 
-## Status: phases 1 and 2 built and deployed to the US, schools loaded (2026-11-30), switched off until the lawyer's check; phase 3 (app) not built
+## Status: switched on for the US 2026-11-30 (website, server, admin), on the owner's instruction; lawyer's check not recorded; phase 3 (app) not built
 
 Part of [us-listing-model.md](us-listing-model.md). US only; India's forms and pages do not change.
 
@@ -118,13 +118,17 @@ committed `packages/types/dist`.
 1. Lawyer's check of the fields and wording.
 2. Done 2026-11-30: US deployed and schools loaded. Each year, reload in the server container (`/app/apps/bff`):
    `npx tsx prisma/loadUsSchools.ts --year <year>`.
-3. Set `assignedSchools: true` for the US, update the tests that expect it off, deploy the US again, and try a real posting.
+3. Done 2026-11-30: switched on and deployed (the US Terms and Privacy dates updated).
+4. Still open: the lawyer's check of the fields and wording; a real posting and edit by a signed-in user.
+
+## Known limits
+- Apps built before the switch do not show the school boxes. They keep stored school answers when editing, but moving the pin there
+  does not look up the district or clear them. A new app build shows typed boxes only (phase 3 adds the lists).
 
 ## Phase 1 as built (2026-11-29)
-- **Switch:** `assignedSchools` in `packages/types/src/market.ts`, off for both markets. With it off no form asks and no listing page
-  shows the answers; the US Terms line is hidden too. To release: get the lawyer's check, set it to `true` for the US, update the
-  test that expects it off, and deploy the US server, website and admin (the app needs a new build, since it carries its own copy of
-  the settings).
+- **Switch:** `assignedSchools` in `packages/types/src/market.ts`, on for the US since 2026-11-30, off for India. With it off no form
+  asks and no listing page shows the answers; the US Terms and Privacy lines are hidden too. To switch off again: set it to `false`
+  for the US, update the test that expects it on, and deploy the US server, website and admin. An app build carries its own copy.
 - The four fields and the shared checks are in `assignedSchools.ts`. The server refuses a bad name and trims it, and the AI writer is
   given the answers without schools. The completeness meter never asks for them.
 - The website and app show the form note and the listing page note. The admin listing page warns about an entry that reads like a

@@ -7,15 +7,15 @@ import {
 import { categoryFieldsFor, groupFieldsBySection, listingAttributeIssues, listingCompleteness } from '@bhavano/types/categoryFields';
 import { MARKETS } from '@bhavano/types/market';
 
-/** The schools a US poster states (docs/plans/us-assigned-schools.md, phase 1): names only, optional, and off until the lawyer's check. */
+/** The schools a US poster states (docs/plans/us-assigned-schools.md): names only and optional; asked in the US, never in India. */
 
 const HOMES = ['house', 'townhouse', 'condo', 'apartment', 'manufactured'] as const;
 const keysOf = (category: Parameters<typeof categoryFieldsFor>[0], market: 'in' | 'us') => categoryFieldsFor(category, market).map((f) => f.key);
 
-/** Runs with the US switch on, whatever the shipped setting is. */
-function switchedOn<T>(run: () => T): T {
+/** Runs with the US switch set as given (on by default), whatever the shipped setting is. */
+function switchedOn<T>(run: () => T, on = true): T {
   const was = MARKETS.us.assignedSchools;
-  MARKETS.us.assignedSchools = true;
+  MARKETS.us.assignedSchools = on;
   try {
     return run();
   } finally {
@@ -24,18 +24,16 @@ function switchedOn<T>(run: () => T): T {
 }
 
 describe('the switch', () => {
-  it('is off in both markets as shipped, so no form asks yet', () => {
-    expect([MARKETS.in.assignedSchools, MARKETS.us.assignedSchools]).toEqual([false, false]);
-    for (const category of HOMES) {
-      for (const key of SCHOOL_FIELD_KEYS) expect(keysOf(category, 'us')).not.toContain(key);
-    }
+  it('is on in the US and off in India as shipped', () => {
+    expect([MARKETS.in.assignedSchools, MARKETS.us.assignedSchools]).toEqual([false, true]);
+    for (const category of HOMES) expect(keysOf(category, 'us')).toEqual(expect.arrayContaining([...SCHOOL_FIELD_KEYS]));
   });
 
   it('asks about the four on US homes when on, and goes back when off', () => {
     switchedOn(() => {
       for (const category of HOMES) expect(keysOf(category, 'us')).toEqual(expect.arrayContaining([...SCHOOL_FIELD_KEYS]));
     });
-    expect(keysOf('house', 'us')).not.toContain('highSchool');
+    switchedOn(() => expect(keysOf('house', 'us')).not.toContain('highSchool'), false);
   });
 
   it('never asks about them on other US categories or in India', () => {

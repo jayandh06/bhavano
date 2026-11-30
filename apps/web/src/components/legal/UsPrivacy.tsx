@@ -10,7 +10,7 @@ export function UsPrivacy() {
   const analytics = !!process.env.NEXT_PUBLIC_GTM_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="26 November 2026">
+    <StaticPageLayout title="Privacy Policy" updated="30 November 2026">
       <DraftNotice />
 
       <PageSection heading="Who we are">

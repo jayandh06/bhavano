@@ -71,7 +71,7 @@ exports.MARKETS = {
         phoneOtpAvailable: false,
         paymentsEnabled: false,
         appPaymentsEnabled: false,
-        assignedSchools: false,
+        assignedSchools: true,
         indiaContent: false,
         contactConsentPreTicked: false,
         // Houses, apartments, condos, townhouses, manufactured homes, multi-family buildings, rooms, land ("plot"), storage and commercial space
