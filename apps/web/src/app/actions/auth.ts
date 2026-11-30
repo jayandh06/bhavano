@@ -5,6 +5,7 @@ import type { LinkIdentifierResult, UserProfileDto } from "@bhavano/types";
 import type { EmailLoginMode } from "@bhavano/types/loginSettings";
 import { fetchLoginMethods, fetchProfile, fetchSeekerContactSettings, getVisitContext, linkPhone, logout, sendOtp, type OtpChannel, type VisitContext } from "@/lib/bff";
 import { isAccessTokenValid } from "@/lib/session";
+import { underBasePath } from "@/lib/basePath";
 import { auth, unstable_update } from "@/auth";
 
 /** `signIn()` posts every field through `URLSearchParams`, which stringifies `undefined` as the
@@ -79,7 +80,7 @@ export async function getLoginMethodsAction(): Promise<EmailLoginMode> {
  * scheme-qualified URL. */
 export async function signInWithGoogleAction(redirectTo?: string): Promise<void> {
   const safe = redirectTo && redirectTo.startsWith("/") && !redirectTo.startsWith("//") ? redirectTo : undefined;
-  await signIn("google", safe ? { redirectTo: safe } : undefined);
+  await signIn("google", safe ? { redirectTo: underBasePath(safe) } : undefined);
 }
 
 /** Google One Tap: `credential` is the Google ID token GIS handed the page. */
@@ -149,7 +150,7 @@ export async function signOutAction(): Promise<void> {
   // out (e.g. an already-expired token would 401 here, which is fine to ignore).
   const session = await auth();
   if (session?.accessToken) await logout(session.accessToken).catch(() => {});
-  await signOut({ redirectTo: "/" });
+  await signOut({ redirectTo: underBasePath("/") });
 }
 
 /** Links a verified phone number to the currently logged-in user — used by the profile page

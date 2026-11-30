@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { underBasePath } from "@/lib/basePath";
 
 /** Both windows agree on this string; `AuthGateProvider` ignores a message carrying anything else. */
 export const AUTH_POPUP_MESSAGE = "bhavano:auth-complete";
@@ -28,7 +29,7 @@ export function AuthPopupComplete({ ok }: { ok: boolean }) {
       window.close();
       return;
     }
-    window.location.replace("/");
+    window.location.replace(underBasePath("/"));
   }, [ok]);
 
   return (

@@ -1,4 +1,5 @@
 import { signIn } from "@/auth";
+import { underBasePath } from "@/lib/basePath";
 
 /**
  * Starts Google sign-in, for the popup window `AuthGateProvider` opens.
@@ -14,7 +15,7 @@ import { signIn } from "@/auth";
  * an open redirect on the back of a real login.
  */
 export async function GET(): Promise<never> {
-  await signIn("google", { redirectTo: "/auth/complete" });
+  await signIn("google", { redirectTo: underBasePath("/auth/complete") });
   // Unreachable: signIn throws a redirect.
   throw new Error("signIn did not redirect");
 }

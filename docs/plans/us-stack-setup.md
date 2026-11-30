@@ -138,6 +138,11 @@ address needs the rule updated. `DATABASE_URL` for the US `.env` uses the DB's p
   site's `/us/auth/google` redirects to Google with `redirect_uri=https://www.bhavano.com/us/api/auth/callback/google` and Google shows its sign-in page (no `redirect_uri_mismatch`). A full sign-in cannot
   finish yet: the app always sends the www address (`AUTH_URL`), so Google returns the user to `www.bhavano.com/us/...`, which India's Caddy does not route to the US host until the `/us` routing step (or
   `NEXTAUTH_URL` is temporarily pointed at `us-origin` for a test).
+- **Web sign-in fix (2026-11-30):** signing in on the US site said "Logged in successfully" while the header still offered Login. The
+  Google popup opened `/auth/google` without `/us`, which is India's, so the person signed in to India. Next prefixes its own links
+  but not `window.open`, `window.location` or Auth.js `redirectTo`: those now go through `underBasePath` (`apps/web/src/lib/basePath.ts`,
+  guarded by `basePathLinks.test.ts`), including sign-out, "post another ad" and the poster fallback. The popup flow no longer
+  reports success without a session.
 - **Sign-in route fix (2026-11-25):** `/us/api/auth/*` answered 400 (`UnknownAction: Cannot parse action at /api/auth/csrf`): Auth.js takes its base path from the pathname of `AUTH_URL`
   (`/us/api/auth`), but Next strips `/us` before the route handler runs. `apps/web/src/lib/authRequest.ts` restores the prefix on the incoming request (a no-op for India), used by the auth route. Unit-tested,
   and verified on the US host after deploying `sha-da3807b8` (2026-11-25): `/us/api/auth/providers`, `csrf` and `session` answer 200, and the providers list Google with the callback

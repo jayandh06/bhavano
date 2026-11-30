@@ -12,7 +12,7 @@ import { reportPostAction } from "@/lib/postActionTrail";
 import { Icon } from "./Icon";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { OwnerFacebookShare } from "./OwnerFacebookShare";
-import { withBasePath } from "@/lib/basePath";
+import { underBasePath, withBasePath } from "@/lib/basePath";
 import { useMarket } from "@/lib/useMarket";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.bhavano.com";
@@ -83,7 +83,7 @@ export function OwnerWhatsAppShare({
     } catch (error) {
       // The share sheet being dismissed is not an error worth showing.
       if (!(error instanceof DOMException && error.name === "AbortError")) {
-        window.open(`/listings/${listing.id}/poster`, "_blank", "noopener");
+        window.open(underBasePath(`/listings/${listing.id}/poster`), "_blank", "noopener");
       }
     } finally {
       setPosterBusy(false);
