@@ -1,6 +1,6 @@
 # US payments with an Indian company (Razorpay or Stripe India)
 
-## Status: Razorpay chosen, code built, international payments approved and policy pages written (2026-11-29); US payments still switched off
+## Status: US website payments switched on in code (2026-11-30); apps still sell nothing; no real US payment made yet
 
 Part of [us-market-expansion.md](us-market-expansion.md). Today the US sells nothing (`paymentsEnabled: false`) and India uses
 Razorpay (website, Android) and Apple In-App Purchase (iPhone). India's behaviour does not change.
@@ -32,8 +32,8 @@ invite before building.
 
 ## Design: common to both
 - `appPaymentsEnabled` market setting: India `true`, US `false`. The app reads it; the website and server keep `paymentsEnabled`. The
-  US website can then sell while the apps offer nothing. App requests (`X-Client: app`) keep getting no upgrade offer from the server
-  while it is false.
+  US website can then sell while the apps offer nothing. The server does not tell clients apart: the app hides offers itself, and a
+  server error about a photo or video limit may still mention Featured.
 - Currency comes from the market. `'INR'` is written directly throughout `payments.service.ts` today.
 - Dollar defaults already exist for Feature, instant alerts, plans and contact credits; the owner confirms them. Listing fees default
   to zero.
@@ -94,6 +94,18 @@ Not run against Razorpay: no order has been created in dollars with real or test
 3. Confirm the prices in the US admin. Keep US listing fees at zero while the apps cannot pay: a fee would hold ads posted in an app.
 4. Keep the Featured nudge messages off in the US until the apps sell: an app shows them as plain text offering Featured.
 5. Set `paymentsEnabled: true` for the US in `packages/types/src/market.ts`, update the tests that expect it off, and deploy.
+
+## Switched on (2026-11-30)
+- `paymentsEnabled: true` for the US. While `appPaymentsEnabled` is false the server also refuses Apple purchase intents, and no
+  Featured message is sent (automatic, follow-up, expiry reminder or the admin's manual one), since they reach people in the apps.
+- New market setting `phoneAlerts` (India on, US off): no WhatsApp or SMS wording or alert-channel choice where neither is sent. In
+  the US, what Instant Alerts adds is an email about interest in an ad for owners without the app (new messages are emailed anyway).
+- US Privacy Policy names Razorpay while the switch is on. US receipts for Instant Alerts have their own copies; the US
+  "requirement captured" copy was removed, so it now points to the plans like India's.
+- US admin settings read 2026-11-30: Featured $5 (7 days), $10 (15), $10 (30); coworking, PG, storage and furniture $5; Instant
+  Alerts $5; seller slot pack $5; Agent Pro $10; Plus $5, $10, $15; 5 contact credits $5; listing fees 0.
+- **Still open:** the Razorpay webhook in the dashboard (`payment.captured`); one real US$5 purchase and refund; tax advice.
+- **To switch off:** set `paymentsEnabled: false` for the US, update the tests, deploy.
 
 ## Open questions
 1. Refunds: do they remove the Feature or credits? (Today a refund changes nothing in India either.)

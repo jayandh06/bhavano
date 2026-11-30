@@ -259,7 +259,12 @@ export function BoostBundlePicker({
         {(
           [
             ["featured", "A gold Featured badge, ranked above regular listings"],
-            ["bell", "Instant Alerts included: get emailed and WhatsApp'd the moment someone messages or shows interest"],
+            [
+              "bell",
+              market.phoneAlerts
+                ? "Instant Alerts included: get emailed and WhatsApp'd the moment someone messages or shows interest"
+                : "Instant Alerts included: an email when someone shows interest, if you don't use the app",
+            ],
           ] as const
         ).map(([icon, text]) => (
           <li key={text} className="flex items-start gap-2 text-[13px] text-text-soft">

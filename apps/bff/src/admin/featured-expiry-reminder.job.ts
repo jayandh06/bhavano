@@ -55,7 +55,8 @@ export class FeaturedExpiryReminderJob {
 
   /** Exposed for a one-off run and for tests; returns how many reminders went out. */
   async sendReminders(now = new Date()): Promise<number> {
-    if (!MARKET.paymentsEnabled) return 0;
+    // Only where the apps sell too: this message also reaches people in an app, which could not act on it.
+    if (!MARKET.paymentsEnabled || !MARKET.appPaymentsEnabled) return 0;
     const senderId = await this.resolveSenderId();
     if (!senderId) {
       this.logger.warn('No sending admin found (set BOOST_NUDGE_SENDER_USER_ID or create an admin user)');

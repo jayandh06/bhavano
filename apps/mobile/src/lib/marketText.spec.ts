@@ -1,5 +1,5 @@
 import { REQUIREMENT_INTENTS, budgetPresetsFor, formatCompactInr } from "@bhavano/types/requirementQuestions";
-import { MARKETS } from "@bhavano/types/market";
+import { appMarket, MARKETS } from "@bhavano/types/market";
 import { HOME_TABS, homeTabs } from "../components/home/categories";
 import { bedroomListText, bedroomText, budgetChoices, compactMoney, requirementCategoriesFor, requirementIntentsFor, savedSearchMoney, spell } from "./marketText";
 
@@ -22,8 +22,10 @@ describe("India is exactly as before", () => {
 });
 
 describe("the US", () => {
-  it("has no payments, phone codes, India content or ticked consent box", () => {
-    expect(MARKETS.us).toMatchObject({ paymentsEnabled: false, phoneOtpAvailable: false, indiaContent: false, contactConsentPreTicked: false });
+  it("sells nothing in the app, and has no phone codes, India content or ticked consent box", () => {
+    // The website sells; the app reads `appMarket`, which goes by the app's own switch.
+    expect(appMarket("us")).toMatchObject({ paymentsEnabled: false, phoneOtpAvailable: false, indiaContent: false, contactConsentPreTicked: false });
+    expect(MARKETS.us.appPaymentsEnabled).toBe(false);
   });
 
   it("offers its own categories: no PG or coworking, with condo, townhouse, multi-family, land and room", () => {

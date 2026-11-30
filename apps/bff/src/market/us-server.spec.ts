@@ -2,17 +2,20 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * What the server says and charges where nothing is sold (the US), with India beside it so a change to one cannot quietly move the other.
+ * What the server says and charges in the US (selling on the website only) and where nothing is sold, with India beside it so a change
+ * to one cannot quietly move the other.
  * Modules read MARKET when first loaded, so each market loads its own copy of them.
  */
 type Id = 'in' | 'us';
 
-function load<T>(market: Id, path: string): T {
+function load<T>(market: Id, path: string, selling?: boolean): T {
   const original = process.env.MARKET;
   process.env.MARKET = market;
   let loaded!: T;
   try {
     jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      if (selling === false) require('@bhavano/types/market').MARKETS[market].paymentsEnabled = false;
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       loaded = require(path) as T;
     });
@@ -27,19 +30,23 @@ const PAYMENTS_UNAVAILABLE = { response: { code: 'PAYMENTS_UNAVAILABLE' }, statu
 
 describe('charging', () => {
   type Payments = typeof import('../payments/payments.service');
-  const razorpay = (market: Id) => {
-    const { PaymentsService } = load<Payments>(market, '../payments/payments.service');
+  const razorpay = (market: Id, selling?: boolean) => {
+    const { PaymentsService } = load<Payments>(market, '../payments/payments.service', selling);
     const getRazorpay = (PaymentsService.prototype as unknown as { getRazorpay: () => unknown }).getRazorpay;
     return () => getRazorpay.call({ config: { get: () => undefined } });
   };
 
-  it('is refused in the US, even with a payment client configured', () => {
-    expect(razorpay('us')).toThrow('Payments are not available yet.');
+  it('is refused where nothing is sold, even with a payment client configured', () => {
+    expect(razorpay('us', false)).toThrow('Payments are not available yet.');
     try {
-      razorpay('us')();
+      razorpay('us', false)();
     } catch (error) {
       expect(error).toMatchObject(PAYMENTS_UNAVAILABLE);
     }
+  });
+
+  it('is open in the US', () => {
+    expect(razorpay('us')).toThrow('Payments are not configured on this server yet');
   });
 
   it('works as before in India', () => {
@@ -55,11 +62,18 @@ describe('charging', () => {
 
 describe('an ad that asks for something paid', () => {
   const settings = { propertyListingFee: 99, coworkingPgStorageListingFee: 0, furnitureInteriorsListingFee: 0, allowLivePublishWithPendingPayment: false };
-  const holds = (market: Id) => load<typeof import('../listings/holds-for-payment')>(market, '../listings/holds-for-payment').holdsForPayment;
+  const holds = (market: Id, selling?: boolean) =>
+    load<typeof import('../listings/holds-for-payment')>(market, '../listings/holds-for-payment', selling).holdsForPayment;
 
-  it('is posted live in the US, whatever the fee settings say', () => {
-    expect(holds('us')('apartment', settings, true)).toBe(false);
-    expect(holds('us')('apartment', settings, false)).toBe(false);
+  it('is posted live where nothing is sold, whatever the fee settings say', () => {
+    expect(holds('us', false)('apartment', settings, true)).toBe(false);
+    expect(holds('us', false)('apartment', settings, false)).toBe(false);
+  });
+
+  it('waits in the US for a Feature chosen on the website, and not for a fee of zero', () => {
+    const free = { ...settings, propertyListingFee: 0 };
+    expect(holds('us')('apartment', free, true)).toBe(true);
+    expect(holds('us')('apartment', free, false)).toBe(false);
   });
 
   it('still waits for payment in India', () => {
@@ -103,8 +117,12 @@ describe('paid offers in the US', () => {
 });
 
 describe('links in requirement messages', () => {
-  function notifications(market: Id, env: Record<string, string> = {}) {
-    const { NotificationsService } = load<typeof import('../notifications/notifications.service')>(market, '../notifications/notifications.service');
+  function notifications(market: Id, env: Record<string, string> = {}, selling?: boolean) {
+    const { NotificationsService } = load<typeof import('../notifications/notifications.service')>(
+      market,
+      '../notifications/notifications.service',
+      selling,
+    );
     const dispatch = jest.fn().mockResolvedValue('email');
     // Only what these two messages touch.
     const self = Object.assign(Object.create(NotificationsService.prototype) as object, {
@@ -115,6 +133,13 @@ describe('links in requirement messages', () => {
     return { self, sentText };
   }
   const user = { email: 'a@example.com', phone: null };
+
+  it('offers no plan where nothing is sold', async () => {
+    const { self, sentText } = notifications('us', {}, false);
+    await self.notifyRequirementCaptured(user, 'a 2 bed', false);
+    expect(sentText()).toContain('/my-requirements');
+    expect(sentText()).not.toContain('/premium');
+  });
 
   it.each<[Id, Record<string, string>, string | null]>([
     ['in', {}, 'https://admin.bhavano.com/requirements'],
@@ -130,7 +155,7 @@ describe('links in requirement messages', () => {
   it.each<[Id, boolean, string]>([
     ['in', false, '/premium'],
     ['in', true, '/my-requirements'],
-    ['us', false, '/my-requirements'],
+    ['us', false, '/premium'],
     ['us', true, '/my-requirements'],
   ])('the %s confirmation (alert: %s) links to %s', async (market, hasAlert, path) => {
     const { self, sentText } = notifications(market);
@@ -150,8 +175,20 @@ describe('email copy', () => {
   /** The two emails that sell the Featured upgrade: sent only where payments are on, so their US copies keep the offer, in dollars. */
   const offers = ['boost-promotion', 'boost-promotion-offer'];
 
-  it('has US copies of the emails that name India or offer something to buy', () => {
-    expect(usFolders.sort()).toEqual([...offers, 'claim-listing', 'listing-posted', 'listing-posted-reminder', 'requirement-captured-no-alert', 'welcome']);
+  /** Sent after a purchase: they name what was bought, without India's WhatsApp. */
+  const receipts = ['boost-instant-alerts-activated', 'instant-alerts-activated'];
+
+  it('has US copies of the emails that name India or WhatsApp, or offer something to buy', () => {
+    expect(usFolders.sort()).toEqual(
+      [...offers, ...receipts, 'claim-listing', 'listing-posted', 'listing-posted-reminder', 'welcome'].sort(),
+    );
+  });
+
+  it.each(receipts)('the US %s names no India or WhatsApp, and uses only values the India one is given', (folder) => {
+    const us = loader('us')(`email/${folder}`);
+    expect(wording(us)).not.toMatch(/India|₹|WhatsApp/);
+    const india = placeholders(loader('in')(`email/${folder}`));
+    for (const used of placeholders(us)) expect(india).toContain(used);
   });
 
   it.each(offers)('the US %s quotes dollars, and uses only values the India one is given', (folder) => {
@@ -162,7 +199,7 @@ describe('email copy', () => {
     for (const used of placeholders(us)) expect(india).toContain(used);
   });
 
-  it.each(usFolders.filter((folder) => !offers.includes(folder)))('the US %s names no India or paid feature, and uses only values the India one is given', (folder) => {
+  it.each(usFolders.filter((folder) => !offers.includes(folder) && !receipts.includes(folder)))('the US %s names no India or paid feature, and uses only values the India one is given', (folder) => {
     expect(existsSync(join(root, 'email', folder))).toBe(true);
     const us = loader('us')(`email/${folder}`);
     expect(wording(us)).not.toMatch(/India|₹|WhatsApp|Featur|Boost|instant alert|plots|PG accommodation|brokerage|favourite/i);
