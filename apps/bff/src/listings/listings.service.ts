@@ -149,7 +149,11 @@ import { isMetaTraffic, sendMetaConversion } from '../ads/meta-capi';
 import { MARKET } from '../market/market-config';
 import { allowsPerUnitPrice, marketDealIssue } from '@bhavano/types/postingRules';
 import { entitlementFor } from '@bhavano/types/market';
-import { schoolNameIssue } from '@bhavano/types/assignedSchools';
+import {
+  SCHOOL_DISTRICT_ID_KEY,
+  SCHOOL_DISTRICT_ID_PATTERN,
+  schoolNameIssue,
+} from '@bhavano/types/assignedSchools';
 
 /** `create`'s admin-assisted mode — see ListingsService.createAssisted. */
 export interface AssistedCreateOptions {
@@ -3880,7 +3884,20 @@ export class ListingsService {
     attributes: Record<string, unknown>,
   ): Record<string, unknown> {
     const normalized: Record<string, unknown> = { ...attributes };
-    for (const field of categoryFieldsFor(category, MARKET.id)) {
+    const fields = categoryFieldsFor(category, MARKET.id);
+    // The remembered school district belongs only beside the school questions, and only in its own shape.
+    const districtId = normalized[SCHOOL_DISTRICT_ID_KEY];
+    if (
+      districtId !== undefined &&
+      !(
+        fields.some((field) => field.key === 'schoolDistrict') &&
+        typeof districtId === 'string' &&
+        SCHOOL_DISTRICT_ID_PATTERN.test(districtId)
+      )
+    ) {
+      delete normalized[SCHOOL_DISTRICT_ID_KEY];
+    }
+    for (const field of fields) {
       // `area` is a number with an accompanying unit — the number itself normalizes exactly like
       // `number` does; the unit sibling key isn't touched here; validated/defaulted in
       // assertValidAttributes and normalizeAreaUnit below.

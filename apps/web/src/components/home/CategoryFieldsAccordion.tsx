@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ListingCategory, TransactionType } from "@bhavano/types";
 import type { FieldDef, FieldOption, FieldSection, ListingCompleteness } from "@bhavano/types/categoryFields";
 import {
@@ -23,7 +23,16 @@ import { useClickOutside } from "@/lib/useClickOutside";
 import { Icon, isIconName } from "./Icon";
 import { useMarket } from "@/lib/useMarket";
 import { marketAreaUnits } from "@bhavano/types/market";
-import { SCHOOL_FORM_NOTE } from "@bhavano/types/assignedSchools";
+import {
+  SCHOOL_DISTRICT_CHANGED_NOTE,
+  SCHOOL_FORM_NOTE,
+  SCHOOL_LIST_CREDIT,
+  SCHOOL_LIST_CREDIT_URL,
+  SCHOOL_LOOKUP_FAILED_NOTE,
+} from "@bhavano/types/assignedSchools";
+import { SCHOOL_LIST_OF, type SchoolLists } from "@/lib/schoolLists";
+import { SchoolPicker } from "./SchoolPicker";
+import { useSchoolLists } from "./useSchoolLists";
 
 /** Half of the stacked arrow column beside a counter's value — no border or radius of its own,
  * since the wrapper supplies the frame. */
@@ -200,6 +209,9 @@ function isChoiceButtons(field: FieldDef): boolean {
   );
 }
 
+/** The district's pick lists, once the pin has been looked up. */
+const SchoolListsContext = createContext<SchoolLists | null>(null);
+
 /** Renders one field's input control — the same switch every category-field form in the app
  * needs (toggle / multi-select / select / number / text), factored out so it isn't copy-pasted
  * per consumer of `CATEGORY_FIELD_CONFIG`. */
@@ -212,6 +224,20 @@ function CategoryFieldInput({
   value: string | string[] | undefined;
   onChange: (value: string | string[]) => void;
 }) {
+  const schoolLists = useContext(SchoolListsContext);
+  const schoolList = schoolLists?.[SCHOOL_LIST_OF[field.key]];
+  if (schoolList?.length) {
+    return (
+      <SchoolPicker
+        label={field.label}
+        value={typeof value === "string" ? value : ""}
+        options={schoolList}
+        maxLength={field.maxLength}
+        onChange={onChange}
+      />
+    );
+  }
+
   if (field.type === "area") {
     // The unit picker (when there is more than one) renders as its own adjacent grid cell —
     // see FieldRunBlock — not paired inline here, so this is just a plain number input.
@@ -541,7 +567,10 @@ function FieldRunBlock({
                         : isChoiceButtons(field)
                           ? // Three or four buttons wrap in one column, on a phone and on a desktop alike.
                             "col-span-2"
-                          : undefined
+                          : field.format === "schoolName"
+                            ? // School names are long: a row each on a phone.
+                              "col-span-full sm:col-span-1"
+                            : undefined
                   }
                 >
                   <CategoryField
@@ -696,6 +725,8 @@ export function CategoryFieldsAccordion({
   sectionExtras,
   fieldNote,
   feedback,
+  schoolLocation,
+  savedSchoolLocation,
 }: {
   category: ListingCategory;
   transactionType: TransactionType;
@@ -713,6 +744,10 @@ export function CategoryFieldsAccordion({
   fieldNote?: { key: string; text: string } | null;
   /** Messages, highlight and blur callback for the Details step. Omitted by the edit form. */
   feedback?: FieldFeedback;
+  /** The map pin, for the school district and its pick lists where this form asks about schools. */
+  schoolLocation?: { lat: number; lng: number } | null;
+  /** The pin already saved on the listing being edited (see `useSchoolLists`). */
+  savedSchoolLocation?: { lat: number; lng: number } | null;
 }) {
   const market = useMarket();
   const visibleFields = categoryFieldsFor(category, market.id).filter(
@@ -720,6 +755,13 @@ export function CategoryFieldsAccordion({
   );
   const completeness = listingCompleteness(category, transactionType, attributes, market.id);
   const fieldSections = groupFieldsBySection(visibleFields, market.id);
+  const schools = useSchoolLists({
+    enabled: visibleFields.some((field) => field.section === "schools"),
+    location: schoolLocation,
+    savedLocation: savedSchoolLocation,
+    attributes,
+    onAttributesChange,
+  });
   // A category can have no field of its own in a given section (e.g. pg/coworking have no
   // category-specific "pricing" field — no maintenance fee, no brokerage) while a caller still
   // passes a sectionExtras entry for it (PostAdWizard/EditListingForm fold the shared Price/Price
@@ -760,60 +802,76 @@ export function CategoryFieldsAccordion({
     // section's box to match — comically wide for a numeric field, and just as bad for a
     // col-span-full one (multi-select/text — see FieldRunBlock below), which then filled the
     // entire page width for something like "Preferred tenant type"'s checkbox dropdown.
-    <div className="flex flex-col gap-3 max-w-[820px]">
-      {completeness.total > 0 && <CompletenessMeter completeness={completeness} />}
-      {sections.map(({ section, label, fields }) => (
-        <details
-          key={section}
-          open
-          className="border border-border rounded-[10px] bg-surface"
-        >
-          <summary className="font-bold text-[13px] text-text cursor-pointer px-4 py-3">
-            {label}
+    <SchoolListsContext.Provider value={schools.lists}>
+      <div className="flex flex-col gap-3 max-w-[820px]">
+        {completeness.total > 0 && <CompletenessMeter completeness={completeness} />}
+        {sections.map(({ section, label, fields }) => (
+          <details
+            key={section}
+            open
+            className="border border-border rounded-[10px] bg-surface"
+          >
+            <summary className="font-bold text-[13px] text-text cursor-pointer px-4 py-3">
+              {label}
+              {(() => {
+                if (!feedback?.issues) return null;
+                const left = issueCountForFields(feedback.issues, fields.map((f) => f.key), section === "pricing");
+                return left > 0 ? (
+                  <span className="ml-2 rounded-full bg-[#fdf1f0] px-2 py-0.5 text-[11px] font-bold text-[#b3413a]">{left} left</span>
+                ) : fields.some((f) => f.required) || section === "pricing" ? (
+                  <span className="ml-2 rounded-full bg-green/10 px-2 py-0.5 text-[11px] font-bold text-green">&#10003;</span>
+                ) : null;
+              })()}
+            </summary>
             {(() => {
-              if (!feedback?.issues) return null;
-              const left = issueCountForFields(feedback.issues, fields.map((f) => f.key), section === "pricing");
-              return left > 0 ? (
-                <span className="ml-2 rounded-full bg-[#fdf1f0] px-2 py-0.5 text-[11px] font-bold text-[#b3413a]">{left} left</span>
-              ) : fields.some((f) => f.required) || section === "pricing" ? (
-                <span className="ml-2 rounded-full bg-green/10 px-2 py-0.5 text-[11px] font-bold text-green">&#10003;</span>
-              ) : null;
+              const extra = section !== "other" ? sectionExtras?.[section] : undefined;
+              return (
+                <div className="flex flex-col gap-4 px-4 pb-4">
+                  {extra}
+                  {section === "schools" && (
+                    <div aria-live="polite" className="flex flex-col gap-1 text-[12px] text-muted">
+                      <p className="m-0">{SCHOOL_FORM_NOTE}</p>
+                      {schools.loading && <p className="m-0">Looking up the school district…</p>}
+                      {schools.cleared && <p className="m-0 font-bold text-text">{SCHOOL_DISTRICT_CHANGED_NOTE}</p>}
+                      {schools.failed && fields.some((field) => attributes[field.key]) && (
+                        <p className="m-0 font-bold text-text">{SCHOOL_LOOKUP_FAILED_NOTE}</p>
+                      )}
+                    </div>
+                  )}
+                  {groupSectionFields(section, fields, market.id).map((group, i) => (
+                    <div
+                      key={group.id}
+                      role={group.label ? "group" : undefined}
+                      aria-label={group.label ?? undefined}
+                      className={`flex flex-col gap-3 ${group.label && (i > 0 || extra) ? "border-t border-border pt-4" : ""}`}
+                    >
+                      {group.label && (
+                        <div className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-muted">{group.label}</div>
+                      )}
+                      {groupFieldsByChain(group.fields).map((run) => (
+                        <FieldRunBlock
+                          key={run.fields[0].key}
+                          run={run}
+                          attributes={attributes}
+                          onChange={setFieldValue}
+                          onUnitChange={setFieldUnit}
+                          fieldNote={fieldNote}
+                          feedback={feedback}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                  {section === "schools" && schools.lists && Object.keys(SCHOOL_LIST_OF).some((key) => schools.lists?.[SCHOOL_LIST_OF[key]].length) && (
+                    <a href={SCHOOL_LIST_CREDIT_URL} target="_blank" rel="noopener noreferrer" className="text-[11px] text-muted underline">
+                      {SCHOOL_LIST_CREDIT}
+                    </a>
+                  )}
+                </div>
+              );
             })()}
-          </summary>
-          {(() => {
-            const extra = section !== "other" ? sectionExtras?.[section] : undefined;
-            return (
-              <div className="flex flex-col gap-4 px-4 pb-4">
-                {extra}
-                {section === "schools" && <p className="m-0 text-[12px] text-muted">{SCHOOL_FORM_NOTE}</p>}
-                {groupSectionFields(section, fields, market.id).map((group, i) => (
-                  <div
-                    key={group.id}
-                    role={group.label ? "group" : undefined}
-                    aria-label={group.label ?? undefined}
-                    className={`flex flex-col gap-3 ${group.label && (i > 0 || extra) ? "border-t border-border pt-4" : ""}`}
-                  >
-                    {group.label && (
-                      <div className="text-[11.5px] font-bold uppercase tracking-[0.05em] text-muted">{group.label}</div>
-                    )}
-                    {groupFieldsByChain(group.fields).map((run) => (
-                      <FieldRunBlock
-                        key={run.fields[0].key}
-                        run={run}
-                        attributes={attributes}
-                        onChange={setFieldValue}
-                        onUnitChange={setFieldUnit}
-                        fieldNote={fieldNote}
-                        feedback={feedback}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
-        </details>
-      ))}
-    </div>
+          </details>
+        ))}
+      </div>
+    </SchoolListsContext.Provider>
   );
 }

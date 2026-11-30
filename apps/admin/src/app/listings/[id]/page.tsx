@@ -5,6 +5,7 @@ import type { ListingEditLogEntryDto, ListingEngagementRowDto } from "@bhavano/t
 import { formatInrWithWords, listingPriceText } from "@bhavano/types/priceWords";
 import { ChangeNote } from "@/components/ChangeNote";
 import {
+  fetchDistrictSchoolNames,
   fetchListingById,
   fetchListingConversations,
   fetchListingEditHistory,
@@ -28,7 +29,7 @@ import { FullPageLink } from "@/components/FullPageLink";
 import { CopyButton } from "@/components/CopyButton";
 import { SKIP_REMEMBER_PARAM } from "@/lib/rememberedFilters";
 import { adminMarket } from "@/lib/market";
-import { schoolNamesToReview } from "@bhavano/types/assignedSchools";
+import { SCHOOL_DISTRICT_ID_KEY, schoolNamesToReview } from "@bhavano/types/assignedSchools";
 /** Styling for each `ListingEngagementRowDto.action` value — gold for contact reveals since
  * that's the paid-feature action (same color `boostPromo`/gold-tier UI elsewhere in admin uses
  * for anything tied to a paid credit), green for a free like, muted for a plain view. */
@@ -164,6 +165,12 @@ export default async function ListingModerationPage({
   const listing = await fetchListingById(accessToken, id).catch(() => null);
   if (!listing) notFound();
 
+  // A real school's name can contain a flagged word, so a name from the district's own list is not warned about.
+  const flagged = schoolNamesToReview(listing.attributes);
+  const districtId = listing.attributes[SCHOOL_DISTRICT_ID_KEY];
+  const listed = flagged.length > 0 && typeof districtId === "string" ? await fetchDistrictSchoolNames(districtId) : [];
+  const schoolsToCheck = flagged.filter((name) => !listed.includes(name));
+
   const likedPage = parsePage(str(sp.likedPage));
   const likedLimit = parsePageSize(str(sp.likedLimit));
   const msgPage = parsePage(str(sp.msgPage));
@@ -213,14 +220,15 @@ export default async function ListingModerationPage({
           {listing.specs.length > 0 && (
             <div style={{ fontSize: 13, color: "var(--text-soft)", marginBottom: 8 }}>Specs: {listing.specs.join(", ")}</div>
           )}
-          {schoolNamesToReview(listing.attributes).length > 0 && (
+          {schoolsToCheck.length > 0 && (
             <p style={{ fontSize: 13, color: "#b3413a", fontWeight: 600 }}>
-              Check the school answers: {schoolNamesToReview(listing.attributes).join("; ")} reads like a rating or praise, not a name.
+              Check the school answers: {schoolsToCheck.join("; ")} reads like a rating or praise, not a name.
             </p>
           )}
           {Object.keys(listing.attributes).length > 0 && (
             <div style={{ fontSize: 13, color: "var(--text-soft)", marginBottom: 8 }}>
               {Object.entries(listing.attributes)
+                .filter(([k]) => k !== SCHOOL_DISTRICT_ID_KEY)
                 .map(([k, v]) => `${k}: ${v}`)
                 .join(" · ")}
             </div>

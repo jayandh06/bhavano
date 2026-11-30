@@ -1,3 +1,4 @@
+import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
 import type { LoginSettingsDto, MoveToMobileAudienceDto, MoveToMobileSendResultDto } from "@bhavano/types/loginSettings";
 import type { OwnerAlertSettingsDto } from "@bhavano/types/ownerAlerts";
 import type { FeaturedUpsellSettingsDto } from "@bhavano/types/featuredUpsell";
@@ -299,6 +300,18 @@ export interface AdminListingsQuery {
   sort?: AdminListingSort;
   offset?: number;
   limit?: number;
+}
+
+/** A school district's public schools, as the posting form offers them. Empty on any failure. */
+export async function fetchDistrictSchoolNames(districtId: string): Promise<string[]> {
+  try {
+    const lists = await bffFetch<Omit<SchoolListsDto, "district">>(`/schools/by-district?id=${encodeURIComponent(districtId)}`, {
+      cache: "no-store",
+    });
+    return [...lists.elementary, ...lists.middle, ...lists.high];
+  } catch {
+    return [];
+  }
 }
 
 export function fetchAdminListings(accessToken: string, query: AdminListingsQuery): Promise<AdminListingsPage> {

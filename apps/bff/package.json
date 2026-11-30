@@ -28,6 +28,7 @@
     "remap:known-cities": "tsx prisma/remapToKnownCities.ts",
     "prisma:seed:demo-listings": "tsx prisma/seedDemoListings.ts",
     "prisma:seed:bulk-import-owner": "tsx prisma/seedBulkImportOwner.ts",
+    "load:us-schools": "tsx prisma/loadUsSchools.ts",
     "backfill:visit-geoip": "tsx prisma/backfillVisitGeoIp.ts",
     "backfill:gender-multiselect": "tsx prisma/migrateGenderToMultiSelect.ts",
     "backfill:sharing-type-multiselect": "tsx prisma/backfillSharingTypeMultiSelect.ts",

@@ -5,6 +5,7 @@ import { DEFAULT_SEEKER_CONTACT_SETTINGS, type SeekerContactSettingsDto } from "
 import type { SearchInterpretationDto } from "@bhavano/types/searchInterpretation";
 import type { AreaOverviewDto, AreaPriceStats, CityOverviewDto, PublishedAreaOverviewLink } from "@bhavano/types/areaOverview";
 import "server-only";
+import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import type { BoostPriceSettings } from "@bhavano/types/boostPricing";
@@ -331,6 +332,11 @@ export function reverseGeocodeGoogle(lat: number, lng: number): Promise<ReverseG
     body: JSON.stringify({ lat, lng }),
     cache: "no-store",
   });
+}
+
+/** The school district at a map point and its public schools (US posting forms; docs/plans/us-assigned-schools.md). */
+export function fetchSchoolsByLocation(lat: number, lng: number): Promise<SchoolListsDto> {
+  return bffFetch<SchoolListsDto>(`/schools/by-location?lat=${lat}&lng=${lng}`, { cache: "no-store" });
 }
 
 /** Best-effort — a failed error *report* must never itself surface as a second error, so this
