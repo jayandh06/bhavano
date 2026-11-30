@@ -2834,7 +2834,7 @@ export function PostAdWizard({
           </View>
           <View style={[styles.boostCard, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt, gap: 8 }]}>
             <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>Featured gets you:</Text>
-            {featuredBenefits(leadContactOn).map((text) => (
+            {featuredBenefits(leadContactOn, market.id).map((text) => (
               <View key={text} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
                 <Icon name="featured" size={14} color={colors.green} />
                 <Text style={{ flex: 1, fontSize: 13, color: colors.textSoft }}>{text}</Text>

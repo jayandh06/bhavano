@@ -3293,7 +3293,7 @@ export function PostAdWizard({
             <div className="w-full rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5">
               <p className="text-[14px] font-bold text-text mt-0 mb-2.5">Featured gets you:</p>
               <ul className="flex flex-col gap-2 m-0 p-0 list-none">
-                {featuredBenefits(leadContactOn).map((text) => (
+                {featuredBenefits(leadContactOn, market.id).map((text) => (
                   <li key={text} className="flex items-start gap-2 text-[13px] text-text-soft">
                     <Icon name="featured" className="text-green mt-[3px] shrink-0" />
                     <span>{text}</span>

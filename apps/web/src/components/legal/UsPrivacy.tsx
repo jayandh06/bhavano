@@ -85,6 +85,12 @@ export function UsPrivacy() {
             (Amazon Web Services, United States), photo storage and delivery (Cloudflare), sign-in (Google), maps and location lookup (Google
             Maps Platform) and email (Zoho Mail).
           </li>
+          {MARKETS.us.paymentsEnabled && (
+            <li>
+              <strong>Payments:</strong> when you buy a paid feature, Razorpay processes the payment. You enter your card or other payment
+              details with Razorpay; we do not receive or store them. We keep a record of what you bought, the amount and the date.
+            </li>
+          )}
           <li>
             <strong>Legal and safety:</strong> where required by law, court order or a government authority, or to protect the rights and
             safety of our users and the Platform.

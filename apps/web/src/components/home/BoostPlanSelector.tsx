@@ -11,6 +11,7 @@ import { boostRecoveryMessage } from "@bhavano/types/boostEffectiveness";
 import type { BoostEffectivenessDto } from "@bhavano/types/boostEffectiveness";
 import { Icon } from "./Icon";
 import { Currency } from "./Currency";
+import { useMarket } from "@/lib/useMarket";
 
 // Strikes out the original price rather than an arrow (₹149 → ₹99) — same convention as
 // BoostBundlePicker's PriceTag, so an offer being applied reads the same way everywhere a boost
@@ -70,6 +71,7 @@ export function BoostPlanSelector({
    * (the opposite direction) is always direct, never intercepted. */
   onSkipAttempt?: () => void;
 }) {
+  const market = useMarket();
   const platformFeeRupees =
     platformFeeSettings &&
     !platformFeeSettings.allowLivePublishWithPendingPayment &&
@@ -182,7 +184,11 @@ export function BoostPlanSelector({
           </li>
           <li className="flex items-start gap-2">
             <Icon name="bell" className="mt-[2px] text-[color:var(--gold)]" />
-            <span>Email and WhatsApp alerts for new interest or messages.</span>
+            <span>
+              {market.phoneAlerts
+                ? "Email and WhatsApp alerts for new interest or messages."
+                : "An email when someone shows interest, if you don't use the app."}
+            </span>
           </li>
           <li className="flex items-start gap-2">
             <Icon name="chart" className="mt-[2px] text-[color:var(--gold)]" />

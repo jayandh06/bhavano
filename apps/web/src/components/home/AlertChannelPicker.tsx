@@ -151,10 +151,11 @@ function AlertChannelPickerInner({
   );
 }
 
-/** Nothing in a market without payments, as in the app: it chooses between channels a Featured ad unlocks. Left
+/** Nothing where there are no payments or no WhatsApp and SMS alerts: it chooses between channels a Featured ad unlocks. Left
  * unmounted, it never reports a choice, so posting is not held up by it. */
 export function AlertChannelPicker(props: Parameters<typeof AlertChannelPickerInner>[0]) {
-  if (!useMarket().paymentsEnabled) return null;
+  const market = useMarket();
+  if (!market.paymentsEnabled || !market.phoneAlerts) return null;
   return <AlertChannelPickerInner {...props} />;
 }
 

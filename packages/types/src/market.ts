@@ -57,6 +57,8 @@ export interface MarketConfig {
   /** The phone apps may sell too. Apart from `paymentsEnabled` because the app stores have their own payment rules: a market can
    * sell on its website while its apps offer nothing. The apps read it through `appMarket`. */
   appPaymentsEnabled: boolean;
+  /** Featured ads and Instant Alerts send WhatsApp and SMS alerts here. Where false, nothing offers or promises them. */
+  phoneAlerts: boolean;
   /** The poster of a home may state its assigned schools. Off until a US lawyer has checked the wording (Fair Housing);
    * see docs/plans/us-assigned-schools.md. */
   assignedSchools: boolean;
@@ -98,6 +100,7 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     phoneOtpAvailable: true,
     paymentsEnabled: true,
     appPaymentsEnabled: true,
+    phoneAlerts: true,
     assignedSchools: false,
     indiaContent: true,
     contactConsentPreTicked: true,
@@ -126,8 +129,9 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     phoneLoginPrimary: false,
     publishRequiresVerifiedPhone: false,
     phoneOtpAvailable: false,
-    paymentsEnabled: false,
+    paymentsEnabled: true,
     appPaymentsEnabled: false,
+    phoneAlerts: false,
     assignedSchools: true,
     indiaContent: false,
     contactConsentPreTicked: false,

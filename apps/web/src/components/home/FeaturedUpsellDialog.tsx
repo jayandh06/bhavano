@@ -8,6 +8,7 @@ import { pushDataLayerEvent } from "@/lib/gtm";
 import { reportPostAction } from "@/lib/postActionTrail";
 import { readUpsellMemory, sessionFlag, setSessionFlag, writeUpsellMemory } from "@/lib/featuredUpsellMemory";
 import { useBoost } from "./BoostProvider";
+import { useMarket } from "@/lib/useMarket";
 import { Icon } from "./Icon";
 
 export interface UpsellListing {
@@ -31,6 +32,7 @@ const SHOW_DELAY_MS = 1500;
  * off by default: Admin -> Settings -> Featured prompt (docs/plans/featured-upsell-prompt.md). */
 export function FeaturedUpsellDialog({ settings, listings, leadContactOn = false }: { settings: FeaturedUpsellSettingsDto; listings: UpsellListing[]; leadContactOn?: boolean }) {
   const { boost } = useBoost();
+  const market = useMarket();
   const [active, setActive] = useState<UpsellListing | null>(null);
   const decided = useRef(false);
 
@@ -100,7 +102,7 @@ export function FeaturedUpsellDialog({ settings, listings, leadContactOn = false
           </p>
         )}
         <ul className="list-none m-0 mb-4 p-0 flex flex-col gap-1.5">
-          {featuredBenefits(leadContactOn).slice(0, 5).map((benefit) => (
+          {featuredBenefits(leadContactOn, market.id).slice(0, 5).map((benefit) => (
             <li key={benefit} className="flex gap-2 text-[13px] text-text-soft">
               <span className="text-green shrink-0">
                 <Icon name="check" />

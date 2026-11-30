@@ -44,8 +44,8 @@ export function AlertPreferenceCard({ preference }: { preference: OwnerAlertPref
   const primary = current.confirmed ? current.channels[0] : null;
   const fallbacks = current.channels.filter((c) => c !== current.channels[0] && current.available[c]);
 
-  // The choice is between channels a Featured ad unlocks; nothing is sold in this market.
-  if (!market.paymentsEnabled) return null;
+  // The choice is between channels a Featured ad unlocks, where there are such channels and something is sold.
+  if (!market.paymentsEnabled || !market.phoneAlerts) return null;
   return (
     <section className="border border-border rounded-2xl p-6 bg-surface">
       {!current.available.push && <InstallAppAlertBanner campaign="profile" />}
