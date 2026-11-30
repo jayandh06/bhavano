@@ -21,7 +21,8 @@ import { Icon } from "../Icon";
 import { CompletenessMeter } from "./CompletenessMeter";
 import { useMarket } from "../../lib/market";
 import { marketAreaUnits } from "@bhavano/types/market";
-import { SCHOOL_FORM_NOTE } from "@bhavano/types/assignedSchools";
+import { useSchoolLists } from "../../lib/useSchoolLists";
+import { SchoolSection } from "./SchoolSection";
 
 type FieldConfig = (typeof CATEGORY_FIELD_CONFIG)[ListingCategory][number];
 type Attributes = Record<string, string | string[]>;
@@ -81,6 +82,8 @@ export function CategoryFieldsForm({
   onAttributesChange,
   sectionExtras,
   fieldNote,
+  schoolLocation,
+  savedSchoolLocation,
 }: {
   category: ListingCategory;
   transactionType: TransactionType;
@@ -89,6 +92,10 @@ export function CategoryFieldsForm({
   sectionExtras?: Partial<Record<FieldSection, ReactNode>>;
   /** A muted line under one field's input — e.g. what a brokerage % comes to in rupees. */
   fieldNote?: { key: string; text: string } | null;
+  /** The map pin, for the school district and its pick lists where this form asks about schools. */
+  schoolLocation?: { lat: number; lng: number } | null;
+  /** The pin already saved on the listing being edited (see `useSchoolLists`). */
+  savedSchoolLocation?: { lat: number; lng: number } | null;
 }) {
   const market = useMarket();
   const { colors } = useAppTheme();
@@ -99,6 +106,13 @@ export function CategoryFieldsForm({
     fieldIsVisible(field, transactionType, attributes, market.id),
   );
   const fieldSections = groupFieldsBySection(visibleFields, market.id);
+  const schoolLookup = useSchoolLists({
+    enabled: visibleFields.some((field) => field.section === "schools"),
+    location: schoolLocation,
+    savedLocation: savedSchoolLocation,
+    attributes,
+    onAttributesChange,
+  });
   // A category can have no field of its own in a given section (e.g. pg/coworking have no
   // category-specific "pricing" field) while the caller still passes a sectionExtras entry for
   // it (the Price/Price qualifier inputs) — groupFieldsBySection alone would drop that section's
@@ -303,13 +317,16 @@ export function CategoryFieldsForm({
             {label}
           </Text>
           {section !== "other" && sectionExtras?.[section]}
-          {section === "schools" && <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>{SCHOOL_FORM_NOTE}</Text>}
-          {groupSectionFields(section, fields, market.id).map((group, i) => (
-            <View key={group.id} style={group.label && i > 0 ? [styles.attrGroup, { borderTopColor: colors.border }] : undefined}>
-              {group.label && <Text style={[styles.attrGroupHeading, { color: colors.muted }]}>{group.label}</Text>}
-              <View style={styles.attrGrid}>{group.fields.flatMap(renderFieldCells)}</View>
-            </View>
-          ))}
+          {section === "schools" ? (
+            <SchoolSection fields={fields} attributes={attributes} onAttributesChange={onAttributesChange} lookup={schoolLookup} />
+          ) : (
+            groupSectionFields(section, fields, market.id).map((group, i) => (
+              <View key={group.id} style={group.label && i > 0 ? [styles.attrGroup, { borderTopColor: colors.border }] : undefined}>
+                {group.label && <Text style={[styles.attrGroupHeading, { color: colors.muted }]}>{group.label}</Text>}
+                <View style={styles.attrGrid}>{group.fields.flatMap(renderFieldCells)}</View>
+              </View>
+            ))
+          )}
         </View>
       ))}
 

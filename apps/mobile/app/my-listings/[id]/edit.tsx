@@ -118,6 +118,10 @@ function EditListingFormBody({ listing: initialListing, accessToken }: { listing
   const [mediaError, setMediaError] = useState<string | null>(null);
 
   const fieldConfig = categoryFieldsFor(listing.category, market.id);
+  const savedPin =
+    initialListing.exactLat !== undefined && initialListing.exactLng !== undefined
+      ? { lat: initialListing.exactLat, lng: initialListing.exactLng }
+      : null;
   const visibleFields = fieldConfig.filter((field) => fieldIsVisible(field, listing.transactionType, attributes, market.id));
   const priceUnitAreaField =
     allowsPerUnitPrice(listing.transactionType, market.id)
@@ -384,6 +388,8 @@ function EditListingFormBody({ listing: initialListing, accessToken }: { listing
           attributes={attributes}
           onAttributesChange={setAttributes}
           fieldNote={brokerageNote}
+          schoolLocation={locationChange ?? savedPin}
+          savedSchoolLocation={savedPin}
           sectionExtras={{
             // Folded into the top of the "Pricing & fees" box CategoryFieldsForm itself renders
             // for the category's own pricing fields (brokerage, maintenance), rather than left to

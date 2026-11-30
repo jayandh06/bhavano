@@ -6,9 +6,9 @@ vi.mock("@/components/home/StaticPageLayout", () => ({
   StaticPageLayout: ({ title, children }: { title: string; children: unknown }) => [title, children],
   PageSection: ({ heading, children }: { heading: string; children: unknown }) => [heading, children],
 }));
+import { applyPinLookup, filterSchools, schoolPointKey } from "@bhavano/types/assignedSchools";
 import { MARKETS } from "@bhavano/types/market";
 import { UsPrivacy } from "@/components/legal/UsPrivacy";
-import { filterSchools, pointKey } from "@/lib/schoolLists";
 
 const NAMES = ["Anderson High School", "Austin High School", "O Henry Middle", "Peña Elementary", "St. Mary's Elementary"];
 
@@ -43,8 +43,23 @@ describe("narrowing a school list", () => {
 
 describe("a map point", () => {
   it("is the same within about a metre and absent without a pin", () => {
-    expect(pointKey({ lat: 30.267201, lng: -97.743102 })).toBe(pointKey({ lat: 30.267204, lng: -97.743104 }));
-    expect(pointKey(null)).toBeNull();
+    expect(schoolPointKey({ lat: 30.267201, lng: -97.743102 })).toBe(schoolPointKey({ lat: 30.267204, lng: -97.743104 }));
+    expect(schoolPointKey(null)).toBeNull();
+  });
+});
+
+describe("looking up a saved listing's pin", () => {
+  const austin = { id: "4808940", name: "Austin ISD" };
+
+  it("writes nothing over answers saved without a district", () => {
+    const attributes = { highSchool: "Austin High" };
+    expect(applyPinLookup(attributes, austin, true).attributes).toBe(attributes);
+    expect(applyPinLookup(attributes, austin, false).attributes.schoolDistrictId).toBe("4808940");
+  });
+
+  it("still corrects a remembered district", () => {
+    const moved = applyPinLookup({ schoolDistrictId: "4823640", highSchool: "A" }, austin, true);
+    expect(moved).toEqual({ attributes: { schoolDistrictId: "4808940", schoolDistrict: "Austin ISD" }, cleared: true });
   });
 });
 

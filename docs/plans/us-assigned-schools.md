@@ -1,6 +1,6 @@
 # US listings: the poster states the assigned schools
 
-## Status: switched on for the US 2026-11-30 (website, server, admin), on the owner's instruction; lawyer's check not recorded; phase 3 (app) not built
+## Status: switched on for the US 2026-11-30 (website, server, admin), on the owner's instruction; lawyer's check not recorded; phase 3 (app) built, waiting for an app build and release
 
 Part of [us-listing-model.md](us-listing-model.md). US only; India's forms and pages do not change.
 
@@ -88,6 +88,16 @@ Listing answers stay in the one set of values they are stored in now: the names 
 be shown again when editing. The India database migration goes out with an India deploy, confirmed with the owner first. Rebuild the
 committed `packages/types/dist`.
 
+## Phase 3 as built (2026-11-30)
+- The app's posting and edit forms fill the district from the pin and offer each school in a full-screen list with a search box. A
+  name that is not listed is used as typed (the row after the matches); an answer can be cleared. Without lists the boxes are typed.
+- The lookup runs in the form that holds the pin (the posting wizard and the edit screen's fields), with a 12-second limit and one
+  retry; moving to another district clears the schools and says so, as on the website.
+- The list helpers moved to `@bhavano/types/assignedSchools` (`filterSchools`, `applyPinLookup`, `SCHOOL_LIST_OF`), used by both.
+- **Checked:** unit tests; the school section in a browser build of the app against the live US server. **Not run:** on an Android or
+  iOS device (the list screen, its keyboard and back button), or inside a whole posting.
+- Reaches people with the next app build; India's app shows nothing new.
+
 ## Phase 2 as built (2026-11-29)
 - **Table** `School` (migration `20261129180000_add_school`, both databases; empty in India): national school id, district id and
   name, state, readable and official name, lowest and highest grade, three yes/no list columns, data year. No status column, since
@@ -123,7 +133,7 @@ committed `packages/types/dist`.
 
 ## Known limits
 - Apps built before the switch do not show the school boxes. They keep stored school answers when editing, but moving the pin there
-  does not look up the district or clear them. A new app build shows typed boxes only (phase 3 adds the lists).
+  does not look up the district or clear them. Builds between the switch and phase 3 show typed boxes only.
 
 ## Phase 1 as built (2026-11-29)
 - **Switch:** `assignedSchools` in `packages/types/src/market.ts`, on for the US since 2026-11-30, off for India. With it off no form
@@ -138,7 +148,7 @@ committed `packages/types/dist`.
 ## Phases
 1. The four typed fields with their checks and the listing page. (Built.)
 2. School table and loader, district filling and pick lists on the website. (Built.)
-3. The app.
+3. The app. (Built; not released.)
 
 ## Check while building
 - **Still to check:** an app already installed does not know these fields; confirm that editing a listing in it keeps the stored

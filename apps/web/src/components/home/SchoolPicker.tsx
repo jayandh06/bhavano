@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { fieldClass } from "@/lib/formStyles";
-import { filterSchools } from "@/lib/schoolLists";
+import { filterSchools } from "@bhavano/types/assignedSchools";
 
 /**
  * A school box with the district's schools offered under it. Whatever is typed is the answer, so a private or new school is never

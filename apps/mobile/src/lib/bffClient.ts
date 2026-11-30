@@ -1,4 +1,5 @@
 import type { AppVersionSettingsDto } from "@bhavano/types/appVersion";
+import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
 import type { OwnerAlertChannel, OwnerAlertPreferenceDto } from "@bhavano/types/ownerAlerts";
 import type { EmailLoginMode, LoginMethodsDto } from "@bhavano/types/loginSettings";
 import type { LastListingDetailsDto } from "@bhavano/types/listingReuse";
@@ -294,6 +295,11 @@ export function fetchPlanPricing(): Promise<{
  * The plain haversine nearest-city lookup this replaced for auto-detect, and the automatic
  * IP-based city guess run on every first launch, were both removed — see
  * docs/plans/remove-automatic-ip-city-detection.md. */
+/** The school district at a map point and its public schools (US posting forms; docs/plans/us-assigned-schools.md). */
+export function fetchSchoolsByLocation(lat: number, lng: number): Promise<SchoolListsDto> {
+  return bffFetch<SchoolListsDto>(`/schools/by-location?lat=${lat}&lng=${lng}`);
+}
+
 export function reverseGeocodeGoogle(lat: number, lng: number): Promise<ReverseGeocodeResultDto> {
   return bffFetch<ReverseGeocodeResultDto>("/locations/reverse-geocode", {
     method: "POST",
