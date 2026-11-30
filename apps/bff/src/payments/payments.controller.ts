@@ -18,23 +18,31 @@ import { PaymentsService } from './payments.service';
 import { AppleIapService } from './apple/apple-iap.service';
 import { AppleNotificationDto, CreateAppleIntentDto, VerifyAppleTransactionDto } from './dto/apple-iap.dto';
 import { parseTrackingAuthorized } from '../ads/tracking-authorized';
+import { appSale } from '../market/payments-available';
 import { CreateBoostOrderDto } from './dto/create-boost-order.dto';
 import { CreateSubscriptionOrderDto } from './dto/create-subscription-order.dto';
 import { CreateContactRevealCreditsOrderDto } from './dto/create-contact-reveal-credits-order.dto';
 import { CreateInstantAlertsOrderDto } from './dto/create-instant-alerts-order.dto';
 import { PreviewBoostPricingDto } from './dto/preview-boost-pricing.dto';
 
+/** The request headers an order is judged by. */
+type PurchaseHeaders = Partial<Record<'x-tracking-authorized' | 'x-client' | 'x-app-platform' | 'x-google-billing-token', string>>;
+
 /** What the order needs to remember about the client for the sake of the conversion upload that
  * happens much later, in a webhook with none of this context: whether ad tracking was allowed
  * (iOS ATT — see ads/tracking-authorized.ts) and which client the purchase was made from.
  * `x-client` is absent from every mobile build shipped before it existed, so null means unknown
- * rather than web. */
-function purchaseContext(trackingHeader?: string, clientHeader?: string): {
+ * rather than web. An app's order is refused here if its store's rules do not allow it (`appSale`);
+ * where Google must be told of the sale, its token is kept with the order. */
+function purchaseContext(headers: PurchaseHeaders, free = false): {
   adsTrackingAuthorized?: boolean;
   platform?: string;
+  googleBillingToken?: string;
 } {
-  const authorized = parseTrackingAuthorized(trackingHeader);
+  const clientHeader = headers['x-client'];
+  const authorized = parseTrackingAuthorized(headers['x-tracking-authorized']);
   return {
+    ...appSale(clientHeader, headers['x-app-platform'], headers['x-google-billing-token'], free),
     ...(authorized === false ? { adsTrackingAuthorized: false } : {}),
     ...(clientHeader === 'app' || clientHeader === 'web' ? { platform: clientHeader } : {}),
   };
@@ -52,15 +60,14 @@ export class PaymentsController {
   createOrder(
     @Body() dto: CreateBoostOrderDto,
     @CurrentUser() user: RequestUser,
-    @Headers('x-tracking-authorized') tracking?: string,
-    @Headers('x-client') client?: string,
+    @Headers() headers: PurchaseHeaders = {},
   ): Promise<CreateBoostOrderResponseDto> {
     return this.paymentsService.createBoostOrder(
       user.id,
       dto.listingId,
       dto.boostDays,
       dto.discountCode,
-      { ...purchaseContext(tracking, client), ...(dto.source ? { source: dto.source } : {}) },
+      { ...purchaseContext(headers, dto.useReferralCredit === true), ...(dto.source ? { source: dto.source } : {}) },
       dto.useReferralCredit,
     );
   }
@@ -79,8 +86,7 @@ export class PaymentsController {
   createSubscriptionOrder(
     @Body() dto: CreateSubscriptionOrderDto,
     @CurrentUser() user: RequestUser,
-    @Headers('x-tracking-authorized') tracking?: string,
-    @Headers('x-client') client?: string,
+    @Headers() headers: PurchaseHeaders = {},
   ): Promise<CreateSubscriptionOrderResponseDto> {
     return this.paymentsService.createSubscriptionOrder(
       user.id,
@@ -88,7 +94,7 @@ export class PaymentsController {
       dto.months,
       dto.agentProUnits,
       dto.discountCode,
-      purchaseContext(tracking, client),
+      purchaseContext(headers),
     );
   }
 
@@ -97,15 +103,14 @@ export class PaymentsController {
   createListingPublishOrder(
     @Body() dto: CreateListingPublishOrderDto,
     @CurrentUser() user: RequestUser,
-    @Headers('x-tracking-authorized') tracking?: string,
-    @Headers('x-client') client?: string,
+    @Headers() headers: PurchaseHeaders = {},
   ): Promise<CreateListingPublishOrderResponseDto> {
     return this.paymentsService.createListingPublishOrder(
       user.id,
       dto.listingId,
       dto.boostDays,
       dto.discountCode,
-      purchaseContext(tracking, client),
+      purchaseContext(headers),
     );
   }
 
@@ -126,14 +131,13 @@ export class PaymentsController {
   createInstantAlertsOrder(
     @Body() dto: CreateInstantAlertsOrderDto,
     @CurrentUser() user: RequestUser,
-    @Headers('x-tracking-authorized') tracking?: string,
-    @Headers('x-client') client?: string,
+    @Headers() headers: PurchaseHeaders = {},
   ): Promise<CreateInstantAlertsOrderResponseDto> {
     return this.paymentsService.createInstantAlertsOrder(
       user.id,
       dto.listingId,
       dto.discountCode,
-      purchaseContext(tracking, client),
+      purchaseContext(headers),
     );
   }
 
@@ -142,13 +146,12 @@ export class PaymentsController {
   createContactRevealCreditsOrder(
     @Body() dto: CreateContactRevealCreditsOrderDto,
     @CurrentUser() user: RequestUser,
-    @Headers('x-tracking-authorized') tracking?: string,
-    @Headers('x-client') client?: string,
+    @Headers() headers: PurchaseHeaders = {},
   ): Promise<CreateContactRevealCreditsOrderResponseDto> {
     return this.paymentsService.createContactRevealCreditsOrder(
       user.id,
       dto.discountCode,
-      purchaseContext(tracking, client),
+      purchaseContext(headers),
     );
   }
 

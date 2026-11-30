@@ -21,6 +21,7 @@ import { ScreenHeader } from "../../src/components/home/ScreenHeader";
 import { ListingPrice } from "../../src/components/home/PriceWithWords";
 import { ReportSheet } from "../../src/components/home/ReportSheet";
 import { useMarket } from "../../src/lib/market";
+import { mayPointToWebsiteToBuy } from "../../src/lib/storeSale";
 import { Trellis } from "../../src/components/Trellis";
 
 /** Same URL shape as the website's ListingDetailView.tsx — no origin, so Google Maps prompts for
@@ -318,7 +319,7 @@ export default function ListingDetailScreen() {
             </Text>
           )}
           {revealError && <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{revealError}</Text>}
-          {insufficientCredits && !market.paymentsEnabled && (
+          {insufficientCredits && (!market.paymentsEnabled || (Platform.OS !== "ios" && !mayPointToWebsiteToBuy(market, Platform.OS))) && (
             <Text style={{ color: colors.muted, fontSize: 13, marginTop: 8 }}>You&rsquo;ve used your free reveals.</Text>
           )}
           {market.paymentsEnabled && insufficientCredits && Platform.OS === "ios" && (
@@ -334,7 +335,7 @@ export default function ListingDetailScreen() {
               </Pressable>
             </View>
           )}
-          {market.paymentsEnabled && insufficientCredits && Platform.OS !== "ios" && (
+          {market.paymentsEnabled && insufficientCredits && mayPointToWebsiteToBuy(market, Platform.OS) && (
             <Text style={{ color: colors.muted, fontSize: 13, marginTop: 8 }}>
               You&rsquo;ve used your free reveals. Buy contact-reveal credits at bhavano.com to unlock more.
             </Text>

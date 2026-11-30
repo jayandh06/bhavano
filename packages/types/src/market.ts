@@ -54,9 +54,15 @@ export interface MarketConfig {
   phoneOtpAvailable: boolean;
   /** Anything can be bought here (Featured ads, plans, contact credits), on the website and by the server. */
   paymentsEnabled: boolean;
-  /** The phone apps may sell too. Apart from `paymentsEnabled` because the app stores have their own payment rules: a market can
-   * sell on its website while its apps offer nothing. The apps read it through `appMarket`. */
+  /** Both phone apps may sell too. Apart from `paymentsEnabled` because the app stores have their own payment rules: a market can
+   * sell on its website while its apps offer nothing. What reaches people in either app (Featured messages) and Apple purchases
+   * go by this. The apps read it through `appMarket`. */
   appPaymentsEnabled: boolean;
+  /** The Android app may sell. It can be ahead of the iPhone app, never behind `appPaymentsEnabled`. */
+  androidPaymentsEnabled: boolean;
+  /** Every Android app sale follows Google's alternative billing programme: Google's steps in the app, and a report of the sale and
+   * of any refund to Google. See docs/plans/us-android-payments.md. */
+  androidReportsToGoogle: boolean;
   /** Featured ads and Instant Alerts send WhatsApp and SMS alerts here. Where false, nothing offers or promises them. */
   phoneAlerts: boolean;
   /** The poster of a home may state its assigned schools. Off until a US lawyer has checked the wording (Fair Housing);
@@ -100,6 +106,8 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     phoneOtpAvailable: true,
     paymentsEnabled: true,
     appPaymentsEnabled: true,
+    androidPaymentsEnabled: true,
+    androidReportsToGoogle: false,
     phoneAlerts: true,
     assignedSchools: false,
     indiaContent: true,
@@ -131,6 +139,8 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     phoneOtpAvailable: false,
     paymentsEnabled: true,
     appPaymentsEnabled: false,
+    androidPaymentsEnabled: false,
+    androidReportsToGoogle: true,
     phoneAlerts: false,
     assignedSchools: true,
     indiaContent: false,
@@ -172,16 +182,18 @@ export function entitlementFor<T extends { canUpgradeByBoosting: boolean }>(sell
 
 const APP_MARKETS = new Map<MarketId, MarketConfig>();
 
-/** A market as the phone apps see it: `paymentsEnabled` there means the app itself sells. The same object each time for a market, so
- * it is safe as a hook dependency. */
-export function appMarket(id: MarketId): MarketConfig {
+/** A market as a phone app sees it: `paymentsEnabled` there means that app itself sells ("android" goes by its own switch). The same
+ * object each time for a market and answer, so it is safe as a hook dependency. */
+export function appMarket(id: MarketId, platform?: string): MarketConfig {
   const market = MARKETS[id];
-  if (market.paymentsEnabled === market.appPaymentsEnabled) return market;
+  const sells = platform === "android" ? market.androidPaymentsEnabled : market.appPaymentsEnabled;
+  if (market.paymentsEnabled === sells) return market;
   let seen = APP_MARKETS.get(id);
   if (!seen) {
-    seen = { ...market, paymentsEnabled: market.appPaymentsEnabled };
+    seen = { ...market };
     APP_MARKETS.set(id, seen);
   }
+  Object.assign(seen, market, { paymentsEnabled: sells });
   return seen;
 }
 

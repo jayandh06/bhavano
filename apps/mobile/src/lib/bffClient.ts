@@ -64,6 +64,8 @@ import type {
 import { installAcquisitionFields } from "./installReferrer";
 import { isTrackingAuthorized } from "./trackingConsent";
 import { apiUrl } from "./marketEndpoints";
+import { appPlatform } from "./platform";
+import { currentSaleHeaders } from "./storeSale";
 import type { SearchFacts } from "@bhavano/types/searchFacts";
 
 /** Error thrown for any non-2xx BFF response — carries the HTTP `status` so callers can tell an
@@ -140,6 +142,8 @@ async function bffFetch<T>(path: string, init?: RequestInit): Promise<T> {
       // row had no way to say so. Only takes effect for builds shipped after this — older
       // installs send nothing, and the server reads that as unknown rather than as web.
       "X-Client": "app",
+      // Which app: the two sell under different store rules.
+      "X-App-Platform": appPlatform(),
       ...trackingHeaders,
       ...init?.headers,
     },
@@ -173,6 +177,13 @@ async function authedBffFetch<T>(accessToken: string, path: string, init?: Reque
     if (e instanceof BffError && e.status === 401) unauthorizedHandler?.(accessToken);
     throw e;
   }
+}
+
+/** A payment order. Where the store requires steps of its own before a sale (Google's, on US Android), they run here, so every
+ * checkout goes through them. `free` is a credit being spent: nothing is sold. */
+async function createOrder<T>(accessToken: string, path: string, body: unknown, free = false): Promise<T> {
+  const headers = free ? {} : await currentSaleHeaders();
+  return authedBffFetch(accessToken, path, { method: "POST", body: JSON.stringify(body), headers });
 }
 
 /** Reports a UI crash to the BFF's Loki-backed logging — called by ErrorBoundary's
@@ -1026,10 +1037,12 @@ export function createBoostOrder(
   source?: PurchaseSource,
   useReferralCredit?: boolean,
 ): Promise<CreateBoostOrderResponseDto> {
-  return authedBffFetch(accessToken, "/payments/orders", {
-    method: "POST",
-    body: JSON.stringify({ listingId, boostDays, discountCode, includeInstantAlerts, source, useReferralCredit }),
-  });
+  return createOrder(
+    accessToken,
+    "/payments/orders",
+    { listingId, boostDays, discountCode, includeInstantAlerts, source, useReferralCredit },
+    useReferralCredit === true,
+  );
 }
 
 /** Spends the user's soonest-expiring referral credit on this listing — activates at once, no
@@ -1055,10 +1068,7 @@ export function createListingPublishOrder(
   includeInstantAlerts?: boolean,
   discountCode?: string,
 ): Promise<import("@bhavano/types").CreateListingPublishOrderResponseDto> {
-  return authedBffFetch(accessToken, "/payments/listing-publish-order", {
-    method: "POST",
-    body: JSON.stringify({ listingId, boostDays, includeInstantAlerts, discountCode }),
-  });
+  return createOrder(accessToken, "/payments/listing-publish-order", { listingId, boostDays, includeInstantAlerts, discountCode });
 }
 
 /** Live pricing for the post-ad success screen's Boost/Instant Alerts picker — see
@@ -1080,10 +1090,7 @@ export function createInstantAlertsOrder(
   accessToken: string,
   listingId: string,
 ): Promise<CreateInstantAlertsOrderResponseDto> {
-  return authedBffFetch(accessToken, "/payments/instant-alerts", {
-    method: "POST",
-    body: JSON.stringify({ listingId }),
-  });
+  return createOrder(accessToken, "/payments/instant-alerts", { listingId });
 }
 
 /** Mirrors the website's identical call (bff.ts's createSubscriptionOrder). Same webhook-driven
@@ -1096,10 +1103,7 @@ export function createSubscriptionOrder(
   months: number,
   agentProUnits?: number,
 ): Promise<CreateSubscriptionOrderResponseDto> {
-  return authedBffFetch(accessToken, "/payments/subscriptions", {
-    method: "POST",
-    body: JSON.stringify({ tier, months, ...(agentProUnits !== undefined ? { agentProUnits } : {}) }),
-  });
+  return createOrder(accessToken, "/payments/subscriptions", { tier, months, ...(agentProUnits !== undefined ? { agentProUnits } : {}) });
 }
 
 /** iOS In-App Purchase, step 1: tell the server what is about to be bought. It records the order and

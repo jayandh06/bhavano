@@ -1474,8 +1474,35 @@ model Payment {
   appleOriginalTransactionId String?
   appleProductId             String?
 
+  /**
+   * Google's token for a sale the Android app made with our own payment processor (US alternative billing,
+   * docs/plans/us-android-payments.md). Only such sales carry one, and only they are reported to Google.
+   */
+  googleBillingToken         String?
+  googleReportedAt           DateTime?
+  googleReportAttempts       Int                       @default(0)
+  googleReportError          String?
+  refunds                    PaymentRefund[]
+
   @@index([userId, createdAt])
   @@index([appleOriginalTransactionId])
+}
+
+/** A refund of a sale that was reported to Google Play, to be reported too. */
+model PaymentRefund {
+  /** Razorpay's refund id. */
+  id                   String    @id
+  paymentId            String
+  payment              Payment   @relation(fields: [paymentId], references: [id])
+  /** In the payment's currency, in cents (paise). */
+  amount               Int
+  refundedAt           DateTime
+  googleReportedAt     DateTime?
+  googleReportAttempts Int       @default(0)
+  googleReportError    String?
+  createdAt            DateTime  @default(now())
+
+  @@index([paymentId])
 }
 
 /**

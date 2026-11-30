@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { PaymentsService } from './payments.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
@@ -40,6 +41,7 @@ function make(overrides: { user?: Record<string, unknown> | null } = {}) {
     { uploadClickConversion } as unknown as GoogleAdsConversionProvider,
     { completePendingPublish, getMine } as unknown as ListingsService,
     { getRedeemableCreditSummary: jest.fn().mockResolvedValue(null) } as unknown as ReferralsService,
+    { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
   );
   return { service, uploadClickConversion, prisma, completePendingPublish, getMine };
 }
@@ -286,5 +288,54 @@ describe('PaymentsService — cancelListingPublishCheckout', () => {
     (prisma.listing.findUnique as jest.Mock).mockResolvedValue(null);
 
     await expect(service.cancelListingPublishCheckout('u1', 'missing')).rejects.toThrow('not found');
+  });
+});
+
+/** The Android app's US sales are reported to Google Play, from the same webhook that confirms them. */
+describe('PaymentsService.handleWebhook: sales reported to Google Play', () => {
+  const send = async (event: unknown, payment: Record<string, unknown> | null) => {
+    const googlePlay = { reportSale: jest.fn().mockResolvedValue(true), recordRefund: jest.fn().mockResolvedValue(undefined) };
+    const prisma = {
+      payment: { findUnique: jest.fn().mockResolvedValue(payment), update: jest.fn() },
+    };
+    const service = new PaymentsService(
+      prisma as never,
+      { get: () => 'secret' } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      googlePlay as never,
+    );
+    Object.assign(service, { reportPurchaseConversion: jest.fn(), fulfilPaidPayment: jest.fn() });
+    const body = Buffer.from(JSON.stringify(event));
+    await service.handleWebhook(body, createHmac('sha256', 'secret').update(body).digest('hex'));
+    return { googlePlay, prisma };
+  };
+  const captured = { event: 'payment.captured', payload: { payment: { entity: { id: 'rzp_1', order_id: 'order_1' } } } };
+  const refunded = {
+    event: 'refund.processed',
+    payload: { refund: { entity: { id: 'rfnd_1', payment_id: 'rzp_1', amount: 500, created_at: 1_800_000_000 } } },
+  };
+
+  it("reports a paid sale that carries Google's token, and no other", async () => {
+    const withToken = await send(captured, { id: 'p1', status: 'created', googleBillingToken: 'tok' });
+    expect(withToken.googlePlay.reportSale).toHaveBeenCalledWith('p1');
+    const without = await send(captured, { id: 'p2', status: 'created', googleBillingToken: null });
+    expect(without.googlePlay.reportSale).not.toHaveBeenCalled();
+  });
+
+  it('records the refund of such a sale, and ignores any other', async () => {
+    const withToken = await send(refunded, { id: 'p1', status: 'paid', googleBillingToken: 'tok' });
+    expect(withToken.prisma.payment.findUnique).toHaveBeenCalledWith({ where: { razorpayPaymentId: 'rzp_1' } });
+    expect(withToken.googlePlay.recordRefund).toHaveBeenCalledWith('p1', {
+      id: 'rfnd_1',
+      amount: 500,
+      refundedAt: new Date(1_800_000_000_000),
+    });
+    expect(withToken.prisma.payment.update).not.toHaveBeenCalled();
+    for (const payment of [{ id: 'p2', googleBillingToken: null }, null]) {
+      expect((await send(refunded, payment)).googlePlay.recordRefund).not.toHaveBeenCalled();
+    }
   });
 });

@@ -32,6 +32,7 @@ function make(listing: Record<string, unknown> | null) {
     {} as GoogleAdsConversionProvider,
     {} as ListingsService,
     {} as ReferralsService,
+    { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
   );
   return { service, prisma };
 }

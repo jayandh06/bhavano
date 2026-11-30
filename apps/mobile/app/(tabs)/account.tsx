@@ -26,6 +26,7 @@ import { ContactShareCard } from "../../src/components/home/ContactShareCard";
 import { IosCreditsSheet } from "../../src/components/home/IosPurchaseSheets";
 import { useMarket } from "../../src/lib/market";
 import { siteUrl } from "../../src/lib/marketEndpoints";
+import { mayPointToWebsiteToBuy } from "../../src/lib/storeSale";
 import { openCountryPicker } from "../../src/lib/countryPicker";
 import { CountryRow } from "../../src/components/CountryRow";
 import { Trellis } from "../../src/components/Trellis";
@@ -764,10 +765,12 @@ function ProfileFields({
           </>
         ) : (
           <Text style={{ color: colors.muted, fontSize: 12.5 }}>
-            {market.paymentsEnabled ? "No reveals left. Buy a credit pack from any listing’s “View Contact” button." : "No reveals left."}
+            {market.paymentsEnabled && (Platform.OS === "ios" || mayPointToWebsiteToBuy(market, Platform.OS))
+              ? "No reveals left. Buy a credit pack from any listing’s “View Contact” button."
+              : "No reveals left."}
           </Text>
         )}
-        {market.paymentsEnabled && (
+        {market.paymentsEnabled && (Platform.OS === "ios" || mayPointToWebsiteToBuy(market, Platform.OS)) && (
         <Pressable
           onPress={() =>
             Platform.OS === "ios"

@@ -17,7 +17,8 @@ import { Icon } from "../../src/components/Icon";
 import { ScreenHeader } from "../../src/components/home/ScreenHeader";
 import { appWebUrl } from "../../src/lib/appWebUrl";
 import { marketDateFormatter, type MarketId } from "@bhavano/types/market";
-import { getCurrentMarketId } from "../../src/lib/market";
+import { getCurrentMarketId, useMarket } from "../../src/lib/market";
+import { mayPointToWebsiteToBuy } from "../../src/lib/storeSale";
 import { Trellis } from "../../src/components/Trellis";
 
 function statusColor(status: ListingStatus, colors: { green: string; muted: string }): string {
@@ -39,17 +40,18 @@ export default function MyListingsScreen() {
   const [renewingId, setRenewingId] = useState<string | null>(null);
   const [renewError, setRenewError] = useState<{ id: string; message: string } | null>(null);
   const autoOpenPublishRef = useRef(false);
+  const webPayment = mayPointToWebsiteToBuy(useMarket(), Platform.OS);
 
   useEffect(() => {
-    // iOS never sends people to the website to pay (App Review Guideline 3.1.1).
-    if (Platform.OS === "ios") return;
+    // Never where the store's rules forbid sending people to the website to pay (iOS, and US Android).
+    if (!webPayment) return;
     if (autoOpenPublishRef.current || !openPublishCheckout || !accessToken || !listings?.length) return;
     const pending = listings.find((l) => l.id === openPublishCheckout && l.publishState === "pending_checkout");
     if (!pending) return;
     autoOpenPublishRef.current = true;
     void WebBrowser.openBrowserAsync(appWebUrl(`/my-listings?openPublishCheckout=${pending.id}`));
     router.replace("/my-listings");
-  }, [openPublishCheckout, accessToken, listings, router]);
+  }, [openPublishCheckout, accessToken, listings, router, webPayment]);
 
   function openPublishCheckoutOnWeb(listingId: string) {
     void WebBrowser.openBrowserAsync(appWebUrl(`/my-listings?openPublishCheckout=${listingId}`));
@@ -143,7 +145,7 @@ export default function MyListingsScreen() {
                 </Text>
                 {isPendingPublish && (
                   <Text style={{ fontSize: 12.5, color: "#b3413a", marginTop: 6 }}>
-                    Not visible to buyers until you complete payment on the website.
+                    {webPayment ? "Not visible to buyers until you complete payment on the website." : "Not visible to buyers until it is paid for."}
                   </Text>
                 )}
 
@@ -198,7 +200,8 @@ export default function MyListingsScreen() {
                     )}
                     {isPendingPublish && Platform.OS !== "ios" && (
                       <Pressable
-                        onPress={() => openPublishCheckoutOnWeb(item.id)}
+                        // Without the website, the Plans screen's own checkout finishes the payment.
+                        onPress={() => (webPayment ? openPublishCheckoutOnWeb(item.id) : router.push("/plans"))}
                         style={[styles.outlineButton, { borderColor: colors.green, backgroundColor: colors.green }]}
                       >
                         <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 12.5 }}>Complete payment to publish</Text>

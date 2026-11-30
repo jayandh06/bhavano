@@ -1,4 +1,4 @@
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import type { PaymentHistoryItemDto, PaymentPurpose, PaymentStatus } from "@bhavano/types";
 import { useAppTheme } from "../src/theme/ThemeContext";
@@ -7,6 +7,7 @@ import { useInfinitePaymentHistoryQuery } from "../src/lib/queries";
 import { ScreenHeader } from "../src/components/home/ScreenHeader";
 import { Currency } from "../src/components/home/Currency";
 import { useMarket } from "../src/lib/market";
+import { siteUrl } from "../src/lib/marketEndpoints";
 import { Redirect } from "expo-router";
 import { Trellis } from "../src/components/Trellis";
 
@@ -50,6 +51,7 @@ function detailFor(item: PaymentHistoryItemDto): string {
 function PurchasesContent() {
   const { colors } = useAppTheme();
   const router = useRouter();
+  const market = useMarket();
   const { accessToken } = useHomeSheets();
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage, refetch, isRefetching } = useInfinitePaymentHistoryQuery(accessToken);
   const items = data?.pages.flatMap((p) => p.items) ?? [];
@@ -87,7 +89,19 @@ function PurchasesContent() {
               No purchases yet.
             </Text>
           }
-          ListFooterComponent={isFetchingNextPage ? <ActivityIndicator color={colors.green} style={{ marginTop: 12 }} /> : null}
+          ListFooterComponent={
+            <>
+              {isFetchingNextPage && <ActivityIndicator color={colors.green} style={{ marginTop: 12 }} />}
+              {/* Google's programme asks for a way to refunds and support beside the order history. */}
+              {market.androidReportsToGoogle && (
+                <Pressable onPress={() => void Linking.openURL(`${siteUrl()}/refund-policy`)} accessibilityRole="link" hitSlop={8}>
+                  <Text style={{ color: colors.green, fontSize: 13, fontWeight: "700", textAlign: "center", marginTop: 20 }}>
+                    Refunds and support
+                  </Text>
+                </Pressable>
+              )}
+            </>
+          }
           renderItem={({ item }) => (
             <View style={[styles.row, { borderColor: colors.border }]}>
               <View style={{ flex: 1, gap: 2 }}>
