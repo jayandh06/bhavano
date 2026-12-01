@@ -49,6 +49,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { SERVER_MARKET } from "@/lib/serverMarket";
 import { buildMarket } from "@/lib/marketRobots";
 import { parseSearchFacts, type SearchFacts } from "@bhavano/types/searchFacts";
+import { marketCopy } from "@/lib/marketCopy";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 
@@ -445,8 +446,8 @@ async function NationalBrowsePage({
         facts: selects.facts,
         amenities,
       }}
-      heading={headingFor(parsed, "India")}
-      filteredHeading={headingFor(parsed, "India", undefined, { furnished, minPrice, maxPrice, ...selects })}
+      heading={headingFor(parsed, marketCopy().anywhere)}
+      filteredHeading={headingFor(parsed, marketCopy().anywhere, undefined, { furnished, minPrice, maxPrice, ...selects })}
       page={page}
       basePath={basePath}
       filterCategory={parsed.category}
@@ -457,6 +458,11 @@ async function NationalBrowsePage({
       allCities={allCities}
     />
   );
+}
+
+/** Puts the capitals back on "United States" after a heading is lower-cased. India's description is left exactly as it was. */
+function keepCountryName(text: string): string {
+  return text.replace("the united states", "the United States");
 }
 
 export async function generateMetadata({
@@ -473,7 +479,7 @@ export async function generateMetadata({
   // not to compete for the same queries.
   const national = nationalSegments(city, rest);
   if (national) {
-    const heading = headingFor(national, "India");
+    const heading = headingFor(national, marketCopy().anywhere);
     const path = buildBrowsePath({
       transactionGroup: national.transactionGroup,
       category: national.category,
@@ -483,7 +489,8 @@ export async function generateMetadata({
       // Bare, not `${heading} | Bhavano`: the root layout's title template already appends
       // " — Bhavano", so the explicit suffix produced "Buy Properties in India | Bhavano — Bhavano".
       title: heading,
-      description: `Browse ${heading.toLowerCase()} across every city on Bhavano. Post your own ad free — no brokerage.`,
+      // Lower-cased to read as a sentence; a country name keeps its capitals (India's text is as it has always been).
+      description: `Browse ${keepCountryName(heading.toLowerCase())} across every city on Bhavano. Post your own ad free — no brokerage.`,
       alternates: { canonical: path },
     };
   }

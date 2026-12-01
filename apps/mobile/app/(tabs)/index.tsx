@@ -28,6 +28,7 @@ import { RequirementPrompt } from "../../src/components/home/RequirementPrompt";
 import { FilterSheet, EMPTY_FILTERS, activeFilterCount, type AppliedFilters } from "../../src/components/home/FilterSheet";
 import { SortSheet, SORT_OPTIONS, type SortValue } from "../../src/components/home/SortSheet";
 import { homeTabs, type HomeTabValue } from "../../src/components/home/categories";
+import { tabListingFilter } from "../../src/lib/tabListingFilter";
 
 import { HeaderSearchInput } from "../../src/components/home/HeaderSearchInput";
 import { SaveSearchButton } from "../../src/components/home/SaveSearchButton";
@@ -58,6 +59,7 @@ export default function HomeScreen() {
   }, [categoryParam, categoryTap]);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<AppliedFilters>(EMPTY_FILTERS);
+  const tabFilter = tabListingFilter(category, filters);
   const propertyType = category === "buy" || category === "rentLease" ? filters.propertyType : undefined;
   const [sort, setSort] = useState<SortValue>("auto");
 
@@ -90,8 +92,7 @@ export default function HomeScreen() {
   const { data: cityAreas = [] } = useAreasQuery(city?.id);
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, refetch, isRefetching } = useInfiniteListingsQuery(
     {
-      homeCategory: category === "all" ? undefined : category,
-      propertyType,
+      ...tabFilter,
       sharingType: category === "pg" ? filters.sharingType : undefined,
       condition: category === "furniture" ? filters.condition : undefined,
       serviceType: category === "interiors" ? filters.serviceType : undefined,
@@ -123,6 +124,7 @@ export default function HomeScreen() {
   const { criteria: requirementCriteria, label: requirementLabel } = deriveHomeRequirementCriteria({
     category,
     propertyType,
+    deal: filters.deal,
     cityId: city?.id,
     cityName: city?.name,
     areaIds: filters.areaIds,
@@ -289,10 +291,11 @@ export default function HomeScreen() {
                 </Text>
               </Pressable>
               {/* Not on All, like the filters: a saved search needs one category's price range. */}
-              {category !== "all" && (
+              {/* On Commercial an alert is for lease or for sale, so one has to be chosen first. */}
+              {category !== "all" && (category !== "commercial" || filters.deal) && (
                 <SaveSearchButton
                   // Remount per search so the "Saved" state never carries over to different filters.
-                  key={`${category}|${city?.id}|${filters.areaIds.join(",")}|${filters.bedrooms.join(",")}|${filters.minPrice}|${filters.maxPrice}|${propertyType}`}
+                  key={`${category}|${filters.deal}|${city?.id}|${filters.areaIds.join(",")}|${filters.bedrooms.join(",")}|${filters.minPrice}|${filters.maxPrice}|${propertyType}`}
                   criteria={{
                     category: requirementCriteria.category,
                     transactionType: requirementCriteria.transactionType,

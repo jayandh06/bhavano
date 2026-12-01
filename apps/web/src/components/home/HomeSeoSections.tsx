@@ -4,7 +4,7 @@ import type { PublishedAreaOverviewLink } from "@bhavano/types/areaOverview";
 import { JsonLd } from "@/components/JsonLd";
 import { buildBrowsePath } from "@/lib/listingPath";
 import { CATEGORY_LABELS, type TransactionGroup, categoryGroupsFor } from "@/lib/seoRoute";
-import { sortedPosts } from "@/lib/blog/posts";
+import { newestFirst, postsFor } from "@/lib/blog/posts";
 import { homeFaqs, homeSteps } from "@bhavano/types/homeContent";
 import { isMarketCategory } from "@bhavano/types/market";
 import { buildMarket } from "@/lib/marketRobots";
@@ -69,7 +69,7 @@ export function HomeSeoSections({
 }) {
   const faqs = homeFaqs(popularCities.map((c) => c.name), MARKET.id);
 
-  const guides = sortedPosts().slice(0, 4);
+  const guides = newestFirst(postsFor(MARKET.id)).slice(0, 4);
   // py-1.5 + block gives a finger-sized tap target on a phone without changing the desktop look much.
   const linkClass = "block py-1.5 text-[14px] text-text no-underline hover:underline";
   const h2 = "font-lora text-[20px] font-semibold m-0 mb-3 text-text";
@@ -201,10 +201,11 @@ export function HomeSeoSections({
         </Link>
       </section>
 
-      {COPY.indiaContent && (
-        <section aria-label="Tools and guides">
-          <h2 className={h2}>Free tools and guides</h2>
-          <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+      {/* The calculators are India's (rupees, Indian area units); the guides are the market's own articles. */}
+      <section aria-label={COPY.indiaContent ? "Tools and guides" : "Guides"}>
+        <h2 className={h2}>{COPY.indiaContent ? "Free tools and guides" : "Guides"}</h2>
+        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          {COPY.indiaContent && (
             <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
               {TOOLS.map((tool) => (
                 <li key={tool.href}>
@@ -214,23 +215,23 @@ export function HomeSeoSections({
                 </li>
               ))}
             </ul>
-            <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
-              {guides.map((post) => (
-                <li key={post.slug}>
-                  <Link href={`/blog/${post.slug}`} className={linkClass}>
-                    {post.title}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link href="/blog" className="block py-1.5 text-[14px] font-bold text-green no-underline">
-                  All guides
+          )}
+          <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
+            {guides.map((post) => (
+              <li key={post.slug}>
+                <Link href={`/blog/${post.slug}`} className={linkClass}>
+                  {post.title}
                 </Link>
               </li>
-            </ul>
-          </div>
-        </section>
-      )}
+            ))}
+            <li>
+              <Link href="/blog" className="block py-1.5 text-[14px] font-bold text-green no-underline">
+                All guides
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </section>
 
       <section aria-label="Frequently asked questions">
         <h2 className={h2}>Frequently asked questions</h2>

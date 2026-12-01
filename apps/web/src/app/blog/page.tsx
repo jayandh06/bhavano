@@ -3,13 +3,18 @@ import type { Metadata } from "next";
 import { StaticPageLayout } from "@/components/home/StaticPageLayout";
 import { JsonLd } from "@/components/JsonLd";
 import { BlogCover } from "@/components/blog/BlogCover";
-import { bylineFor, sortedPosts } from "@/lib/blog/posts";
+import { bylineFor, newestFirst, postsFor } from "@/lib/blog/posts";
 import { SERVER_MARKET } from "@/lib/serverMarket";
+import { buildMarket } from "@/lib/marketRobots";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 const TITLE = "Bhavano Blog";
+// The market this build serves: fixed at build time, like the list of article pages.
+const MARKET_ID = buildMarket().id;
 const DESCRIPTION =
-  "Practical guides for finding a PG, a home, a coworking desk or an office in India: what to check, what to ask, and what to avoid.";
+  MARKET_ID === "us"
+    ? "Plain guides to renting, buying and listing a home in the United States: what to check, what to ask, and what to avoid."
+    : "Practical guides for finding a PG, a home, a coworking desk or an office in India: what to check, what to ask, and what to avoid.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -27,7 +32,7 @@ function formatDate(iso: string): string {
 }
 
 export default function BlogIndexPage() {
-  const posts = sortedPosts();
+  const posts = newestFirst(postsFor(MARKET_ID));
 
   return (
     <StaticPageLayout title={TITLE}>
@@ -69,17 +74,27 @@ export default function BlogIndexPage() {
         ))}
       </ul>
 
-      <p className="m-0 text-[13px]">
-        Looking for something broader? Our{" "}
-        <Link href="/moving-to-a-new-city" className="text-green font-bold">
-          moving checklist
-        </Link>{" "}
-        covers housing, work and storage together, and{" "}
-        <Link href="/trust" className="text-green font-bold">
-          Trust &amp; Safety
-        </Link>{" "}
-        explains how we check listings.
-      </p>
+      {MARKET_ID === "us" ? (
+        <p className="m-0 text-[13px]">
+          General information, not legal or financial advice.{" "}
+          <Link href="/trust" className="text-green font-bold">
+            Trust &amp; Safety
+          </Link>{" "}
+          explains what to confirm for yourself.
+        </p>
+      ) : (
+        <p className="m-0 text-[13px]">
+          Looking for something broader? Our{" "}
+          <Link href="/moving-to-a-new-city" className="text-green font-bold">
+            moving checklist
+          </Link>{" "}
+          covers housing, work and storage together, and{" "}
+          <Link href="/trust" className="text-green font-bold">
+            Trust &amp; Safety
+          </Link>{" "}
+          explains how we check listings.
+        </p>
+      )}
     </StaticPageLayout>
   );
 }

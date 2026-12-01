@@ -62,11 +62,13 @@ const PAGE_SIZE = 12;
  * the grid's reserve can never silently drift apart. */
 const FEATURED_RAIL_LIMIT = 10;
 
-function parseCategory(value: string | string[] | undefined): HomeTabValue {
+function parseCategory(value: string | string[] | undefined): Exclude<HomeTabValue, "commercial"> {
   const v = Array.isArray(value) ? value[0] : value;
+  // The Commercial tab (US) has pages of its own and is not a filter of this one.
+  if (v === "commercial") return "all";
   // "all" is the default now: "/" is every city and every category. A visitor arriving with no
   // filters should see the whole marketplace rather than one arbitrary slice of it.
-  return HOME_TABS.some((t) => t.value === v) ? (v as HomeTabValue) : "all";
+  return HOME_TABS.some((t) => t.value === v) ? (v as Exclude<HomeTabValue, "commercial">) : "all";
 }
 
 // The homepage's own tab/query-string filtering is a UX convenience, not meant to rank
@@ -207,7 +209,7 @@ export default async function HomePage({
     ? await Promise.all([fetchAreas(resolvedCity.id, undefined, true), fetchAreaListingCounts(resolvedCity.id)])
     : [[], {} as Record<string, number>];
   const linkAreas = rankAreasForLinks(cityAreas, areaCounts);
-  const popularSearches = await resolvePopularSearches(cityName ?? "India", resolvedCity?.id);
+  const popularSearches = await resolvePopularSearches(cityName ?? COPY.anywhere, resolvedCity?.id);
 
   // Only the landing request carries the ad params, so the card goes away on the next navigation
   // and a crawler (which never arrives with them) is always served the ordinary page.

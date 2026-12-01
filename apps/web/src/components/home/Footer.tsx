@@ -206,7 +206,7 @@ export async function Footer({
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
           <Link href="/about" prefetch={false}>About Us</Link>
           <Link href="/trust" prefetch={false}>Trust &amp; Safety</Link>
-          {COPY.indiaContent && <Link href="/blog" prefetch={false}>Blog</Link>}
+          <Link href="/blog" prefetch={false}>Blog</Link>
           <Link href="/terms" prefetch={false}>Terms of Service</Link>
           <Link href="/privacy" prefetch={false}>Privacy Policy</Link>
           {buildMarket().paymentsEnabled && (

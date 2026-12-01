@@ -33,8 +33,10 @@ export interface MegaMenuColumn1Item {
  * is validated by the BFF's ListListingsDto). The BFF already treats an absent `homeCategory` as
  * "everything" — see buildHomeCategoryWhere — so "all" is the absence of a filter, not a new
  * value of one. Keeping it a UI-only concept avoids widening a validated wire type to express
- * something the wire already expressed by omission. */
-export type HomeTabValue = HomeCategoryFilter | "all";
+ * something the wire already expressed by omission.
+ *
+ * "commercial" (the US only) is likewise a UI concept: it opens the commercial browse pages, for lease and for sale. */
+export type HomeTabValue = HomeCategoryFilter | "all" | "commercial";
 
 export interface HomeTab {
   value: HomeTabValue;
@@ -136,8 +138,19 @@ export const HOME_TABS: HomeTab[] = [
       singleLinkColumn1Item("commercial", "Commercial", { transactionGroup: "rent-lease", category: "commercial" }),
     ],
   },
+  // The US gives commercial space a tab of its own, lease first; it stays in the Buy and Rent menus too.
   ...(US
-    ? []
+    ? ([
+        {
+          value: "commercial",
+          label: "Commercial",
+          icon: "building",
+          column1: [
+            singleLinkColumn1Item("commercial-lease", "For lease", { transactionGroup: "rent-lease", category: "commercial" }),
+            singleLinkColumn1Item("commercial-sale", "For sale", { transactionGroup: "buy", category: "commercial" }),
+          ],
+        },
+      ] satisfies HomeTab[])
     : ([
         {
           value: "pg",

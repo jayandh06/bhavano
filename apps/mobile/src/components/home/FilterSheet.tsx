@@ -33,6 +33,8 @@ export interface AppliedFilters {
   sharingType?: string;
   condition?: string;
   serviceType?: string;
+  /** The Commercial tab's choice (US): for lease or for sale; none is both. */
+  deal?: "rentLease" | "buy";
   /** US filters on the listing form's answers, for the chosen property type. */
   facts?: SearchFacts;
 }
@@ -46,7 +48,7 @@ export function activeFilterCount(f: AppliedFilters): number {
     (f.minPrice !== undefined || f.maxPrice !== undefined ? 1 : 0) +
     (f.furnished ? 1 : 0) +
     (f.ownersOnly ? 1 : 0) +
-    (f.propertyType || f.sharingType || f.condition || f.serviceType ? 1 : 0) +
+    (f.propertyType || f.sharingType || f.condition || f.serviceType || f.deal ? 1 : 0) +
     Object.values(f.facts ?? {}).filter(Boolean).length
   );
 }
@@ -56,6 +58,7 @@ const SUB_FILTER_HEADINGS: Record<SubFilterParam, string> = {
   sharingType: "SHARING TYPE",
   condition: "CONDITION",
   serviceType: "SERVICE TYPE",
+  deal: "FOR LEASE OR SALE",
 };
 
 const BEDROOM_BUCKETS = Array.from({ length: MAX_BEDROOMS }, (_, i) => i + 1);
@@ -124,12 +127,14 @@ export const FilterSheet = forwardRef<
   function selectSubFilter(value: string | undefined) {
     if (!subFilterParam) return;
     // Another property type has other filters, so the ones picked for the old one go.
-    setStaged((prev) => ({ ...prev, [subFilterParam]: value, facts: undefined }) as AppliedFilters);
+    // Lease or sale does not change the property type, so its other filters stay.
+    setStaged((prev) => ({ ...prev, [subFilterParam]: value, facts: subFilterParam === "deal" ? prev.facts : undefined }) as AppliedFilters);
   }
 
   const showBhkAndFurnished = ["house", "apartment", "condo", "townhouse", "manufactured"].includes(staged.propertyType ?? "");
   // Property type values are category names; India has no filters of this kind.
-  const factFilters = staged.propertyType ? searchFactsFor(staged.propertyType as ListingCategory, market.id) : [];
+  const factsType = category === "commercial" ? "commercial" : staged.propertyType;
+  const factFilters = factsType ? searchFactsFor(factsType as ListingCategory, market.id) : [];
   const showOwnersOnly = category === "buy" || category === "rentLease";
 
   // Free min/max entry, not fixed brackets — matches web's own price filter (BrowseFilterBar.tsx's

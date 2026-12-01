@@ -1,32 +1,28 @@
 import { Linking, Text, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { useRouter } from "expo-router";
 import { parseInline, type BlogBlock } from "@bhavano/types/blogPosts";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { appWebUrl } from "../../lib/appWebUrl";
+import { articleLinkTarget } from "../../lib/blogLinks";
+import { useMarket } from "../../lib/market";
+import type { MarketId } from "@bhavano/types/market";
 
-/** Website paths a post may link to that already have a native screen; anything else opens the
- * website, since most of the site's landing pages have no app equivalent. */
-const APP_SCREEN_FOR_SITE_PATH: Record<string, Href> = {
-  "/blog": "/blog",
-  "/contact": "/contact",
-  "/help": "/help",
-  "/about": "/about",
-};
-
-function openSitePath(router: ReturnType<typeof useRouter>, path: string) {
-  const screen = APP_SCREEN_FOR_SITE_PATH[path];
-  if (screen) router.push(screen);
-  else void Linking.openURL(appWebUrl(path)).catch(() => undefined);
+function openSitePath(router: ReturnType<typeof useRouter>, path: string, marketId: MarketId) {
+  const target = articleLinkTarget(path, marketId);
+  if ("screen" in target) router.push(target.screen);
+  else if ("article" in target) router.push({ pathname: "/blog/[slug]", params: { slug: target.article } });
+  else void Linking.openURL(appWebUrl(target.website)).catch(() => undefined);
 }
 
 function Inline({ text }: { text: string }) {
   const { colors } = useAppTheme();
   const router = useRouter();
+  const marketId = useMarket().id;
   return (
     <>
       {parseInline(text).map((part, i) =>
         part.kind === "link" ? (
-          <Text key={i} onPress={() => openSitePath(router, part.href)} style={{ color: colors.green, fontWeight: "700" }}>
+          <Text key={i} onPress={() => openSitePath(router, part.href, marketId)} style={{ color: colors.green, fontWeight: "700" }}>
             {part.text}
           </Text>
         ) : (

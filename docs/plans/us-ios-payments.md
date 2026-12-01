@@ -34,8 +34,9 @@ Instant Alerts on its own has no Apple product.
    the base country and its prices were not changed. One-time products changed the same day; **subscription prices start
    2026-12-02** (until then the US shows Apple's converted prices). Plus 12 months required a monthly-commitment figure
    ($1.29) that Apple lists as not supported in the US.
-   - **The app itself is available only in India** (App Availability: 1 country). Add the United States there before the US
-     release; US users cannot download it until then.
+   - **App availability:** the app was available only in India; the owner had the United States added on 2026-12-01
+     ("Processing to Available", up to 24 hours). The live version then, 1.2.0, has no US market, so US downloads get the
+     India app until a build with the US on is released.
    - All five subscriptions are in one subscription group ("Bhavano Plus"), so an Apple ID holds only one of Plus, Seller
      slots and Agent Pro at a time, in India too.
 2. **Done 2026-11-30** (both stacks on `sha-940af44c`): India server `.env` has
@@ -50,9 +51,12 @@ Instant Alerts on its own has no Apple product.
 5. Build for TestFlight (`eas build --platform ios --profile testflight-us`, submit with the `production` submit profile) and
    buy each kind of product with a sandbox account; check a renewal and a refund reach the US server. Subscription prices
    are Apple's converted ones until 2026-12-02.
-6. For the release: add the United States to the app's availability, then submit a build with the US on for App Review.
+6. For the release: submit a build with the US on for App Review (the United States is already in the app's availability).
 
 ## Check while testing
+- **Prices follow the Apple Account's country, not the app's country setting** (seen 2026-12-01: the US market selected, an
+  Indian account, rupee prices). Such a buyer pays India's price for a US ad, and the US server records it in rupees. Whether
+  a TestFlight build honours the Sandbox Apple Account setting was not confirmed; third-party sources disagree.
 - One Apple ID with a plan bought in India's market, then buying a plan in the US market: Apple may answer with the existing
   subscription, which the US server cannot match to a US order.
 - An unfinished purchase from one market replayed while the app is on the other stays unfinished and is retried; confirm it goes

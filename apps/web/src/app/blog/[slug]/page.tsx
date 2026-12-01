@@ -5,12 +5,17 @@ import { StaticPageLayout } from "@/components/home/StaticPageLayout";
 import { JsonLd } from "@/components/JsonLd";
 import { BlogBody } from "@/components/blog/BlogBody";
 import { BlogCover } from "@/components/blog/BlogCover";
-import { POSTS, bylineFor, getPost, relatedPosts } from "@/lib/blog/posts";
+import { bylineFor, postsFor, relatedPosts } from "@/lib/blog/posts";
 import { SERVER_MARKET } from "@/lib/serverMarket";
+import { buildMarket } from "@/lib/marketRobots";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 
 type Props = { params: Promise<{ slug: string }> };
+
+// The market this build serves, fixed at build time: its articles are the only ones that have pages here.
+const POSTS = postsFor(buildMarket().id);
+const getPost = (slug: string) => POSTS.find((p) => p.slug === slug);
 
 /** Every post is known at build time, so each is generated once and served as static HTML. */
 export function generateStaticParams() {
@@ -61,7 +66,7 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound();
 
   const url = `${SITE_URL}/blog/${post.slug}`;
-  const more = relatedPosts(post, 4);
+  const more = relatedPosts(post, 4, POSTS);
 
   return (
     <StaticPageLayout title={post.title} updated={formatDate(post.updated ?? post.published)}>

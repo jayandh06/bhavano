@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { HomeTab } from "@/lib/homeCategories";
 import { hrefForLink } from "@/lib/homeCategories";
+import { marketCopy } from "@/lib/marketCopy";
 
 export function MegaMenu({
   tab,
@@ -12,14 +13,14 @@ export function MegaMenu({
 }: {
   tab: HomeTab;
   /** Undefined for national browsing. Links then omit the city segment, and their labels read
-   * "in India" — the label and the path need the value for different reasons, which is why one
+   * the country ("in India") — the label and the path need the value for different reasons, which is why one
    * falls back to a word and the other stays undefined. */
   cityName?: string;
   onNavigate: () => void;
 }) {
   const [activeValue, setActiveValue] = useState(tab.column1[0]?.value);
   const activeItem = tab.column1.find((item) => item.value === activeValue) ?? tab.column1[0];
-  const links = activeItem ? activeItem.links(cityName ?? "India") : [];
+  const links = activeItem ? activeItem.links(cityName ?? marketCopy().anywhere) : [];
   // Only House/Apartment/Villa (BHK breakdown) and Furniture's conditions (Buy vs Rent) have a
   // second column worth showing — everything else's label is already the one and only link
   // (see singleLinkColumn1Item), so column 2 would just repeat it.

@@ -79,15 +79,13 @@ export function HeaderDrawer({
         );
       })}
       {COPY.indiaContent && (
-        <>
-          <Link href="/tools" prefetch={false} className={rowClass}>
-            <Icon name="calculator" className="text-muted" /> Tools
-          </Link>
-          <Link href="/blog" prefetch={false} className={rowClass}>
-            <Icon name="blog" className="text-muted" /> Blog
-          </Link>
-        </>
+        <Link href="/tools" prefetch={false} className={rowClass}>
+          <Icon name="calculator" className="text-muted" /> Tools
+        </Link>
       )}
+      <Link href="/blog" prefetch={false} className={rowClass}>
+        <Icon name="blog" className="text-muted" /> Blog
+      </Link>
       {buildMarket().paymentsEnabled && (
         <Link href={cityName ? `/premium?city=${toCitySlug(cityName)}` : "/premium"} prefetch={false} className={rowClass}>
           <Icon name="sparkles" className="text-gold" /> Plans

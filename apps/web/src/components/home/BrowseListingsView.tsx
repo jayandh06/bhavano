@@ -3,7 +3,7 @@ import type { Area, City, ListingCardDto, ListingCategory } from "@bhavano/types
 import { requirementCriteriaFromBrowse } from "@bhavano/types/requirementQuestions";
 import { auth } from "@/auth";
 import { fetchListings, type ListingsQuery } from "@/lib/bff";
-import { homeCategoryForSegments, type ParsedSegments } from "@/lib/seoRoute";
+import { headerTabForSegments, homeCategoryForSegments, type ParsedSegments } from "@/lib/seoRoute";
 import { sessionAccessToken } from "@/lib/session";
 import { buildListingPath } from "@/lib/listingPath";
 import { Header } from "./Header";
@@ -27,6 +27,7 @@ import { CityOverview } from "./CityOverview";
 import { BrowseSeoIntro } from "./BrowseSeoIntro";
 import { JsonLd } from "@/components/JsonLd";
 import { resolvePopularSearches } from "@/lib/popularSearches";
+import { marketCopy } from "@/lib/marketCopy";
 
 export const PAGE_SIZE = 12;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
@@ -143,7 +144,7 @@ export async function BrowseListingsView({
     noAreaSelected
       ? Promise.resolve({ items: [], total: 0, nextCursor: null })
       : fetchListings({ ...query, offset, limit: PAGE_SIZE }, session?.accessToken),
-    resolvePopularSearches(cityName ?? "India", query.cityId),
+    resolvePopularSearches(cityName ?? marketCopy().anywhere, query.cityId),
   ]);
 
   // Page 1 with zero results is a normal "nothing here yet" state — only pages *past* the last
@@ -166,7 +167,7 @@ export async function BrowseListingsView({
         popularCities={popularCities}
         allCities={allCities}
         searchQuery=""
-        activeCategory={homeCategoryForSegments(currentSegments)}
+        activeCategory={headerTabForSegments(currentSegments)}
         userName={userName}
         accessToken={sessionAccessToken(session)}
         currentSegments={currentSegments}
