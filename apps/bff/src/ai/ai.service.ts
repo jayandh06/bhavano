@@ -1,4 +1,12 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import type { AiGenerateUsageDto, GenerateListingCopyResult } from '@bhavano/types/listingCopyAssist';
 import { PrismaService } from '../prisma/prisma.service';
 import { isListingBoosted } from '../listings/listing-boost.util';
@@ -7,6 +15,8 @@ import { GenerateListingCopyDto } from './dto/generate-listing-copy.dto';
 import { LISTING_COPY_LLM_PROVIDER, type ListingCopyLlmProvider, type StructuredListingFields } from './providers/listing-copy-llm.provider';
 import { NEARBY_LANDMARKS_PROVIDER, type NearbyLandmarksProvider } from './providers/nearby-landmarks.provider';
 import { withoutSchoolAnswers } from '@bhavano/types/assignedSchools';
+import { MARKET } from '../market/market-config';
+import { AI_WRITER_UNAVAILABLE } from './providers/unavailable-listing-copy.provider';
 
 @Injectable()
 export class AiService {
@@ -19,6 +29,11 @@ export class AiService {
     @Inject(NEARBY_LANDMARKS_PROVIDER) private readonly landmarks: NearbyLandmarksProvider,
   ) {}
 
+  /** False on a live server with no AI key — the posting screens then leave the writer out. */
+  isAvailable(): boolean {
+    return this.llm.available !== false;
+  }
+
   /** Backs the wizard's "N left today" label (`GET /ai/listing-copy/usage`) — read-only, never
    * records a hit itself. See RateLimitService.getUsage's own doc comment. */
   async getUsage(userId: string): Promise<AiGenerateUsageDto> {
@@ -27,6 +42,8 @@ export class AiService {
   }
 
   async generate(dto: GenerateListingCopyDto, userId: string): Promise<GenerateListingCopyResult> {
+    // Before anything else, so nothing is spent (the nearby-places lookup) on text that cannot be written.
+    if (!this.isAvailable()) throw new ServiceUnavailableException(AI_WRITER_UNAVAILABLE);
     const { fields: structured, tier, lat, lng } = await this.resolveFields(dto, userId);
 
     const result: GenerateListingCopyResult = { tierUsed: tier, landmarksUsed: [] };
@@ -52,7 +69,8 @@ export class AiService {
         ...structured,
         tier,
         landmarks: landmarkNames,
-        secondLanguage: tier === 'featured' ? dto.secondLanguage : undefined,
+        // Second languages are Indian ones, offered only in India.
+        secondLanguage: tier === 'featured' && MARKET.id === 'in' ? dto.secondLanguage : undefined,
       });
       result.description = text;
       result.descriptionSecondLanguage = secondLanguageText;
@@ -109,7 +127,7 @@ export class AiService {
         cityName: dto.cityName,
         areaName: dto.areaName,
         attributes: dto.attributes ? withoutSchoolAnswers(dto.attributes) : undefined,
-        language: dto.language,
+        language: MARKET.id === 'in' ? dto.language : undefined,
       },
       tier: 'free',
       lat: dto.lat,

@@ -749,8 +749,10 @@ admin-triggered scraping UI exists — this is still a manual, deliberate SSH st
 ## AI listing-copy assist (OpenAI / Gemini)
 
 The posting wizard's AI "Generate" assist for title/description (see
-`docs/plans/ai-listing-copy-assist.md`) needs no setup to deploy — with no key set it runs on a
-deterministic stub, so this section only matters once real generation is actually wanted live.
+`docs/plans/ai-listing-copy-assist.md`) needs no setup to deploy — with no key set, a live server
+(`NODE_ENV=production`) switches the writer off and the site and app do not show it (local development
+gets a deterministic stub). This section only matters once real generation is wanted live. On the US
+stack use `docker-compose.us.yml`; AI search stays off outside India whatever keys are set.
 
 Both `OPENAI_API_KEY` and `GEMINI_API_KEY` are supported, not either/or: add either one (or both)
 to `.env` on the app instance, then `docker compose -f docker-compose.prod.yml up -d bff` (a plain

@@ -25,6 +25,8 @@ export const LISTING_COPY_LLM_PROVIDER = 'LISTING_COPY_LLM_PROVIDER';
  * their own; `generateDescription`'s `landmarks` param is a closed list of real, Places-returned
  * names the prompt is instructed to narrate from and nothing else. */
 export interface ListingCopyLlmProvider {
+  /** False only on the provider that stands for "no AI writer on this server". */
+  readonly available?: boolean;
   generateTitle(input: StructuredListingFields): Promise<string>;
   generateDescription(
     input: StructuredListingFields & {
@@ -35,7 +37,7 @@ export interface ListingCopyLlmProvider {
   ): Promise<{ text: string; secondLanguageText?: string }>;
 }
 
-export type ListingCopyProviderChoice = 'stub' | 'openai' | 'gemini';
+export type ListingCopyProviderChoice = 'stub' | 'openai' | 'gemini' | 'unavailable';
 
 /**
  * Picks which `ListingCopyLlmProvider` the factory in ai.module.ts hands out. A pure function,
@@ -45,22 +47,25 @@ export type ListingCopyProviderChoice = 'stub' | 'openai' | 'gemini';
  * configured and it genuinely matters which one runs. Left unset, Gemini wins by default when
  * both are available — picked for its stronger output on the Indic `secondLanguage` descriptions
  * this feature offers, not because OpenAI is deprecated; either stays fully supported. An
- * override naming a provider whose key isn't actually set falls back to the stub rather than
- * throwing — same "assist, not core functionality" stance as every other branch here. See
- * docs/plans/ai-listing-copy-assist.md.
+ * override naming a provider whose key isn't actually set counts as no key at all — it never
+ * quietly switches to the other provider. With no usable key a developer's machine (and CI) gets the
+ * stub; a live server (`isProduction`) gets 'unavailable', because the stub's placeholder text must
+ * never reach a real ad. See docs/plans/ai-listing-copy-assist.md.
  */
 export function resolveListingCopyProvider(input: {
   providerOverride?: string;
   openaiConfigured: boolean;
   geminiConfigured: boolean;
   isTestEnv: boolean;
+  isProduction?: boolean;
 }): ListingCopyProviderChoice {
   if (input.isTestEnv) return 'stub';
+  const none: ListingCopyProviderChoice = input.isProduction ? 'unavailable' : 'stub';
 
-  if (input.providerOverride === 'openai') return input.openaiConfigured ? 'openai' : 'stub';
-  if (input.providerOverride === 'gemini') return input.geminiConfigured ? 'gemini' : 'stub';
+  if (input.providerOverride === 'openai') return input.openaiConfigured ? 'openai' : none;
+  if (input.providerOverride === 'gemini') return input.geminiConfigured ? 'gemini' : none;
 
   if (input.geminiConfigured) return 'gemini';
   if (input.openaiConfigured) return 'openai';
-  return 'stub';
+  return none;
 }

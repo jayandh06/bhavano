@@ -7,7 +7,12 @@ import type { BoostPriceSettings } from "@bhavano/types/boostPricing";
 import type { BoostEffectivenessDto } from "@bhavano/types/boostEffectiveness";
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
-import type { AiGenerateUsageDto, GenerateListingCopyInput, GenerateListingCopyResult } from "@bhavano/types/listingCopyAssist";
+import type {
+  AiGenerateUsageDto,
+  AiWriterAvailabilityDto,
+  GenerateListingCopyInput,
+  GenerateListingCopyResult,
+} from "@bhavano/types/listingCopyAssist";
 import type { PurchaseSource } from "@bhavano/types/purchaseSource";
 import type { PostFeedbackDto, SavePostFeedbackRequest } from "@bhavano/types/postFeedback";
 import Constants from "expo-constants";
@@ -576,6 +581,11 @@ export function generateListingCopy(
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+/** Public: whether this country's server has an AI writer at all. */
+export function fetchAiWriterAvailability(): Promise<AiWriterAvailabilityDto> {
+  return bffFetch<AiWriterAvailabilityDto>("/ai/listing-copy/availability");
 }
 
 /** Backs the wizard's "N left today" label — a plain read, never records a hit itself. */

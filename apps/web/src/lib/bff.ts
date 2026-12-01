@@ -14,7 +14,12 @@ import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import type { CreateListingPublishOrderResponseDto } from "@bhavano/types";
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
-import type { AiGenerateUsageDto, GenerateListingCopyInput, GenerateListingCopyResult } from "@bhavano/types/listingCopyAssist";
+import type {
+  AiGenerateUsageDto,
+  AiWriterAvailabilityDto,
+  GenerateListingCopyInput,
+  GenerateListingCopyResult,
+} from "@bhavano/types/listingCopyAssist";
 import type {
   AgentStorefrontDto,
   Area,
@@ -534,6 +539,11 @@ export function generateListingCopy(
   accessToken: string,
 ): Promise<GenerateListingCopyResult> {
   return authedBffFetch(accessToken, "/ai/listing-copy", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** Public: whether this server has an AI writer at all. */
+export function fetchAiWriterAvailability(): Promise<AiWriterAvailabilityDto> {
+  return bffFetch<AiWriterAvailabilityDto>("/ai/listing-copy/availability", { cache: "no-store" });
 }
 
 /** Backs the wizard's "N left today" label — a plain read, never records a hit itself. */

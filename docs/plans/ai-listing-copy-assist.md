@@ -69,8 +69,8 @@ prompt text with `OpenAiListingCopyProvider` via `listing-copy-prompts.ts` so th
 `ai.module.ts` factory calls: with one key configured that provider runs; with both configured,
 Gemini wins by default (picked for stronger output on the Indic `secondLanguage` descriptions,
 not because OpenAI is deprecated) unless `AI_LISTING_COPY_PROVIDER` (`"openai"` | `"gemini"`)
-pins one explicitly. An override naming an unconfigured provider falls back to the stub, same
-"assist, not core functionality" stance as everything else here. See `docs/deployment.md`'s "AI
+pins one explicitly. An override naming an unconfigured provider counts as no key (the stub in
+development, switched off on a live server; see "No key, no writer" below). See `docs/deployment.md`'s "AI
 listing-copy assist" section for the ops-side setup.
 
 **Gemini model: the smallest tier that does the job, confirmed live, not guessed.**
@@ -138,12 +138,35 @@ interface NearbyLandmarksProvider {
   (already used for Geocoding/Autocomplete/Details/Static Maps in `locations.service.ts`), calling
   the new Places API's `places:searchNearby` with up to 50 `includedTypes` in one request. Needs
   the (new) Places API enabled on the same GCP project — a one-time ops step, not a new credential.
-- A NestJS factory provider picks the stub implementation whenever the relevant key is unset or
-  `NODE_ENV === 'test'` — a deliberate, scoped exception to this codebase's usual
-  "throw `ServiceUnavailableException` if the key is missing" convention, justified because this
-  feature is an assist that shouldn't block local dev/CI. `StubListingCopyProvider` returns
+- A NestJS factory provider picks the stub implementation when `NODE_ENV === 'test'`, or when the
+  relevant key is unset **outside production** — a deliberate, scoped exception to this codebase's
+  usual "throw `ServiceUnavailableException` if the key is missing" convention, justified because
+  this feature is an assist that shouldn't block local dev/CI. `StubListingCopyProvider` returns
   deterministic templated text from the structured fields (long enough to clear
   `TITLE_MAX_LENGTH`/`DESCRIPTION_MIN_LENGTH`, so downstream checks stay exercisable).
+
+### No key, no writer (2026-12-01)
+
+The US server had no AI key, so it ran the stub and a live US ad was published ending "[stub-generated]". Now, with
+`NODE_ENV=production` and no usable key, the factory picks `UnavailableListingCopyProvider`:
+
+- `GET /ai/listing-copy/availability` (public, because a seller fills the form before signing in) answers `{ available: false }`.
+- The website and the app show nothing of the writer until the server says it has one: no box on the details step, no
+  "richer AI description" offer after Featured. If the question fails (an older server), they offer it.
+- `POST /ai/listing-copy` answers 503 "AI writing isn't available right now…" before any lookup, which is what an app built
+  earlier shows.
+- Adding a key to that server's `.env` and recreating `bff` turns the writer on; no rebuild is needed.
+
+### The US writer (2026-12-01)
+
+`listing-copy-prompts.ts` follows the server's market. India's instructions are unchanged. The US ones say United States and
+dollars, call a plot "land", ask for US English and square feet, and carry fair housing rules: describe the property, never who
+should live there; name no protected class; do not call an area safe, exclusive or suited to anyone; no schools or places of
+worship. The nearby-places lookup leaves out schools in the US. Second languages are Indian and are ignored outside India. These
+instructions have not been tried against a real model or reviewed by a lawyer.
+
+AI search (`search-interpret`) shares the same keys and its instructions are India's, so it stays off outside India whatever
+keys are set.
 
 **The prompt instruction, not code, is what prevents landmark hallucination**: pass the real
 Places-returned names as a closed list with an explicit "narrate only these, never name any other

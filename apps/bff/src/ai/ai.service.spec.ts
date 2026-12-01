@@ -5,6 +5,7 @@ import type { RateLimitService } from '../rate-limit/rate-limit.service';
 import type { ListingCopyLlmProvider } from './providers/listing-copy-llm.provider';
 import type { NearbyLandmarksProvider } from './providers/nearby-landmarks.provider';
 import type { GenerateListingCopyDto } from './dto/generate-listing-copy.dto';
+import { AI_WRITER_UNAVAILABLE, UnavailableListingCopyProvider } from './providers/unavailable-listing-copy.provider';
 
 function makeListing(overrides: Record<string, unknown> = {}) {
   return {
@@ -51,6 +52,24 @@ function makeService(opts: {
   const service = new AiService(prisma, rateLimit, llm, landmarks);
   return { service, prisma, rateLimit, llm, landmarks };
 }
+
+describe('a server with no AI writer', () => {
+  it('says so, and spends nothing before refusing', async () => {
+    const { prisma, rateLimit, landmarks } = makeService();
+    const service = new AiService(prisma, rateLimit, new UnavailableListingCopyProvider(), landmarks);
+
+    expect(service.isAvailable()).toBe(false);
+    await expect(
+      service.generate({ listingId: 'listing1', fields: ['title', 'description'] } as GenerateListingCopyDto, 'owner1'),
+    ).rejects.toThrow(AI_WRITER_UNAVAILABLE);
+    expect(prisma.listing.findUnique).not.toHaveBeenCalled();
+    expect(landmarks.findNearby).not.toHaveBeenCalled();
+  });
+
+  it('is available with any provider that does not say otherwise', () => {
+    expect(makeService().service.isAvailable()).toBe(true);
+  });
+});
 
 describe('AiService.generate', () => {
   it('always resolves free tier when no listingId is given, regardless of any hint', async () => {

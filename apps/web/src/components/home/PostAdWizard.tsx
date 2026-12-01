@@ -59,7 +59,7 @@ import { postDetailsIssues, previewButtonLabel } from "@bhavano/types/postDetail
 import { featuredBenefits } from "@bhavano/types/featuredBenefits";
 import { getAccessTokenAction } from "@/app/actions/auth";
 import { getUserContactAction, saveAlertPrimaryChannelAction } from "@/app/actions/users";
-import { fetchAiGenerateUsageAction, generateListingCopyAction } from "@/app/actions/ai";
+import { fetchAiGenerateUsageAction, fetchAiWriterAvailableAction, generateListingCopyAction } from "@/app/actions/ai";
 import { INDIAN_LANGUAGE_LABELS, INDIAN_LANGUAGES, type AiGenerateUsageDto, type IndianLanguage } from "@bhavano/types/listingCopyAssist";
 import { reportClientErrorAction } from "@/app/actions/clientErrors";
 import {
@@ -535,6 +535,8 @@ export function PostAdWizard({
   // only from a failed generate call. `null` while unknown/unauthenticated — the label is just
   // hidden then, same as any other optional-session UI on this step.
   const [aiUsage, setAiUsage] = useState<AiGenerateUsageDto | null>(null);
+  // Nothing about the AI writer is shown until the server says it has one.
+  const [aiWriterAvailable, setAiWriterAvailable] = useState(false);
   const [secondLanguageChoice, setSecondLanguageChoice] = useState<IndianLanguage | "">("");
   const [secondLanguageDescription, setSecondLanguageDescription] = useState<string | null>(null);
   const [activeDescriptionLang, setActiveDescriptionLang] = useState<"en" | IndianLanguage>("en");
@@ -998,6 +1000,20 @@ export function PostAdWizard({
         if (!cancelled) setPlanPricingSettings(settings);
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAiWriterAvailableAction()
+      .then((available) => {
+        if (!cancelled) setAiWriterAvailable(available);
+      })
+      .catch(() => {
+        if (!cancelled) setAiWriterAvailable(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -2831,54 +2847,56 @@ export function PostAdWizard({
             * for both fields (handleGenerateCopy always requests both for this no-listingId
             * call) — "generate title, then separately remember to also generate description"
             * is exactly the friction this whole control exists to remove. */}
-          <div className="max-w-[720px] rounded-xl border-2 border-[color:var(--gold)] bg-[color:var(--gold)]/10 p-3.5 flex flex-col gap-2.5">
-            <div>
-              <div className="font-lora font-bold text-[15px] text-text">✨ Let AI write your title and description</div>
-              <p className="m-0 mt-0.5 text-[13px] text-text-soft">
-                Fill in the details above, then generate a polished title and description from them
-                {market.indiaContent ? " — in English or your own language." : "."}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {market.indiaContent && (
-                <>
-                  <label className="text-[13px] font-bold text-text-soft shrink-0">Language:</label>
-                  <SelectField
-                    narrow
-                    value={generationLanguage}
-                    onChange={(e) => setGenerationLanguage(e.target.value as IndianLanguage | "")}
-                  >
-                    <option value="">English</option>
-                    {INDIAN_LANGUAGES.map((lang) => (
-                      <option key={lang} value={lang}>
-                        {INDIAN_LANGUAGE_LABELS[lang]}
-                      </option>
-                    ))}
-                  </SelectField>
-                </>
+          {aiWriterAvailable && (
+            <div className="max-w-[720px] rounded-xl border-2 border-[color:var(--gold)] bg-[color:var(--gold)]/10 p-3.5 flex flex-col gap-2.5">
+              <div>
+                <div className="font-lora font-bold text-[15px] text-text">✨ Let AI write your title and description</div>
+                <p className="m-0 mt-0.5 text-[13px] text-text-soft">
+                  Fill in the details above, then generate a polished title and description from them
+                  {market.indiaContent ? " — in English or your own language." : "."}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {market.indiaContent && (
+                  <>
+                    <label className="text-[13px] font-bold text-text-soft shrink-0">Language:</label>
+                    <SelectField
+                      narrow
+                      value={generationLanguage}
+                      onChange={(e) => setGenerationLanguage(e.target.value as IndianLanguage | "")}
+                    >
+                      <option value="">English</option>
+                      {INDIAN_LANGUAGES.map((lang) => (
+                        <option key={lang} value={lang}>
+                          {INDIAN_LANGUAGE_LABELS[lang]}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleGenerateCopy("title")}
+                  disabled={!canGenerateCopy || generatingTitle || generatingDescription}
+                  title={canGenerateCopy ? undefined : "Fill in the required details above first"}
+                  className="inline-flex items-center gap-1.5 text-[14px] font-bold text-on-green bg-green border-0 rounded-lg px-4 py-2 cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {generatingTitle || generatingDescription ? "Generating…" : "✨ AI Generate Title + Description"}
+                </button>
+              </div>
+              {aiUsage && (
+                <p
+                  className={`text-xs m-0 ${
+                    aiUsage.remaining <= 0 ? "text-[#b3413a] font-bold" : aiUsage.remaining <= 2 ? "text-gold" : "text-muted"
+                  }`}
+                >
+                  {aiUsage.remaining <= 0
+                    ? "You've used today's AI-generate limit — try again tomorrow, or write it yourself."
+                    : `${aiUsage.remaining} of ${aiUsage.limit} AI generations left today.`}
+                </p>
               )}
-              <button
-                type="button"
-                onClick={() => void handleGenerateCopy("title")}
-                disabled={!canGenerateCopy || generatingTitle || generatingDescription}
-                title={canGenerateCopy ? undefined : "Fill in the required details above first"}
-                className="inline-flex items-center gap-1.5 text-[14px] font-bold text-on-green bg-green border-0 rounded-lg px-4 py-2 cursor-pointer disabled:opacity-50 shrink-0"
-              >
-                {generatingTitle || generatingDescription ? "Generating…" : "✨ AI Generate Title + Description"}
-              </button>
             </div>
-            {aiUsage && (
-              <p
-                className={`text-xs m-0 ${
-                  aiUsage.remaining <= 0 ? "text-[#b3413a] font-bold" : aiUsage.remaining <= 2 ? "text-gold" : "text-muted"
-                }`}
-              >
-                {aiUsage.remaining <= 0
-                  ? "You've used today's AI-generate limit — try again tomorrow, or write it yourself."
-                  : `${aiUsage.remaining} of ${aiUsage.limit} AI generations left today.`}
-              </p>
-            )}
-          </div>
+          )}
 
           <div id="post-field-title" data-req={stateOf("title")} className={ringFor("title")} onBlur={() => markTouched("title")}>
             <label className={labelClass}>
@@ -3425,9 +3443,11 @@ export function PostAdWizard({
                       </div>
                     </>
                   )}
-                  <p className="text-sm font-bold text-text m-0 mt-1">
-                    Want a richer AI description with nearby landmarks?
-                  </p>
+                  {aiWriterAvailable && (
+                    <p className="text-sm font-bold text-text m-0 mt-1">
+                      Want a richer AI description with nearby landmarks?
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -3438,39 +3458,41 @@ export function PostAdWizard({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                {market.indiaContent && (
-                  <SelectField
-                    narrow
-                    value={secondLanguageChoice}
-                    onChange={(e) => setSecondLanguageChoice(e.target.value as IndianLanguage | "")}
+              {aiWriterAvailable && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {market.indiaContent && (
+                    <SelectField
+                      narrow
+                      value={secondLanguageChoice}
+                      onChange={(e) => setSecondLanguageChoice(e.target.value as IndianLanguage | "")}
+                    >
+                      <option value="">English only</option>
+                      {INDIAN_LANGUAGES.map((lang) => (
+                        <option key={lang} value={lang}>
+                          + {INDIAN_LANGUAGE_LABELS[lang]}
+                        </option>
+                      ))}
+                    </SelectField>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleGenerateCopy("description", {
+                        listingId: createdListing.id,
+                        secondLanguage: secondLanguageChoice || undefined,
+                      })
+                    }
+                    disabled={generatingDescription}
+                    className={aiGenerateButtonClass}
                   >
-                    <option value="">English only</option>
-                    {INDIAN_LANGUAGES.map((lang) => (
-                      <option key={lang} value={lang}>
-                        + {INDIAN_LANGUAGE_LABELS[lang]}
-                      </option>
-                    ))}
-                  </SelectField>
-                )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleGenerateCopy("description", {
-                      listingId: createdListing.id,
-                      secondLanguage: secondLanguageChoice || undefined,
-                    })
-                  }
-                  disabled={generatingDescription}
-                  className={aiGenerateButtonClass}
-                >
-                  {generatingDescription
-                    ? "Generating…"
-                    : regeneratedDescriptionReady
-                      ? "✨ AI Regenerate"
-                      : "✨ AI Generate"}
-                </button>
-              </div>
+                    {generatingDescription
+                      ? "Generating…"
+                      : regeneratedDescriptionReady
+                        ? "✨ AI Regenerate"
+                        : "✨ AI Generate"}
+                  </button>
+                </div>
+              )}
 
               {aiGenerateError && <p className="text-xs text-[#b3413a] m-0">{aiGenerateError}</p>}
 

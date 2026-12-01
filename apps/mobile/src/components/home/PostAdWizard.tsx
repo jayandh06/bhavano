@@ -72,6 +72,7 @@ import {
   BffError,
   createListing,
   fetchAiGenerateUsage,
+  fetchAiWriterAvailability,
   fetchPlanPricing,
   fetchSeekerContactSettings,
   friendlyErrorMessage,
@@ -424,6 +425,8 @@ export function PostAdWizard({
   // See web's identical state for the full reasoning — shown next to the language picker so a
   // seller knows their daily cap before hitting it.
   const [aiUsage, setAiUsage] = useState<AiGenerateUsageDto | null>(null);
+  // Nothing about the AI writer is shown until the server says it has one.
+  const [aiWriterAvailable, setAiWriterAvailable] = useState(false);
   const [secondLanguageChoice, setSecondLanguageChoice] = useState<IndianLanguage | "">("");
   const [secondLanguageDescription, setSecondLanguageDescription] = useState<string | null>(null);
   const [activeDescriptionLang, setActiveDescriptionLang] = useState<"en" | IndianLanguage>("en");
@@ -708,6 +711,23 @@ export function PostAdWizard({
       cancelled = true;
     };
   }, []);
+
+  // Asked again when the country changes: each one has its own server. If the question fails (an older
+  // server), offer the writer; generating still answers with its own message.
+  useEffect(() => {
+    let cancelled = false;
+    setAiWriterAvailable(false);
+    fetchAiWriterAvailability()
+      .then((result) => {
+        if (!cancelled) setAiWriterAvailable(result.available);
+      })
+      .catch(() => {
+        if (!cancelled) setAiWriterAvailable(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [market.id]);
 
   // Re-fetches on token too, not just once on reaching the step — see web's identical effect for
   // why (a seller usually isn't logged in yet here, so the first attempt comes back empty).
@@ -2528,7 +2548,7 @@ export function PostAdWizard({
           {/* Governs the combined AI Generate button below. Replaces English (unlike the
               Featured-regenerate banner's own picker further down, which is additive) — see
               generationLanguage's own comment above. */}
-          {market.indiaContent && (
+          {aiWriterAvailable && market.indiaContent && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <Text style={{ fontSize: 13, fontWeight: "700", color: colors.textSoft }}>✨ AI-generate in:</Text>
             <Pressable
@@ -2541,7 +2561,7 @@ export function PostAdWizard({
             </Pressable>
           </View>
           )}
-          {generationLanguagePickerOpen && (
+          {aiWriterAvailable && generationLanguagePickerOpen && (
             <View style={[styles.readOnlyRow, { flexDirection: "column", alignItems: "stretch", borderColor: colors.border, backgroundColor: colors.surface }]}>
               <Pressable onPress={() => { setGenerationLanguage(""); setGenerationLanguagePickerOpen(false); }} style={{ paddingVertical: 8 }}>
                 <Text style={{ fontSize: 13, color: colors.text }}>English</Text>
@@ -2558,25 +2578,27 @@ export function PostAdWizard({
               this is the one control on this screen that writes fields for you, and a quieter
               style made it easy to miss. Gold is already this app's "something special" accent
               (colors.gold, reused from the boost/Featured badges above). */}
-          <Pressable
-            onPress={() => void handleGenerateCopy("title")}
-            disabled={!canGenerateCopy || generatingTitle || generatingDescription}
-            style={[
-              styles.aiGenerateButton,
-              {
-                borderColor: colors.gold,
-                backgroundColor: `${colors.gold}1a`,
-                opacity: !canGenerateCopy || generatingTitle || generatingDescription ? 0.5 : 1,
-              },
-            ]}
-          >
-            {generatingTitle || generatingDescription ? (
-              <ActivityIndicator size="small" color={colors.gold} />
-            ) : (
-              <Text style={{ fontSize: 11, fontWeight: "700", color: colors.gold }}>✨ AI Generate Title + Description</Text>
-            )}
-          </Pressable>
-          {aiUsage && (
+          {aiWriterAvailable && (
+            <Pressable
+              onPress={() => void handleGenerateCopy("title")}
+              disabled={!canGenerateCopy || generatingTitle || generatingDescription}
+              style={[
+                styles.aiGenerateButton,
+                {
+                  borderColor: colors.gold,
+                  backgroundColor: `${colors.gold}1a`,
+                  opacity: !canGenerateCopy || generatingTitle || generatingDescription ? 0.5 : 1,
+                },
+              ]}
+            >
+              {generatingTitle || generatingDescription ? (
+                <ActivityIndicator size="small" color={colors.gold} />
+              ) : (
+                <Text style={{ fontSize: 11, fontWeight: "700", color: colors.gold }}>✨ AI Generate Title + Description</Text>
+              )}
+            </Pressable>
+          )}
+          {aiWriterAvailable && aiUsage && (
             <Text
               style={{
                 fontSize: 12,
@@ -3024,42 +3046,46 @@ export function PostAdWizard({
                   <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 14 }}>Add more photos / videos</Text>
                 </Pressable>
               )}
-              <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>
-                Want a richer AI description with nearby landmarks?
-              </Text>
+              {aiWriterAvailable && (
+                <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text }}>
+                  Want a richer AI description with nearby landmarks?
+                </Text>
+              )}
 
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                {market.indiaContent && (
-                <Pressable
-                  onPress={() => setLanguagePickerOpen((open) => !open)}
-                  style={[styles.readOnlyRow, { borderColor: colors.border, backgroundColor: colors.surface, marginBottom: 0 }]}
-                >
-                  <Text style={{ fontSize: 13, color: colors.text }}>
-                    {secondLanguageChoice ? `+ ${INDIAN_LANGUAGE_LABELS[secondLanguageChoice]}` : "English only"}
-                  </Text>
-                </Pressable>
-                )}
-                <Pressable
-                  onPress={() =>
-                    void handleGenerateCopy("description", {
-                      listingId: createdListing.id,
-                      secondLanguage: secondLanguageChoice || undefined,
-                    })
-                  }
-                  disabled={generatingDescription}
-                  style={[styles.submitButton, { backgroundColor: colors.green, opacity: generatingDescription ? 0.6 : 1 }]}
-                >
-                  <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 13 }}>
-                    {generatingDescription
-                      ? "Generating…"
-                      : regeneratedDescriptionReady
-                        ? "✨ AI Regenerate"
-                        : "✨ AI Generate"}
-                  </Text>
-                </Pressable>
-              </View>
+              {aiWriterAvailable && (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                  {market.indiaContent && (
+                  <Pressable
+                    onPress={() => setLanguagePickerOpen((open) => !open)}
+                    style={[styles.readOnlyRow, { borderColor: colors.border, backgroundColor: colors.surface, marginBottom: 0 }]}
+                  >
+                    <Text style={{ fontSize: 13, color: colors.text }}>
+                      {secondLanguageChoice ? `+ ${INDIAN_LANGUAGE_LABELS[secondLanguageChoice]}` : "English only"}
+                    </Text>
+                  </Pressable>
+                  )}
+                  <Pressable
+                    onPress={() =>
+                      void handleGenerateCopy("description", {
+                        listingId: createdListing.id,
+                        secondLanguage: secondLanguageChoice || undefined,
+                      })
+                    }
+                    disabled={generatingDescription}
+                    style={[styles.submitButton, { backgroundColor: colors.green, opacity: generatingDescription ? 0.6 : 1 }]}
+                  >
+                    <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 13 }}>
+                      {generatingDescription
+                        ? "Generating…"
+                        : regeneratedDescriptionReady
+                          ? "✨ AI Regenerate"
+                          : "✨ AI Generate"}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
 
-              {languagePickerOpen && (
+              {aiWriterAvailable && languagePickerOpen && (
                 <View style={[styles.readOnlyRow, { flexDirection: "column", alignItems: "stretch", borderColor: colors.border, backgroundColor: colors.surface }]}>
                   <Pressable onPress={() => { setSecondLanguageChoice(""); setLanguagePickerOpen(false); }} style={{ paddingVertical: 8 }}>
                     <Text style={{ fontSize: 13, color: colors.text }}>English only</Text>
