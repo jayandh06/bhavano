@@ -201,16 +201,14 @@ export function CategoryChips({
           </Pressable>
           {/* Same idea as Requirements: leaves the feed rather than filtering it. Also reachable
             * from the drawer, but that is easy to miss on a phone. */}
-          {market.indiaContent && (
-            <Pressable
-              onLayout={trackX("blog")}
-              onPress={() => active !== "blog" && router.navigate("/blog")}
-              style={[styles.chip, chipStyle(active === "blog")]}
-            >
-              <Icon name="blog" size={15} color={active === "blog" ? colors.onGreen : colors.textSoft} />
-              <Text style={chipText(active === "blog")}>Blog</Text>
-            </Pressable>
-          )}
+          <Pressable
+            onLayout={trackX("blog")}
+            onPress={() => active !== "blog" && router.navigate("/blog")}
+            style={[styles.chip, chipStyle(active === "blog")]}
+          >
+            <Icon name="blog" size={15} color={active === "blog" ? colors.onGreen : colors.textSoft} />
+            <Text style={chipText(active === "blog")}>Blog</Text>
+          </Pressable>
         </ScrollableRow>
       </View>
     </View>

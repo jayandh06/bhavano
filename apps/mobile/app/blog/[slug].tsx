@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { bylineFor, getPost, sortedPosts } from "@bhavano/types/blogPosts";
+import { bylineFor } from "@bhavano/types/blogPosts";
+import { newestFirst, postsFor } from "@bhavano/types/usBlogPosts";
 import { useAppTheme } from "../../src/theme/ThemeContext";
 import { BlogBody } from "../../src/components/home/BlogBody";
 import { BlogCover } from "../../src/components/home/BlogCover";
@@ -8,7 +9,6 @@ import { P, StaticPageLayout } from "../../src/components/home/StaticPageLayout"
 import { getCurrentMarketId } from "../../src/lib/market";
 import { getMarket } from "@bhavano/types/market";
 import { useMarket } from "../../src/lib/market";
-import { Redirect } from "expo-router";
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString(getMarket(getCurrentMarketId()).locale, {
@@ -26,11 +26,13 @@ function reviewersLine(reviewers: { name: string; role?: string }[]): string {
 }
 
 // Mirrors apps/web/src/app/blog/[slug]/page.tsx.
-function BlogPostContent() {
+export default function BlogPostScreen() {
+  // This market's articles only: one from the other market is "not found" here.
+  const posts = postsFor(useMarket().id);
   const { colors } = useAppTheme();
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const post = getPost(String(slug));
+  const post = posts.find((p) => p.slug === String(slug));
 
   if (!post) {
     return (
@@ -40,7 +42,7 @@ function BlogPostContent() {
     );
   }
 
-  const more = sortedPosts().filter((p) => p.slug !== post.slug).slice(0, 3);
+  const more = newestFirst(posts).filter((p) => p.slug !== post.slug).slice(0, 3);
 
   return (
     <StaticPageLayout title={post.title} updated={formatDate(post.updated ?? post.published)}>
@@ -69,9 +71,4 @@ function BlogPostContent() {
       )}
     </StaticPageLayout>
   );
-}
-
-export default function BlogPostScreen() {
-  if (!useMarket().indiaContent) return <Redirect href="/" />;
-  return <BlogPostContent />;
 }

@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { homeFaqs, homeSteps } from "@bhavano/types/homeContent";
-import { sortedPosts } from "@bhavano/types/blogPosts";
+import { newestFirst, postsFor } from "@bhavano/types/usBlogPosts";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { Icon } from "../Icon";
 import { FaqGroup } from "./FaqGroup";
@@ -22,7 +22,7 @@ export function HomeExploreFooter() {
   const { colors } = useAppTheme();
   const router = useRouter();
   const market = useMarket();
-  const guides = sortedPosts().slice(0, 4);
+  const guides = newestFirst(postsFor(market.id)).slice(0, 4);
   const faqs = homeFaqs([], market.id).map((f) => ({ q: f.question, a: f.answer }));
 
   const heading = { fontSize: 16, fontWeight: "700" as const, color: colors.text, marginBottom: 10 };
@@ -62,7 +62,6 @@ export function HomeExploreFooter() {
         </Pressable>
       </View>
 
-      {market.indiaContent && (
       <View>
         <Text style={heading}>Free guides</Text>
         {guides.map((post) => (
@@ -75,7 +74,6 @@ export function HomeExploreFooter() {
           <Text style={{ fontSize: 14, fontWeight: "700", color: colors.green }}>All guides</Text>
         </Pressable>
       </View>
-      )}
 
       {market.indiaContent && (
       <View>

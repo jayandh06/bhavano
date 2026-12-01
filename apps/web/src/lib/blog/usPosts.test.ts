@@ -22,8 +22,10 @@ const US_ROUTES = new Set([
 
 describe("each market's articles", () => {
   it("are its own, with no address shared between the two", () => {
-    expect(postsFor("us")).toBe(US_POSTS);
-    expect(postsFor("in")).toBe(POSTS);
+    // By address: the test loader may hold two copies of the India list.
+    const slugsOf = (posts: { slug: string }[]) => posts.map((p) => p.slug);
+    expect(slugsOf(postsFor("us"))).toEqual(slugsOf(US_POSTS));
+    expect(slugsOf(postsFor("in"))).toEqual(slugsOf(POSTS));
     const india = new Set(POSTS.map((p) => p.slug));
     expect(US_POSTS.filter((p) => india.has(p.slug))).toEqual([]);
   });

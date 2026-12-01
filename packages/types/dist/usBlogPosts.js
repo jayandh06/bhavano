@@ -1,6 +1,15 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.US_POSTS = void 0;
+exports.postsFor = postsFor;
+exports.newestFirst = newestFirst;
+/** The US website's blog. Same shape and rules as the India posts in blogPosts.ts: general advice in plain words, no prices or statistics,
+ * no legal or financial advice, and a byline only for a real person. Two more for the US:
+ *  - Fair Housing: never say who a home or neighborhood suits, and never describe people.
+ *  - Claim nothing the US product does not do (it does not check or verify listings, see UsTrust.tsx).
+ * Federal rules named here were checked against official or official-citing sources on 2026-12-01; the sources are listed in
+ * docs/plans/us-blog.md. Re-check them when a post is revised. Written in US spelling. */
+const blogPosts_1 = require("./blogPosts");
 const PUBLISHED = "2026-12-01";
 const NOT_ADVICE = "General information, not legal or financial advice. Rules differ by state and city, so check the ones where the property is.";
 exports.US_POSTS = [
@@ -524,3 +533,11 @@ exports.US_POSTS = [
         ],
     },
 ];
+/** The articles a market's website and apps carry. India's are in blogPosts.ts, the US's above; neither market shows the other's. */
+function postsFor(marketId) {
+    return marketId === "us" ? exports.US_POSTS : blogPosts_1.POSTS;
+}
+/** Newest first; posts of one day keep the order they are written in. */
+function newestFirst(posts) {
+    return [...posts].sort((a, b) => b.published.localeCompare(a.published));
+}

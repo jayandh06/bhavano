@@ -4,7 +4,8 @@
  *  - Claim nothing the US product does not do (it does not check or verify listings, see UsTrust.tsx).
  * Federal rules named here were checked against official or official-citing sources on 2026-12-01; the sources are listed in
  * docs/plans/us-blog.md. Re-check them when a post is revised. Written in US spelling. */
-import type { BlogPost } from "./blogPosts";
+import { POSTS, type BlogPost } from "./blogPosts";
+import type { MarketId } from "./market";
 
 const PUBLISHED = "2026-12-01";
 
@@ -543,3 +544,13 @@ export const US_POSTS: BlogPost[] = [
     ],
   },
 ];
+
+/** The articles a market's website and apps carry. India's are in blogPosts.ts, the US's above; neither market shows the other's. */
+export function postsFor(marketId: MarketId): BlogPost[] {
+  return marketId === "us" ? US_POSTS : POSTS;
+}
+
+/** Newest first; posts of one day keep the order they are written in. */
+export function newestFirst(posts: BlogPost[]): BlogPost[] {
+  return [...posts].sort((a, b) => b.published.localeCompare(a.published));
+}

@@ -9,6 +9,9 @@
   other's.
 - The US header, drawer, footer and home page ("Guides") link to it. Calculators and the moving guide stay India-only.
 - Covers are the drawn scenes; no photographs.
+- **Phone apps** (2026-12-01): the Blog chip, menu entry, home "Free guides" and screens show the chosen market's articles
+  (`postsFor`, shared with the website). A link to another article of the same market, or to posting, opens in the app; other
+  links open that market's website. Needs a new app build: iPhone build 23 does not have it.
 - Rules (top of `usBlogPosts.ts`): plain general advice, no prices or percentages, no legal or financial advice, no invented
   authors, nothing about who a home or area suits, no claim that listings are checked. US spelling.
 
@@ -33,4 +36,3 @@ Checked from search results, not by a lawyer. Have counsel look at the articles 
 ## Not done
 - **Search engines:** the US is still not indexable, so nothing is indexed yet. The US sitemap still leaves the blog out
   (`app/sitemap.ts`); adding it needs the owner's confirmation and belongs to the US launch.
-- **Phone apps:** the app's blog is India's and stays hidden in the US.

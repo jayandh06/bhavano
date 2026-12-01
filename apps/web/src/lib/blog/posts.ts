@@ -1,20 +1,10 @@
 import { POSTS, parseInline, type BlogPost } from "@bhavano/types/blogPosts";
-import { US_POSTS } from "@bhavano/types/usBlogPosts";
-import type { MarketId } from "@bhavano/types/market";
+import { newestFirst } from "@bhavano/types/usBlogPosts";
 /** Blog content is shared with the mobile app, so it lives in `@bhavano/types/blogPosts`; see the
  * authorship and content rules at the top of that file. Re-exported here so web imports stay put. */
 export * from "@bhavano/types/blogPosts";
 
-/** The articles a market's website carries. India's are in blogPosts.ts (also shown in the app), the US's in usBlogPosts.ts; neither
- * market serves the other's. */
-export function postsFor(marketId: MarketId): BlogPost[] {
-  return marketId === "us" ? US_POSTS : POSTS;
-}
-
-/** Newest first; posts of one day keep the order they are written in. */
-export function newestFirst(posts: BlogPost[]): BlogPost[] {
-  return [...posts].sort((a, b) => b.published.localeCompare(a.published));
-}
+export { newestFirst, postsFor } from "@bhavano/types/usBlogPosts";
 
 /** The slugs of other posts that `post` links to inside its own text. */
 function linkedSlugs(post: BlogPost): Set<string> {

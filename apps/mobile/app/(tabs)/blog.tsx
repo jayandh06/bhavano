@@ -1,22 +1,26 @@
 import { Pressable, Text } from "react-native";
 import { useRouter } from "expo-router";
-import { sortedPosts } from "@bhavano/types/blogPosts";
+import { newestFirst, postsFor } from "@bhavano/types/usBlogPosts";
 import { useAppTheme } from "../../src/theme/ThemeContext";
 import { useTabHeader } from "../../src/components/home/useTabHeader";
 import { P, StaticPageLayout } from "../../src/components/home/StaticPageLayout";
 import { BlogCover } from "../../src/components/home/BlogCover";
 import { useMarket } from "../../src/lib/market";
-import { Redirect } from "expo-router";
 
-// Mirrors apps/web/src/app/blog/page.tsx. The posts themselves are shared, in @bhavano/types.
-function BlogIndexContent() {
+// Mirrors apps/web/src/app/blog/page.tsx. The posts themselves are shared, in @bhavano/types; each market has its own.
+export default function BlogIndexScreen() {
+  const market = useMarket();
   const { colors } = useAppTheme();
   const router = useRouter();
   const tab = useTabHeader("blog");
   return (
     <StaticPageLayout title="Blog" header={tab.header} onScroll={tab.onScroll} overlay={tab.overlay}>
-      <P>Plain-language guides to renting, buying and moving, from the Bhavano team.</P>
-      {sortedPosts().map((post) => (
+      <P>
+        {market.id === "us"
+          ? "Plain guides to renting, buying and listing a home, from the Bhavano team."
+          : "Plain-language guides to renting, buying and moving, from the Bhavano team."}
+      </P>
+      {newestFirst(postsFor(market.id)).map((post) => (
         <Pressable
           key={post.slug}
           onPress={() => router.push({ pathname: "/blog/[slug]", params: { slug: post.slug } })}
@@ -32,9 +36,4 @@ function BlogIndexContent() {
       ))}
     </StaticPageLayout>
   );
-}
-
-export default function BlogIndexScreen() {
-  if (!useMarket().indiaContent) return <Redirect href="/" />;
-  return <BlogIndexContent />;
 }
