@@ -27,3 +27,10 @@ export type DescriptionBlock = {
  * components.
  */
 export declare function parseListingDescription(text: string): DescriptionBlock[];
+/**
+ * The description as one plain line, for readers that cannot draw the formatting: a search result, a
+ * share card, structured data. Reads the same marks the page does, so `**bold**` loses its asterisks and
+ * a bullet loses its dash (and gains a full stop if it has no ending). Anything the page would show as
+ * typed is kept as typed.
+ */
+export declare function plainListingDescription(text: string): string;

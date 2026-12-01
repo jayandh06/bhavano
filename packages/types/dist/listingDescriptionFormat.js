@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.parseListingDescription = parseListingDescription;
+exports.plainListingDescription = plainListingDescription;
 const BOLD_REGEX = /\*\*(.+?)\*\*/g;
 function parseRuns(text) {
     const runs = [];
@@ -51,4 +52,24 @@ function parseListingDescription(text) {
         }
         return { type: "paragraph", runs: parseRuns(lines.join(" ")) };
     });
+}
+const plainRuns = (runs) => runs.map((run) => run.text).join("");
+/**
+ * The description as one plain line, for readers that cannot draw the formatting: a search result, a
+ * share card, structured data. Reads the same marks the page does, so `**bold**` loses its asterisks and
+ * a bullet loses its dash (and gains a full stop if it has no ending). Anything the page would show as
+ * typed is kept as typed.
+ */
+function plainListingDescription(text) {
+    return parseListingDescription(text)
+        .map((block) => block.type === "paragraph"
+        ? plainRuns(block.runs)
+        : block.items
+            .map((item) => plainRuns(item).trim())
+            .filter(Boolean)
+            .map((item) => (/[.!?:;,]$/.test(item) ? item : `${item}.`))
+            .join(" "))
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
 }
