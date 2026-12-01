@@ -209,7 +209,7 @@ export default async function HomePage({
     ? await Promise.all([fetchAreas(resolvedCity.id, undefined, true), fetchAreaListingCounts(resolvedCity.id)])
     : [[], {} as Record<string, number>];
   const linkAreas = rankAreasForLinks(cityAreas, areaCounts);
-  const popularSearches = await resolvePopularSearches(cityName ?? "India", resolvedCity?.id);
+  const popularSearches = await resolvePopularSearches(cityName ?? COPY.anywhere, resolvedCity?.id);
 
   // Only the landing request carries the ad params, so the card goes away on the next navigation
   // and a crawler (which never arrives with them) is always served the ordinary page.

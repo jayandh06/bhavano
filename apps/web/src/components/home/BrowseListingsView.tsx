@@ -27,6 +27,7 @@ import { CityOverview } from "./CityOverview";
 import { BrowseSeoIntro } from "./BrowseSeoIntro";
 import { JsonLd } from "@/components/JsonLd";
 import { resolvePopularSearches } from "@/lib/popularSearches";
+import { marketCopy } from "@/lib/marketCopy";
 
 export const PAGE_SIZE = 12;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
@@ -143,7 +144,7 @@ export async function BrowseListingsView({
     noAreaSelected
       ? Promise.resolve({ items: [], total: 0, nextCursor: null })
       : fetchListings({ ...query, offset, limit: PAGE_SIZE }, session?.accessToken),
-    resolvePopularSearches(cityName ?? "India", query.cityId),
+    resolvePopularSearches(cityName ?? marketCopy().anywhere, query.cityId),
   ]);
 
   // Page 1 with zero results is a normal "nothing here yet" state — only pages *past* the last

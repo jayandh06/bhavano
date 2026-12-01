@@ -242,8 +242,10 @@ stays in the Buy and Rent menus too.
   highlight this tab; their filters still go by lease or sale.
 - App: choosing For lease or For sale is in the Filters sheet; without one the feed shows both. An alert can be saved once one is
   chosen. No server change.
-- Seen while building, not fixed: US browse page titles and headings say "in India" (`headingFor(parsed, "India")` and the home
-  page heading).
+- Country wording (fixed 2026-12-01): US browse pages said "in India" in titles, headings, descriptions, the tab menu, the
+  popular searches and the requirements count. The shared pages now take the country from the market's wording
+  (`marketCopy().anywhere`), and `countryWording.test.ts` fails if one of them names India again. India's text is unchanged,
+  including the lower-case "india" in its national page descriptions.
 
 ## SEO
 

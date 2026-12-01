@@ -41,6 +41,7 @@ import { marketDateFormatter, type MarketId } from "@bhavano/types/market";
 import { bedWord } from "@bhavano/types/bedrooms";
 import { citySlug as toCitySlug } from "@bhavano/types/citySlug";
 import { marketTransactionType } from "@bhavano/types/postingRules";
+import { marketCopy } from "@/lib/marketCopy";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -209,7 +210,7 @@ function SummaryCounts({ summary, citySlug }: { summary: RequirementFeedSummaryD
     <div className="border border-border rounded-xl bg-surface p-5 mb-6">
       <div className="font-bold text-[15px] mb-3">
         {summary.total} open requirement{summary.total === 1 ? "" : "s"}
-        {citySlug ? "" : " across India"}
+        {citySlug ? "" : ` across ${marketCopy().anywhere}`}
       </div>
       {summary.types.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-4">
