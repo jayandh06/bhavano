@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { logThirdPartyCall } from '../logging/thirdPartyCallLogger';
 import { resolveListingCopyProvider } from '../ai/providers/listing-copy-llm.provider';
+import { MARKET } from '../market/market-config';
 import { buildSearchSystemPrompt, buildSearchUserPrompt } from './search-interpret.prompt';
 
 const TIMEOUT_MS = 4000;
@@ -30,6 +31,9 @@ export class SearchInterpretLlm {
   }
 
   private provider() {
+    // The instructions are written for India (rupees, lakh, Indian cities), and the keys are shared with the
+    // listing writer: adding one elsewhere must not switch this on.
+    if (MARKET.id !== 'in') return 'stub';
     return resolveListingCopyProvider({
       providerOverride: this.config.get<string>('AI_LISTING_COPY_PROVIDER'),
       openaiConfigured: Boolean(this.config.get<string>('OPENAI_API_KEY')),

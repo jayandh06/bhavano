@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import type { AiGenerateUsageDto, GenerateListingCopyResult } from '@bhavano/types/listingCopyAssist';
+import type { AiGenerateUsageDto, AiWriterAvailabilityDto, GenerateListingCopyResult } from '@bhavano/types/listingCopyAssist';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/guards/auth.guard';
@@ -22,6 +22,12 @@ export class AiController {
     @CurrentUser() user: RequestUser,
   ): Promise<GenerateListingCopyResult> {
     return this.aiService.generate(dto, user.id);
+  }
+
+  // Public: a seller fills the form before signing in, and the writer must not be offered if it cannot run.
+  @Get('listing-copy/availability')
+  getAvailability(): AiWriterAvailabilityDto {
+    return { available: this.aiService.isAvailable() };
   }
 
   // No RateLimitGuard here — a read of the counter must never itself consume from it.

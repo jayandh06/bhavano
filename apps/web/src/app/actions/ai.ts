@@ -2,7 +2,7 @@
 
 import type { AiGenerateUsageDto, GenerateListingCopyInput, GenerateListingCopyResult } from "@bhavano/types/listingCopyAssist";
 import { auth } from "@/auth";
-import { fetchAiGenerateUsage, generateListingCopy } from "@/lib/bff";
+import { fetchAiGenerateUsage, fetchAiWriterAvailability, generateListingCopy } from "@/lib/bff";
 import { isAccessTokenValid } from "@/lib/session";
 import { NEEDS_LOGIN_ERROR } from "@/lib/postAdErrors";
 
@@ -22,6 +22,16 @@ export async function fetchAiGenerateUsageAction(): Promise<AiGenerateUsageDto |
     return await fetchAiGenerateUsage(session.accessToken);
   } catch {
     return null;
+  }
+}
+
+/** Whether to offer the AI writer. No sign-in needed. If the question itself fails, offer it: the generate
+ * call still answers with its own message. */
+export async function fetchAiWriterAvailableAction(): Promise<boolean> {
+  try {
+    return (await fetchAiWriterAvailability()).available;
+  } catch {
+    return true;
   }
 }
 

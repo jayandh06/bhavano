@@ -55,6 +55,11 @@ export interface GenerateListingCopyResult {
      * on its own. */
     landmarksUsed: string[];
 }
+/** `GET /ai/listing-copy/availability` — public. False when the server has no AI provider set up, and
+ * the posting screens then leave the AI writer out altogether. See docs/plans/ai-listing-copy-assist.md. */
+export interface AiWriterAvailabilityDto {
+    available: boolean;
+}
 /** `GET /ai/listing-copy/usage` — lets the wizard show "N left today" *before* a seller hits the
  * limit, rather than only ever finding out from a failed call. `remaining` is sent pre-computed
  * (not left for the client to derive from `used`/`limit`) so a future admin-configured change in

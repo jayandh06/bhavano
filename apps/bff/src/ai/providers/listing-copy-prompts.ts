@@ -1,5 +1,7 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { INDIAN_LANGUAGE_LABELS, type IndianLanguage } from '@bhavano/types/listingCopyAssist';
+import type { MarketId } from '@bhavano/types/market';
+import { MARKET } from '../../market/market-config';
 import type { StructuredListingFields } from './listing-copy-llm.provider';
 
 /**
@@ -22,12 +24,34 @@ function languageInstruction(language: IndianLanguage | undefined): string {
   return language ? ` Write it entirely in ${INDIAN_LANGUAGE_LABELS[language]}, not English.` : '';
 }
 
+/** What an advertisement in the US must not say. Federal fair housing law covers what an ad states about
+ * who may live somewhere; schools are left out because the poster states those separately and Bhavano does
+ * not check them. See docs/plans/ai-listing-copy-assist.md. */
+const US_RULES =
+  'Write in US English, with areas in square feet. Follow US fair housing rules: describe the property, never ' +
+  'the kind of person who should or should not live there. Say nothing about race, color, religion, sex, sexual ' +
+  'orientation, gender identity, disability, familial status or national origin, do not call an area safe, ' +
+  'exclusive or suited to a particular kind of person, and do not mention schools or places of worship.';
+
+/** US names for the categories whose stored value would read wrongly to a US buyer. */
+const US_CATEGORY_NAMES: Record<string, string> = { plot: 'land' };
+
+function categoryText(category: string, marketId: MarketId): string {
+  return marketId === 'us' ? (US_CATEGORY_NAMES[category] ?? category) : category;
+}
+
+function priceLine(input: Pick<StructuredListingFields, 'price' | 'priceQualifier'>, marketId: MarketId): string {
+  if (!input.price) return '';
+  const amount = marketId === 'us' ? `$${input.price}` : `₹${input.price}`;
+  return `Price: ${amount}${input.priceQualifier ? ` ${input.priceQualifier}` : ''}\n`;
+}
+
 /** `allowFormatting` is false for the title call: a title is one line shown in a listing card's
  * header, where a bullet or a blank line would just break the layout — buildTitlePrompt already
  * separately says "plain text, no markdown" for the same reason, so this isn't the only guard,
  * but the system prompt shouldn't contradict it by blanket-allowing marks it then has to recall
  * per-call. */
-export function buildSystemPrompt(expectedFields: string[], allowFormatting: boolean): string {
+export function buildSystemPrompt(expectedFields: string[], allowFormatting: boolean, marketId: MarketId = MARKET.id): string {
   const formattingClause = allowFormatting
     ? `Inside a "text"-type value, you may use exactly three formatting marks, and no others: a ` +
       `blank line between paragraphs, "**word or phrase**" to bold it, and a line starting with ` +
@@ -35,17 +59,19 @@ export function buildSystemPrompt(expectedFields: string[], allowFormatting: boo
       `any other syntax — these three are the only marks a renderer on the other end understands.`
     : `Plain text only — no markdown, no bullets, no blank lines.`;
   return (
-    `You write concise, honest real-estate classified-ad copy for the Indian market. ` +
+    `You write concise, honest real-estate classified-ad copy for the ${marketId === 'us' ? 'US' : 'Indian'} market. ` +
+    (marketId === 'us' ? `${US_RULES} ` : '') +
     `Reply with ONLY a JSON object with exactly these keys: ${expectedFields.join(', ')}. No other text. ` +
     formattingClause
   );
 }
 
-export function buildTitlePrompt(input: StructuredListingFields): string {
+export function buildTitlePrompt(input: StructuredListingFields, marketId: MarketId = MARKET.id): string {
+  const country = marketId === 'us' ? 'the United States' : 'India';
   return (
-    `Write a short, honest classified-ad title for a real-estate listing in India, as plain text with no quotes or markdown.${languageInstruction(input.language)}\n` +
-    `Category: ${input.category}\nTransaction: ${input.transactionType}\nLocation: ${placeText(input)}\n` +
-    (input.price ? `Price: ₹${input.price}${input.priceQualifier ? ` ${input.priceQualifier}` : ''}\n` : '') +
+    `Write a short, honest classified-ad title for a real-estate listing in ${country}, as plain text with no quotes or markdown.${languageInstruction(input.language)}\n` +
+    `Category: ${categoryText(input.category, marketId)}\nTransaction: ${input.transactionType}\nLocation: ${placeText(input)}\n` +
+    priceLine(input, marketId) +
     (input.attributes ? `Attributes: ${JSON.stringify(input.attributes)}\n` : '') +
     `Keep it to ONE line, at most 100 characters. Do not invent any fact not given above.`
   );
@@ -53,6 +79,7 @@ export function buildTitlePrompt(input: StructuredListingFields): string {
 
 export function buildDescriptionPrompt(
   input: StructuredListingFields & { tier: 'free' | 'featured'; landmarks: string[]; secondLanguage?: IndianLanguage },
+  marketId: MarketId = MARKET.id,
 ): string {
   const style =
     input.tier === 'featured'
@@ -77,9 +104,10 @@ export function buildDescriptionPrompt(
 
   return (
     `${style}${languageInstruction(input.language)}\n` +
-    `This is for a real-estate classified ad in India. Category: ${input.category}\nTransaction: ${input.transactionType}\n` +
+    `This is for a real-estate classified ad in ${marketId === 'us' ? 'the United States' : 'India'}. ` +
+    `Category: ${categoryText(input.category, marketId)}\nTransaction: ${input.transactionType}\n` +
     `Location: ${placeText(input)}\n` +
-    (input.price ? `Price: ₹${input.price}${input.priceQualifier ? ` ${input.priceQualifier}` : ''}\n` : '') +
+    priceLine(input, marketId) +
     (input.attributes ? `Attributes: ${JSON.stringify(input.attributes)}\n` : '') +
     `${landmarksInstruction}\n${secondLanguageInstruction}\n` +
     `${lengthInstruction} Never invent a fact not given above.`

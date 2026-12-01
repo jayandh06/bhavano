@@ -49,4 +49,21 @@ describe('resolveListingCopyProvider', () => {
       }),
     ).toBe('stub');
   });
+
+  it('turns the writer off on a live server with no key, so the stub text never reaches an ad', () => {
+    const live = { isTestEnv: false, isProduction: true };
+    expect(resolveListingCopyProvider({ ...live, openaiConfigured: false, geminiConfigured: false })).toBe('unavailable');
+    expect(
+      resolveListingCopyProvider({ ...live, providerOverride: 'gemini', openaiConfigured: true, geminiConfigured: false }),
+    ).toBe('unavailable');
+    expect(
+      resolveListingCopyProvider({ ...live, providerOverride: 'openai', openaiConfigured: false, geminiConfigured: true }),
+    ).toBe('unavailable');
+  });
+
+  it('uses a configured key on a live server', () => {
+    expect(
+      resolveListingCopyProvider({ isTestEnv: false, isProduction: true, openaiConfigured: false, geminiConfigured: true }),
+    ).toBe('gemini');
+  });
 });

@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { logThirdPartyCall, maskUrlParam } from '../../logging/thirdPartyCallLogger';
 import type { NearbyLandmarksProvider } from './nearby-landmarks.provider';
+import type { MarketId } from '@bhavano/types/market';
+import { MARKET } from '../../market/market-config';
 
 const SEARCH_NEARBY_URL = 'https://places.googleapis.com/v1/places:searchNearby';
 const SEARCH_RADIUS_METERS = 1500;
@@ -23,6 +25,11 @@ const INCLUDED_TYPES = [
   'restaurant',
   'park',
 ];
+
+/** US ads leave schools out (see listing-copy-prompts.ts). */
+export function landmarkTypes(marketId: MarketId): string[] {
+  return marketId === 'us' ? INCLUDED_TYPES.filter((type) => type !== 'school') : INCLUDED_TYPES;
+}
 
 interface SearchNearbyResponse {
   places?: { displayName?: { text?: string } }[];
@@ -49,7 +56,7 @@ export class GooglePlacesNearbyLandmarksProvider implements NearbyLandmarksProvi
     }
 
     const body = {
-      includedTypes: INCLUDED_TYPES,
+      includedTypes: landmarkTypes(MARKET.id),
       maxResultCount: MAX_RESULTS,
       locationRestriction: {
         circle: { center: { latitude: lat, longitude: lng }, radius: SEARCH_RADIUS_METERS },
