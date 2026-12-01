@@ -1,11 +1,12 @@
 # US iPhone payments (Apple In-App Purchase)
 
-## Status: built, switched off (2026-11-30)
-The US iPhone app sells nothing yet. The purchase code is the one India's app already uses
+## Status: switched on, in testing (2026-11-30)
+`iosPaymentsEnabled` is on for the US. Only a build made after that offers purchases, and only with the US market on
+(`testflight-us` profile). No store release does yet. The purchase code is the one India's app already uses
 ([iOS In-App Purchase](ios-in-app-purchase.md)).
 
 ## As built
-- **Switches** (`market.ts`): `iosPaymentsEnabled` (India on, US off) replaces `appPaymentsEnabled`, and no longer assumes
+- **Switches** (`market.ts`): `iosPaymentsEnabled` (India on, US on) replaces `appPaymentsEnabled`, and no longer assumes
   Android sells too. Apple purchases and iPhone orders go by it.
 - **Featured messages, nudges and expiry reminders** go out only where the website and both apps sell (`bothAppsSell`): a message
   cannot be aimed at one kind of phone. So **the US gets none until both US apps sell**.
@@ -29,14 +30,27 @@ The US iPhone app sells nothing yet. The purchase code is the one India's app al
 Instant Alerts on its own has no Apple product.
 
 ## To switch on
-1. Set the US storefront price of each product above, and check each is available in the United States.
-2. India server `.env`: `APPLE_NOTIFICATIONS_FORWARD_URL=https://api.us.bhavano.com/payments/apple/notifications`. Deploy India
-   (the forwarding code must be there).
-3. App Store Connect, App Information, App Store Server Notifications, Version 2: both the production and sandbox addresses to
-   `https://api.bhavano.com/payments/apple/notifications`. They were not set as of 2026-11-24.
-4. Set the US `iosPaymentsEnabled: true`, update the legal page dates, deploy the US.
-5. Build for TestFlight and buy each kind of product with a sandbox account; check a renewal and a refund reach the US server.
-6. Submit the build for App Review.
+1. **Done 2026-11-30:** all 12 products are available in the United States as well as India, at the US prices above. India stays
+   the base country and its prices were not changed. One-time products changed the same day; **subscription prices start
+   2026-12-02** (until then the US shows Apple's converted prices). Plus 12 months required a monthly-commitment figure
+   ($1.29) that Apple lists as not supported in the US.
+   - **The app itself is available only in India** (App Availability: 1 country). Add the United States there before the US
+     release; US users cannot download it until then.
+   - All five subscriptions are in one subscription group ("Bhavano Plus"), so an Apple ID holds only one of Plus, Seller
+     slots and Agent Pro at a time, in India too.
+2. **Done 2026-11-30** (both stacks on `sha-940af44c`): India server `.env` has
+   `APPLE_NOTIFICATIONS_FORWARD_URL=https://api.us.bhavano.com/payments/apple/notifications`. No real Apple notice has been
+   forwarded yet.
+3. **Done 2026-11-30:** App Store Connect, App Information, App Store Server Notifications: production and sandbox addresses
+   are `https://api.bhavano.com/payments/apple/notifications` (the screen offered no version choice).
+   - Found the same day: the one product opened (7-day property boost) is sold **only in India** (1 of 175 countries), base
+     country India. So step 1 means adding the United States to each product, then setting its US price. Saving that was
+     blocked by Apple's updated Developer Program License Agreement, which the account owner must review first.
+4. **Done 2026-11-30:** US `iosPaymentsEnabled: true`, US refund page date moved, US deployed.
+5. Build for TestFlight (`eas build --platform ios --profile testflight-us`, submit with the `production` submit profile) and
+   buy each kind of product with a sandbox account; check a renewal and a refund reach the US server. Subscription prices
+   are Apple's converted ones until 2026-12-02.
+6. For the release: add the United States to the app's availability, then submit a build with the US on for App Review.
 
 ## Check while testing
 - One Apple ID with a plan bought in India's market, then buying a plan in the US market: Apple may answer with the existing

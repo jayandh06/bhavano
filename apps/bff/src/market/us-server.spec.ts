@@ -53,10 +53,22 @@ describe('charging', () => {
     expect(razorpay('in')).toThrow('Payments are not configured on this server yet');
   });
 
-  it('is refused for an Apple purchase in the US, before anything is recorded', async () => {
-    const { AppleIapService } = load<typeof import('../payments/apple/apple-iap.service')>('us', '../payments/apple/apple-iap.service');
+  type Apple = typeof import('../payments/apple/apple-iap.service');
+
+  it('is refused for an Apple purchase where nothing is sold, before anything is recorded', async () => {
+    const { AppleIapService } = load<Apple>('us', '../payments/apple/apple-iap.service', false);
     const intent = AppleIapService.prototype.createIntent.call({} as never, 'u1', { type: 'credits' });
     await expect(intent).rejects.toMatchObject(PAYMENTS_UNAVAILABLE);
+  });
+
+  it('records an Apple purchase in the US', async () => {
+    const { AppleIapService } = load<Apple>('us', '../payments/apple/apple-iap.service');
+    const prisma = {
+      contactRevealSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+      applePurchaseIntent: { create: jest.fn().mockResolvedValue({ id: 'i1' }) },
+    };
+    const service = new AppleIapService(prisma as never, {} as never, {} as never);
+    await expect(service.createIntent('u1', { type: 'credits' })).resolves.toMatchObject({ intentId: 'i1' });
   });
 });
 

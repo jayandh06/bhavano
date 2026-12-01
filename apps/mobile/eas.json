@@ -37,6 +37,14 @@
         "EXPO_PUBLIC_USE_RN_FETCH": "1",
         "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
       }
+    },
+    "testflight-us": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_US_ENABLED": "1",
+        "EXPO_PUBLIC_USE_RN_FETCH": "1",
+        "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
+      }
     }
   },
   "submit": {

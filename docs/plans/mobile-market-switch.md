@@ -55,6 +55,7 @@ registration and consent wording), then set the flag back to `true`.
 ### 1. Market selection (built in phase 4)
 **Release gate:** a build offers the US only with `EXPO_PUBLIC_US_ENABLED=1`. `eas.json` sets it for development and
 preview builds and **not for production**, so an India release can be cut at any time; the US launch adds it there.
+The `testflight-us` profile (2026-11-30) is the production profile with the US on, for TestFlight testing.
 Without it there is no first-launch question, no Country setting, no Switch button, and a saved US choice is ignored.
 
 - First launch (`market.ts`): a stored value wins. Otherwise, on a new install (no stored data at all) on a phone set

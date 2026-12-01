@@ -23,7 +23,9 @@ describe("the refund policy", () => {
 
   it("names the apps and Apple only where the apps sell", () => {
     expect(text(createElement(RefundPolicy, { marketId: "in" }))).toMatch(/Android app.*iPhone app renew through Apple/);
-    expect(text(createElement(RefundPolicy, { marketId: "us" }))).not.toMatch(/Android|iPhone|Apple/);
+    const us = text(createElement(RefundPolicy, { marketId: "us" }));
+    expect(us).toContain("iPhone app renew through Apple");
+    expect(us).not.toContain("Android");
   });
 
   it("promises delivery online, with nothing shipped", () => {

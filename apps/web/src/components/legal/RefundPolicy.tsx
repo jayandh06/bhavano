@@ -5,6 +5,8 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
 
 /** The date shown on both pages. Change it with the wording. */
 export const POLICY_UPDATED = "29 November 2026";
+/** The US refund page, which gained the iPhone app's wording after the shared date. */
+export const US_REFUND_UPDATED = "30 November 2026";
 
 const contact = (
   <Link href="/contact" className="text-green font-bold">
@@ -19,7 +21,7 @@ const contact = (
 export function RefundPolicy({ marketId }: { marketId: MarketId }) {
   const { androidPaymentsEnabled: androidSells, iosPaymentsEnabled: appleSells } = MARKETS[marketId];
   return (
-    <StaticPageLayout title="Refund and cancellation policy" updated={POLICY_UPDATED}>
+    <StaticPageLayout title="Refund and cancellation policy" updated={marketId === "us" ? US_REFUND_UPDATED : POLICY_UPDATED}>
       <PageSection heading="What this covers">
         <p className="m-0">{ENTITY_TAGLINE}.</p>
         <p className="m-0 mt-2">
