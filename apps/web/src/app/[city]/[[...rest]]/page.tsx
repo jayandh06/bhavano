@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { isThinAreaPage } from "@/lib/seoIndexing";
 import type { Metadata } from "next";
 import type { ListingCategory, ListingDetailDto } from "@bhavano/types";
+import { plainListingDescription } from "@bhavano/types/listingDescriptionFormat";
 import { slugify } from "@bhavano/types/slugify";
 import { AMENITY_KEYS } from "@bhavano/types/categoryFields";
 import type { AreaUnit } from "@bhavano/types/areaUnit";
@@ -278,10 +279,11 @@ const AREA_UNIT_CODE: Partial<Record<AreaUnit, string>> = {
  * than to label it. `specs` was standing in for this before the field existed, which meant every
  * listing page described itself as "3 Beds, 1450 sqft". Title last, so there is always something.
  *
- * Whitespace collapsed: the description comes from a textarea and carries the line breaks the
- * seller typed. Those belong on the page (see ListingDetailView), not inside a meta tag. */
+ * As plain text on one line: the description comes from a textarea and carries line breaks, and may
+ * carry bold and bullet marks. Those belong on the page (see ListingDetailView), not inside a meta tag
+ * or structured data. */
 function listingSummary(listing: Pick<ListingDetailDto, "description" | "specs" | "title">): string {
-  const own = listing.description?.replace(/\s+/g, " ").trim();
+  const own = plainListingDescription(listing.description ?? "");
   return own || listing.specs.join(", ") || listing.title;
 }
 
@@ -519,7 +521,7 @@ export async function generateMetadata({
     // listing in an area got the identical meta description (flagged as duplicates by a site audit, 2026-10-20:
     // PGs in Marathahalli, Dum Dum and Aundh). The title leads in that case so each page's text is its own.
     // A seller's own description already differs per listing and is used as before.
-    const hasOwnDescription = !!listing.description?.replace(/\s+/g, " ").trim();
+    const hasOwnDescription = !!plainListingDescription(listing.description ?? "");
     const description = truncateForMeta(
       hasOwnDescription
         ? `${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`

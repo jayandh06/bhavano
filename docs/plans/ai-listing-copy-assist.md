@@ -103,6 +103,11 @@ syntax still parses as a single plain paragraph, so this is a no-op for existing
 Verified live against the real Gemini API (prompt → real response → parsed through the actual
 `parseListingDescription` → correct paragraph/bullets/bold structure).
 
+**Update (2026-12-01): search engines get plain text.** A listing page's meta description, share cards and structured data
+carried the raw marks (`A **well-kept house**…`). `plainListingDescription` (same file as the parser) reads the same marks the
+page does and returns one plain line; the listing page uses it for all three. Text without marks comes out as before. No
+address, canonical or visible content changes.
+
 **Update (2026-10-07): Free tier gets its own single-language picker, deliberately separate from
 `secondLanguage`.** `GenerateListingCopyInput.language` (`packages/types/src/listingCopyAssist.ts`)
 is a new field, Free-tier only (`AiService.resolveFields` only ever sets it in the no-`listingId`

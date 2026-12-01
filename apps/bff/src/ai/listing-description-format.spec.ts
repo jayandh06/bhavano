@@ -1,4 +1,25 @@
-import { parseListingDescription } from '@bhavano/types/listingDescriptionFormat';
+import { parseListingDescription, plainListingDescription } from '@bhavano/types/listingDescriptionFormat';
+
+describe('plainListingDescription', () => {
+  it('drops the bold marks', () => {
+    expect(plainListingDescription('A **well-kept house** for sale.')).toBe('A well-kept house for sale.');
+  });
+
+  it('turns bullets into sentences', () => {
+    expect(plainListingDescription('Highlights follow.\n\n- **Good light**\n• Close to shops.\n\nCall today.')).toBe(
+      'Highlights follow. Good light. Close to shops. Call today.',
+    );
+  });
+
+  it('reads plain text exactly as collapsing its spaces would', () => {
+    const text = '  A 2BHK near the metro,\nfirst floor.\n\n\nRent  includes water - no pets  ';
+    expect(plainListingDescription(text)).toBe(text.replace(/\s+/g, ' ').trim());
+  });
+
+  it('is empty for an empty description', () => {
+    expect(plainListingDescription(' \n\n ')).toBe('');
+  });
+});
 
 describe('parseListingDescription', () => {
   it('parses a plain string with no markdown-ish syntax as a single paragraph', () => {
