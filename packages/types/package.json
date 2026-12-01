@@ -305,6 +305,10 @@
       "types": "./dist/blogPosts.d.ts",
       "default": "./dist/blogPosts.js"
     },
+    "./usBlogPosts": {
+      "types": "./dist/usBlogPosts.d.ts",
+      "default": "./dist/usBlogPosts.js"
+    },
     "./whatsapp": {
       "types": "./dist/whatsapp.d.ts",
       "default": "./dist/whatsapp.js"

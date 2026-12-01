@@ -140,29 +140,27 @@ export function CategoryTabs({
           Requirements
         </Link>
         {COPY.indiaContent && (
-          <>
-            <Link
-              href="/tools"
-              prefetch={false}
-              className={`flex items-center gap-2 border-0 border-b-[3px] pt-3 px-[18px] pb-2.5 text-sm font-bold whitespace-nowrap ${
-                toolsActive ? "bg-green text-on-green border-b-gold" : "bg-transparent text-text-soft border-b-transparent"
-              }`}
-            >
-              <Icon name="calculator" />
-              Tools
-            </Link>
-            <Link
-              href="/blog"
-              prefetch={false}
-              className={`flex items-center gap-2 border-0 border-b-[3px] pt-3 px-[18px] pb-2.5 text-sm font-bold whitespace-nowrap ${
-                blogActive ? "bg-green text-on-green border-b-gold" : "bg-transparent text-text-soft border-b-transparent"
-              }`}
-            >
-              <Icon name="blog" />
-              Blog
-            </Link>
-          </>
+          <Link
+            href="/tools"
+            prefetch={false}
+            className={`flex items-center gap-2 border-0 border-b-[3px] pt-3 px-[18px] pb-2.5 text-sm font-bold whitespace-nowrap ${
+              toolsActive ? "bg-green text-on-green border-b-gold" : "bg-transparent text-text-soft border-b-transparent"
+            }`}
+          >
+            <Icon name="calculator" />
+            Tools
+          </Link>
         )}
+        <Link
+          href="/blog"
+          prefetch={false}
+          className={`flex items-center gap-2 border-0 border-b-[3px] pt-3 px-[18px] pb-2.5 text-sm font-bold whitespace-nowrap ${
+            blogActive ? "bg-green text-on-green border-b-gold" : "bg-transparent text-text-soft border-b-transparent"
+          }`}
+        >
+          <Icon name="blog" />
+          Blog
+        </Link>
         {buildMarket().paymentsEnabled && (
           <Link
             href={plansHref}

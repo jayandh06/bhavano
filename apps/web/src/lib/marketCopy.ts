@@ -50,7 +50,8 @@ export interface MarketCopy {
   phoneOtpLogin: boolean;
   /** The "owners and agents may call or message me" box on the "find this for me" prompt starts ticked. On in India; off in the US, where a pre-ticked box may not count as consent to calls and texts. */
   contactConsentPreTicked: boolean;
-  /** India-only content is offered: the calculators, blog and guides, the moving guide, and the Diwali banner. Off in the US. */
+  /** India-only content is offered: the calculators, the moving guide, India's home page guides beside them, and the Diwali banner. Off in
+   * the US. The blog exists in both markets, each with its own articles (lib/blog/posts.ts). */
   indiaContent: boolean;
   /** Link to the India app store listing in structured data (`sameAs`) and the legal-entity fields in the Organization markup. */
   indiaOrganization: boolean;

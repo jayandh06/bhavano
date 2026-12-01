@@ -1,0 +1,36 @@
+# Blog on the US website
+
+## Status: built (2026-12-01)
+`www.bhavano.com/us/blog` with twelve articles. Until now the US answered 404 for the blog, which was all India content.
+
+## As built
+- Articles are in `packages/types/src/usBlogPosts.ts`, the same shape as India's (`blogPosts.ts`). A web build serves only its own
+  market's articles (`postsFor`, by the build-time market), so India's pages and addresses are unchanged and neither site has the
+  other's.
+- The US header, drawer, footer and home page ("Guides") link to it. Calculators and the moving guide stay India-only.
+- Covers are the drawn scenes; no photographs.
+- Rules (top of `usBlogPosts.ts`): plain general advice, no prices or percentages, no legal or financial advice, no invented
+  authors, nothing about who a home or area suits, no claim that listings are checked. US spelling.
+
+## Topics
+Rental scams, signing a lease, fair tenant screening, steps to buying, condo / townhouse / house, HOA documents, assigned
+schools, lead paint disclosure, buying land, manufactured homes, writing a fair listing, renting a room.
+
+## Sources for the federal rules stated (searched 2026-12-01; re-check when revising)
+- Loan Estimate and Closing Disclosure timing:
+  https://www.consumerfinance.gov/about-us/blog/loan-estimate-and-closing-disclosure-choose-right-home-loans
+- Lead paint disclosure: https://epa.gov/lead/lead-based-paint-disclosure-rule-section-1018-title-x and
+  https://hud.gov/program_offices/healthy_homes/enforcement/disclosure
+- Fair housing and advertising: https://hud.gov/program_offices/fair_housing_equal_opp/advertising_and_marketing
+- Rental scams: https://consumer.ftc.gov/articles/rental-listing-scams
+- Tenant reports and adverse action: https://ftc.gov/business-guidance/resources/using-consumer-reports-what-landlords-need-know
+- Manufactured homes: https://www.ecfr.gov/current/title-24/subtitle-B/chapter-XX/part-3282/
+- Flood maps and cover: https://msc.fema.gov/portal/search
+
+Checked from search results, not by a lawyer. Have counsel look at the articles with the other US pages
+([us-legal-pages.md](us-legal-pages.md)).
+
+## Not done
+- **Search engines:** the US is still not indexable, so nothing is indexed yet. The US sitemap still leaves the blog out
+  (`app/sitemap.ts`); adding it needs the owner's confirmation and belongs to the US launch.
+- **Phone apps:** the app's blog is India's and stays hidden in the US.

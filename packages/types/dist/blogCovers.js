@@ -244,6 +244,19 @@ const SCENES = {
 };
 /* ---- which scene for which article ------------------------------------------------------ */
 const MOTIF_BY_SLUG = {
+    // The US website's articles (usBlogPosts.ts).
+    "rental-listing-scams-how-to-spot-them": "magnifier",
+    "before-you-sign-a-lease": "approvals",
+    "screening-tenants-fairly": "people",
+    "steps-to-buying-a-home": "key",
+    "condo-townhouse-or-house": "flats",
+    "what-to-check-in-an-hoa": "skyline",
+    "check-assigned-schools-before-you-move": "map",
+    "lead-paint-disclosure-pre-1978-homes": "house",
+    "buying-land-what-to-check": "plot",
+    "buying-a-manufactured-home": "house",
+    "write-a-fair-and-clear-home-listing": "phone",
+    "renting-a-room-or-sharing-a-home": "bed",
     "pg-hunting-checklist": "bed",
     "womens-pg-checklist": "bed",
     "coworking-or-small-office": "desk",
