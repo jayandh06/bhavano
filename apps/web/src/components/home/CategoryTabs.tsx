@@ -79,7 +79,13 @@ export function CategoryTabs({
       ? typeof currentSegments?.facetValue === "string"
         ? currentSegments.facetValue
         : undefined
-      : currentSegments?.category;
+      : active === "commercial"
+        ? currentSegments?.transactionGroup === "rent-lease"
+          ? "commercial-lease"
+          : currentSegments?.transactionGroup === "buy"
+            ? "commercial-sale"
+            : undefined
+        : currentSegments?.category;
 
   return (
     <div ref={containerRef} className="relative" onMouseLeave={() => setOpenTab(null)}>

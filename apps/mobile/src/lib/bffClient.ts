@@ -202,6 +202,8 @@ export async function reportClientError(input: Omit<ClientErrorInput, "app" | "i
 
 export interface ListingsQuery {
   homeCategory?: HomeCategoryFilter;
+  /** One category whatever the transaction (the US Commercial tab). */
+  category?: ListingCategory;
   propertyType?: PropertyTypeFilter;
   /** PG mega-menu facet — matches `attributes.sharingType` exactly (see list-listings.dto.ts). */
   sharingType?: string;
@@ -232,6 +234,7 @@ export interface ListingsQuery {
 export function fetchListings(query: ListingsQuery, accessToken?: string | null): Promise<ListingsPage> {
   const params = new URLSearchParams();
   if (query.homeCategory) params.set("homeCategory", query.homeCategory);
+  if (query.category) params.set("category", query.category);
   if (query.propertyType) params.set("propertyType", query.propertyType);
   if (query.sharingType) params.set("sharingType", query.sharingType);
   if (query.condition) params.set("condition", query.condition);

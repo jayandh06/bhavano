@@ -3,7 +3,7 @@ import type { Area, City, ListingCardDto, ListingCategory } from "@bhavano/types
 import { requirementCriteriaFromBrowse } from "@bhavano/types/requirementQuestions";
 import { auth } from "@/auth";
 import { fetchListings, type ListingsQuery } from "@/lib/bff";
-import { homeCategoryForSegments, type ParsedSegments } from "@/lib/seoRoute";
+import { headerTabForSegments, homeCategoryForSegments, type ParsedSegments } from "@/lib/seoRoute";
 import { sessionAccessToken } from "@/lib/session";
 import { buildListingPath } from "@/lib/listingPath";
 import { Header } from "./Header";
@@ -166,7 +166,7 @@ export async function BrowseListingsView({
         popularCities={popularCities}
         allCities={allCities}
         searchQuery=""
-        activeCategory={homeCategoryForSegments(currentSegments)}
+        activeCategory={headerTabForSegments(currentSegments)}
         userName={userName}
         accessToken={sessionAccessToken(session)}
         currentSegments={currentSegments}

@@ -18,6 +18,8 @@ import { getCurrentMarketId } from "./marketState";
 export function deriveHomeRequirementCriteria(input: {
   category: HomeTabValue;
   propertyType?: PropertyTypeFilter;
+  /** The Commercial tab's choice; without one the requirement starts as a lease. */
+  deal?: "rentLease" | "buy";
   cityId?: string;
   cityName?: string;
   areaIds?: string[];
@@ -30,10 +32,11 @@ export function deriveHomeRequirementCriteria(input: {
   serviceType?: string;
 }): { criteria: RequirementCaptureCriteria; label: string } {
   const { category, propertyType, cityName } = input;
+  const commercial = category === "commercial";
 
   const criteria = requirementCriteriaFromBrowse({
-    homeCategory: category === "all" ? undefined : category,
-    propertyType,
+    homeCategory: commercial ? (input.deal ?? "rentLease") : category === "all" ? undefined : category,
+    propertyType: commercial ? "commercial" : propertyType,
     cityId: input.cityId,
     areaIds: input.areaIds,
     bedrooms: input.bedrooms,

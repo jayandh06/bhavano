@@ -9,12 +9,12 @@ import type { MarketId } from "@bhavano/types/market";
  * validated by the BFF's ListListingsDto). The BFF treats an *absent* `homeCategory` as
  * "everything" — see fetchListings, which only sets the param when it's truthy — so "all" is the
  * absence of the filter, not a new value of it. Mirrors the web app's `HomeTabValue`. */
-export type HomeTabValue = HomeCategoryFilter | "all";
+export type HomeTabValue = HomeCategoryFilter | "all" | "commercial";
 
 /** The BFF query param a tab's facet in FilterSheet writes into — `propertyType` for Buy/Rent &
  * Lease, or one of these category-specific JSONB attribute filters (see list-listings.dto.ts) for
  * PG/Furniture/Interiors, which have no property-type facet at all. */
-export type SubFilterParam = "propertyType" | "sharingType" | "condition" | "serviceType";
+export type SubFilterParam = "propertyType" | "sharingType" | "condition" | "serviceType" | "deal";
 
 export interface HomeTab {
   value: HomeTabValue;
@@ -90,11 +90,23 @@ const US_OPTIONS: Partial<Record<HomeTabValue, PropertyOption[]>> = {
   rentLease: [HOUSE, APARTMENT, CONDO, TOWNHOUSE, MANUFACTURED, option("room", "Room for rent"), option("storage", "Storage"), COMMERCIAL],
 };
 
-const US_HOME_TABS: HomeTab[] = HOME_TABS.filter((tab) => tab.value !== "pg" && tab.value !== "coworking").map((tab) => {
-  const options = US_OPTIONS[tab.value];
-  const label = tab.value === "rentLease" ? "Rent" : tab.label;
-  return options ? { ...tab, label, subFilter: { ...tab.subFilter, options } } : tab;
-});
+/** The US gives commercial space a tab of its own, as the website does, lease first; it stays in Buy and Rent too. `deal` is which
+ * of the two is wanted, and none means both. */
+const US_COMMERCIAL_TAB: HomeTab = {
+  value: "commercial",
+  label: "Commercial",
+  icon: "building",
+  subFilter: { paramKey: "deal", options: [option("rentLease", "For lease"), option("buy", "For sale")] },
+};
+
+const US_HOME_TABS: HomeTab[] = [
+  ...HOME_TABS.filter((tab) => tab.value !== "pg" && tab.value !== "coworking").map((tab) => {
+    const options = US_OPTIONS[tab.value];
+    const label = tab.value === "rentLease" ? "Rent" : tab.label;
+    return options ? { ...tab, label, subFilter: { ...tab.subFilter, options } } : tab;
+  }),
+  US_COMMERCIAL_TAB,
+];
 
 /** The market's category tabs. India gets `HOME_TABS` itself. */
 export function homeTabs(marketId: MarketId): HomeTab[] {

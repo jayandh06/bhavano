@@ -234,6 +234,17 @@ The listing page's badge then reads "Private pool" or "Community pool". Search i
 there is no private-only filter. Condos, apartments and manufactured homes keep the single Pool tick. No database change; India is
 unchanged. The app shows it from its next build.
 
+## Commercial tab (built 2026-12-01)
+The US has a **Commercial** tab on the website and in the app: All, Buy, Rent, Commercial. India's tabs are unchanged. Commercial
+stays in the Buy and Rent menus too.
+- Website: the menu offers **For lease** (first) and **For sale**, on the pages that already existed (`/rent-lease/commercial`,
+  `/buy/commercial`); the tab itself opens `/commercial`, both together. No new addresses and no sitemap change. Commercial pages
+  highlight this tab; their filters still go by lease or sale.
+- App: choosing For lease or For sale is in the Filters sheet; without one the feed shows both. An alert can be saved once one is
+  chosen. No server change.
+- Seen while building, not fixed: US browse page titles and headings say "in India" (`headingFor(parsed, "India")` and the home
+  page heading).
+
 ## SEO
 
 US pages are not indexed yet (`indexable: false`), so no ranking is at risk. Addresses that stop existing (apartments for

@@ -405,6 +405,13 @@ export function homeCategoryForSegments(parsed: ParsedSegments): HomeTabValue {
   return transactionGroup === "rent-lease" ? "rentLease" : "buy";
 }
 
+/** The tab the header highlights. The same as `homeCategoryForSegments`, except that the US has a Commercial tab for its commercial
+ * pages. Filters and copy keep going by `homeCategoryForSegments`, which says what is being bought or rented. */
+export function headerTabForSegments(parsed: ParsedSegments, marketId: string = buildMarket().id): HomeTabValue {
+  if (marketId === "us" && parsed.category === "commercial") return "commercial";
+  return homeCategoryForSegments(parsed);
+}
+
 /**
  * The transaction group a path means, including the one it leaves unsaid.
  *
@@ -443,6 +450,9 @@ export function segmentsForHomeCategory(tab: HomeTabValue): {
   switch (tab) {
     case "all":
       return {};
+    // Both lease and sale: the commercial page for either.
+    case "commercial":
+      return { category: "commercial" };
     case "rentLease":
       return { transactionGroup: "rent-lease" };
     case "pg":

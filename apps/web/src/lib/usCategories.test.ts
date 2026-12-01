@@ -136,9 +136,34 @@ describe("menus", () => {
 
   it("offers no PG or Coworking in the US, and still offers them in India", async () => {
     const us = (await loadWith<Home>("./homeCategories", "us")).HOME_TABS.map((t) => t.value);
-    expect(us).toEqual(["all", "buy", "rentLease"]);
+    expect(us).toEqual(["all", "buy", "rentLease", "commercial"]);
     const india = (await loadWith<Home>("./homeCategories", "")).HOME_TABS.map((t) => t.value);
     expect(india).toEqual(["all", "buy", "rentLease", "pg", "coworking"]);
+  });
+
+  it("gives the US a Commercial tab, lease first, on the pages that already exist", async () => {
+    const { HOME_TABS } = await loadWith<Home>("./homeCategories", "us");
+    const tab = HOME_TABS.find((t) => t.value === "commercial")!;
+    expect(tab.label).toBe("Commercial");
+    expect(tab.column1.map((c) => [c.label, c.href!("Austin")])).toEqual([
+      ["For lease", "/austin-tx/rent-lease/commercial"],
+      ["For sale", "/austin-tx/buy/commercial"],
+    ]);
+    expect(tab.column1.map((c) => c.href!(undefined))).toEqual(["/rent-lease/commercial", "/buy/commercial"]);
+  });
+
+  it("sends the Commercial tab to the page for both, and highlights it on commercial pages in the US only", async () => {
+    type Seo = typeof import("./seoRoute");
+    const us = await loadWith<Seo>("./seoRoute", "us");
+    expect(us.segmentsForHomeCategory("commercial")).toEqual({ category: "commercial" });
+    for (const transactionGroup of [undefined, "buy", "rent-lease"] as const) {
+      expect(us.headerTabForSegments({ category: "commercial", transactionGroup })).toBe("commercial");
+    }
+    expect(us.headerTabForSegments({ category: "house", transactionGroup: "buy" })).toBe("buy");
+    // Filters go by what is being bought or rented, as before.
+    expect(us.homeCategoryForSegments({ category: "commercial", transactionGroup: "rent-lease" })).toBe("rentLease");
+    const india = await loadWith<Seo>("./seoRoute", "");
+    expect(india.headerTabForSegments({ category: "commercial", transactionGroup: "rent-lease" })).toBe("rentLease");
   });
 });
 
