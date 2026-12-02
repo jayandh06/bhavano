@@ -16,7 +16,7 @@ import type { RequestUser } from './guards/auth.guard';
 import { AuthService } from './auth.service';
 import { getLoginSettings } from './login-settings';
 import { PrismaService } from '../prisma/prisma.service';
-import type { LoginMethodsDto } from '@bhavano/types/loginSettings';
+import { appleSignInOpen, googleSignInOpen, publicEmailLoginMode, type LoginMethodsDto } from '@bhavano/types/loginSettings';
 import { SendOtpDto, type OtpChannel } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
@@ -65,10 +65,20 @@ export class AuthController {
     });
   }
 
-  /** What the login screens may offer right now (Admin -> Settings -> Login). Public: it is only the mode and the ways a sign-in code can be sent. */
+  /** What the login screens may offer right now (Admin -> Settings -> Login). Public: only which ways of signing in are open. `google` / `apple` are what is
+   * really open (a switch and the mode together); `emailLogin` reads "off" once neither is, which is all that apps from before the switches look at. */
   @Get('login-methods')
   async loginMethods(): Promise<LoginMethodsDto> {
-    return { ...(await getLoginSettings(this.prisma)), phoneCodeChannels: this.authService.phoneCodeChannels() };
+    const settings = await getLoginSettings(this.prisma);
+    return {
+      emailLogin: publicEmailLoginMode(settings),
+      phoneRequirement: settings.phoneRequirement,
+      google: googleSignInOpen(settings),
+      apple: appleSignInOpen(settings),
+      whatsappCode: settings.whatsappCode,
+      smsCode: settings.smsCode,
+      phoneCodeChannels: this.authService.phoneCodeChannels(settings),
+    };
   }
 
   @Post('google')

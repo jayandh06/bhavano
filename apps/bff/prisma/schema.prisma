@@ -2665,6 +2665,11 @@ model LoginSetting {
   emailLogin String   @default("all")
   /// "off" | "ask" | "required": what accounts with no mobile number are asked to do, see @bhavano/types/loginSettings.
   phoneRequirement String @default("off")
+  /// One switch per way of signing in, see LoginMethodSwitches in @bhavano/types/loginSettings.
+  google       Boolean  @default(true)
+  apple        Boolean  @default(true)
+  whatsappCode Boolean  @default(true)
+  smsCode      Boolean  @default(true)
   updatedAt  DateTime @updatedAt
 }
 

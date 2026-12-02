@@ -96,7 +96,7 @@ import { UpdatePostedConfirmationSettingsDto } from './dto/update-posted-confirm
 import { UpdateReminderSettingsDto } from './dto/update-reminder-settings.dto';
 import { getReminderSettings, setReminderSettings } from './reminder-settings';
 import { getLoginSettings, setLoginSettings } from '../auth/login-settings';
-import type { LoginSettingsDto, MoveToMobileAudienceDto, MoveToMobileSendResultDto } from '@bhavano/types/loginSettings';
+import { loginSettingsProblem, type LoginSettingsDto, type MoveToMobileAudienceDto, type MoveToMobileSendResultDto } from '@bhavano/types/loginSettings';
 import { UpdateLoginSettingsDto } from './dto/update-login-settings.dto';
 import { UpdateOwnerAlertSettingsDto } from './dto/update-owner-alert-settings.dto';
 import { UpdateFeaturedUpsellSettingsDto } from './dto/update-featured-upsell-settings.dto';
@@ -3094,8 +3094,19 @@ export class AdminService {
     return getLoginSettings(this.prisma);
   }
 
-  updateLoginSettings(dto: UpdateLoginSettingsDto): Promise<LoginSettingsDto> {
-    return setLoginSettings(this.prisma, dto);
+  async updateLoginSettings(dto: UpdateLoginSettingsDto): Promise<LoginSettingsDto> {
+    const current = await getLoginSettings(this.prisma);
+    const next: LoginSettingsDto = {
+      emailLogin: dto.emailLogin,
+      phoneRequirement: dto.phoneRequirement,
+      google: dto.google ?? current.google,
+      apple: dto.apple ?? current.apple,
+      whatsappCode: dto.whatsappCode ?? current.whatsappCode,
+      smsCode: dto.smsCode ?? current.smsCode,
+    };
+    const problem = loginSettingsProblem(next, MARKET.otpChannels);
+    if (problem) throw new BadRequestException(problem);
+    return setLoginSettings(this.prisma, next);
   }
 
   getSavedSearchSettings(): Promise<SavedSearchSettingsDto> {

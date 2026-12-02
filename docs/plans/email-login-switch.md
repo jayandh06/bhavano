@@ -62,3 +62,21 @@ A fourth login mode, `existing_no_phone`, for the exact flow wanted: existing em
 - **Next login** is therefore by mobile OTP, because Google / Apple are now refused for that account. Accounts that never add a number stay locked out of contact details and are the fake / abandoned ones.
 - The login screens keep the Google button with the note "Google sign-in is for existing accounts" and One Tap stays off outside "all".
 - Order to use it: switch to this mode, send the in-app message to owners (button on the same page), later set **Off** to close email sign-in for good.
+
+## One switch per way of signing in (2026-12-02)
+**Admin -> Settings -> Login methods** now has four switches (`LoginSetting.google`, `apple`, `whatsappCode`, `smsCode`; migration
+`20261202090000_login_method_switches`), all on by default, so nothing changes until one is turned off. Each country's admin site sets its own.
+The older statements above that phone OTP is always available no longer hold.
+
+- **Form:** the switches replace the "Off: mobile number only" choice (turn Google and Apple off instead; a saved `off` is shown that way and still works).
+  The mode radios now say who may use whichever of Google / Apple is on. A channel the country cannot send by (US SMS) is locked off.
+- **Refused on save** (`loginSettingsProblem`, both in the form and the server): no way left to sign in, or both codes off while accounts are asked or required to
+  add a number.
+- **Server:** a switched-off Google / Apple answers 403 `EMAIL_LOGIN_DISABLED` (staff still get through). A switched-off channel is never sent on, nor fallen back
+  to; asking for it answers 400. With both codes off, sending a code and signing in by code answer 403 `PHONE_CODE_DISABLED`, which also stops adding a number to
+  an account.
+- **`GET /auth/login-methods`** returns `google`, `apple` (what is really open), `whatsappCode`, `smsCode` and `phoneCodeChannels`; `emailLogin` reads `off` once
+  neither Google nor Apple is open, for apps from before the switches.
+- **Website and app** show only what is open. **Apps installed before this** still show a switched-off code button or one of Google / Apple until updated; the server
+  refuses it. A new app build is needed for the app to follow the switches.
+- **Apple App Review:** the iPhone app should keep Apple on while Google is on, and the review test account needs a code channel left on.
