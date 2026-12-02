@@ -8,11 +8,20 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  appleSignInOpen,
+  DEFAULT_LOGIN_METHOD_SWITCHES,
   EMAIL_LOGIN_DISABLED_CODE,
   EMAIL_LOGIN_DISABLED_MESSAGE,
+  enabledCodeChannels,
+  googleSignInOpen,
+  LOGIN_METHOD_DISABLED_MESSAGE,
+  PHONE_CODE_DISABLED_CODE,
+  PHONE_CODE_DISABLED_MESSAGE,
   type EmailLoginMode,
+  type LoginMethodSwitches,
+  type LoginSettingsDto,
 } from '@bhavano/types/loginSettings';
-import { getEmailLoginMode } from './login-settings';
+import { getLoginSettings } from './login-settings';
 import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
@@ -165,11 +174,27 @@ export class AuthService {
    * team is a different audience from external TestFlight testers, and only this path actually
    * exercises the real phone-OTP flow real users go through; Sign in with Apple alone never
    * would. */
-  /** The ways a sign-in code can be sent right now, for the login screens (`GET /auth/login-methods`). India's answer is its market's list, as it
-   * always was; elsewhere a way counts only once the server can really send by it (the US: WhatsApp once Meta's keys are set; no SMS service yet). */
-  phoneCodeChannels(): OtpChannel[] {
-    if (MARKET.id === 'in') return [...MARKET.otpChannels];
-    return MARKET.otpChannels.filter((channel) => channel === 'whatsapp' && this.msg91.directWhatsappOtpReady);
+  /** The channels this market has that an admin has left switched on. */
+  private allowedCodeChannels(switches: Pick<LoginMethodSwitches, 'whatsappCode' | 'smsCode'>): OtpChannel[] {
+    const on = enabledCodeChannels(switches);
+    return MARKET.otpChannels.filter((channel) => on.includes(channel));
+  }
+
+  /** The ways a sign-in code can be sent right now, for the login screens (`GET /auth/login-methods`): the switched-on channels of the market. Outside India
+   * a way also counts only once the server can really send by it (the US: WhatsApp once Meta's keys are set; no SMS service yet). */
+  phoneCodeChannels(switches: Pick<LoginMethodSwitches, 'whatsappCode' | 'smsCode'> = DEFAULT_LOGIN_METHOD_SWITCHES): OtpChannel[] {
+    const allowed = this.allowedCodeChannels(switches);
+    if (MARKET.id === 'in') return allowed;
+    return allowed.filter((channel) => channel === 'whatsapp' && this.msg91.directWhatsappOtpReady);
+  }
+
+  /** The channels a code may be sent by now, refusing when both are switched off. */
+  private async openCodeChannels(): Promise<OtpChannel[]> {
+    const channels = this.allowedCodeChannels(await getLoginSettings(this.prisma));
+    if (channels.length === 0) {
+      throw new ForbiddenException({ message: PHONE_CODE_DISABLED_MESSAGE, code: PHONE_CODE_DISABLED_CODE });
+    }
+    return channels;
   }
 
   /** A ceiling on sign-in codes that were asked for and never used in the last 24 hours (`OTP_UNVERIFIED_DAILY_CAP`; unset means no ceiling, as in India).
@@ -191,7 +216,7 @@ export class AuthService {
     const testCode = this.config.get<string>('TEST_OTP_CODE');
     const isTestPhone = Boolean(testPhone && testCode && phone === testPhone);
 
-    const channels = MARKET.otpChannels;
+    const channels = await this.openCodeChannels();
     if (requested && !channels.includes(requested)) {
       throw new BadRequestException(`Sign-in codes by ${requested === 'sms' ? 'SMS' : 'WhatsApp'} are not available here.`);
     }
@@ -199,10 +224,11 @@ export class AuthService {
     // WhatsApp first, SMS as the fallback. `OTP_DEFAULT_CHANNEL=sms` is the kill switch: it
     // turns the WhatsApp attempt off for everyone who did not explicitly ask for it. An explicit
     // `sms` request (the login screens' "send by SMS instead") always goes straight to SMS.
-    // A market with no SMS has only the WhatsApp attempt to make.
-    const preferred: OtpChannel = !channels.includes('sms')
-      ? 'whatsapp'
-      : (requested ?? (this.config.get<string>('OTP_DEFAULT_CHANNEL') === 'sms' ? 'sms' : 'whatsapp'));
+    // With one channel only (the market has one, or the other is switched off) there is nothing to choose.
+    const preferred: OtpChannel =
+      channels.length === 1
+        ? channels[0]
+        : (requested ?? (this.config.get<string>('OTP_DEFAULT_CHANNEL') === 'sms' ? 'sms' : 'whatsapp'));
 
     if (!isTestPhone) await this.assertUnverifiedCodeCap();
     const code = await this.otpService.createChallenge(phone, isTestPhone ? testCode : undefined);
@@ -223,6 +249,7 @@ export class AuthService {
     code: string,
     visit?: VisitContext,
   ): Promise<AuthSession> {
+    await this.openCodeChannels();
     await this.otpService.verifyChallenge(phone, code);
 
     const user = await this.prisma.user.upsert({
@@ -300,7 +327,8 @@ export class AuthService {
     visit?: VisitContext,
   ): Promise<AuthSession> {
     const profile = await this.googleProvider.verifyIdToken(idToken);
-    const emailLoginMode = await getEmailLoginMode(this.prisma);
+    const loginSettings = await getLoginSettings(this.prisma);
+    const emailLoginMode = loginSettings.emailLogin;
 
     // Adopt an existing account that already holds this address rather than creating a second
     // one — the phone-first-then-Google case, which otherwise leaves one person with two
@@ -313,6 +341,7 @@ export class AuthService {
       where: { googleId: profile.googleId },
     });
 
+    this.assertProviderOpen(loginSettings, 'google', user?.role === 'admin' || this.isStaffEmail(profile.email));
     this.assertEmailLoginOpen(emailLoginMode, user?.role === 'admin' || this.isStaffEmail(profile.email), !!user, !!user?.phone);
 
     if (user) {
@@ -390,11 +419,13 @@ export class AuthService {
     visit?: VisitContext,
   ): Promise<AuthSession> {
     const profile = await this.appleProvider.verifyIdentityToken(identityToken);
-    const emailLoginMode = await getEmailLoginMode(this.prisma);
+    const loginSettings = await getLoginSettings(this.prisma);
+    const emailLoginMode = loginSettings.emailLogin;
 
     let user = await this.prisma.user.findUnique({
       where: { appleId: profile.appleId },
     });
+    this.assertProviderOpen(loginSettings, 'apple', user?.role === 'admin' || this.isStaffEmail(profile.email));
     this.assertEmailLoginOpen(emailLoginMode, user?.role === 'admin' || this.isStaffEmail(profile.email), !!user, !!user?.phone);
 
     if (user) {
@@ -682,6 +713,14 @@ export class AuthService {
    * closing it for everyone would lock the team out of the tools needed to reopen it. */
   private isStaffEmail(email: string | null | undefined): boolean {
     return !!email && parseAllowlist(this.config.get<string>('ADMIN_EMAILS')).has(email);
+  }
+
+  /** The Google / Apple switch (Admin -> Settings -> Login methods). Staff always get through: the admin site signs in with Google. */
+  private assertProviderOpen(settings: LoginSettingsDto, provider: 'google' | 'apple', isStaff: boolean): void {
+    // The "off" mode is handled, with its own wording, by assertEmailLoginOpen.
+    if (isStaff || settings.emailLogin === 'off') return;
+    const open = provider === 'google' ? googleSignInOpen(settings) : appleSignInOpen(settings);
+    if (!open) throw new ForbiddenException({ message: LOGIN_METHOD_DISABLED_MESSAGE, code: EMAIL_LOGIN_DISABLED_CODE });
   }
 
   /** Applies Admin -> Settings -> Login. `existing` is whether this sign-in lands on an account that already exists and `hasPhone` whether that account has a mobile number (the migration mode lets only the ones without one in). Phone OTP never comes through here. */

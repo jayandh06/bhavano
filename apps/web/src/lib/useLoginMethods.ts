@@ -29,7 +29,8 @@ export function useLoginMethods(enabled = true): LoginMethods {
       (answer) =>
         alive &&
         setMethods({
-          emailLogin: answer.emailLogin,
+          // The website's one identity button is Google: switched off, it reads as closed even while Apple (iPhone app only) is open.
+          emailLogin: (answer.google ?? answer.emailLogin !== "off") ? answer.emailLogin : "off",
           phoneCodeChannels: answer.phoneCodeChannels ?? (market.phoneLoginPrimary ? market.otpChannels : []),
         }),
     );

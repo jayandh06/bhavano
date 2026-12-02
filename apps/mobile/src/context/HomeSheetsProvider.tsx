@@ -156,7 +156,15 @@ type LoginStep = "choose" | "phone" | "otp" | "basics";
 /** The server refused a Google / Apple sign-in because an admin has closed it to this account (Admin -> Settings -> Login methods): say so plainly instead of
  * showing the raw 403, and the caller re-reads the setting so the buttons disappear. Null for any other error. */
 function emailLoginRefusal(e: unknown): string | null {
-  return e instanceof BffError && e.status === 403 && e.body.includes("EMAIL_LOGIN_DISABLED") ? "Please sign in with your mobile number." : null;
+  if (!(e instanceof BffError && e.status === 403 && e.body.includes("EMAIL_LOGIN_DISABLED"))) return null;
+  // The server's own words: it says whether the way is closed to this account or switched off altogether.
+  try {
+    const message = (JSON.parse(e.body) as { message?: unknown }).message;
+    if (typeof message === "string" && message) return message;
+  } catch {
+    /* not JSON: fall through */
+  }
+  return "Please sign in with your mobile number.";
 }
 
 export function HomeSheetsProvider({
@@ -233,7 +241,11 @@ export function HomeSheetsProvider({
 
   const googleSignIn = useGoogleSignIn();
   const emailLoginQuery = useLoginMethodsQuery();
-  const emailLogin = emailLoginQuery.data?.emailLogin ?? "all";
+  const rawEmailLogin = emailLoginQuery.data?.emailLogin ?? "all";
+  // The server says which of Google and Apple are open (Admin -> Settings -> Login methods); one from before the switches says only the mode.
+  const googleOpen = emailLoginQuery.data?.google ?? rawEmailLogin !== "off";
+  const appleOpen = emailLoginQuery.data?.apple ?? rawEmailLogin !== "off";
+  const emailLogin = googleOpen || appleOpen ? rawEmailLogin : "off";
   // Until the server answers, India shows the code login it has always had and a market where the server has to say it can send one shows none.
   const phoneCodeChannels = emailLoginQuery.data?.phoneCodeChannels ?? (market.phoneLoginPrimary ? market.otpChannels : []);
   const canSendWhatsapp = phoneCodeChannels.includes("whatsapp");
@@ -1007,7 +1019,7 @@ export function HomeSheetsProvider({
                 * rule is about. Apple's own button component, not a custom one: their HIG
                 * requires using either this or a button that strictly matches its design, and
                 * this guarantees that. See docs/plans/ios-app-store-release.md. */}
-              {Platform.OS === "ios" && emailLogin !== "off" && (
+              {Platform.OS === "ios" && appleOpen && (
                 <AppleAuthentication.AppleAuthenticationButton
                   buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
                   buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
@@ -1016,7 +1028,7 @@ export function HomeSheetsProvider({
                   onPress={handleApple}
                 />
               )}
-              {emailLogin !== "off" && (
+              {googleOpen && (
                 <Pressable onPress={handleGoogle} disabled={pending} style={[styles.outlineButton, { borderColor: colors.border }]}>
                   <GoogleIcon size={18} />
                   <Text style={{ color: colors.text, fontWeight: "700", fontSize: 14 }}>Continue with Google</Text>
