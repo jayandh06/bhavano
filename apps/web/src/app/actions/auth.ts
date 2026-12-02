@@ -2,7 +2,7 @@
 
 import { signIn, signOut } from "@/auth";
 import type { LinkIdentifierResult, UserProfileDto } from "@bhavano/types";
-import type { EmailLoginMode } from "@bhavano/types/loginSettings";
+import type { LoginMethodsDto } from "@bhavano/types/loginSettings";
 import { fetchLoginMethods, fetchProfile, fetchSeekerContactSettings, getVisitContext, linkPhone, logout, sendOtp, type OtpChannel, type VisitContext } from "@/lib/bff";
 import { isAccessTokenValid } from "@/lib/session";
 import { underBasePath } from "@/lib/basePath";
@@ -65,9 +65,9 @@ export async function getSeekerContactNoticeAction(): Promise<boolean> {
   return settings.enabled && settings.consentMode === "notice";
 }
 
-/** Whether Google sign-in may be offered right now; see useEmailLoginMode. */
-export async function getLoginMethodsAction(): Promise<EmailLoginMode> {
-  return (await fetchLoginMethods()).emailLogin;
+/** What the login screens may offer right now: Google, and the ways a code can be sent to a phone; see useLoginMethods. */
+export async function getLoginMethodsAction(): Promise<LoginMethodsDto> {
+  return fetchLoginMethods();
 }
 
 /** `redirectTo` is where NextAuth lands the user after the Google round trip. Without it the

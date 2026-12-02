@@ -41,7 +41,7 @@ import {
 } from "../lib/bffClient";
 import { useGoogleSignIn } from "../lib/googleSignIn";
 import { useSeekerContactSettings } from "../lib/useSeekerContactSettings";
-import { useEmailLoginModeQuery } from "../lib/queries";
+import { useLoginMethodsQuery } from "../lib/queries";
 import { emailLoginIsRestricted } from "@bhavano/types/loginSettings";
 import { getOrCreateViewerKey } from "../lib/viewerKey";
 import { getReferralCodeIfFresh } from "../lib/referralLink";
@@ -232,8 +232,12 @@ export function HomeSheetsProvider({
   });
 
   const googleSignIn = useGoogleSignIn();
-  const emailLoginQuery = useEmailLoginModeQuery();
-  const emailLogin = emailLoginQuery.data ?? "all";
+  const emailLoginQuery = useLoginMethodsQuery();
+  const emailLogin = emailLoginQuery.data?.emailLogin ?? "all";
+  // Until the server answers, India shows the code login it has always had and a market where the server has to say it can send one shows none.
+  const phoneCodeChannels = emailLoginQuery.data?.phoneCodeChannels ?? (market.phoneLoginPrimary ? market.otpChannels : []);
+  const canSendWhatsapp = phoneCodeChannels.includes("whatsapp");
+  const canSendSms = phoneCodeChannels.includes("sms");
 
   /** This device's Expo push token, once registered — kept so logout can unregister it while the
    * access token is still valid (the DELETE is authed). */
@@ -989,9 +993,11 @@ export function HomeSheetsProvider({
               {skipReason && (
                 <Text style={{ fontSize: 13, color: colors.textSoft, marginBottom: 16, lineHeight: 19 }}>{skipReason}</Text>
               )}
-              {market.phoneOtpAvailable && (
+              {phoneCodeChannels.length > 0 && (
                 <Pressable onPress={() => setLoginStep("phone")} style={[styles.primaryButton, { backgroundColor: colors.green }]}>
-                  <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 14 }}>Continue with WhatsApp OTP</Text>
+                  <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 14 }}>
+                    {canSendWhatsapp ? "Continue with WhatsApp OTP" : "Continue with an SMS code"}
+                  </Text>
                 </Pressable>
               )}
               {/* iOS-only, and still shown above Google even though Phone OTP now leads —
@@ -1071,14 +1077,20 @@ export function HomeSheetsProvider({
               </View>
               {error && <Text style={styles.errorText}>{error}</Text>}
               <Pressable
-                onPress={() => void handleSendOtp()}
+                onPress={() => void handleSendOtp(canSendWhatsapp ? undefined : "sms")}
                 disabled={phone.length !== market.phoneNationalLength || pending}
                 style={[styles.primaryButton, { backgroundColor: colors.green, opacity: phone.length === market.phoneNationalLength ? 1 : 0.5 }]}
               >
-                <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 14 }}>Send OTP on WhatsApp</Text>
+                <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 14 }}>
+                  {canSendWhatsapp ? "Send OTP on WhatsApp" : "Send code by SMS"}
+                </Text>
               </Pressable>
               <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18, marginBottom: 8 }}>
-                We'll send a 6-digit code to this number on WhatsApp. If it doesn't arrive, you can get it by SMS instead.
+                {!canSendWhatsapp
+                  ? "We'll send a 6-digit code to this number by SMS."
+                  : canSendSms
+                    ? "We'll send a 6-digit code to this number on WhatsApp. If it doesn't arrive, you can get it by SMS instead."
+                    : "We'll send a 6-digit code to this number on WhatsApp, so the number needs WhatsApp. No WhatsApp? Go back and choose another way to log in."}
               </Text>
               <Pressable
                 onPress={() => setLoginStep("choose")}
@@ -1117,7 +1129,12 @@ export function HomeSheetsProvider({
               >
                 <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 14 }}>Verify & continue</Text>
               </Pressable>
-              {otpChannel === "whatsapp" &&
+              {!canSendSms && otpChannel === "whatsapp" && (
+                <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
+                  No code? Check that this number has WhatsApp, then go back and try again.
+                </Text>
+              )}
+              {canSendSms && otpChannel === "whatsapp" &&
                 (smsWaitSeconds > 0 ? (
                   <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>
                     Didn't get it on WhatsApp? SMS option in {smsWaitSeconds}s

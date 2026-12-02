@@ -1,9 +1,9 @@
 import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { OTP_CHANNELS, type OtpChannel } from '@bhavano/types/loginSettings';
 import { phoneErrorMessage } from '@bhavano/types/market';
 import { MARKET } from '../../market/market-config';
 
-export const OTP_CHANNELS = ['whatsapp', 'sms'] as const;
-export type OtpChannel = (typeof OTP_CHANNELS)[number];
+export { OTP_CHANNELS, type OtpChannel };
 
 export class SendOtpDto {
   @IsString()

@@ -1,5 +1,6 @@
 import type { AreaUnit } from "./areaUnit";
 import type { ListingCategory } from "./index";
+import type { OtpChannel } from "./loginSettings";
 /**
  * A market is one country Bhavano serves: its currency, locale, time zone, units, phone rules and which
  * categories exist. Everything that used to be a hardcoded India assumption (`Asia/Kolkata`, `en-IN`,
@@ -50,6 +51,9 @@ export interface MarketConfig {
     publishRequiresVerifiedPhone: boolean;
     /** One-time codes can be sent to a phone here: phone sign-in and adding a phone to an account. */
     phoneOtpAvailable: boolean;
+    /** The ways a sign-in code may be sent in this market, in the order tried. The server narrows it to what it can send (`GET /auth/login-methods`),
+     * and an empty list means no phone sign-in. The US has WhatsApp only until it has an SMS service. */
+    otpChannels: readonly OtpChannel[];
     /** Anything can be bought here (Featured ads, plans, contact credits), on the website and by the server. */
     paymentsEnabled: boolean;
     /** The iPhone app may sell too, through Apple. Apart from `paymentsEnabled` because the app stores have their own payment rules: a

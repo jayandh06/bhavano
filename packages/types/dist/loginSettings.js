@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.EMAIL_LOGIN_DISABLED_MESSAGE = exports.EMAIL_LOGIN_DISABLED_CODE = exports.PHONE_VERIFICATION_REQUIRED_CODE = exports.DEFAULT_PHONE_REQUIREMENT_MODE = exports.PHONE_REQUIREMENT_MODES = exports.DEFAULT_EMAIL_LOGIN_MODE = exports.EMAIL_LOGIN_MODES = void 0;
+exports.EMAIL_LOGIN_DISABLED_MESSAGE = exports.EMAIL_LOGIN_DISABLED_CODE = exports.OTP_CHANNELS = exports.PHONE_VERIFICATION_REQUIRED_CODE = exports.DEFAULT_PHONE_REQUIREMENT_MODE = exports.PHONE_REQUIREMENT_MODES = exports.DEFAULT_EMAIL_LOGIN_MODE = exports.EMAIL_LOGIN_MODES = void 0;
 exports.isPhoneRequirementMode = isPhoneRequirementMode;
 exports.effectivePhoneRequirement = effectivePhoneRequirement;
 exports.emailLoginIsRestricted = emailLoginIsRestricted;
@@ -32,6 +32,8 @@ function emailLoginIsRestricted(mode) {
 }
 /** The `code` on the 403 for an action that needs a verified mobile number (also used when publishing). */
 exports.PHONE_VERIFICATION_REQUIRED_CODE = "PHONE_VERIFICATION_REQUIRED";
+/** Ways a sign-in code can be sent to a phone. */
+exports.OTP_CHANNELS = ["whatsapp", "sms"];
 /** The `code` on the 403 a Google / Apple sign-in gets while that is closed to the account trying it. */
 exports.EMAIL_LOGIN_DISABLED_CODE = "EMAIL_LOGIN_DISABLED";
 exports.EMAIL_LOGIN_DISABLED_MESSAGE = "Please sign in with your mobile number.";
