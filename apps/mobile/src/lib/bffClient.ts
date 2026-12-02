@@ -1,7 +1,7 @@
 import type { AppVersionSettingsDto } from "@bhavano/types/appVersion";
 import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
 import type { OwnerAlertChannel, OwnerAlertPreferenceDto } from "@bhavano/types/ownerAlerts";
-import type { EmailLoginMode, LoginMethodsDto } from "@bhavano/types/loginSettings";
+import type { LoginMethodsDto } from "@bhavano/types/loginSettings";
 import type { LastListingDetailsDto } from "@bhavano/types/listingReuse";
 import type { BoostPriceSettings } from "@bhavano/types/boostPricing";
 import type { BoostEffectivenessDto } from "@bhavano/types/boostEffectiveness";
@@ -265,12 +265,13 @@ export function fetchAppVersionSettings(): Promise<AppVersionSettingsDto> {
   return bffFetch<AppVersionSettingsDto>("/app-config/version");
 }
 
-/** What the login sheet may offer (Admin -> Settings -> Login methods). A failed lookup counts as "all": the server enforces the setting either way. */
-export async function fetchEmailLoginMode(): Promise<EmailLoginMode> {
+/** What the login sheet may offer (Admin -> Settings -> Login methods) and the ways a code can be sent to a phone. A failed lookup counts as "all" and leaves the
+ * channels out, so the sheet uses its market's own list: the server enforces the setting either way. */
+export async function fetchLoginMethods(): Promise<LoginMethodsDto> {
   try {
-    return (await bffFetch<LoginMethodsDto>("/auth/login-methods")).emailLogin;
+    return await bffFetch<LoginMethodsDto>("/auth/login-methods");
   } catch {
-    return "all";
+    return { emailLogin: "all", phoneRequirement: "off" };
   }
 }
 

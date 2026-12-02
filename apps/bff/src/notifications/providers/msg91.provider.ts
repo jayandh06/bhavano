@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { logThirdPartyCall, maskPhone } from '../../logging/thirdPartyCallLogger';
+import { MARKET } from '../../market/market-config';
 import { whatsAppNumber } from '@bhavano/types/whatsapp';
 import { WhatsappProvider } from './whatsapp.provider';
 import { toMetaComponents, type Msg91Component } from './whatsapp-components';
@@ -284,6 +285,28 @@ export class Msg91Provider {
     }
   }
 
+  /** True when this server can send a WhatsApp code straight through Meta's Cloud API (WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are set). */
+  get directWhatsappOtpReady(): boolean {
+    return Boolean(this.metaWhatsapp?.configured);
+  }
+
+  /** The login code through Meta's Cloud API with the approved authentication template (WHATSAPP_OTP_TEMPLATE_NAME, `whatsapp_otp` by default), for a
+   * deployment with no MSG91 account: the US. The code goes in the body variable and again in the copy-code button, as in the MSG91 version below. The
+   * request log holds the template and a masked number, never the code. Returns false for every failure; the caller decides what that means. */
+  private async sendWhatsappOtpDirect(phone: string, code: string): Promise<boolean> {
+    if (!this.metaWhatsapp?.configured) {
+      this.logger.warn('WhatsApp sign-in code not sent: WHATSAPP_ACCESS_TOKEN / WHATSAPP_PHONE_NUMBER_ID are not set');
+      return false;
+    }
+    const template = this.config.get<string>('WHATSAPP_OTP_TEMPLATE_NAME')?.trim() || 'whatsapp_otp';
+    const result = await this.metaWhatsapp.sendTemplateComponents(
+      phone,
+      template,
+      toMetaComponents({ body_1: { type: 'text', value: code }, button_1: { subtype: 'url', type: 'text', value: code } }),
+    );
+    return result.ok;
+  }
+
   /** Login OTP over WhatsApp, via MSG91's WhatsApp API, using the approved AUTHENTICATION
    * template ("{{1}} is your verification code. For your security, do not share this code.
    * Expires in 10 minutes." plus a Copy code button). An authentication template carries the
@@ -298,6 +321,8 @@ export class Msg91Provider {
    * MSG91 accepted it; it is not a delivery receipt, which is why the login screens also offer
    * "send by SMS instead". Own template name and namespace, as with the ad-posted template. */
   async sendWhatsappOtp(phone: string, code: string): Promise<boolean> {
+    // Outside India there is no MSG91 account: the code goes straight to Meta.
+    if (MARKET.id !== 'in') return this.sendWhatsappOtpDirect(phone, code);
     const authKey = this.config.get<string>('MSG91_AUTH_KEY');
     const integratedNumber = this.config.get<string>('MSG91_WHATSAPP_INTEGRATED_NUMBER');
     const template = this.config.get<string>('MSG91_WHATSAPP_OTP_TEMPLATE_NAME');

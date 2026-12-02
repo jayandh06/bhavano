@@ -18,7 +18,7 @@ import { pushDataLayerEvent, toE164IN } from "@/lib/gtm";
 import { AUTH_POPUP_MESSAGE } from "./AuthPopupComplete";
 import { GOOGLE_SIGNUP_TRACKED_KEY } from "./SignupConversionTracker";
 import { GoogleIcon } from "./GoogleIcon";
-import { useEmailLoginMode } from "@/lib/useLoginMethods";
+import { useLoginMethods } from "@/lib/useLoginMethods";
 import { useSeekerContactNotice } from "@/lib/useSeekerContactNotice";
 import { emailLoginIsRestricted } from "@bhavano/types/loginSettings";
 import { Icon } from "./Icon";
@@ -88,7 +88,9 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
   const [showToast, setShowToast] = useState(false);
   const [redirectTo, setRedirectTo] = useState<string | undefined>(undefined);
   const [phoneOnly, setPhoneOnly] = useState(false);
-  const emailLogin = useEmailLoginMode(showLoginModal);
+  const { emailLogin, phoneCodeChannels } = useLoginMethods(showLoginModal);
+  const canSendWhatsapp = phoneCodeChannels.includes("whatsapp");
+  const canSendSms = phoneCodeChannels.includes("sms");
   const seekerContactNotice = useSeekerContactNotice(showLoginModal);
   /** True while the basics step is being used only to verify a phone at Publish. */
   const [verifyPhoneMode, setVerifyPhoneMode] = useState(false);
@@ -509,9 +511,11 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
 
             {loginStep === "choose" && (
               <>
-                <button onClick={() => setLoginStep("phone")} className={`${outlineButtonClass} mb-2.5`}>
-                  Continue with WhatsApp OTP
-                </button>
+                {phoneCodeChannels.length > 0 && (
+                  <button onClick={() => setLoginStep("phone")} className={`${outlineButtonClass} mb-2.5`}>
+                    {canSendWhatsapp ? "Continue with WhatsApp OTP" : "Continue with an SMS code"}
+                  </button>
+                )}
                 {/* White with a border and the official colour mark, not the app's own green:
                   * Google's own button guidelines call for a neutral surface so the coloured
                   * logo itself is what reads as "Google," the same convention practically every
@@ -565,15 +569,18 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
                 </div>
                 {error && <p className={errorClass}>{error}</p>}
                 <button
-                  onClick={() => void handleSendOtp()}
+                  onClick={() => void handleSendOtp(canSendWhatsapp ? undefined : "sms")}
                   disabled={phone.length !== market.phoneNationalLength || pending}
                   className={`${primaryButtonClass} ${phone.length === market.phoneNationalLength ? "opacity-100" : "opacity-50"}`}
                 >
-                  Send OTP on WhatsApp
+                  {canSendWhatsapp ? "Send OTP on WhatsApp" : "Send code by SMS"}
                 </button>
                 <p className="text-xs text-muted mb-2.5 leading-[1.5]">
-                  We&apos;ll send a 6-digit code to this number on WhatsApp. If it doesn&apos;t arrive, you can get it
-                  by SMS instead.
+                  {!canSendWhatsapp
+                    ? "We'll send a 6-digit code to this number by SMS."
+                    : canSendSms
+                      ? "We'll send a 6-digit code to this number on WhatsApp. If it doesn't arrive, you can get it by SMS instead."
+                      : "We'll send a 6-digit code to this number on WhatsApp, so the number needs WhatsApp. No WhatsApp? Go back and choose another way to log in."}
                 </p>
                 <button onClick={() => setLoginStep("choose")} className={backButtonClass}>
                   ← Back
@@ -609,7 +616,7 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
                 >
                   Verify &amp; continue
                 </button>
-                {otpChannel === "whatsapp" &&
+                {canSendSms && otpChannel === "whatsapp" &&
                   (smsWaitSeconds > 0 ? (
                     <p className="text-xs text-muted mb-1">Didn&apos;t get it on WhatsApp? SMS option in {smsWaitSeconds}s</p>
                   ) : (
@@ -621,6 +628,9 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
                       Send the code by SMS instead
                     </button>
                   ))}
+                {!canSendSms && otpChannel === "whatsapp" && (
+                  <p className="text-xs text-muted mb-1">No code? Check that this number has WhatsApp, then go back and try again.</p>
+                )}
                 <button onClick={() => setLoginStep("phone")} className={backButtonClass}>
                   ← Back
                 </button>

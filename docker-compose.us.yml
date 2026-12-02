@@ -2,7 +2,8 @@
 # keys, cookies and API address. Nothing here is shared with docker-compose.prod.yml: a different host, project name (bhavano-us), images and .env.
 #   docker compose -p bhavano-us -f docker-compose.us.yml --env-file .env up -d --no-build
 # Images come from the registry (scripts/deploy-from-registry.ps1 -Stack us): web is the web-us image (built for /us), bff is the same image as India's.
-# India-only channels (MSG91, WhatsApp, Razorpay, DLT) are deliberately absent: with no keys they stay switched off.
+# India-only channels (MSG91, DLT) are deliberately absent: with no keys they stay switched off. The US sends its sign-in code on WhatsApp through Meta directly
+# (docs/plans/whatsapp-only-login-feasibility.md); without those keys phone sign-in is not offered.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -54,6 +55,13 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       AI_LISTING_COPY_PROVIDER: ${AI_LISTING_COPY_PROVIDER:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
+      # Sign-in codes on WhatsApp, straight through Meta's Cloud API. Empty: phone sign-in is not offered on the site or in the app.
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-}
+      WHATSAPP_OTP_TEMPLATE_NAME: ${WHATSAPP_OTP_TEMPLATE_NAME:-}
+      # Unused codes asked for in 24 hours before further ones are refused (the number's allowance of new recipients is shared with India's messages).
+      OTP_UNVERIFIED_DAILY_CAP: ${OTP_UNVERIFIED_DAILY_CAP:-100}
     volumes:
       - bff_logs:/app/apps/bff/logs
       - bff_video_tmp:/app/apps/bff/uploads

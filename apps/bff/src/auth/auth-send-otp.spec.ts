@@ -30,6 +30,12 @@ function makeService(env: Record<string, string> = {}, whatsappOk = true) {
   return { service, msg91, otpService };
 }
 
+describe('AuthService.sendOtp — India keeps both channels', () => {
+  it('offers both ways a code can be sent', () => {
+    expect(makeService().service.phoneCodeChannels()).toEqual(['whatsapp', 'sms']);
+  });
+});
+
 describe('AuthService.sendOtp — WhatsApp first, SMS as the fallback', () => {
   it('sends on WhatsApp by default and does not also send an SMS', async () => {
     const { service, msg91 } = makeService();

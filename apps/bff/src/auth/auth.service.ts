@@ -1,5 +1,12 @@
 import type { OtpChannel } from './dto/send-otp.dto';
-import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import {
   EMAIL_LOGIN_DISABLED_CODE,
   EMAIL_LOGIN_DISABLED_MESSAGE,
@@ -19,6 +26,7 @@ import { hashIdentifier } from '../common/identifier-hash';
 import type { User } from '@prisma/client';
 import { OtpService } from './otp.service';
 import { Msg91Provider } from '../notifications/providers/msg91.provider';
+import { MARKET } from '../market/market-config';
 import { AccountMergeService } from '../users/account-merge.service';
 import { GoogleProvider } from './providers/google.provider';
 import { AppleProvider } from './providers/apple.provider';
@@ -31,6 +39,10 @@ import {
   GoogleAdsConversionProvider,
   NEW_REGISTRATION_CONVERSION_ACTION_ID,
 } from '../ads/google-ads-conversion.provider';
+
+/** What a person is told when a market that sends sign-in codes only on WhatsApp cannot get one to them. */
+export const WHATSAPP_CODE_NOT_SENT =
+  "We couldn't send the code on WhatsApp. The number needs WhatsApp; if it doesn't have it, sign in another way.";
 
 /** Users stay logged in while they keep coming back: clients renew through `refresh` once a token
  * is a day old, so only 30 idle days end a session. See docs/plans/more-login-conversion.md.
@@ -153,23 +165,53 @@ export class AuthService {
    * team is a different audience from external TestFlight testers, and only this path actually
    * exercises the real phone-OTP flow real users go through; Sign in with Apple alone never
    * would. */
+  /** The ways a sign-in code can be sent right now, for the login screens (`GET /auth/login-methods`). India's answer is its market's list, as it
+   * always was; elsewhere a way counts only once the server can really send by it (the US: WhatsApp once Meta's keys are set; no SMS service yet). */
+  phoneCodeChannels(): OtpChannel[] {
+    if (MARKET.id === 'in') return [...MARKET.otpChannels];
+    return MARKET.otpChannels.filter((channel) => channel === 'whatsapp' && this.msg91.directWhatsappOtpReady);
+  }
+
+  /** A ceiling on sign-in codes that were asked for and never used in the last 24 hours (`OTP_UNVERIFIED_DAILY_CAP`; unset means no ceiling, as in India).
+   * Each code costs a WhatsApp message on a number whose daily allowance of new recipients is shared by every message Bhavano sends, so someone who asks for
+   * codes for numbers they do not own must not be able to use it up. A used code is deleted, so only the unused ones count. */
+  private async assertUnverifiedCodeCap(): Promise<void> {
+    const cap = Number(this.config.get<string>('OTP_UNVERIFIED_DAILY_CAP'));
+    if (!Number.isFinite(cap) || cap <= 0) return;
+    const unused = await this.prisma.otpChallenge.count({
+      where: { createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+    });
+    if (unused >= cap) {
+      throw new ServiceUnavailableException('Too many sign-in codes were requested today. Please try again later, or sign in another way.');
+    }
+  }
+
   async sendOtp(phone: string, requested?: OtpChannel): Promise<OtpChannel> {
     const testPhone = this.config.get<string>('TEST_OTP_PHONE');
     const testCode = this.config.get<string>('TEST_OTP_CODE');
     const isTestPhone = Boolean(testPhone && testCode && phone === testPhone);
 
+    const channels = MARKET.otpChannels;
+    if (requested && !channels.includes(requested)) {
+      throw new BadRequestException(`Sign-in codes by ${requested === 'sms' ? 'SMS' : 'WhatsApp'} are not available here.`);
+    }
+
     // WhatsApp first, SMS as the fallback. `OTP_DEFAULT_CHANNEL=sms` is the kill switch: it
     // turns the WhatsApp attempt off for everyone who did not explicitly ask for it. An explicit
     // `sms` request (the login screens' "send by SMS instead") always goes straight to SMS.
-    const preferred: OtpChannel =
-      requested ?? (this.config.get<string>('OTP_DEFAULT_CHANNEL') === 'sms' ? 'sms' : 'whatsapp');
+    // A market with no SMS has only the WhatsApp attempt to make.
+    const preferred: OtpChannel = !channels.includes('sms')
+      ? 'whatsapp'
+      : (requested ?? (this.config.get<string>('OTP_DEFAULT_CHANNEL') === 'sms' ? 'sms' : 'whatsapp'));
 
+    if (!isTestPhone) await this.assertUnverifiedCodeCap();
     const code = await this.otpService.createChallenge(phone, isTestPhone ? testCode : undefined);
     if (isTestPhone) return preferred;
 
     if (preferred === 'whatsapp' && (await this.msg91.sendWhatsappOtp(phone, code))) {
       return 'whatsapp';
     }
+    if (!channels.includes('sms')) throw new ServiceUnavailableException(WHATSAPP_CODE_NOT_SENT);
     // The same code goes out by SMS: it is the live challenge, and sendWhatsappOtp has already
     // logged why WhatsApp did not take it. Returned so the client words the screen to match.
     await this.msg91.sendOtp(phone, code);

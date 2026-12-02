@@ -8,7 +8,7 @@ import {
   fetchCities,
   fetchAlertPreferences,
   fetchContactRevealBalance,
-  fetchEmailLoginMode,
+  fetchLoginMethods,
   fetchConversations,
   fetchMyReferrals,
   fetchFavourites,
@@ -125,9 +125,9 @@ export function useRequirementsFeedSummaryQuery(cityId: string | undefined, enab
   });
 }
 
-/** Whether the login sheet may offer Google / Apple; "all" until the lookup answers or if it fails. */
-export function useEmailLoginModeQuery() {
-  return useQuery({ queryKey: ["emailLoginMode"], queryFn: fetchEmailLoginMode, staleTime: 60_000 });
+/** What the login sheet may offer: Google / Apple ("all" until the lookup answers or if it fails) and the ways a code can be sent to a phone. */
+export function useLoginMethodsQuery() {
+  return useQuery({ queryKey: ["loginMethods"], queryFn: fetchLoginMethods, staleTime: 60_000 });
 }
 
 export function useAlertPreferencesQuery(accessToken: string | null) {

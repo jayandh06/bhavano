@@ -65,10 +65,10 @@ export class AuthController {
     });
   }
 
-  /** What the login screens may offer right now (Admin -> Settings -> Login). Public: it is only the mode. */
+  /** What the login screens may offer right now (Admin -> Settings -> Login). Public: it is only the mode and the ways a sign-in code can be sent. */
   @Get('login-methods')
-  loginMethods(): Promise<LoginMethodsDto> {
-    return getLoginSettings(this.prisma);
+  async loginMethods(): Promise<LoginMethodsDto> {
+    return { ...(await getLoginSettings(this.prisma)), phoneCodeChannels: this.authService.phoneCodeChannels() };
   }
 
   @Post('google')
