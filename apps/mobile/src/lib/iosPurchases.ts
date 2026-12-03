@@ -61,6 +61,13 @@ export interface IosPurchaseDeps {
   describeError?: (error: unknown) => string;
 }
 
+/** The sign-in the purchase manager gets: the account's whenever the app sells through Apple in the country it is showing (`useMarket().paymentsEnabled`
+ * on iPhone), whichever country that is. Where nothing is sold it gets none, so a purchase replayed from another country stays unfinished until the app is
+ * back there. */
+export function iosPurchaseToken(market: { paymentsEnabled: boolean }, accessToken: string | null | undefined): string | null {
+  return market.paymentsEnabled ? (accessToken ?? null) : null;
+}
+
 const NOT_IOS = "In-app purchases are only available in the iPhone app.";
 const SIGN_IN = "Please sign in to complete this purchase.";
 

@@ -1,4 +1,5 @@
-import { createIosPurchaseManager, type IapError, type IapLib, type IapPurchase } from "./iosPurchases";
+import { createIosPurchaseManager, iosPurchaseToken, type IapError, type IapLib, type IapPurchase } from "./iosPurchases";
+import { appMarket } from "@bhavano/types/market";
 
 const P = "com.finfolia.bhavano.";
 
@@ -206,5 +207,18 @@ describe("iOS purchase manager: prices", () => {
   it("returns nothing off iOS or for an empty list", async () => {
     expect(await setup({ isIos: false }).manager.prices([`${P}plus.1m`])).toEqual({});
     expect(await setup().manager.prices([])).toEqual({});
+  });
+});
+
+describe("which sign-in the iPhone purchase system gets", () => {
+  it("the account's in every country the iPhone app sells in, India and the US alike", () => {
+    expect(iosPurchaseToken(appMarket("in", "ios"), "token")).toBe("token");
+    // The bug of 2026-12-03: handed over in India only, so every US purchase asked a signed-in person to sign in.
+    expect(iosPurchaseToken(appMarket("us", "ios"), "token")).toBe("token");
+  });
+
+  it("none where the app sells nothing, or nobody is signed in", () => {
+    expect(iosPurchaseToken({ paymentsEnabled: false }, "token")).toBeNull();
+    expect(iosPurchaseToken(appMarket("us", "ios"), null)).toBeNull();
   });
 });

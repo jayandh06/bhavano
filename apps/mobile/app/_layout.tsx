@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { iosPurchases } from "../src/lib/iosPurchasesClient";
+import { iosPurchaseToken } from "../src/lib/iosPurchases";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -86,11 +87,11 @@ function PushBridge() {
 function IosPurchaseBridge() {
   const { accessToken } = useHomeSheets();
   const market = useMarket();
-  // Apple purchases exist only in India. Elsewhere no session is handed over, so a replayed India purchase is left unfinished for India's
-  // server rather than sent to one that cannot confirm it.
+  // Handed over in every country the iPhone app sells in. A purchase left unfinished in one country and replayed while the app shows another is refused by
+  // that country's server and stays unfinished, to be retried back home.
   useEffect(() => {
-    iosPurchases.setAccessToken(market.id === "in" ? (accessToken ?? null) : null);
-  }, [accessToken, market.id]);
+    iosPurchases.setAccessToken(iosPurchaseToken(market, accessToken));
+  }, [accessToken, market, market.id]);
   return null;
 }
 
