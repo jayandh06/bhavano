@@ -109,6 +109,7 @@ exports.MARKETS = {
             "brokerageFee",
             "brokerageCommissionPercent",
         ],
+        // Opened to search engines 2026-12-03 (docs/plans/us-stack-setup.md).
         indexable: true,
     },
 };
