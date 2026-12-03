@@ -4,16 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addOwnPhotoAction, deleteOwnPhotoAction, rotateOwnPhotoAction, setOwnCoverPhotoAction } from "@/app/actions/listings";
 import { labelClass } from "@/lib/formStyles";
-import { MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
-import { PHOTO_SIZE_LABEL, photoTooLargeMessage } from "@/lib/uploadLimits";
-import { shrinkPhoto } from "@/lib/shrinkPhoto";
+import { MAX_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
+import { photoRejectMessage } from "@bhavano/types/photoFormats";
+import { PHOTO_ACCEPT, PHOTO_SIZE_LABEL } from "@/lib/uploadLimits";
+import { reportPostFieldEvent } from "@/lib/postFieldTrail";
+import { preparePhoto, type PreparedPhoto } from "@/lib/shrinkPhoto";
 import { UploadZone } from "./UploadZone";
 
 /** PhotoProcessingService polls for pending jobs every 3s — this just adds a little margin so a
  * refresh doesn't land in the gap right before the job actually finishes. */
 const REPROCESS_DELAY_MS = 4000;
-
-const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 /** Owner-facing photo controls for /my-listings/:id/edit: rotate, set-cover (the original
  * "preview locally, save once" interaction, same as the admin panel's RotatablePhotoGrid), plus
@@ -100,27 +100,34 @@ export function EditListingPhotos({
 
     const room = maxPhotos - photos.length;
     const candidates = Array.from(files).slice(0, room);
-    if (files.length > room) {
-      setError(`Up to ${maxPhotos} photos allowed — only added the first ${room}.`);
-    }
+    // Every problem is kept, so one bad photo's note isn't overwritten by the next one's.
+    const problems: string[] = [];
+    const note = (text: string) => {
+      problems.push(text);
+      setError(problems.join("\n"));
+    };
+    if (files.length > room) note(`Up to ${maxPhotos} photos allowed — only added the first ${room}.`);
 
     setUploading(true);
     let succeeded = 0;
     for (const picked of candidates) {
-      if (!ALLOWED_PHOTO_TYPES.includes(picked.type)) {
-        setError(`"${picked.name}" isn't a supported image format.`);
-        continue;
+      let prepared: PreparedPhoto;
+      try {
+        prepared = await preparePhoto(picked);
+      } catch {
+        prepared = { ok: false, reason: "unreadable", message: photoRejectMessage("unreadable", `"${picked.name}"`) };
       }
-      const file = await shrinkPhoto(picked);
-      if (file.size > MAX_PHOTO_BYTES) {
-        setError(photoTooLargeMessage(picked.name));
+      if (!prepared.ok) {
+        note(prepared.message);
+        reportPostFieldEvent("photo_rejected", { field: prepared.reason });
         continue;
       }
       const formData = new FormData();
-      formData.set("file", file);
+      formData.set("file", prepared.file);
       const result = await addOwnPhotoAction(listingId, formData);
       if (!result.success) {
-        setError(result.error);
+        const technical = result.error.startsWith("BFF ");
+        note(`"${picked.name}": ${technical ? "didn't upload. Check your internet connection and try again." : result.error}`);
         continue;
       }
       succeeded++;
@@ -164,7 +171,7 @@ export function EditListingPhotos({
 
       {roomLeft > 0 && (
         <UploadZone
-          accept={ALLOWED_PHOTO_TYPES.join(",")}
+          accept={PHOTO_ACCEPT}
           onFiles={(files) => void onFilesSelected(files)}
           icon="camera"
           label={uploading ? "Uploading…" : photos.length > 0 ? "Add more photos" : "Add photos"}
@@ -285,7 +292,7 @@ export function EditListingPhotos({
         </div>
       )}
 
-      {error && <p className="text-[13px] text-[#b3413a] mt-2">{error}</p>}
+      {error && <p className="text-[13px] text-[#b3413a] mt-2 whitespace-pre-line">{error}</p>}
     </div>
   );
 }

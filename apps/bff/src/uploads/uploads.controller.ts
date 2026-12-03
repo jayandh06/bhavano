@@ -6,6 +6,7 @@ import { UploadPhotoDto } from './dto/upload-photo.dto';
 import { extFromMimeType, originalKey } from './photo-keys';
 import { computeDHash } from './photo-hash';
 import { imageFileInterceptorOptions } from './photo-upload.config';
+import { ListingPhotoPipe } from './listing-photo.pipe';
 
 @Controller('uploads')
 export class UploadsController {
@@ -15,7 +16,7 @@ export class UploadsController {
   @UseGuards(AuthGuard)
   @UseInterceptors(FileInterceptor('file', imageFileInterceptorOptions()))
   async upload(
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile(ListingPhotoPipe) file: Express.Multer.File | undefined,
     @Body() dto: UploadPhotoDto,
   ): Promise<{ hash: string; ext: string }> {
     if (!file) throw new BadRequestException('No file uploaded');

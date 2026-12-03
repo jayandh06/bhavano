@@ -22,10 +22,11 @@ export declare const MESSAGE_MAX_LENGTH = 4000;
 export declare const MAX_ATTACHMENTS = 3;
 export declare const MAX_ATTACHMENT_BYTES: number;
 export declare const MAX_ATTACHMENTS_TOTAL_BYTES: number;
-/** Images only, and every one is re-encoded server-side (see the plan's step 7.3): that strips
+/** What the contact form's picker offers; the browser turns AVIF and BMP into JPEG before sending. HEIC is not offered, because the
+ * server cannot decode it. Images only, and every one is re-encoded server-side (see the plan's step 7.3): that strips
  * EXIF the sender didn't know was there and makes polyglot files structurally impossible. A
  * format that can't be neutralised that way — PDF especially — is deliberately not here. */
-export declare const ACCEPTED_ATTACHMENT_MIME_TYPES: readonly ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"];
+export declare const ACCEPTED_ATTACHMENT_MIME_TYPES: readonly ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"];
 /** Bots fill every input they find; this one is hidden from people, so a non-empty value is a
  * reliable bot signal. Named to look worth filling in. */
 export declare const HONEYPOT_FIELD = "website";

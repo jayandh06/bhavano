@@ -599,6 +599,21 @@ export function setOwnListingCoverPhoto(
   return authedBffFetch(accessToken, `/listings/${listingId}/photos/${photoNo}/set-cover`, { method: "POST" });
 }
 
+/** A 4xx carries a message written for the person (a damaged or unsupported photo), so show that rather than the raw status line;
+ * anything else keeps the detail, behind a "BFF … failed" prefix the screens swap for plain wording. */
+function uploadError(action: "upload" | "add photo", status: number, body: string): Error {
+  if (status >= 400 && status < 500) {
+    try {
+      const parsed = JSON.parse(body) as { message?: string | string[] };
+      const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message;
+      if (message) return new Error(message);
+    } catch {
+      // Not JSON (a proxy's error page): fall through.
+    }
+  }
+  return new Error(`BFF ${action} failed (${status}): ${body}`);
+}
+
 /** Not routed through bffFetch/authedBffFetch — same reason as uploadPhoto below: those force a
  * JSON Content-Type, which would strip the multipart boundary fetch generates for a FormData
  * body. Photos are capped at 4MB, well under a Server Action's 12MB body limit, so this stays on
@@ -616,7 +631,7 @@ export async function addOwnListingPhoto(
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`BFF add photo failed (${res.status}): ${body}`);
+    throw uploadError("add photo", res.status, body);
   }
   return res.json() as Promise<ListingDetailDto>;
 }
@@ -683,18 +698,7 @@ export async function uploadPhoto(formData: FormData, accessToken: string): Prom
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    // A 4xx carries a message written for the person (e.g. a damaged photo), so show that rather
-    // than the raw status line; a 5xx keeps the detail for the error report.
-    if (res.status >= 400 && res.status < 500) {
-      try {
-        const parsed = JSON.parse(body) as { message?: string | string[] };
-        const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message;
-        if (message) throw new Error(message);
-      } catch (e) {
-        if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
-      }
-    }
-    throw new Error(`BFF upload failed (${res.status}): ${body}`);
+    throw uploadError("upload", res.status, body);
   }
   return res.json() as Promise<{ hash: string; ext: string }>;
 }

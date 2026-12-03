@@ -88,6 +88,8 @@ export class BffError extends Error {
   /** The server's own human-readable `message` (Nest puts it in the JSON body — a string, or an
    * array for validation errors), without the status/path/JSON wrapper `message` carries. */
   get userMessage(): string {
+    // Multer's and the proxy's own wording ("File too large", an HTML page) says little to a seller.
+    if (this.status === 413) return "That file is too large to upload.";
     try {
       const parsed = JSON.parse(this.body) as { message?: string | string[] };
       const text = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message;
@@ -651,15 +653,10 @@ function xhrJsonOnce<T>(
         }
         return;
       }
-      let message = `Upload failed (${xhr.status})`;
-      try {
-        const parsed = JSON.parse(xhr.responseText) as { message?: string | string[] };
-        if (parsed.message) message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message;
-      } catch {
-        // Keep the generic message above.
-      }
+      // A BffError like every other call, so friendlyErrorMessage shows the server's own reason.
+      const failure = new BffError(xhr.status, url, xhr.responseText);
       // 503 specifically (not every 5xx) — see TransientUploadError's own doc comment.
-      reject(xhr.status === 503 ? new TransientUploadError(message) : new Error(message));
+      reject(xhr.status === 503 ? new TransientUploadError(failure.userMessage) : failure);
     };
     xhr.onerror = () => reject(new TransientUploadError());
 
@@ -890,7 +887,7 @@ export async function addListingPhoto(fileUri: string, listingId: string, access
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`BFF add photo failed (${res.status}): ${body}`);
+    throw new BffError(res.status, `/listings/${listingId}/photos`, body);
   }
   return res.json() as Promise<ListingDetailDto>;
 }
@@ -929,7 +926,7 @@ export async function addListingVideo(fileUri: string, listingId: string, access
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`BFF add video failed (${res.status}): ${body}`);
+    throw new BffError(res.status, `/listings/${listingId}/videos`, body);
   }
   return res.json() as Promise<ListingDetailDto>;
 }

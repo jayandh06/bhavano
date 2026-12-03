@@ -61,7 +61,8 @@ export const MAX_ATTACHMENTS = 3;
 export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 export const MAX_ATTACHMENTS_TOTAL_BYTES = 10 * 1024 * 1024;
 
-/** Images only, and every one is re-encoded server-side (see the plan's step 7.3): that strips
+/** What the contact form's picker offers; the browser turns AVIF and BMP into JPEG before sending. HEIC is not offered, because the
+ * server cannot decode it. Images only, and every one is re-encoded server-side (see the plan's step 7.3): that strips
  * EXIF the sender didn't know was there and makes polyglot files structurally impossible. A
  * format that can't be neutralised that way — PDF especially — is deliberately not here. */
 export const ACCEPTED_ATTACHMENT_MIME_TYPES = [
@@ -69,8 +70,8 @@ export const ACCEPTED_ATTACHMENT_MIME_TYPES = [
   "image/png",
   "image/webp",
   "image/gif",
-  "image/heic",
-  "image/heif",
+  "image/avif",
+  "image/bmp",
 ] as const;
 
 /** Bots fill every input they find; this one is hidden from people, so a non-empty value is a

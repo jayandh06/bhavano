@@ -6,44 +6,17 @@ import {
   MAX_ATTACHMENTS,
   MAX_ATTACHMENTS_TOTAL_BYTES,
 } from '@bhavano/types/support';
+import {
+  photoRejectMessage,
+  sniffPhotoFormat,
+} from '@bhavano/types/photoFormats';
+import { logPhotoRejected } from '../uploads/photo-rejection';
 
 export interface ProcessedAttachment {
   filename: string;
   mimeType: string;
   bytes: number;
   buffer: Buffer;
-}
-
-/** Leading bytes that actually identify a format, independent of the filename and of the
- * client-supplied mimetype (both trivially forged). HEIC/HEIF are ISO-BMFF: the brand sits at
- * offset 4 after an `ftyp` box, so they're matched separately below. */
-const MAGIC_SIGNATURES: { mime: string; bytes: number[] }[] = [
-  { mime: 'image/jpeg', bytes: [0xff, 0xd8, 0xff] },
-  {
-    mime: 'image/png',
-    bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-  },
-  { mime: 'image/gif', bytes: [0x47, 0x49, 0x46, 0x38] },
-];
-
-function sniff(buffer: Buffer): string | null {
-  for (const sig of MAGIC_SIGNATURES) {
-    if (sig.bytes.every((b, i) => buffer[i] === b)) return sig.mime;
-  }
-  // RIFF....WEBP
-  if (
-    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
-  ) {
-    return 'image/webp';
-  }
-  // ISO-BMFF (....ftyp) covering HEIC/HEIF and their AVIF cousins.
-  if (buffer.subarray(4, 8).toString('ascii') === 'ftyp') {
-    const brand = buffer.subarray(8, 12).toString('ascii');
-    if (['heic', 'heix', 'hevc', 'mif1', 'msf1', 'avif'].includes(brand))
-      return 'image/heic';
-  }
-  return null;
 }
 
 /** Validates and normalises one uploaded file.
@@ -60,7 +33,16 @@ async function processOne(
   if (file.size > MAX_ATTACHMENT_BYTES) {
     throw new BadRequestException(`"${file.originalname}" is larger than 5 MB`);
   }
-  if (sniff(file.buffer) === null) {
+  // The real bytes, not the filename or the declared type (both trivially forged). SVG, TIFF and BMP are not taken.
+  const format = sniffPhotoFormat(file.buffer);
+  if (format === 'heic') {
+    // The prebuilt sharp has no HEVC decoder, so say what to do instead of "could not be read".
+    logPhotoRejected('heic', { declaredType: file.mimetype, bytes: file.size });
+    throw new BadRequestException(
+      photoRejectMessage('heic', `"${file.originalname}"`),
+    );
+  }
+  if (!format || !['jpeg', 'png', 'webp', 'gif', 'avif'].includes(format)) {
     throw new BadRequestException(
       `"${file.originalname}" is not a supported image`,
     );

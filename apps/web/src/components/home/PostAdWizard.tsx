@@ -48,7 +48,8 @@ import { allowsPerUnitPrice, postableTransactionTypes } from "@bhavano/types/pos
 import { getPriceQualifierOptions, PRICE_ON_REQUEST_CATEGORIES, showsAnnualRate } from "@bhavano/types/priceQualifiers";
 import type { VideoEntitlement } from "@bhavano/types/videoLimits";
 import { MAX_VIDEO_BYTES } from "@bhavano/types/videoLimits";
-import { MAX_PHOTOS, MAX_PHOTO_BYTES, MIN_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
+import { MAX_PHOTOS, MIN_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
+import { photoRejectMessage } from "@bhavano/types/photoFormats";
 import { POST_FOR_ME_PATH } from "@bhavano/types/support";
 import { audienceFor, reachLabelFor } from "@bhavano/types/audience";
 import { reportPostAction } from "@/lib/postActionTrail";
@@ -112,12 +113,12 @@ import {
 import { uploadVideoDirect } from "@/lib/videoUpload";
 import { runWithConcurrency } from "@bhavano/types/concurrencyPool";
 import {
+  PHOTO_ACCEPT,
   PHOTO_SIZE_LABEL,
   VIDEO_SIZE_LABEL,
-  photoTooLargeMessage,
   videoTooLargeMessage,
 } from "@/lib/uploadLimits";
-import { shrinkPhoto } from "@/lib/shrinkPhoto";
+import { preparePhoto } from "@/lib/shrinkPhoto";
 import {
   clearPostAdDraft,
   draftBelongsToThisTab,
@@ -150,12 +151,6 @@ import { AnnualRateInput } from "./AnnualRateInput";
 // link below needs a full URL a support agent can open directly, no site context assumed.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 
-const ALLOWED_PHOTO_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-];
 const ALLOWED_VIDEO_TYPES = [
   "video/mp4",
   "video/quicktime",
@@ -1351,30 +1346,27 @@ export function PostAdWizard({
 
     setPreparingPhotos(true);
     const accepted: SelectedPhoto[] = [];
+    const refused: string[] = [];
     for (const picked of candidates) {
-      if (!ALLOWED_PHOTO_TYPES.includes(picked.type)) {
-        setPhotoNotice({
-          kind: "file",
-          text: `"${picked.name}" isn't a supported format — use JPEG, PNG, WebP, or GIF.`,
-        });
-        continue;
-      }
       // A photo small enough to skip shrinking is still the picker's File, which only points at
       // the phone's copy; that copy can vanish before Post ad (29 Sept, Delhi: "Photo 1 can no
       // longer be read" a minute after the preview). Holding the bytes from the start avoids that.
-      let file: File;
       try {
-        file = await inMemoryCopy(await shrinkPhoto(picked));
+        const prepared = await preparePhoto(picked);
+        if (!prepared.ok) {
+          refused.push(prepared.message);
+          reportPostFieldEvent("photo_rejected", { field: prepared.reason, category });
+          continue;
+        }
+        const file = await inMemoryCopy(prepared.file);
+        accepted.push({ file, previewUrl: URL.createObjectURL(file) });
       } catch {
-        setPhotoNotice({ kind: "file", text: `"${picked.name}" couldn't be read. Try picking it again.` });
-        continue;
+        refused.push(photoRejectMessage("unreadable", `"${picked.name}"`));
+        reportPostFieldEvent("photo_rejected", { field: "unreadable", category });
       }
-      if (file.size > MAX_PHOTO_BYTES) {
-        setPhotoNotice({ kind: "file", text: photoTooLargeMessage(picked.name) });
-        continue;
-      }
-      accepted.push({ file, previewUrl: URL.createObjectURL(file) });
     }
+    // Every refused photo is named, not just the last one.
+    if (refused.length > 0) setPhotoNotice({ kind: "file", text: refused.join("\n") });
     setPreparingPhotos(false);
     setPhotos((prev) => [...prev, ...accepted].slice(0, MAX_PHOTOS));
   }
@@ -1423,7 +1415,7 @@ export function PostAdWizard({
           // scroll past — on the one step where skipping it costs the listing most, since an
           // ad with no photo is the one nobody opens.
           <UploadZone
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept={PHOTO_ACCEPT}
             onFiles={(files) => void onPhotosSelected(files)}
             icon="camera"
             label={preparingPhotos ? "Preparing photos…" : photos.length > 0 ? "Add more photos" : "Add photos"}
@@ -1489,7 +1481,7 @@ export function PostAdWizard({
         {/* The "only added the first N" note is only true while the list is still full; the moment a
           * photo is removed it is stale, so it is hidden as well as cleared. */}
         {photoNotice && (photoNotice.kind === "file" || photos.length >= MAX_PHOTOS) && (
-          <p className="text-[#b3413a] text-[13px] mt-2">{photoNotice.text}</p>
+          <p className="text-[#b3413a] text-[13px] mt-2 whitespace-pre-line">{photoNotice.text}</p>
         )}
         {fieldMessage("photos")}
         {error && (

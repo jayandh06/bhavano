@@ -193,6 +193,9 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
     const e = parsePostFieldEventPath(path);
     if (!e) return { text: path, isError: false };
     const where = e.field ? postFieldTargetLabel(e.field) : "the form";
+    if (e.event === "photo_rejected") {
+      return { text: `Photo refused (${e.field ?? "unknown"})`, isError: true };
+    }
     const text =
       e.event === "first_touch"
         ? `Details \u2014 started filling in (${where}${e.ms !== null ? `, after ${Math.round(e.ms / 1000)}s` : ""})`
