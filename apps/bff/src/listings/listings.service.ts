@@ -1654,8 +1654,8 @@ export class ListingsService {
           // placeholder. Target CPA bidding (what every poster campaign actually uses today)
           // optimizes toward conversion count, not value, so this is purely observational for now
           // — visible in the Ads UI, not yet driving bids. See post-ad-value.ts's own doc comment.
-          value: postAdValueRupees(listing.category, listing.transactionType),
-          currency: 'INR',
+          // The estimate is India's, in rupees: no value is sent for another market.
+          ...(MARKET.id === 'in' ? { value: postAdValueRupees(listing.category, listing.transactionType), currency: 'INR' } : {}),
         })
         .catch(() => undefined);
     }

@@ -14,7 +14,8 @@ import {
 } from "@/app/actions/auth";
 import { underBasePath } from "@/lib/basePath";
 import { fetchProfileAction, resolvePostLoginRedirectAction } from "@/app/actions/users";
-import { pushDataLayerEvent, toE164IN } from "@/lib/gtm";
+import { pushDataLayerEvent } from "@/lib/gtm";
+import { toE164 } from "@bhavano/types/market";
 import { AUTH_POPUP_MESSAGE } from "./AuthPopupComplete";
 import { GOOGLE_SIGNUP_TRACKED_KEY } from "./SignupConversionTracker";
 import { GoogleIcon } from "./GoogleIcon";
@@ -346,7 +347,7 @@ export function AuthGateProvider({ children }: { children: ReactNode }) {
 
     if (result.isNewUser) {
       // The just-verified number is the Enhanced Conversions user-provided data for this signup.
-      const phoneE164 = toE164IN(phone);
+      const phoneE164 = toE164(market.id, phone) ?? undefined;
       pushDataLayerEvent("signup_complete", {
         method: "phone",
         ...(phoneE164 ? { user_data: { phone_number: phoneE164 } } : {}),

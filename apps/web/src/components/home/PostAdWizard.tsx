@@ -101,7 +101,8 @@ import {
 import { issueForTarget, requiredAttributeStates, requiredState } from "@/lib/requiredFieldState";
 import { ListingSlotCapPrompt } from "@/components/home/ListingSlotCapPrompt";
 import type { ListingSlotCapErrorBody } from "@bhavano/types/listingSlots";
-import { pushDataLayerEvent, toE164IN } from "@/lib/gtm";
+import { pushDataLayerEvent } from "@/lib/gtm";
+import { toE164 } from "@bhavano/types/market";
 import { buildListingPath } from "@/lib/listingPath";
 import {
   fieldClass,
@@ -2397,7 +2398,7 @@ export function PostAdWizard({
     }
 
     const contact = await getUserContactAction();
-    const phoneE164 = toE164IN(contact.phone);
+    const phoneE164 = toE164(market.id, contact.phone) ?? undefined;
     pushDataLayerEvent("post_ad_success", {
       listingId: result.listing.id,
       user_data: {
