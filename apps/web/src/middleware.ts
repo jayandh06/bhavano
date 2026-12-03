@@ -397,5 +397,7 @@ export function middleware(request: NextRequest, event: NextFetchEvent): NextRes
 export const config = {
   // Skip API routes, Next internals, and anything that looks like a static file (has a dot in
   // the last path segment) — only real page navigations need first-touch/session capture.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  // "/" is listed by itself for a build with a base path: there the pattern below needs something after "/us/", so the US home page
+  // alone ran no middleware and started no visit.
+  matcher: ["/", "/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };
