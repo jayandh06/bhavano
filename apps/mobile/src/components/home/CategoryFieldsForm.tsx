@@ -129,7 +129,8 @@ export function CategoryFieldsForm({
 
   function countLabel(field: FieldConfig): string {
     const raw = attributes[field.key];
-    if (typeof raw !== "string" || raw === "") return (field.min ?? 0) > 0 ? "-" : "0";
+    // A dash where nothing will be saved: a minimum above 0, or a counter that starts blank.
+    if (typeof raw !== "string" || raw === "") return (field.min ?? 0) > 0 || field.startsBlank ? "-" : "0";
     return String(Number(raw) || 0);
   }
 
@@ -200,9 +201,19 @@ export function CategoryFieldsForm({
             >
               <Text style={{ color: colors.text, fontSize: 18, fontWeight: "700" }}>−</Text>
             </Pressable>
-            <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700", flex: 1, textAlign: "center" }}>
-              {countLabel(field)}
-            </Text>
+            {/* Typable, like the posting form: a building's 200 parking spaces cannot be tapped in. */}
+            <TextInput
+              value={countLabel(field) === "-" ? "" : countLabel(field)}
+              onChangeText={(v) =>
+                onAttributesChange((prev) => ({ ...prev, [field.key]: clampDigits(digitsOnly(v), field.maxDigits ?? 2) }))
+              }
+              keyboardType="number-pad"
+              selectTextOnFocus
+              placeholder="-"
+              placeholderTextColor={colors.muted}
+              accessibilityLabel={field.label}
+              style={{ color: colors.text, fontSize: 15, fontWeight: "700", flex: 1, textAlign: "center", padding: 0 }}
+            />
             <Pressable
               onPress={() => bumpCount(field, 1)}
               hitSlop={8}

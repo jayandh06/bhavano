@@ -136,7 +136,7 @@ function homeFields({ lot, floor, poolType }: { lot?: boolean; floor?: boolean; 
       section: "basics",
       options: [option("garage", "Garage"), option("driveway", "Driveway"), option("street", "Street"), option("none", "None")],
     },
-    { key: "parkingSpaces", label: "Parking spaces", type: "number", min: 0, maxDigits: 2, section: "basics" },
+    { key: "parkingSpaces", label: "Parking spaces", type: "number", min: 0, maxDigits: 2, stepper: true, startsBlank: true, section: "basics" },
     { key: "furnished", label: "Furnishing", type: "select", section: "basics", options: FURNISHING },
     {
       key: "laundry",
@@ -264,7 +264,7 @@ const MULTIFAMILY_FIELDS: FieldDef[] = [
   { key: "carpetAreaSqft", label: "Building square feet", type: "number", min: 1, maxDigits: 7, required: true, section: "basics" },
   { key: "lotSizeAcres", label: "Lot size (acres)", type: "number", decimal: true, min: 0.01, unit: "acres", section: "basics" },
   yearBuilt("basics"),
-  { key: "parkingSpaces", label: "Parking spaces", type: "number", min: 0, maxDigits: 4, section: "basics" },
+  { key: "parkingSpaces", label: "Parking spaces", type: "number", min: 0, maxDigits: 4, stepper: true, startsBlank: true, section: "basics" },
   { key: "yearlyGrossRent", label: "Yearly gross rent ($)", type: "number", min: 0, maxDigits: 9, rupees: true, section: "pricing", transactionTypes: ["sell"] },
   dollars("propertyTaxYearly", "Yearly property tax ($)", ["sell"]),
   fromBroker,

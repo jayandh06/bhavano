@@ -119,6 +119,8 @@ export interface FieldDef {
    * faster than a keyboard and they are visible on every device, unlike `<input type=number>`
    * spinners, which browsers show only on hover on desktop and not at all on a phone. */
   stepper?: boolean;
+  /** A counter that stays empty until the poster sets it, where a pre-filled 0 would state something they never said. */
+  startsBlank?: boolean;
   /** Seeded into a new listing's attributes when its category is chosen. Only counts use this:
    * "how many bedrooms" starting at 0 is a real answer and lets the stepper work from a number,
    * whereas an empty price or area would be a guess presented as fact. */

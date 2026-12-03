@@ -187,7 +187,7 @@ function defaultAttributesFor(category: ListingCategory, marketId: MarketId): Re
     // Not a counter whose minimum is above 0 (total floors): a seeded "0" is below it, and the BFF
     // rejected every post that left it untouched. Those start blank instead.
     if (isCounter(field)) {
-      if ((field.min ?? 0) === 0) defaults[field.key] = "0";
+      if ((field.min ?? 0) === 0 && !field.startsBlank) defaults[field.key] = "0";
     }
     // Multi-selects open on their first option (Family, for preferred tenant type) rather than
     // empty — the common answer, and it stops a required multi-select blocking submission before
@@ -1056,7 +1056,8 @@ export function PostAdWizard({
 
   function countLabel(field: FieldConfig): string {
     const raw = attributes[field.key];
-    if (typeof raw !== "string" || raw === "") return (field.min ?? 0) > 0 ? "-" : "0";
+    // A dash where nothing will be saved: a minimum above 0, or a counter that starts blank.
+    if (typeof raw !== "string" || raw === "") return (field.min ?? 0) > 0 || field.startsBlank ? "-" : "0";
     return String(Number(raw) || 0);
   }
 

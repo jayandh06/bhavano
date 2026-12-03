@@ -286,3 +286,9 @@ tool pages like this one),
 
 The added fields (HOA fee, year built, lot size, laundry, heating and cooling) reflect general US listing practice; the
 searches did not return any site's form listing them.
+
+## Parking spaces counter (2026-12-03)
+
+US `parkingSpaces` (homes, multi-family, commercial) is a counter, like bedrooms and India's parking counts. It is marked
+`startsBlank`: unlike India's counters it is not pre-filled with 0, so an ad never claims "0 spaces" the poster did not state.
+The number can also be typed, on the website and on both phone forms (posting and editing). Apps need a new build.
