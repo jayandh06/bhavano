@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { useHomeSheets } from "../../context/HomeSheetsProvider";
 import { Icon } from "../Icon";
+import { MarketFlagButton } from "../MarketFlagButton";
 import { ProfileCompletionBanner } from "./ProfileCompletionBanner";
 import { UtilityBar } from "./UtilityBar";
 import { Trellis } from "../Trellis";
@@ -31,10 +32,13 @@ export function BrandHeader({ search }: { search?: { open: boolean; onToggle: ()
       <View>
         <Trellis surface="head" />
         <View style={styles.headerTop}>
-          <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel="Bhavano home, all cities" style={styles.brandRow}>
-            <Image source={require("../../../assets/logo.png")} style={styles.logoMark} />
-            <Text style={{ fontFamily: "serif", fontWeight: "700", fontSize: 19, color: colors.green }}>Bhavano</Text>
-          </Pressable>
+          <View style={styles.brandRow}>
+            <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel="Bhavano home, all cities" style={styles.brandRow}>
+              <Image source={require("../../../assets/logo.png")} style={styles.logoMark} />
+              <Text style={{ fontFamily: "serif", fontWeight: "700", fontSize: 19, color: colors.green }}>Bhavano</Text>
+            </Pressable>
+            <MarketFlagButton size={32} />
+          </View>
           <View style={styles.brandRow}>
             {/* Messages has its own bottom tab now (with its own reachable unread state) —
                 no need to duplicate a route to it here too. */}
