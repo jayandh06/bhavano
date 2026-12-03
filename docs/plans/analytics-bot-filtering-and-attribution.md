@@ -415,3 +415,10 @@ code at all.
 - Historic attribution for 2026-09-16 13:30–17:17 IST is **unrecoverable**, not pending.
 - Pre-filter history (165,781 rows) is left in place under the `unclassified` Traffic option, not
   purged.
+
+## 2026-12-03: the US home page started no visit
+
+The website middleware's matcher did not match the bare base path, so `www.bhavano.com/us` set no session or acquisition cookie and recorded
+nothing: no visit, no ad or referral details, and a sign-in there had no visit to link to. Found when a US WhatsApp sign-up was missing from
+Page visits. `"/"` is now listed in the matcher on its own (checked in a dev build: `/us` gets the cookie only with it). India was not
+affected. Visits missed before the fix cannot be recovered.
