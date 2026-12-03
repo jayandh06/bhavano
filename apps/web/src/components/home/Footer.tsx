@@ -172,7 +172,7 @@ export async function Footer({
             <Link href={postHref(currentCityName, "footer")} prefetch={false}>
               Post an ad
             </Link>
-            {COPY.indiaContent && <Link href="/tools" prefetch={false}>Tools</Link>}
+            <Link href="/tools" prefetch={false}>Tools</Link>
             <Link href="/help" prefetch={false}>Help centre</Link>
             <Link href="/about" prefetch={false}>About us</Link>
           </div>

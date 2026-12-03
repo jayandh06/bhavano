@@ -10,12 +10,8 @@ import { useClickOutside } from "@/lib/useClickOutside";
 import { HorizontalScroller } from "./HorizontalScroller";
 import { MegaMenu } from "./MegaMenu";
 import { Icon } from "./Icon";
-import { marketCopy } from "@/lib/marketCopy";
 import { citySlug as toCitySlug } from "@bhavano/types/citySlug";
 import { buildMarket } from "@/lib/marketRobots";
-
-// Market wording (India's strings unchanged): lib/marketCopy.ts.
-const COPY = marketCopy();
 
 export function CategoryTabs({
   active,
@@ -145,18 +141,16 @@ export function CategoryTabs({
           <Icon name="requirements" />
           Requirements
         </Link>
-        {COPY.indiaContent && (
-          <Link
-            href="/tools"
-            prefetch={false}
-            className={`flex items-center gap-2 border-0 border-b-[3px] pt-3 px-[18px] pb-2.5 text-sm font-bold whitespace-nowrap ${
-              toolsActive ? "bg-green text-on-green border-b-gold" : "bg-transparent text-text-soft border-b-transparent"
-            }`}
-          >
-            <Icon name="calculator" />
-            Tools
-          </Link>
-        )}
+        <Link
+          href="/tools"
+          prefetch={false}
+          className={`flex items-center gap-2 border-0 border-b-[3px] pt-3 px-[18px] pb-2.5 text-sm font-bold whitespace-nowrap ${
+            toolsActive ? "bg-green text-on-green border-b-gold" : "bg-transparent text-text-soft border-b-transparent"
+          }`}
+        >
+          <Icon name="calculator" />
+          Tools
+        </Link>
         <Link
           href="/blog"
           prefetch={false}

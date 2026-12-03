@@ -3,7 +3,7 @@ import { buildMarket } from "@/lib/marketRobots";
 
 /**
  * The website's market-specific wording: the title and description, the home page headline and intro, the header and footer taglines,
- * search hints, and which India-only content (calculators, blog, the moving guide, the Diwali banner) is offered. Everything that used to say
+ * search hints, and which India-only content (its calculators, the moving guide, the Diwali banner) is offered. Everything that used to say
  * "India" or name an India-only category in a string lives here, so the US build can say its own thing while India reads exactly as before.
  *
  * India's values are the strings that were hardcoded in the components (marketCopy.test.ts pins them); the US values name no India-only category, unit
@@ -50,8 +50,8 @@ export interface MarketCopy {
   phoneOtpLogin: boolean;
   /** The "owners and agents may call or message me" box on the "find this for me" prompt starts ticked. On in India; off in the US, where a pre-ticked box may not count as consent to calls and texts. */
   contactConsentPreTicked: boolean;
-  /** India-only content is offered: the calculators, the moving guide, India's home page guides beside them, and the Diwali banner. Off in
-   * the US. The blog exists in both markets, each with its own articles (lib/blog/posts.ts). */
+  /** India-only content is offered: India's calculators, the moving guide and the Diwali banner. Off in the US, which has its own calculators
+   * (lib/toolPaths.ts). The blog exists in both markets, each with its own articles (lib/blog/posts.ts). */
   indiaContent: boolean;
   /** Link to the India app store listing in structured data (`sameAs`) and the legal-entity fields in the Organization markup. */
   indiaOrganization: boolean;
