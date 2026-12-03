@@ -20,6 +20,8 @@ exports.POST_FIELD_EVENTS = [
     "chip_tapped",
     /** Left the step by any route other than Preview. `field` is the last thing touched, `ms` how long they stayed. */
     "details_exit",
+    /** A picked photo was refused before upload, on posting or editing. `field` is the reason (PhotoRejectReason). */
+    "photo_rejected",
 ];
 exports.POST_FIELD_PATH_PREFIX = "/post/field";
 const SAFE = /^[A-Za-z0-9:_.-]{1,60}$/;

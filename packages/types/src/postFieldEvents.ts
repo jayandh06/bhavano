@@ -14,6 +14,8 @@ export const POST_FIELD_EVENTS = [
   "chip_tapped",
   /** Left the step by any route other than Preview. `field` is the last thing touched, `ms` how long they stayed. */
   "details_exit",
+  /** A picked photo was refused before upload, on posting or editing. `field` is the reason (PhotoRejectReason). */
+  "photo_rejected",
 ] as const;
 
 export type PostFieldEvent = (typeof POST_FIELD_EVENTS)[number];

@@ -86,6 +86,7 @@ import { getAnalyticsSessionId, recordAppPageView } from "../../lib/analyticsSes
 import { detailsPartOfTarget, issueCountForFields, postDetailsIssues, previewButtonLabel } from "@bhavano/types/postDetailsIssues";
 import { reuseAttributes, type LastListingDetailsDto } from "@bhavano/types/listingReuse";
 import { postFieldEventPath, type PostFieldEvent } from "@bhavano/types/postFieldEvents";
+import { checkPickedPhoto, PhotoUploadError } from "../../lib/pickedPhoto";
 import { logPostAdSuccess, logPostError, logPostLoginRequired, logPostStepView } from "../../lib/firebaseAnalytics";
 import {
   clearPostAdDraft,
@@ -248,8 +249,6 @@ const MAX_PHOTOS = 6;
 // Matches MIN_PHOTOS in packages/types/src/photoLimits.ts — enforced again server-side
 // (ListingsService.create), so this is a pre-submit UX check, not the only gate.
 const MIN_PHOTOS = 3;
-const MAX_PHOTO_SIZE_BYTES = 4 * 1024 * 1024;
-const ALLOWED_PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const ALLOWED_VIDEO_MIME_TYPES = ["video/mp4", "video/quicktime", "video/webm", "video/3gpp", "video/x-matroska"];
 
 interface SelectedVideo {
@@ -985,23 +984,25 @@ export function PostAdWizard({
       quality: 0.8,
       allowsMultipleSelection: true,
       selectionLimit: room,
+      // iOS otherwise hands over the original file, so a normal iPhone photo arrives as HEIC.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
     if (result.canceled) return;
 
     setPhotoNotice(null);
     setDuplicatePhotoNos([]);
     const accepted: string[] = [];
+    const refused: string[] = [];
     for (const asset of result.assets) {
-      if (asset.mimeType && !ALLOWED_PHOTO_MIME_TYPES.includes(asset.mimeType)) {
-        setPhotoNotice(`One of the selected photos isn't a supported format — use JPEG, PNG, WebP, or GIF.`);
+      const checked = await checkPickedPhoto(asset, Platform.OS);
+      if (checked.ok) {
+        accepted.push(checked.uri);
         continue;
       }
-      if (asset.fileSize && asset.fileSize > MAX_PHOTO_SIZE_BYTES) {
-        setPhotoNotice(`One of the selected photos is over the 4MB limit.`);
-        continue;
-      }
-      accepted.push(asset.uri);
+      refused.push(checked.message);
+      reportFieldEvent("photo_rejected", { field: checked.reason });
     }
+    if (refused.length > 0) setPhotoNotice(refused.join("\n"));
     setPhotoUris((prev) => [...prev, ...accepted]);
   }
 
@@ -1833,7 +1834,9 @@ export function PostAdWizard({
       let photosCompleted = 0;
       const photosPromise = runWithConcurrency(photoUris, 3, async (uri, i) => {
         const photoNo = i + 1;
-        const upload = await uploadPhoto(uri, listingId, photoNo, activeToken);
+        const upload = await uploadPhoto(uri, listingId, photoNo, activeToken).catch((failure: unknown) => {
+          throw new PhotoUploadError(photoNo, failure);
+        });
         photosCompleted++;
         setUploadProgress({ phase: "photos", current: photosCompleted, total: photoUris.length });
         return { photoNo, hash: upload.hash, ext: upload.ext };
@@ -1856,7 +1859,7 @@ export function PostAdWizard({
           setUploadProgress({ phase: "video", current: videosCompleted, total: videos.length });
           return result;
         } catch (uploadError) {
-          setError(uploadError instanceof Error ? uploadError.message : "Failed to upload a video");
+          setError(friendlyErrorMessage(uploadError, "Failed to upload a video"));
           return null;
         }
       });
@@ -1940,7 +1943,10 @@ export function PostAdWizard({
         setStep("details");
         return;
       }
-      const message = friendlyErrorMessage(e, "Failed to create listing");
+      const message =
+        e instanceof PhotoUploadError
+          ? `Photo ${e.photoNo}: ${friendlyErrorMessage(e.failure, "didn't upload. Check your internet connection and try again.")}`
+          : friendlyErrorMessage(e, "Failed to create listing");
       setError(message);
       // Mirrors web PostAdWizard.tsx's reportPostError — until now mobile had no trace anywhere
       // of a Publish failure, only success. See

@@ -25,6 +25,7 @@ import { RateLimitGuard } from '../rate-limit/rate-limit.guard';
 import { RateLimitAction } from '../rate-limit/rate-limit-kind.decorator';
 import { videoMulterOptions } from '../uploads/video-multer.config';
 import { imageFileInterceptorOptions } from '../uploads/photo-upload.config';
+import { ListingPhotoPipe } from '../uploads/listing-photo.pipe';
 import { assertDiskSpaceAvailable, videoTmpDir, withVideoUploadSlot } from '../uploads/video-upload.guard-rails';
 import { ingestUploadedVideo } from '../uploads/video-ingest';
 import { R2StorageService } from '../storage/r2-storage.service';
@@ -304,7 +305,7 @@ export class ListingsController {
   @UseInterceptors(FileInterceptor('file', imageFileInterceptorOptions()))
   addPhoto(
     @Param('id') id: string,
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile(ListingPhotoPipe) file: Express.Multer.File | undefined,
     @CurrentUser() user: RequestUser,
   ): Promise<ListingDetailDto> {
     if (!file) throw new BadRequestException('No file uploaded');

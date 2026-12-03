@@ -209,6 +209,10 @@
       "types": "./dist/featuredPerformance.d.ts",
       "default": "./dist/featuredPerformance.js"
     },
+    "./photoFormats": {
+      "types": "./dist/photoFormats.d.ts",
+      "default": "./dist/photoFormats.js"
+    },
     "./photoLimits": {
       "types": "./dist/photoLimits.d.ts",
       "default": "./dist/photoLimits.js"
