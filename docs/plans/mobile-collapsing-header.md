@@ -171,3 +171,6 @@ layered bar + account dropdown (room for words there).
       homepage — use `/help` or fix the env.
 
 > Superseded for the mobile scroll behaviour by `mobile-cls-collapsing-header.md`: the header is no longer swapped for the bar on the first pixel of scroll (that caused a ~0.16 layout shift each way); it scrolls away and the bar takes over once it is gone.
+
+## Logo tap (2026-12-03)
+The logo in the full header and in the collapsed band now goes to Home and sets the city to All cities (the website logo goes to its home page). Needs an app build.

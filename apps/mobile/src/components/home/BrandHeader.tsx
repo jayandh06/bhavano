@@ -15,8 +15,14 @@ import { Trellis } from "../Trellis";
  * icon isn't drawn. */
 export function BrandHeader({ search }: { search?: { open: boolean; onToggle: () => void } }) {
   const { colors, theme, toggleTheme } = useAppTheme();
-  const { city, openLocationPicker, requireLogin, isLoggedIn } = useHomeSheets();
+  const { city, clearCity, openLocationPicker, requireLogin, isLoggedIn } = useHomeSheets();
   const router = useRouter();
+
+  // As the website's logo goes to its home page: Home, showing every city.
+  function goHome() {
+    clearCity();
+    router.push("/");
+  }
 
   return (
     <View>
@@ -25,10 +31,10 @@ export function BrandHeader({ search }: { search?: { open: boolean; onToggle: ()
       <View>
         <Trellis surface="head" />
         <View style={styles.headerTop}>
-          <View style={styles.brandRow}>
+          <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel="Bhavano home, all cities" style={styles.brandRow}>
             <Image source={require("../../../assets/logo.png")} style={styles.logoMark} />
             <Text style={{ fontFamily: "serif", fontWeight: "700", fontSize: 19, color: colors.green }}>Bhavano</Text>
-          </View>
+          </Pressable>
           <View style={styles.brandRow}>
             {/* Messages has its own bottom tab now (with its own reachable unread state) —
                 no need to duplicate a route to it here too. */}
