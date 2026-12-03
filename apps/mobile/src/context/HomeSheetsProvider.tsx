@@ -110,6 +110,8 @@ export interface RequireLoginOptions {
 interface HomeSheetsContextValue {
   city: City | null;
   setCity: (city: City) => void;
+  /** Back to browsing every city (the picker's "All cities", and the header logo). */
+  clearCity: () => void;
   openLocationPicker: () => void;
   /** `onSuccess` resumes whatever the login interrupted, in place — same pattern as web's
    * AuthGateProvider. `skippable` is for an unprompted ask (the listing-detail login nudge): it
@@ -791,8 +793,8 @@ export function HomeSheetsProvider({
   const userId = useMemo(() => (accessToken ? decodeUserId(accessToken) : null), [accessToken]);
 
   const value = useMemo(
-    () => ({ city, setCity, openLocationPicker, requireLogin, sessionReady, ensureVerifiedPhone, logout, isLoggedIn, accessToken, userId, profile, refreshProfile, isNewUser }),
-    [city, setCity, openLocationPicker, requireLogin, sessionReady, ensureVerifiedPhone, logout, isLoggedIn, accessToken, userId, profile, refreshProfile, isNewUser],
+    () => ({ city, setCity, clearCity, openLocationPicker, requireLogin, sessionReady, ensureVerifiedPhone, logout, isLoggedIn, accessToken, userId, profile, refreshProfile, isNewUser }),
+    [city, setCity, clearCity, openLocationPicker, requireLogin, sessionReady, ensureVerifiedPhone, logout, isLoggedIn, accessToken, userId, profile, refreshProfile, isNewUser],
   );
 
   return (

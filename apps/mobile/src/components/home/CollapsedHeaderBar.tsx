@@ -1,5 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useAppTheme } from "../../theme/ThemeContext";
+import { useHomeSheets } from "../../context/HomeSheetsProvider";
 import { Icon } from "../Icon";
 
 import { HeaderSearchInput } from "./HeaderSearchInput";
@@ -36,6 +38,14 @@ export function CollapsedHeaderBar({
   onChangeQuery?: (value: string) => void;
 }) {
   const { colors } = useAppTheme();
+  const { clearCity } = useHomeSheets();
+  const router = useRouter();
+
+  // The same as the full header's logo: Home, showing every city.
+  function goHome() {
+    clearCity();
+    router.push("/");
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg, borderBottomColor: colors.border }]}>
@@ -57,7 +67,9 @@ export function CollapsedHeaderBar({
           <Icon name={searchOpen ? "close" : "search"} size={17} color={colors.text} />
         </Pressable>
         )}
-        <Image source={require("../../../assets/logo.png")} style={styles.logoMark} />
+        <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel="Bhavano home, all cities">
+          <Image source={require("../../../assets/logo.png")} style={styles.logoMark} />
+        </Pressable>
         <View style={{ flex: 1 }} />
         <Pressable onPress={onPostAd} style={[styles.postAdButton, { backgroundColor: colors.green }]}>
           <Icon name="postAd" size={15} color={colors.onGreen} />
