@@ -2,12 +2,20 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
 import { FaqGroup, type Faq } from "@/components/home/FaqGroup";
 import { JsonLd } from "@/components/JsonLd";
 import { faqPageJsonLd } from "@/lib/faqJsonLd";
+import { marketCopy } from "@/lib/marketCopy";
+import { UsRentVsBuyPage } from "@/components/tools/us/UsRentVsBuyPage";
 import { RentVsBuyForm } from "@/components/tools/RentVsBuyForm";
 
-export const metadata = {
-  title: "Rent vs. Buy Calculator",
-  description: "Compare the total cost of renting against buying a home over a time horizon you choose.",
-};
+/** The same address serves each market its own calculator. */
+export const metadata = marketCopy().indiaContent
+  ? {
+      title: "Rent vs. Buy Calculator",
+      description: "Compare the total cost of renting against buying a home over a time horizon you choose.",
+    }
+  : {
+      title: "Rent vs. Buy Calculator",
+      description: "Compare renting with buying a home, including closing costs, property tax, upkeep and the cost of selling.",
+    };
 
 const FAQS: Faq[] = [
   {
@@ -29,6 +37,7 @@ const FAQS: Faq[] = [
 ];
 
 export default function RentVsBuyCalculatorPage() {
+  if (!marketCopy().indiaContent) return <UsRentVsBuyPage />;
   return (
     <StaticPageLayout title="Rent vs. Buy Calculator">
       <PageSection heading="Compare renting vs. buying">

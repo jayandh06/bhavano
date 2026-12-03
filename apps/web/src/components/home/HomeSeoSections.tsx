@@ -9,6 +9,7 @@ import { homeFaqs, homeSteps } from "@bhavano/types/homeContent";
 import { isMarketCategory } from "@bhavano/types/market";
 import { buildMarket } from "@/lib/marketRobots";
 import { marketCopy } from "@/lib/marketCopy";
+import { toolLinks } from "@/lib/toolPaths";
 
 // Market wording and category set (India's strings and lists unchanged): lib/marketCopy.ts.
 const COPY = marketCopy();
@@ -47,12 +48,16 @@ const offered = ({ group, category }: { group: TransactionGroup; category: Listi
 const BUY = ALL_BUY.filter(offered);
 const RENT = ALL_RENT.filter(offered);
 
-const TOOLS = [
-  { href: "/tools/emi-calculator", label: "EMI calculator" },
-  { href: "/tools/rent-affordability-calculator", label: "Rent affordability calculator" },
-  { href: "/tools/rent-vs-buy-calculator", label: "Rent vs buy calculator" },
-  { href: "/tools/area-unit-converter", label: "Area unit converter" },
+/** The calculators linked from the home page; each market has some of these. */
+const HOME_TOOL_PATHS = [
+  "/tools/emi-calculator",
+  "/tools/mortgage-calculator",
+  "/tools/home-affordability-calculator",
+  "/tools/rent-affordability-calculator",
+  "/tools/rent-vs-buy-calculator",
+  "/tools/area-unit-converter",
 ];
+const TOOLS = HOME_TOOL_PATHS.flatMap((path) => toolLinks(MARKET.id).filter((tool) => tool.href === path));
 
 /** Plain, server-rendered sections under the homepage's listings: category and city links, how it
  * works, owner call to action, tools and guides, and a visible FAQ with matching FAQPage markup.
@@ -201,21 +206,19 @@ export function HomeSeoSections({
         </Link>
       </section>
 
-      {/* The calculators are India's (rupees, Indian area units); the guides are the market's own articles. */}
-      <section aria-label={COPY.indiaContent ? "Tools and guides" : "Guides"}>
-        <h2 className={h2}>{COPY.indiaContent ? "Free tools and guides" : "Guides"}</h2>
+      {/* Both the calculators and the articles are the market's own. */}
+      <section aria-label="Tools and guides">
+        <h2 className={h2}>Free tools and guides</h2>
         <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-          {COPY.indiaContent && (
-            <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
-              {TOOLS.map((tool) => (
-                <li key={tool.href}>
-                  <Link href={tool.href} className={linkClass}>
-                    {tool.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
+            {TOOLS.map((tool) => (
+              <li key={tool.href}>
+                <Link href={tool.href} className={linkClass}>
+                  {tool.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <ul className="m-0 p-0 list-none flex flex-col gap-1.5">
             {guides.map((post) => (
               <li key={post.slug}>

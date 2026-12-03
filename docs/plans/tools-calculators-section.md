@@ -1,5 +1,8 @@
 # Add a "Tools" section: 6 property calculators
 
+> **Since 2026-12-03:** these are India's calculators, and their pages sit in the route group `app/tools/(india)` (addresses unchanged).
+> The US has its own set: [us-tools.md](us-tools.md).
+
 ## Context
 
 Bhavano currently has no self-service calculators — buyers/renters browsing

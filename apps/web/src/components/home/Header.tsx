@@ -142,11 +142,9 @@ export function Header({
             <Link href={postHref(cityName, "utility_bar")} prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
               For Owners
             </Link>
-            {COPY.indiaContent && (
-              <Link href="/tools" prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
-                Tools
-              </Link>
-            )}
+            <Link href="/tools" prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
+              Tools
+            </Link>
             {SERVER_MARKET.paymentsEnabled && (
               <Link href={cityName ? `/premium?city=${toCitySlug(cityName)}` : "/premium"} prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
                 Plans
