@@ -8,11 +8,11 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import {
   KeyboardAwareScrollView,
   KeyboardStickyView,
-  type KeyboardAwareScrollViewRef,
 } from "react-native-keyboard-controller";
 import type { Area, RefineRequirementInput, RequirementAnswers, RequirementDto } from "@bhavano/types";
 import { areaUnitShortLabel, convertArea, type AreaUnit } from "@bhavano/types/areaUnit";
@@ -213,7 +213,7 @@ export function RequirementRefineWizard({
   const { width } = useWindowDimensions();
   const gutter = width >= WIDE_SCREEN_BREAKPOINT ? 32 : 16;
   const [footerHeight, setFooterHeight] = useState(64);
-  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   // The area search is the one field whose results render *below* it, so bringing just the input
   // above the keyboard leaves the matches hidden under it. Focusing it scrolls it to the top of the
@@ -806,7 +806,7 @@ export function RequirementRefineWizard({
   return (
     <View style={{ flex: 1, width: "100%" }}>
       <KeyboardAwareScrollView
-        ref={scrollRef}
+        ref={scrollRef as never /* the library types this ref as `never` on React Native 0.88 */}
         style={{ flex: 1 }}
         bottomOffset={footerHeight + 16}
         keyboardShouldPersistTaps="handled"

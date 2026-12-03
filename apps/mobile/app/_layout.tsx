@@ -41,7 +41,8 @@ configureNotificationHandler();
 const rnErrorUtils = (globalThis as { ErrorUtils?: ErrorUtils }).ErrorUtils;
 const defaultGlobalErrorHandler = rnErrorUtils?.getGlobalHandler();
 rnErrorUtils?.setGlobalHandler((error, isFatal) => {
-  void reportClientError({ message: error?.message, stack: error?.stack });
+  const thrown = error as Partial<Error> | undefined;
+  void reportClientError({ message: thrown?.message ?? String(error), stack: thrown?.stack });
   defaultGlobalErrorHandler?.(error, isFatal);
 });
 

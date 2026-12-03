@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { Icon } from "../Icon";
@@ -44,7 +44,7 @@ function ScrollableRow({
   /** Changes when the highlighted chip does, so the position is re-applied on every selection. */
   focusKey?: string;
 }) {
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   const [viewport, setViewport] = useState(0);
   const [content, setContent] = useState(0);
   const [offset, setOffset] = useState(0);

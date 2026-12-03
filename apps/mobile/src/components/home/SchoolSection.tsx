@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type Ref } from "react";
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, TextInput, View, type ViewInstance } from "react-native";
 import {
   SCHOOL_DISTRICT_CHANGED_NOTE,
   SCHOOL_FORM_NOTE,
@@ -35,7 +35,7 @@ export function SchoolSection({
   onAttributesChange: (updater: (prev: Attributes) => Attributes) => void;
   lookup: SchoolLookup;
   /** The posting form scrolls to a field and shows its problem under it; the edit screen needs neither. */
-  fieldRef?: (key: string) => Ref<View>;
+  fieldRef?: (key: string) => Ref<ViewInstance>;
   fieldMessage?: (key: string) => ReactNode;
   onFieldFocus?: (key: string) => void;
   onFieldDone?: (key: string) => void;
