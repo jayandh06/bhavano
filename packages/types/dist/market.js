@@ -109,7 +109,7 @@ exports.MARKETS = {
             "brokerageFee",
             "brokerageCommissionPercent",
         ],
-        indexable: false,
+        indexable: true,
     },
 };
 /** An upload limit as it should be worded: where nothing is sold (`sells` false), no limit says a Featured ad would raise it. */
