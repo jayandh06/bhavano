@@ -6,7 +6,7 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
 /** The date shown on both pages. Change it with the wording. */
 export const POLICY_UPDATED = "29 November 2026";
 /** The US refund page, which gained the iPhone app's wording after the shared date. */
-export const US_REFUND_UPDATED = "30 November 2026";
+export const US_REFUND_UPDATED = "3 December 2026";
 
 const contact = (
   <Link href="/contact" className="text-green font-bold">

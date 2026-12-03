@@ -52,9 +52,9 @@ describe("what each app sells", () => {
     MARKETS.us.iosPaymentsEnabled = was.ios;
   });
 
-  it("is the iPhone app alone in the US as shipped, and both apps in India", () => {
+  it("is both apps in the US and in India as shipped", () => {
     expect(appMarket("us", "ios").paymentsEnabled).toBe(true);
-    expect(appMarket("us", "android").paymentsEnabled).toBe(false);
+    expect(appMarket("us", "android").paymentsEnabled).toBe(true);
     for (const platform of ["android", "ios"]) expect(appMarket("in", platform).paymentsEnabled).toBe(true);
   });
 
@@ -69,6 +69,7 @@ describe("what each app sells", () => {
 
   it("lets the US iPhone app sell without the Android app", () => {
     MARKETS.us.iosPaymentsEnabled = true;
+    MARKETS.us.androidPaymentsEnabled = false;
     expect(appMarket("us", "ios").paymentsEnabled).toBe(true);
     expect(appMarket("us", "android").paymentsEnabled).toBe(false);
   });
