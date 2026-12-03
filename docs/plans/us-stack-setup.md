@@ -70,6 +70,9 @@ US DB instance (its own EC2, same region and VPC)
    response (`US_ROBOTS_TAG` in the US `.env`, default noindex). India's layout still says `index, follow`. **Launch** is deliberate and has
    three parts: set `US_ROBOTS_TAG=all`, flip `indexable: true` for the US in `packages/types/src/market.ts` and rebuild the US image, then add the
    US sitemap (see "Not done").
+   - **Opened to search engines 2026-12-03** at the owner's request, with no live US listings yet (the empty city pages are indexable;
+     the owner was told). `indexable: true`, `US_ROBOTS_TAG=all`, and India's `robots.txt` lists `/us/sitemap.xml`. The US sitemap does
+     not list the US blog posts.
 
 ## Provisioned 2026-11-25 (AWS account 122610498860, `us-east-1`)
 

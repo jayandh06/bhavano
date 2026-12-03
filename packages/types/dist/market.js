@@ -109,7 +109,8 @@ exports.MARKETS = {
             "brokerageFee",
             "brokerageCommissionPercent",
         ],
-        indexable: false,
+        // Opened to search engines 2026-12-03 (docs/plans/us-stack-setup.md).
+        indexable: true,
     },
 };
 /** An upload limit as it should be worded: where nothing is sold (`sells` false), no limit says a Featured ad would raise it. */
