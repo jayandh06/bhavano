@@ -172,6 +172,9 @@ Descriptions:
 ## Before switching on
 - Server: PR 149 merged and deployed to the US 2026-12-04 with the account and action ids. The three Google OAuth settings were copied
   to the US server (owner, 2026-12-04); a validate-only upload to both actions from the server was accepted. No real conversion yet.
-- Apply the privacy wording's settings (no remarketing or Customer Match, ads personalisation off, restricted data processing).
+- Privacy wording's settings, 2026-12-04: the US website sets `restricted_data_processing` on and
+  `allow_ad_personalization_signals` off before the tag loads (`apps/web/src/lib/adsPrivacy.ts`); the account has no audience lists.
+  Keep it that way: no remarketing or Customer Match, and no Google signals if Analytics is added. Offline conversion imports run
+  under restricted processing already (support.google.com/google-ads/answer/9614122).
 - Advertiser verification, if Google asks for it.
 - Test one sign-up and one posted ad reach the conversion actions.
