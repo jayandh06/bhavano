@@ -1,6 +1,6 @@
 # Google Ads for the US, in selected cities
 
-## Status: code for step 4 written 2026-12-03; no account, tag or campaign set up, so nothing is reported yet
+## Status: 2026-12-04, account, tag, conversion actions and server connected; 15-city campaign created paused; no real conversion yet
 
 "Like India": search campaigns advertising Bhavano to people in chosen cities (not ads shown on Bhavano).
 
@@ -52,5 +52,9 @@ ads can name it. Presence targeting of the three cities (not ZIP codes).
 - www.bhavano.com/us answers `X-Robots-Tag: noindex, nofollow` (seen 2026-12-03): the US site is hidden from search results until
   `US_ROBOTS_TAG` is changed. Ads work regardless.
 
-## Not decided
-Daily budget, new account or not, Meta ads. No cost estimate: take it from Keyword Planner once the account exists.
+## 2026-12-04
+- Owner: all **15 cities** at once (replaces Austin, Dallas and Houston), owner campaigns only, US$20 a day, no "free" or
+  "no brokerage" wording.
+- Account, tag settings, conversion action ids, campaign settings and what is left before switching on: `us-google-ads-copy.md`.
+- Privacy wording: approved and live (`us-google-ads-privacy-wording.md`).
+- Uploads go straight to the account (finfolia's login has direct access), so no manager login account is needed.
