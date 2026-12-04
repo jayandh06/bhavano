@@ -213,7 +213,8 @@ export default async function HomePage({
 
   // Only the landing request carries the ad params, so the card goes away on the next navigation
   // and a crawler (which never arrives with them) is always served the ordinary page.
-  const adLanding = resolveAdLandingIntent(sp);
+  // The card's wording is India's ("no brokerage", flats, PGs) and its ad group ids are India's account: the US never shows it.
+  const adLanding = COPY.indiaContent ? resolveAdLandingIntent(sp) : null;
   // A card with no category (generic, "House/Apartment") is judged on the property tier, which
   // is what nearly every one of those clicks posts. Pricing unavailable → just don't say "free".
   const freeToPost = adLanding
