@@ -29,7 +29,9 @@ plan's three starting cities.
   explorer access only): if spend stays far below the budget, this cap is the first thing to check. Final URL suffix as India's (click ids).
 - Locations: the 15 cities below, **presence** only. No age, gender, parental, marital or ZIP targeting (US housing ad rules).
 - Search network only: no search partners, no Display. AI Max off. Language: English.
-- Bidding: maximise clicks with a maximum cost per click until conversions are being recorded.
+- Bidding: **Target CPA US$1 with max cost per click US$0.50** (owner, 2026-12-04), as the portfolio strategy
+  "US-Owners-Post tCPA" (only a portfolio strategy takes a click cap). Replaces maximise clicks. Set with no conversion history:
+  if the campaign barely serves, go back to maximise clicks. A sign-up counts toward the target as well as a posted ad.
 - 30 ad groups: each city by intent (Rent Out, Sell), so the ad matches the search. All share the campaign budget.
 - One shared budget across 15 metros is thinly spread: expect few clicks per city, and Google may favour the largest ones. Judge by
   campaign totals first, and check spend by city weekly.
