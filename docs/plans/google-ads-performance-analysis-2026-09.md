@@ -637,3 +637,9 @@ change since, or sample noise over a shorter window.
 engagement beacon (4) is now the most useful next step — "one page" is still ~31% of sessions,
 and there's no way yet to tell "glanced and left" from "read it and wasn't ready" within that
 slice. 2 and 3 are smaller and safe to defer.
+
+## 2026-12-04: the ad-click card is India only
+
+The posting card shown to visitors arriving from an ad (`lib/adLandingCard.ts`) is now shown only where India's content is offered. On the
+US site it showed "Post your property — no brokerage" to anyone arriving with ad parameters. A US card would need its own wording and the
+US account's ad group ids.
