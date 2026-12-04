@@ -25,10 +25,13 @@ plan's three starting cities.
 
 ## Campaign settings
 - One Search campaign, "US-Owners-Post", with one shared daily budget of **US$20** (owner, 2026-12-04). Created **paused**.
-- Maximum cost per click set to US$2.50 (a placeholder, no data behind it). Final URL suffix as India's (click ids).
+- Maximum cost per click **US$0.50** (owner, 2026-12-04; was a US$2.50 placeholder). No bid data was available (the API login has
+  explorer access only): if spend stays far below the budget, this cap is the first thing to check. Final URL suffix as India's (click ids).
 - Locations: the 15 cities below, **presence** only. No age, gender, parental, marital or ZIP targeting (US housing ad rules).
 - Search network only: no search partners, no Display. AI Max off. Language: English.
-- Bidding: maximise clicks with a maximum cost per click until conversions are being recorded.
+- Bidding: **Target CPA US$1 with max cost per click US$0.50** (owner, 2026-12-04), as the portfolio strategy
+  "US-Owners-Post tCPA" (only a portfolio strategy takes a click cap). Replaces maximise clicks. Set with no conversion history:
+  if the campaign barely serves, go back to maximise clicks. A sign-up counts toward the target as well as a posted ad.
 - 30 ad groups: each city by intent (Rent Out, Sell), so the ad matches the search. All share the campaign budget.
 - One shared budget across 15 metros is thinly spread: expect few clicks per city, and Google may favour the largest ones. Judge by
   campaign totals first, and check spend by city weekly.
@@ -171,10 +174,11 @@ Descriptions:
 
 ## Before switching on
 - Server: PR 149 merged and deployed to the US 2026-12-04 with the account and action ids. The three Google OAuth settings were copied
-  to the US server (owner, 2026-12-04); a validate-only upload to both actions from the server was accepted. No real conversion yet.
+  to the US server (owner, 2026-12-04); a validate-only upload to both actions from the server was accepted. A test listing published 2026-12-04 sent "Post ad success" and Google accepted it;
+  "New registration" has not been sent by a real sign-up yet.
 - Privacy wording's settings, 2026-12-04: the US website sets `restricted_data_processing` on and
   `allow_ad_personalization_signals` off before the tag loads (`apps/web/src/lib/adsPrivacy.ts`); the account has no audience lists.
   Keep it that way: no remarketing or Customer Match, and no Google signals if Analytics is added. Offline conversion imports run
   under restricted processing already (support.google.com/google-ads/answer/9614122).
 - Advertiser verification, if Google asks for it.
-- Test one sign-up and one posted ad reach the conversion actions.
+- Watch for the first real "New registration".
