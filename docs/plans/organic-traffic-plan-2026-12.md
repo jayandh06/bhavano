@@ -131,6 +131,8 @@ Analytics but not Meta. Roll back with `python gtm_publish.py --rollback-to 16`.
 
 `/privacy` (web, and its copy in the app) now says the pixel loads for every visitor. The web wording shows when the build
 has a Tag Manager id. India only; the US container has no Meta pixel.
+Web deployed to India 2026-12-05 (PR 178, `sha-9d271e79`, web only) and the wording checked on the live page. The app's copy
+ships with the next app release.
 
 Open:
 - Whether the server-side Meta conversions are switched on in production was not checked, so the policy says "may send".
