@@ -104,16 +104,17 @@ exports.DEFAULT_BOOST_PRICE_SETTINGS = {
     allowSkippingBoost: true,
     valueBandRules: exports.DEFAULT_VALUE_BAND_RULES,
 };
-/** The US market's Feature prices (US dollars, in the same fields): `usdTierFromInr` applied to the India flat prices, which a test keeps true.
+/** The US market's Feature prices (US dollars, in the same fields): `usdTierFromInr` applied to the India flat prices, except that where
+ * that made 15 and 30 days cost the same (property and storage), 30 days is double (the owner, 2026-12-05). A test keeps both true.
  * No price-by-value bands: India's cut-offs are rupee amounts, and dollar ones have not been chosen. */
 exports.US_BOOST_PRICE_SETTINGS = {
     ...exports.DEFAULT_BOOST_PRICE_SETTINGS,
     propertyBoostPrice7d: 5,
     propertyBoostPrice15d: 10,
-    propertyBoostPrice30d: 10,
+    propertyBoostPrice30d: 20,
     coworkingPgStorageBoostPrice7d: 5,
     coworkingPgStorageBoostPrice15d: 5,
-    coworkingPgStorageBoostPrice30d: 5,
+    coworkingPgStorageBoostPrice30d: 10,
     furnitureInteriorsBoostPrice7d: 5,
     furnitureInteriorsBoostPrice15d: 5,
     furnitureInteriorsBoostPrice30d: 5,
