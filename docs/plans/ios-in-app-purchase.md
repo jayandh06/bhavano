@@ -55,6 +55,10 @@ set by Apple), English name and description. Status "Prepare for Submission": ea
 and they go to review with the new build. Apple IDs: property 6843277682, other 6843277861. The server and website
 were deployed to India the same day (not the US).
 
+**Fee switched on in India (2026-12-05):** ₹50 for homes, plots and commercial and for coworking, PG and storage
+(furniture and interiors ₹0), at the owner's request, **before** the order below was complete: iPhone 1.6.1 (30) was
+only in TestFlight, so people on the released 1.6.0 cannot pay it and their held ads stay hidden. The US fee is unset.
+
 **Release order (the fee must be set last):**
 1. Create both products in App Store Connect with a price point, and submit them with the build.
 2. Deploy the server and website.
