@@ -17,7 +17,7 @@ options, but the choice was thrown away and only the fee charged.
 | | Fee on | Fee off |
 |---|---|---|
 | Platform fee line | shown, required | hidden |
-| Featured options | optional, 15 days pre-selected (website) | optional, 15 days pre-selected (website) |
+| Featured options | optional, 15 days pre-selected | optional, 15 days pre-selected |
 | Button | "Pay ₹N and publish" | "Post ad", or "Pay ₹N and publish" with Featured chosen |
 | After | confirmation | confirmation |
 
@@ -29,7 +29,9 @@ options, but the choice was thrown away and only the fee charged.
   duration offered when 15 is switched off). It stays until the seller picks another duration or skips ("Skip — post
   without featuring", confirmed in the recovery dialog). A category change or a new form starts at 15 days again; a
   draft restored on Preview keeps the seller's own choice, a skip included. With `allowSkippingBoost` off, the
-  default duration is selected and cannot be removed, as before. The apps are unchanged.
+  default duration is selected and cannot be removed, as before. **The apps do the same from the next store
+  release** (Android and iPhone; on iPhone only where the category has an App Store Featured product, and the
+  combined fee-and-Featured products must be submitted with that build).
   - Before this, nothing was pre-selected, because a pre-selected 15-day boost had led to hesitation and unpaid ads
     ([post-first offer](post-first-featured-upsell.md)). Raised before the change, and accepted: that history, and
     that India's 2023 dark-pattern guidelines name paid extras added by default ("basket sneaking").
