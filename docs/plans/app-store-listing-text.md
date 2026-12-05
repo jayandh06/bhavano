@@ -1,7 +1,11 @@
 # App Store listing text, corrected (draft, 2026-12-05)
 
-Not yet entered in App Store Connect (it needs a sign-in). The Google Play fee line below was sent for review on
-2026-12-05. Replaces text that did not match the product. One English text serves India and the US.
+Status on 2026-12-05:
+- **App Store promotional text:** saved on the live version (1.6.0).
+- **App Store description: still the old text.** Enter the one below when the next app version is created.
+- **Google Play fee line:** sent for review.
+
+Replaces text that did not match the product. One English text serves India and the US.
 
 ## What was checked (2026-12-05)
 | Live claim | Finding |
