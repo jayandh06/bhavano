@@ -29,6 +29,8 @@ import { BhkFilter } from "@/components/home/BhkFilter";
 import { OwnersOnlyToggle } from "@/components/home/OwnersOnlyToggle";
 import { ListingGrid } from "@/components/home/ListingGrid";
 import { FeaturedRail } from "@/components/home/FeaturedRail";
+import { HomeHero } from "@/components/home/HomeHero";
+import { SearchBar } from "@/components/home/SearchBar";
 import { Pagination } from "@/components/home/Pagination";
 import { Footer } from "@/components/home/Footer";
 import { HomeSeoSections } from "@/components/home/HomeSeoSections";
@@ -317,7 +319,31 @@ export default async function HomePage({
         areaName={cityAreas[0]?.name}
         popularSearches={popularSearches}
       />
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-8 pb-20">
+      {/* On a phone the plain homepage's hero band runs edge to edge straight under the header, so it starts at the top. */}
+      <main className={`flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 ${isPlainRoot ? "pt-0 sm:pt-6" : "pt-8"} pb-20`}>
+        {isPlainRoot ? (
+          <HomeHero
+            heading={displayHeading}
+            intro={COPY.homeIntro}
+            introShort={COPY.homeIntroShort}
+            // Ad visitors get their own card right below; a search field or city row above it would
+            // push the card and the rail down for people who already said what they want. Crawlers
+            // never carry the ad params, so they always get the full hero.
+            cities={adLanding ? [] : popularCities}
+            search={
+              adLanding ? null : (
+                <SearchBar
+                  initialQuery={q}
+                  cityName={cityName}
+                  areaName={cityAreas[0]?.name}
+                  cityNames={allCities.map((c) => c.name)}
+                  popularSearches={popularSearches}
+                />
+              )
+            }
+          />
+        ) : (
+          <>
         <h1 className="font-lora text-[26px] font-semibold m-0 mb-1.5 text-text">{displayHeading}</h1>
         {/* Two versions, not one shrunk down. The full paragraph does two jobs — says what
           * Bhavano is, and explains the login model — and neither survives being forced onto one
@@ -335,6 +361,8 @@ export default async function HomePage({
         <p className="sm:hidden truncate text-[13px] text-text-soft mb-5">
           {COPY.homeIntroShort}
         </p>
+          </>
+        )}
         {COPY.indiaContent && showDiwali(new Date(), sp.festive) && <DiwaliBanner />}
         {adLanding && (
           <AdLandingCard intent={adLanding.intent} preview={adLanding.preview} freeToPost={freeToPost} />

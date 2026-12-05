@@ -4,7 +4,8 @@ Status: **in progress.** Phase 0 (baseline) done 2026-12-05. Phase 1 shipped 202
 scripts load after page load), INP reporter, rail image sizes, no fade on first-screen cards and parallel fetches
 (ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay fixed
 (3.44 s → 20 ms; see "PageSpeed after Phases 1–2"). Desktop lab TBT 550 ms from GTM/Pixel open.
-Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results.
+Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results. Phase 3 (hero band: H1,
+phone search, popular-city links) built 2026-12-05: see Phase 3 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
@@ -303,6 +304,41 @@ Target layout on plain `/` (filtered views keep today's compact layout and their
 - If `Header` or `CategoryTabs` sizes change at all, update the reserved fallback sizes in
   `Header.tsx` (see the CLS doc) in the same PR.
 - The ad-landing card (`AdLandingCard`) and Diwali banner keep their positions and behaviour.
+
+### Phase 3 results (2026-12-05)
+
+New server component `components/home/HomeHero.tsx`, rendered by `app/page.tsx` on the plain `/`
+only (`isPlainRoot`); filtered views keep the old H1 + intro unchanged.
+
+- **Band:** token tint (`--trellis-body` over a `surface → surface-alt` gradient), no image. Edge to
+  edge on phones directly under the header (`main` drops its top padding there), a rounded card
+  from `sm` up. H1 text is unchanged (`COPY.homeHeading`); 26 px on phones, 32 px from `sm`.
+- **Search: phones only.** From `sm` up the header already shows the full `SearchBar`, so a second
+  field would just repeat it. On phones the header only has a search icon, so the hero adds a
+  full-width `SearchBar` (same component, same props as the header's). Its `Suspense` fallback
+  reserves the measured 50 px. No new JS: `SearchBar` was already in the page bundle.
+- **City chips:** the popular cities (`isPopular`, 11 in India) as `<Link>`s to
+  `buildBrowsePath({ cityName })` (e.g. `/bengaluru`), server-rendered in a `<nav aria-label="Popular
+  cities">`. One fixed-height row at every width, scrolling sideways with scroll-snap on phones;
+  `scroll-px-4` is needed or snapping pulls the first chip flush to the screen edge.
+- **Ad landings** (`gclid` / `utm_medium=cpc`): no search field and no chips, only H1 + intro, so
+  the ad card sits where it did (146 px below the header vs 156 px before). Crawlers never carry
+  the ad params, so they always get the full hero.
+- `Header` and `CategoryTabs` are untouched, so the reserved fallback sizes in `Header.tsx` stand.
+  The Diwali banner keeps its slot right after the H1 block.
+- **Measured** (production build against the production API, 375 × 812):
+  - LCP element unchanged (first Featured photo, `fetchpriority="high"`, preloaded); it moves from
+    378 px to 481 px from the top, still fully above the fold (bottom at 681 px). Desktop
+    1280 × 800: top at 487 px.
+  - CLS 0 on `/` and on the ad-landing view.
+  - `/`: title, description, robots, canonical, headings and JSON-LD identical to production;
+    +11 internal links (the chips). HTML gzip 49.6 → 49.0 KB (listings differ between runs; no
+    growth), CSS +180 B gzip, first-party JS +168 B gzip.
+  - `/?city=bengaluru`, `/?category=rentLease`: unchanged apart from the shared CSS/JS.
+  - Hero search on a phone: "2bhk in bengaluru" → `/bengaluru/buy/apartment/2bhk`.
+  - Light and dark checked at 375 px and 1280 px. Typecheck clean, 396 unit tests pass.
+- Not checked locally: `/us` (the local build is the India market). Its copy comes from the same
+  `COPY` strings; if the US has no `isPopular` cities the chip row simply isn't rendered.
 
 ## Phase 4 — cards and grid polish
 
