@@ -1,6 +1,6 @@
 # Organic traffic: what Analytics shows and what to do (2026-12-05)
 
-## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); the rest is proposal. Analytics and Search Console unchanged
+## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); action 1's key events fixed in Analytics (its `gtm.dom` tag is not); the rest is proposal. Search Console unchanged
 
 What was built is in section 5.
 
@@ -86,4 +86,13 @@ few weeks and consider matching it.
 Checked live after deploy (`sha-ecdbbe91`): Ghatlodiya, HSR Layout, Whitefield and New Town show the new titles; canonicals
 and H1s are as before; ITI layout (one ad) is still noindex; the city page is unchanged. Compare locality-page CTR in Search
 Console from early January 2027.
+
+## 6. Done: automatic events are no longer key events (action 1, 2026-12-05)
+
+`page_view`, `session_start`, `first_visit`, `user_engagement` and `scroll` were unmarked in Analytics (Admin, Data display,
+Events). Checked first in Google Ads: the web imports of these are removed actions, no enabled campaign bids on an app-origin
+goal, and they had only ever counted in "All conversions". Confirmed afterwards through the Admin API.
+
+- **Not retroactive.** Compare engagement rate and key events only from 6 Dec 2026; both will read much lower, which is expected.
+- Still open: the `gtm.dom` event (a GTM tag), and the unused `Bhavano-GA4-Tag` key event.
 
