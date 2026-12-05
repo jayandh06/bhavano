@@ -54,8 +54,14 @@ Only where payments are enabled (not the US), and not for admin-assisted posting
   the payment screen after login. Paying or publishing from My listings checks the slot limit and clears the flag.
 - My listings shows "Not posted yet" / "Finish posting". With nothing due, the apps publish it through
   `POST /payments/listing-publish-order/:id/cancel`.
-- Reminder, once, after 3 hours: email (`preview-saved-reminder`) and push. **No WhatsApp**: the approved template says
-  a payment was not received. A seller with only a phone and no app gets no reminder.
+- Reminder, once, after 3 hours: email (`preview-saved-reminder`) and push. The approved payment-reminder WhatsApp is
+  never used, since it says a payment was not received. A seller with no email and no app (most WhatsApp sign-ins) gets
+  its own status-only WhatsApp instead, `preview_saved_reminder_v1`
+  (`apps/bff/notification-templates/whatsapp/preview-saved-reminder/`, submitted with
+  `whatsapp_create_preview_saved_reminder_template.py`). It goes only when push and email both did not, and is skipped
+  until `MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_TEMPLATE_NAME` and `_NAMESPACE` are set; with nothing sent the job writes
+  no log row and retries hourly, so once the template is configured every older unpaid Preview of a phone-only seller
+  gets one reminder.
 
 ## Admin
 

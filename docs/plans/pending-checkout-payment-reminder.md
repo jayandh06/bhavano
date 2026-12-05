@@ -1,6 +1,6 @@
 # Pending-checkout payment reminder ("finish posting your ad")
 
-> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): ads only previewed get different wording by email and push, and no WhatsApp.
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): ads only previewed get different wording by email and push. They never get this WhatsApp template; a phone-only seller gets the separate `preview_saved_reminder_v1` instead.
 
 ## Context
 

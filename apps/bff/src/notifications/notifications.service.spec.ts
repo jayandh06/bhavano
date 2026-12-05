@@ -20,6 +20,7 @@ function make() {
   const sendBoostPromotion = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-1' });
   const sendAdPostedConfirmation = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-2' });
   const sendPendingCheckoutReminder = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-3' });
+  const sendPreviewSavedReminder = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-4' });
   const sendTemplate = jest.fn().mockResolvedValue(true);
   const publishListing = jest.fn().mockResolvedValue('page123_post456');
   const pushTokenFindFirst = jest.fn().mockResolvedValue(null);
@@ -30,7 +31,12 @@ function make() {
   const service = new NotificationsService(
     { send: emailSend } as unknown as EmailProvider,
     { sendTemplate } as unknown as WhatsappProvider,
-    { sendBoostPromotion, sendAdPostedConfirmation, sendPendingCheckoutReminder } as unknown as Msg91Provider,
+    {
+      sendBoostPromotion,
+      sendAdPostedConfirmation,
+      sendPendingCheckoutReminder,
+      sendPreviewSavedReminder,
+    } as unknown as Msg91Provider,
     { configured: true, publishListing } as unknown as FacebookProvider,
     { get: jest.fn().mockReturnValue('https://www.bhavano.com') } as unknown as ConfigService,
     { pushToken: { findFirst: pushTokenFindFirst } } as unknown as PrismaService,
@@ -46,6 +52,7 @@ function make() {
     sendBoostPromotion,
     sendAdPostedConfirmation,
     sendPendingCheckoutReminder,
+    sendPreviewSavedReminder,
     sendTemplate,
     publishListing,
     pushTokenFindFirst,
@@ -409,6 +416,91 @@ describe('NotificationsService.notifyPendingCheckoutReminder', () => {
     const [to, , , options] = emailSend.mock.calls[0];
     expect(to).toBe('priya@example.com');
     expect(options).not.toHaveProperty('bcc');
+  });
+
+  describe('a Preview-only save (previewOnly)', () => {
+    it('sends the preview-saved WhatsApp to a phone-only seller, never the payment-reminder template', async () => {
+      const { service, sendPendingCheckoutReminder, sendPreviewSavedReminder } = make();
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner2',
+        PHONE_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
+      expect(sendPreviewSavedReminder).toHaveBeenCalledWith(
+        '+919876543210',
+        { name: 'Priya', title: 'Nice flat' },
+        'listing1',
+      );
+      expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
+    });
+
+    it('reports no channel when the preview-saved template is not configured, so the job retries', async () => {
+      const { service, sendPreviewSavedReminder } = make();
+      sendPreviewSavedReminder.mockResolvedValue({ sent: false, messageId: null });
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner2',
+        PHONE_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([]);
+    });
+
+    it('skips WhatsApp when the email already reached the seller', async () => {
+      const { service, sendPendingCheckoutReminder, sendPreviewSavedReminder } = make();
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner3',
+        BOTH_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'email' }]);
+      expect(sendPreviewSavedReminder).not.toHaveBeenCalled();
+      expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
+    });
+
+    it('skips WhatsApp when a push already went to the seller', async () => {
+      const { service, pushTokenFindFirst, sendPreviewSavedReminder } = make();
+      pushTokenFindFirst.mockResolvedValue({ id: 'token1' });
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner2',
+        PHONE_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'push' }]);
+      expect(sendPreviewSavedReminder).not.toHaveBeenCalled();
+    });
+
+    it('falls back to WhatsApp when the email send fails', async () => {
+      const { service, emailSend, sendPreviewSavedReminder } = make();
+      emailSend.mockResolvedValue(false);
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner3',
+        BOTH_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
+      expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
