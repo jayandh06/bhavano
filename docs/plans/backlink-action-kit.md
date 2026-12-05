@@ -22,6 +22,26 @@ copy-and-send material. The order of work, pitches and target are for India; the
   `https://www.bhavano.com/us/sitemap.xml` were submitted by hand (both Processing). Check Backlinks and Sitemaps
   again after 2026-12-07.
 
+## Company profiles (task 3)
+Checked 2026-12-05:
+| Site | State |
+|---|---|
+| Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Its description says India only. |
+| Wellfound | No page at `/company/bhavano`; not signed in |
+| AlternativeTo | Not listed; not signed in |
+| Product Hunt | No product found; not signed in |
+| Tracxn | Signed in; the search did not finish, so unknown (a web search showed no Bhavano profile) |
+
+Text to use (US and India):
+- **Short, up to 60 characters:** Rent, buy and sell property in India and the US
+- **One line:** the shared one line under "Profile copy"
+- **Description:** the shared longer paragraph under "Profile copy"
+- **Website:** `https://www.bhavano.com`. Location: Karur, Tamil Nadu, India (as on Crunchbase and LinkedIn)
+
+Product Hunt is a one-time launch with a date and images, so plan it rather than filing it as a profile.
+
+`SAME_AS` is not changed yet. Add the Crunchbase URL and any new ones in one web change on its own branch.
+
 ## Order of work
 | # | Task | Time | Notes |
 |---|---|---|---|
