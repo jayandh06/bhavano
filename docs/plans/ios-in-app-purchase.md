@@ -42,6 +42,8 @@ boosts ignore the web's per-listing-value price bands (flat tiers only).
   as boosts). Furniture and interiors have none, so a fee on them cannot be paid on iPhone.
 - **Price:** whatever each product is set to in App Store Connect. The admin fee only decides *whether* a category owes
   it, so changing the rupee amount in admin does not change what iPhone users pay. The posting screen shows Apple's price.
+- **Posting screen (2026-12-05, after build 30):** Featured options and "Due today" also show App Store prices, with
+  no admin discount, saving or per-day line; with both chosen the two prices are listed ("₹49 + …"), not added.
 - **Flow:** intent `{type: "listing_fee", listingId}` (owner only, and only while the held ad still owes the fee);
   fulfilment publishes the ad. With Featured chosen too there are two App Store purchases, fee first: if the second
   is cancelled the ad stays posted without Featured.
