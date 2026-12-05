@@ -12,11 +12,19 @@ export const POST_FIELD_EVENTS = [
   "preview_blocked",
   /** Tapped the "N left" chip. */
   "chip_tapped",
-  /** Left the step by any route other than Preview. `field` is the last thing touched, `ms` how long they stayed. */
+  /** Left the step by any route other than Preview. `field` is the last thing touched (focused or tapped), `ms` how long
+   * they stayed, `left` how many problems were still left. */
   "details_exit",
   /** A picked photo was refused before upload, on posting or editing. `field` is the reason (PhotoRejectReason). */
   "photo_rejected",
+  /** The map pin was set or moved. `field` is how: `search` (a suggestion), `tap` (the map), `drag` (the pin) or `gps`
+   * ("Use my current location"). `ms` is the time since Details opened. Sent once per way per visit to the step. */
+  "pin_set",
 ] as const;
+
+/** How a pin was placed, for `pin_set`. */
+export const PIN_SET_METHODS = ["search", "tap", "drag", "gps"] as const;
+export type PinSetMethod = (typeof PIN_SET_METHODS)[number];
 
 export type PostFieldEvent = (typeof POST_FIELD_EVENTS)[number];
 

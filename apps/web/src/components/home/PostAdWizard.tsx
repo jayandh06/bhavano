@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import type {
   BoostPlanSelection,
@@ -54,6 +54,7 @@ import { POST_FOR_ME_PATH } from "@bhavano/types/support";
 import { audienceFor } from "@bhavano/types/audience";
 import { reportPostAction } from "@/lib/postActionTrail";
 import { reportPostFieldEvent } from "@/lib/postFieldTrail";
+import type { PinSetMethod } from "@bhavano/types/postFieldEvents";
 import { reuseAttributes, type LastListingDetailsDto } from "@bhavano/types/listingReuse";
 import { attributeKeyForTarget, scrollToTarget } from "@/lib/postDetailsFocus";
 import { postDetailsIssues, previewButtonLabel } from "@bhavano/types/postDetailsIssues";
@@ -1826,6 +1827,11 @@ export function PostAdWizard({
   const firstTouchSentRef = useRef(false);
   const lastTouchedRef = useRef<string | null>(null);
   const leftViaPreviewRef = useRef(false);
+  /** Problems still left, for the exit event. Updated every render. */
+  const issuesLeftRef = useRef(0);
+  issuesLeftRef.current = issues.length;
+  /** Ways of placing the pin already reported in this visit to Details, so a seller dragging it ten times sends one event. */
+  const pinMethodsSentRef = useRef(new Set<string>());
   const categoryRef = useRef<string | null>(null);
   categoryRef.current = category;
   useEffect(() => {
@@ -1834,6 +1840,7 @@ export function PostAdWizard({
     firstTouchSentRef.current = false;
     lastTouchedRef.current = null;
     leftViaPreviewRef.current = false;
+    pinMethodsSentRef.current = new Set();
     const sendExit = () => {
       if (leftViaPreviewRef.current) return;
       leftViaPreviewRef.current = true;
@@ -1841,6 +1848,7 @@ export function PostAdWizard({
         field: lastTouchedRef.current,
         category: categoryRef.current,
         ms: Date.now() - detailsStartRef.current,
+        left: issuesLeftRef.current,
       });
     };
     window.addEventListener("pagehide", sendExit);
@@ -1867,7 +1875,15 @@ export function PostAdWizard({
     event.preventDefault();
     next.focus();
   }
-  function onDetailsFocus(event: FocusEvent<HTMLElement>) {
+  function onPinMethod(method: PinSetMethod) {
+    lastTouchedRef.current = "location";
+    if (pinMethodsSentRef.current.has(method)) return;
+    pinMethodsSentRef.current.add(method);
+    reportPostFieldEvent("pin_set", { field: method, category: categoryRef.current, ms: Date.now() - detailsStartRef.current });
+  }
+  /** Taps count as touching a field too: chips, toggles, the map and buttons do not take keyboard focus on every phone (Safari
+   * never focuses a tapped button), so with focus alone the last field touched stayed on the first text box. */
+  function onDetailsFocus(event: { target: EventTarget | null }) {
     const holder = (event.target as HTMLElement).closest<HTMLElement>('[id^="post-field-"]');
     const target = holder ? holder.id.slice("post-field-".length) : null;
     if (target) lastTouchedRef.current = target;
@@ -2621,7 +2637,7 @@ export function PostAdWizard({
 
       {step === "details" && category && transactionType && (
         <div className="xl:grid xl:grid-cols-[minmax(0,820px)_340px] xl:gap-10 xl:items-start">
-        <div className="flex flex-col gap-4 min-w-0" onFocusCapture={onDetailsFocus} onKeyDown={onDetailsKeyDown}>
+        <div className="flex flex-col gap-4 min-w-0" onFocusCapture={onDetailsFocus} onPointerDownCapture={onDetailsFocus} onKeyDown={onDetailsKeyDown}>
           {issues.length > 0 && (
             <div className="sticky top-[68px] z-30 max-w-[720px]">
               <button
@@ -2707,6 +2723,8 @@ export function PostAdWizard({
               }
               initialPin={pin}
               onPinChange={onPinChange}
+              onPinMethod={onPinMethod}
+              hidePinUntilPlaced
             />
             {pinLookupNote && (
               <p className="text-xs text-muted mt-1.5">{pinLookupNote}</p>
