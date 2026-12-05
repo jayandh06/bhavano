@@ -7,9 +7,9 @@
  * component, so it costs no client JS. */
 export function PickAnAreaNotice() {
   return (
-    <div className="my-10 mx-auto max-w-[460px] text-center border border-border rounded-xl bg-surface p-7">
-      <div className="font-lora text-lg font-bold mb-1.5">Select at least one area to search</div>
-      <p className="text-muted text-[13px] m-0">
+    <div className="my-10 mx-auto max-w-[460px] text-center border border-border rounded-2xl bg-surface shadow-card p-7">
+      <div className="font-lora text-title font-bold text-text mb-1.5">Select at least one area to search</div>
+      <p className="text-text-soft text-meta m-0">
         Pick an area from the filter above — or choose <strong>Select all areas</strong> to search the
         whole city.
       </p>
