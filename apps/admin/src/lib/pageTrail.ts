@@ -55,6 +55,9 @@ const POST_ACTION_LABELS: Record<string, string> = {
   share_facebook: "shared on Facebook",
   share_poster: "shared the ad poster",
   view_ad: "tapped View my ad",
+  edit_ad: "tapped Edit",
+  post_another: "tapped Post another ad",
+  my_listings: "tapped My listings",
   feedback: "tapped Feedback on posting",
 };
 
