@@ -14,7 +14,7 @@ copy-and-send material. The order of work, pitches and target are for India; the
 ## Order of work
 | # | Task | Time | Notes |
 |---|---|---|---|
-| 1 | Website field and description on Facebook, Instagram, LinkedIn, Play Store, App Store | 30 min | Same wording everywhere (below) |
+| 1 | Website field and description on Facebook, Instagram, LinkedIn, Play Store, App Store | 30 min | Field by field under "Task 1" below |
 | 2 | Bing Webmaster Tools: add the site (can import from Search Console) | 15 min | Also shows inbound links, free |
 | 3 | Company profiles: Crunchbase, Wellfound, Tracxn, AlternativeTo, Product Hunt | half a day | Add each new profile URL to `SAME_AS` in `apps/web/src/app/layout.tsx` |
 | 4 | App and web-app directories: AppBrain, WebCatalog | 1 hour | |
@@ -50,6 +50,25 @@ uses that country's words and link.
 > commercial space across the United States, listed by owners and agents.
 
 **Links:** shared and India pages use `https://www.bhavano.com`; US pages use `https://www.bhavano.com/us`.
+
+### Task 1: field by field
+These are shared by both countries. Website everywhere: `https://www.bhavano.com`. Limits are the platforms' as
+last known; the form shows the current one.
+
+| Platform | Field | Text |
+|---|---|---|
+| Facebook | Bio (about 101 characters) | Bhavano: property listings to rent, buy and sell in India and the United States. |
+| Instagram | Bio (150) | Rent, buy and sell property in India and the US. Browse without login. |
+| LinkedIn | Tagline (120) | Bhavano: property listings to rent, buy and sell in India and the United States. |
+| LinkedIn | About | The shared longer paragraph above |
+| Play Store | Short description (80) | Rent, buy and sell property. Message owners and agents directly. |
+| Play Store | Full description | The shared longer paragraph, then the existing feature text |
+| App Store | Subtitle (30) | Rent, buy and sell property |
+| App Store | Promotional text (170) | Browse property without logging in, and message owners and agents directly. |
+
+- Play Store can hold a separate listing per country, so India and US wording can differ there.
+- App Store text is set per language, not per country, so keep it neutral. Description and URL changes go out with
+  an app version; promotional text can change at any time.
 
 **Pitches below are for India.** For US readers, do not send the India calculators or moving checklist; offer a US
 blog article instead.
