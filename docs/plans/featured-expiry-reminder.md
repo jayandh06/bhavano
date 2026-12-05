@@ -83,7 +83,7 @@ source, i.e. were bought in the post flow; 2 came from My listings. The owner th
 To see where the unlabelled sales really start, `PURCHASE_SOURCES` gained `post_success` (post-ad success screen, web) and `listing_detail`
 (the Featured card on a listing page, web; it used to be recorded as `my_listings`). The app's post flow stays unlabelled until a mobile release.
 
-## Email copy, results and an after-expiry message (built 2026-12-05, not yet deployed)
+## Email copy, results and an after-expiry message (built and deployed to India 2026-12-05)
 Why: production read the same day showed 14 of 137 reminder messages read, 1 of 109 ended periods bought again, and none of 72 reminded ads
 starting a checkout. This replaces "No email/WhatsApp copy" above; WhatsApp is still not built (needs an approved template).
 - **Email copy** of each reminder when the owner has an address (`NotificationsService.sendFeaturedReminderEmail`), logged as channel `email`
