@@ -57,7 +57,7 @@ export function RenewButton({ listingId }: { listingId: string }) {
       >
         {pending ? "Renewing…" : "Renew"}
       </button>
-      {error && <span className="text-[#b3413a] text-[12px]">{error}</span>}
+      {error && <span className="text-danger text-[12px]">{error}</span>}
     </div>
   );
 }

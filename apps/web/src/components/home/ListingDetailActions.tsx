@@ -175,7 +175,7 @@ export function ListingDetailActions({
         )}
       </div>
 
-      {revealError && <p className="text-[#b3413a] text-[13px] mt-2">{revealError}</p>}
+      {revealError && <p className="text-danger text-[13px] mt-2">{revealError}</p>}
 
       {!isOwner && ownerUnverified && (
         <p className="m-0 mt-3 text-[13px] text-text-soft">

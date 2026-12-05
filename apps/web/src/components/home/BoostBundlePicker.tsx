@@ -335,7 +335,7 @@ export function BoostBundlePicker({
             </button>
           </form>
           {appliedCode && pricing && (
-            <p className={`text-[12px] mt-1.5 mb-0 ${option?.discountApplied ? "text-green" : "text-[#b3413a]"}`}>
+            <p className={`text-[12px] mt-1.5 mb-0 ${option?.discountApplied ? "text-green" : "text-danger"}`}>
               {option?.discountApplied
                 ? `Code ${appliedCode.toUpperCase()} applied.`
                 : `Code ${appliedCode.toUpperCase()} isn't valid, has expired or was already used.`}
@@ -344,7 +344,7 @@ export function BoostBundlePicker({
         </div>
       )}
 
-      {error && <p className="text-[#b3413a] text-[13px] mt-3 mb-0">{error}</p>}
+      {error && <p className="text-danger text-[13px] mt-3 mb-0">{error}</p>}
 
       {priceError && (
         <p className="text-[13px] text-muted mt-3 mb-0">

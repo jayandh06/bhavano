@@ -98,7 +98,7 @@ export function ShareButton({
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute top-[calc(100%+6px)] right-0 bg-surface border border-border rounded-[10px] p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50 min-w-[170px] max-w-[calc(100vw-2rem)] flex flex-col gap-0.5"
+          className="absolute top-[calc(100%+6px)] right-0 bg-surface border border-border rounded-[10px] p-1.5 shadow-raised z-50 min-w-[170px] max-w-[calc(100vw-2rem)] flex flex-col gap-0.5"
         >
           <button
             onClick={onCopyLink}

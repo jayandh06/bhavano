@@ -157,7 +157,7 @@ export function BuyCreditsProvider({ children }: { children: ReactNode }) {
             >
               {pending ? "Opening checkout…" : <>Buy {packSize} credits — <Currency />{packPrice}</>}
             </button>
-            {error && <p className="text-[#b3413a] text-[13px] mt-3 mb-0">{error}</p>}
+            {error && <p className="text-danger text-[13px] mt-3 mb-0">{error}</p>}
             <button
               onClick={close}
               disabled={pending}

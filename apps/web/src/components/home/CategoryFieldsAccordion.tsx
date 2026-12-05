@@ -119,7 +119,7 @@ function CheckboxDropdown({
         <span className="text-[10px] text-muted ml-2">▾</span>
       </button>
       {open && (
-        <div className="absolute top-[calc(100%+6px)] left-0 right-0 bg-surface border border-border rounded-[10px] p-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50 max-h-[220px] overflow-y-auto">
+        <div className="absolute top-[calc(100%+6px)] left-0 right-0 bg-surface border border-border rounded-[10px] p-2 shadow-raised z-50 max-h-[220px] overflow-y-auto">
           {options.map((opt) => (
             <label
               key={opt.value}
@@ -494,7 +494,7 @@ function FieldFrame({
     <div
       id={`post-field-attr:${fieldKey}`}
       data-req={feedback?.states?.[fieldKey]}
-      className={[className, highlighted ? "rounded-[10px] ring-2 ring-[#b3413a] ring-offset-2 ring-offset-surface" : ""]
+      className={[className, highlighted ? "rounded-[10px] ring-2 ring-danger ring-offset-2 ring-offset-surface" : ""]
         .filter(Boolean)
         .join(" ")}
       onBlur={(e) => {
@@ -503,7 +503,7 @@ function FieldFrame({
     >
       {children}
       {error && (
-        <p role="alert" className="text-xs text-[#b3413a] mt-1 mb-0">
+        <p role="alert" className="text-xs text-danger mt-1 mb-0">
           {error}
         </p>
       )}
@@ -618,7 +618,7 @@ function CategoryField({
     <>
       {isIconName(field.iconName) && <Icon name={field.iconName} className="mr-1.5 text-muted" />}
       {field.key === "fromBroker" ? POSTED_BY_FORM_LABEL : field.label}
-      {field.required && <span className="text-[#b3413a]"> *</span>}
+      {field.required && <span className="text-danger"> *</span>}
     </>
   );
 
@@ -820,7 +820,7 @@ export function CategoryFieldsAccordion({
                 if (!feedback?.issues) return null;
                 const left = issueCountForFields(feedback.issues, fields.map((f) => f.key), section === "pricing");
                 return left > 0 ? (
-                  <span className="ml-2 rounded-full bg-[#fdf1f0] px-2 py-0.5 text-[11px] font-bold text-[#b3413a]">{left} left</span>
+                  <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">{left} left</span>
                 ) : fields.some((f) => f.required) || section === "pricing" ? (
                   <span className="ml-2 rounded-full bg-green/10 px-2 py-0.5 text-[11px] font-bold text-green">&#10003;</span>
                 ) : null;

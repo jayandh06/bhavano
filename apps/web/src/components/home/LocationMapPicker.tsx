@@ -225,8 +225,8 @@ export function LocationMapPicker({
             : "Not at the property? Search for its address, or tap the map to place the pin. You can drag it to fine-tune."}
         </p>
         {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
-        {locateError && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{locateError}</p>}
-        {error && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{error}</p>}
+        {locateError && <p className="text-xs text-danger mt-1.5 m-0">{locateError}</p>}
+        {error && <p className="text-xs text-danger mt-1.5 m-0">{error}</p>}
       </div>
     );
   }
@@ -253,8 +253,8 @@ export function LocationMapPicker({
         This drops the pin where you are now — drag it if the property is somewhere else.
       </p>
       {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
-      {locateError && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{locateError}</p>}
-      {error && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{error}</p>}
+      {locateError && <p className="text-xs text-danger mt-1.5 m-0">{locateError}</p>}
+      {error && <p className="text-xs text-danger mt-1.5 m-0">{error}</p>}
     </div>
   );
 }

@@ -108,7 +108,7 @@ export function ListingPreviewCard({
         * screen at all. */}
       <div
         key={featured ? "featured-caption" : "unfeatured-caption"}
-        className={`text-center text-[12.5px] font-bold mb-2 animate-[fadein_0.4s_ease_both] ${featured ? "text-gold" : "text-muted"}`}
+        className={`text-center text-[12.5px] font-bold mb-2 animate-[fadein_0.4s_ease_both] ${featured ? "text-gold-ink" : "text-muted"}`}
       >
         {featured ? "✨ Preview — Featured" : "Preview — Normal ad"}
         {selectedForPublish && <span className="text-green"> · selected</span>}
@@ -122,7 +122,7 @@ export function ListingPreviewCard({
         key={featured ? "featured" : "unfeatured"}
         className={`w-full max-w-[340px] mx-auto bg-surface rounded-2xl overflow-hidden flex flex-col transition-[box-shadow,border-color] duration-300 animate-[featurePulse_0.6s_ease-out] ${
           featured
-            ? "border-[1.5px] border-gold/70 shadow-[0_2px_10px_rgba(201,161,90,0.22)]"
+            ? "border-[1.5px] border-gold/70 shadow-featured"
             : "border border-border/70"
         } ${selectedForPublish ? "ring-2 ring-green ring-offset-2 ring-offset-surface" : ""}`}
       >
@@ -138,7 +138,7 @@ export function ListingPreviewCard({
               {deriveTag({ category, transactionType }, market.id)}
             </span>
             {featured && (
-              <span className="bg-gold text-[#3a2e0f] text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1">
+              <span className="bg-gold text-on-gold text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1">
                 <Icon name="featured" filled /> Featured
               </span>
             )}

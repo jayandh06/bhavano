@@ -379,7 +379,7 @@ function RequiredPill({ done, text = "Required" }: { done?: boolean; text?: stri
   return done ? (
     <span className="ml-1.5 align-middle rounded-full bg-green/10 px-2 py-0.5 text-[11px] font-bold text-green">&#10003; Added</span>
   ) : (
-    <span className="ml-1.5 align-middle rounded-full bg-[#fdf1f0] px-2 py-0.5 text-[11px] font-bold text-[#b3413a]">{text}</span>
+    <span className="ml-1.5 align-middle rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">{text}</span>
   );
 }
 
@@ -1510,7 +1510,7 @@ export function PostAdWizard({
           </div>
         )}
         {duplicatePhotoNos.length > 0 && (
-          <p className="text-xs text-[#b3413a] font-bold mt-1.5 mb-0">
+          <p className="text-xs text-danger font-bold mt-1.5 mb-0">
             {duplicatePhotoNos.length === 1 ? "The photo outlined in red" : "The photos outlined in red"} appear{duplicatePhotoNos.length === 1 ? "s" : ""} to
             already be in use on another listing — remove {duplicatePhotoNos.length === 1 ? "it" : "them"} or replace with a different photo.
           </p>
@@ -1524,7 +1524,7 @@ export function PostAdWizard({
                   src={photo.previewUrl}
                   alt={`Photo ${i + 1}`}
                   className={`h-[100px] w-[100px] object-cover rounded-lg ${
-                    duplicatePhotoNos.includes(i + 1) ? "ring-2 ring-[#b3413a] ring-offset-2" : ""
+                    duplicatePhotoNos.includes(i + 1) ? "ring-2 ring-danger ring-offset-2" : ""
                   }`}
                 />
                 {/* Top-left, same placement/style EditListingPhotos uses for the same job
@@ -1547,7 +1547,7 @@ export function PostAdWizard({
                 <button
                   type="button"
                   onClick={() => onRemovePhoto(i)}
-                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-[#b3413a] font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
+                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-danger font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
                 >
                   ×
                 </button>
@@ -1580,11 +1580,11 @@ export function PostAdWizard({
         {/* The "only added the first N" note is only true while the list is still full; the moment a
           * photo is removed it is stale, so it is hidden as well as cleared. */}
         {photoNotice && (photoNotice.kind === "file" || photos.length >= MAX_PHOTOS) && (
-          <p className="text-[#b3413a] text-[13px] mt-2 whitespace-pre-line">{photoNotice.text}</p>
+          <p className="text-danger text-[13px] mt-2 whitespace-pre-line">{photoNotice.text}</p>
         )}
         {fieldMessage("photos")}
         {error && (
-          <p className="text-[#b3413a] text-[13px] mt-2">{error}</p>
+          <p className="text-danger text-[13px] mt-2">{error}</p>
         )}
       </div>
     );
@@ -1634,7 +1634,7 @@ export function PostAdWizard({
                 <button
                   type="button"
                   onClick={() => onRemoveVideo(i)}
-                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-[#b3413a] font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
+                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-danger font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
                 >
                   ×
                 </button>
@@ -1643,7 +1643,7 @@ export function PostAdWizard({
           </div>
         )}
         {videoError && (
-          <p className="text-[#b3413a] text-[13px] mt-2">{videoError}</p>
+          <p className="text-danger text-[13px] mt-2">{videoError}</p>
         )}
       </div>
     );
@@ -1903,12 +1903,12 @@ export function PostAdWizard({
     setTouchedTargets((prev) => (prev.has(target) ? prev : new Set(prev).add(target)));
   }
   function ringFor(target: string): string {
-    return highlightTarget === target ? "rounded-[10px] ring-2 ring-[#b3413a] ring-offset-2 ring-offset-surface" : "";
+    return highlightTarget === target ? "rounded-[10px] ring-2 ring-danger ring-offset-2 ring-offset-surface" : "";
   }
   function fieldMessage(target: string) {
     const text = shownMessages[target];
     return text ? (
-      <p role="alert" className="text-xs text-[#b3413a] mt-1 mb-0">
+      <p role="alert" className="text-xs text-danger mt-1 mb-0">
         {text}
       </p>
     ) : null;
@@ -2795,7 +2795,7 @@ export function PostAdWizard({
                 onClick={onChipTap}
                 className="max-w-full min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-[13px] text-text shadow-sm cursor-pointer"
               >
-                <span className="font-bold text-[#b3413a] shrink-0">{issues.length} left</span>
+                <span className="font-bold text-danger shrink-0">{issues.length} left</span>
                 <span className="truncate text-muted">Next: {issues[0].text}</span>
               </button>
               {/* Below lg there is no side checklist, so the list opens here: every missing item, each one jumps to its field. */}
@@ -2820,7 +2820,7 @@ export function PostAdWizard({
                         }}
                         className="w-full text-left bg-transparent border-0 p-0 text-[14px] text-text cursor-pointer"
                       >
-                        <span className="text-[#b3413a]" aria-hidden="true">&bull; </span>
+                        <span className="text-danger" aria-hidden="true">&bull; </span>
                         {issue.text}
                       </button>
                     </li>
@@ -3015,7 +3015,7 @@ export function PostAdWizard({
                             onMonthly={(monthly) => setPrice(clampPrice(monthly, transactionType))}
                           />
                         )}
-                        {priceIssue && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{priceIssue}</p>}
+                        {priceIssue && <p className="text-xs text-danger mt-1.5 m-0">{priceIssue}</p>}
                         {!priceIssue && fieldMessage("price")}
                       </div>
                       <div className="flex-1">
@@ -3086,7 +3086,7 @@ export function PostAdWizard({
               {aiUsage && (
                 <p
                   className={`text-xs m-0 ${
-                    aiUsage.remaining <= 0 ? "text-[#b3413a] font-bold" : aiUsage.remaining <= 2 ? "text-gold" : "text-muted"
+                    aiUsage.remaining <= 0 ? "text-danger font-bold" : aiUsage.remaining <= 2 ? "text-gold-ink" : "text-muted"
                   }`}
                 >
                   {aiUsage.remaining <= 0
@@ -3118,7 +3118,7 @@ export function PostAdWizard({
                 className={`${fieldClass} flex-1`}
               />
               <span
-                className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-[#b3413a]" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
+                className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-danger" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
               >
                 {title.length}/{TITLE_MAX_LENGTH}
               </span>
@@ -3145,7 +3145,7 @@ export function PostAdWizard({
             <p className="text-xs text-muted mt-1">
               At least {DESCRIPTION_MIN_LENGTH} characters — ads with a real description get more responses.
             </p>
-            {aiGenerateError && <p className="text-xs text-[#b3413a] mt-1">{aiGenerateError}</p>}
+            {aiGenerateError && <p className="text-xs text-danger mt-1">{aiGenerateError}</p>}
             {fieldMessage("description")}
           </div>
 
@@ -3155,8 +3155,8 @@ export function PostAdWizard({
             <div
               id="post-field-owner_type"
               ref={sellerTypeRef}
-              className={`flex flex-col gap-2 max-w-[720px] rounded-[12px] p-3 border-2 ${highlightTarget === "owner_type" ? "ring-2 ring-[#b3413a] " : ""}${
-                sellerTypeMissing ? "border-[#b3413a] bg-[#fdf1f0]" : "border-border"
+              className={`flex flex-col gap-2 max-w-[720px] rounded-[12px] p-3 border-2 ${highlightTarget === "owner_type" ? "ring-2 ring-danger " : ""}${
+                sellerTypeMissing ? "border-danger bg-danger-soft" : "border-border"
               }`}
             >
               <RequiredLabel text="Are you the owner or an agent?" />
@@ -3214,7 +3214,7 @@ export function PostAdWizard({
           </div>
           {detailsIssue && !preparingMedia && (
             <p
-              className={`m-0 -mt-2 max-w-[720px] text-right text-[13px] ${detailsIssue.missing ? "text-muted" : "text-[#b3413a] font-bold"}`}
+              className={`m-0 -mt-2 max-w-[720px] text-right text-[13px] ${detailsIssue.missing ? "text-muted" : "text-danger font-bold"}`}
             >
               To preview: {detailsIssue.text}
               {issues.length > 1 ? ` (and ${issues.length - 1} more)` : ""}
@@ -3274,7 +3274,7 @@ export function PostAdWizard({
                       }}
                       className="w-full text-left bg-transparent border-0 p-0 text-[13px] text-text-soft hover:text-green cursor-pointer"
                     >
-                      <span className="text-[#b3413a]" aria-hidden="true">&bull; </span>
+                      <span className="text-danger" aria-hidden="true">&bull; </span>
                       {issue.text}
                     </button>
                   </li>
@@ -3380,10 +3380,10 @@ export function PostAdWizard({
           {slotCap ? (
             <ListingSlotCapPrompt slotCap={slotCap} where="review" onCheckAgain={() => setSlotCap(null)} />
           ) : error ? (
-            <p className="text-[#b3413a] text-[13px]">{error}</p>
+            <p className="text-danger text-[13px]">{error}</p>
           ) : publishCheckoutError ? (
             <div className="flex flex-col gap-2">
-              <p className="text-[#b3413a] text-[13px] m-0">{publishCheckoutError}</p>
+              <p className="text-danger text-[13px] m-0">{publishCheckoutError}</p>
               {createdListing?.publishState === "pending_checkout" && (
                 <>
                   <button
@@ -3693,7 +3693,7 @@ export function PostAdWizard({
                 </div>
               )}
 
-              {aiGenerateError && <p className="text-xs text-[#b3413a] m-0">{aiGenerateError}</p>}
+              {aiGenerateError && <p className="text-xs text-danger m-0">{aiGenerateError}</p>}
 
               {regeneratedDescriptionReady && (
                 <div className="flex flex-col gap-2">

@@ -28,7 +28,7 @@ export function ListingSlotCapPrompt({
   const upgradeClass = "inline-block rounded-lg bg-green text-on-green font-bold px-4 py-2.5 no-underline";
 
   return (
-    <div role="region" aria-label="Listing slots full" className="border border-[#b3413a] rounded-xl p-4 bg-[#b3413a]/5 text-[13px]">
+    <div role="region" aria-label="Listing slots full" className="border border-danger rounded-xl p-4 bg-danger/5 text-[13px]">
       <p className="font-bold text-text m-0 mb-1">{slotCap.message}</p>
       <p className="text-muted m-0 mb-3">
         You&apos;re using {slotCap.activeCount} of {slotCap.allowance} slots.

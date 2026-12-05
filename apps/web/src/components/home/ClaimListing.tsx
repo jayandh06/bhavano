@@ -67,7 +67,7 @@ export function ClaimListing({ listingId, source }: { listingId: string; source?
         </div>
       ) : outcome?.kind === "error" ? (
         <div className="text-center max-w-sm">
-          <p className="text-sm font-bold text-[#b3413a] mb-2">Couldn&apos;t verify this listing</p>
+          <p className="text-sm font-bold text-danger mb-2">Couldn&apos;t verify this listing</p>
           <p className="text-sm text-muted">{outcome.message}</p>
         </div>
       ) : (

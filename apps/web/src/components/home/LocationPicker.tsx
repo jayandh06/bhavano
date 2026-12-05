@@ -179,7 +179,7 @@ export function LocationPicker({
             >
               <Icon name="pin" /> {detecting ? "Detecting…" : "Auto-detect my current location"}
             </button>
-            {detectError && <p className="text-[#b3413a] text-[12px] mt-1.5">{detectError}</p>}
+            {detectError && <p className="text-danger text-[12px] mt-1.5">{detectError}</p>}
 
             <div className="text-xs text-muted font-bold mt-3.5 mb-2">OR SEARCH CITY / AREA / PINCODE</div>
             <input

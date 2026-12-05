@@ -1,8 +1,9 @@
 # Homepage modernization (SEO- and performance-safe)
 
-Status: **in progress.** Phase 0 (baseline) done 2026-12-05. Phase 1 started: INP fix (tracking scripts load after
-page load) and INP reporter shipped 2026-12-05; rail image sizes, no fade on first-screen cards and parallel fetches
-next (ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay open.
+Status: **in progress.** Phase 0 (baseline) done 2026-12-05. Phase 1 shipped 2026-12-05: INP fix (tracking
+scripts load after page load), INP reporter, rail image sizes, no fade on first-screen cards and parallel fetches
+(ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay open.
+Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
@@ -218,6 +219,40 @@ build pointed at the production API (same data), back to back.
 - Check contrast (WCAG AA) for every token pair in both themes.
 - Ship as its own PR: it restyles the whole app at once, so review `/`, a browse page, a listing
   detail and `/post` in both themes before merging.
+
+### Phase 2 results (2026-12-05)
+
+Tokens only, no component restructuring. All in `globals.css`, mapped through `@theme inline`:
+
+- **Contrast fixes (WCAG AA):**
+
+  | Pair | Before | After |
+  | --- | --- | --- |
+  | Light `--muted` (`#8a8478` → `#6b665b`) on bg and surfaces | 3.1–3.7:1 | 4.8–5.7:1 |
+  | Gold used as text (new `--gold-ink`: `#80622a` light, `#d9b36b` dark) | 2.3:1 | 4.8–5.7:1 |
+  | Dark-theme danger text (was the light `#b3413a`; now `#e8867c`) | 3.0:1 | 5.9–7.2:1 |
+  | `--on-gold` on gold (light / dark) | n/a | 5.5 / 6.7:1 |
+  | Danger on `--danger-soft` (light / dark) | n/a | 5.1 / 6.4:1 |
+
+  Gold stays as is for icons, borders and fills (3:1 is enough there). Only gold *words* moved to
+  `text-gold-ink`.
+- **New colour tokens:** `gold-ink`, `on-gold`, `danger`, `danger-soft`, `on-danger`, each with a
+  dark value. Replaced every hard-coded `#b3413a` (92 class uses plus 2 inline styles),
+  `#fdf1f0` (3) and `#3a2e0f` (3) across 49 files, so danger states now theme correctly in dark mode.
+- **Type scale:** `text-2xs` 11, `text-meta` 13, `text-body` 15, `text-title` 19, `text-display`
+  26 (px, with line heights). Defined only: the app uses ~20 distinct arbitrary sizes (13 px is the
+  most common), and mass-replacing them would restyle every page at once. Components adopt the scale
+  as they are reworked in Phases 3–5.
+- **Elevation:** `shadow-card`, `shadow-raised`, `shadow-overlay`, `shadow-featured` replace the
+  arbitrary shadows they matched (19 uses swapped; identical values, no visual change).
+- Fonts unchanged (Lora / Manrope). Spacing and radius scales were not changed: the existing
+  Tailwind defaults already cover them.
+- **Reviewed:** `/` (light and dark), `/bengaluru`, a listing detail and `/post` against the
+  production API. Only visible change is the darker muted text and readable dark-theme error states.
+- **Measured (prod build vs production):** CSS +55 B gzip (15 278 → 15 333), HTML marginally
+  smaller, JS unchanged. Title, description, canonical, headings, JSON-LD and links identical.
+  Typecheck clean, 396 tests pass; `lint` shows the same 4 react-hooks errors that already exist
+  on master.
 
 ## Phase 3 — above-the-fold redesign (highest risk, smallest scope)
 

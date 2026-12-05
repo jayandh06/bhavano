@@ -179,7 +179,7 @@ function PublishCheckoutModal({
       onClick={onClose}
     >
       <div
-        className="bg-surface border border-border rounded-[14px] w-full max-w-[480px] max-h-[90vh] overflow-y-auto p-5 shadow-[0_12px_40px_rgba(0,0,0,0.18)]"
+        className="bg-surface border border-border rounded-[14px] w-full max-w-[480px] max-h-[90vh] overflow-y-auto p-5 shadow-overlay"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="font-lora text-xl font-semibold m-0 mb-1">{listing.previewOnly ? "Publish your ad" : "Complete payment to publish"}</h2>
@@ -200,7 +200,7 @@ function PublishCheckoutModal({
           />
         )}
 
-        {error && <p className="text-[#b3413a] text-[13px] mt-3 mb-0">{error}</p>}
+        {error && <p className="text-danger text-[13px] mt-3 mb-0">{error}</p>}
 
         <div className="flex gap-2.5 mt-4">
           <button
