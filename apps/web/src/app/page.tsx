@@ -175,12 +175,60 @@ export default async function HomePage({
   // to be two independent `fetchListings` calls (the rail as its own separate, un-coordinated
   // request), which is how the rail and the grid ended up guaranteeing the same boosted listings a
   // slot twice while leaving the grid otherwise 100% boosted.
-  const listingsPage = noAreaSelected
-    ? { items: [], total: 0, nextCursor: null, featuredRail: undefined }
-    : await fetchListings(listingsQuery, session?.accessToken).catch((error) => {
+  const listingsPromise = noAreaSelected
+    ? Promise.resolve({ items: [], total: 0, nextCursor: null, featuredRail: undefined })
+    : fetchListings(listingsQuery, session?.accessToken).catch((error) => {
         if (error instanceof BffAuthError) return fetchListings(listingsQuery, undefined);
         throw error;
       });
+
+  // The unfiltered homepage: every city, every category, first page, nothing searched or narrowed.
+  // Only this view gets the descriptive H1 and the explanatory sections below the grid; a filtered
+  // view keeps its own heading, which describes exactly what it shows.
+  const isPlainRoot =
+    page === 1 &&
+    category === "all" &&
+    !q &&
+    !resolvedCity &&
+    !propertyType &&
+    !listingCategory &&
+    !transactionType &&
+    !furnished &&
+    !postedBy &&
+    !sharingType &&
+    !condition &&
+    !serviceType &&
+    Object.keys(facts).length === 0 &&
+    !(bedrooms && bedrooms.length > 0) &&
+    !(areaIds && areaIds.length > 0) &&
+    !noAreaSelected;
+
+  // Only the landing request carries the ad params, so the card goes away on the next navigation
+  // and a crawler (which never arrives with them) is always served the ordinary page.
+  // The card's wording is India's ("no brokerage", flats, PGs) and its ad group ids are India's account: the US never shows it.
+  const adLanding = COPY.indiaContent ? resolveAdLandingIntent(sp) : null;
+
+  // Everything else the page needs depends only on the city, not on the listings, so it is fetched
+  // at the same time as them instead of one request after another (TTFB was ~0.9 s in field data;
+  // see docs/plans/homepage-modernization.md, Phase 1).
+  const [listingsPage, [cityAreas, areaCounts], popularSearches, freeToPost, popularAreas] = await Promise.all([
+    listingsPromise,
+    // Full area list for both the search bar's placeholder hint and the AreaFilter multi-select.
+    resolvedCity
+      ? Promise.all([fetchAreas(resolvedCity.id, undefined, true), fetchAreaListingCounts(resolvedCity.id)])
+      : Promise.resolve<[Awaited<ReturnType<typeof fetchAreas>>, Record<string, number>]>([[], {}]),
+    resolvePopularSearches(resolvedCity?.name ?? COPY.anywhere, resolvedCity?.id),
+    // A card with no category (generic, "House/Apartment") is judged on the property tier, which
+    // is what nearly every one of those clicks posts. Pricing unavailable → just don't say "free".
+    adLanding
+      ? fetchPlanPricing().then(
+          ({ platformFee }) => platformFeeFor(AD_LANDING_INTENTS[adLanding.intent].category ?? "house", platformFee) === 0,
+          () => false,
+        )
+      : Promise.resolve(false),
+    // Only the plain homepage shows the block, so only it pays for the lookup.
+    isPlainRoot ? fetchPublishedAreaOverviewLinks(12) : Promise.resolve([]),
+  ]);
 
   // Page 1 with zero results is a normal "nothing here yet" state — only pages *past* the last
   // real page are a crawl-trap/dead-end worth 404ing (see docs/plans/seo-distinct-window-pagination.md).
@@ -204,27 +252,7 @@ export default async function HomePage({
    * `?listingCategory=` bypass or the tab row's own `?propertyType=`. */
   const homeAsset: ListingCategory | undefined = listingCategory ?? (propertyType as ListingCategory | undefined);
   const cityName = resolvedCity?.name;
-  // Full area list for both the search bar's placeholder hint and the AreaFilter multi-select.
-  const [cityAreas, areaCounts] = resolvedCity
-    ? await Promise.all([fetchAreas(resolvedCity.id, undefined, true), fetchAreaListingCounts(resolvedCity.id)])
-    : [[], {} as Record<string, number>];
   const linkAreas = rankAreasForLinks(cityAreas, areaCounts);
-  const popularSearches = await resolvePopularSearches(cityName ?? COPY.anywhere, resolvedCity?.id);
-
-  // Only the landing request carries the ad params, so the card goes away on the next navigation
-  // and a crawler (which never arrives with them) is always served the ordinary page.
-  // The card's wording is India's ("no brokerage", flats, PGs) and its ad group ids are India's account: the US never shows it.
-  const adLanding = COPY.indiaContent ? resolveAdLandingIntent(sp) : null;
-  // A card with no category (generic, "House/Apartment") is judged on the property tier, which
-  // is what nearly every one of those clicks posts. Pricing unavailable → just don't say "free".
-  const freeToPost = adLanding
-    ? await fetchPlanPricing().then(
-        ({ platformFee }) => {
-          return platformFeeFor(AD_LANDING_INTENTS[adLanding.intent].category ?? "house", platformFee) === 0;
-        },
-        () => false,
-      )
-    : false;
 
   const heading = buildHeading({
     // Buy/Rent leads, matching how people phrase it. Taken from the active tab via the same
@@ -253,28 +281,6 @@ export default async function HomePage({
     areaCount: areaIds && areaIds.length > 1 ? areaIds.length : undefined,
   });
 
-  // The unfiltered homepage: every city, every category, first page, nothing searched or narrowed.
-  // Only this view gets the descriptive H1 and the explanatory sections below the grid; a filtered
-  // view keeps its own heading, which describes exactly what it shows.
-  const isPlainRoot =
-    page === 1 &&
-    category === "all" &&
-    !q &&
-    !resolvedCity &&
-    !propertyType &&
-    !listingCategory &&
-    !transactionType &&
-    !furnished &&
-    !postedBy &&
-    !sharingType &&
-    !condition &&
-    !serviceType &&
-    Object.keys(facts).length === 0 &&
-    !(bedrooms && bedrooms.length > 0) &&
-    !(areaIds && areaIds.length > 0) &&
-    !noAreaSelected;
-  // Only the plain homepage shows the block, so only it pays for the lookup.
-  const popularAreas = isPlainRoot ? await fetchPublishedAreaOverviewLinks(12) : [];
   const displayHeading = isPlainRoot ? COPY.homeHeading : heading;
 
   function buildPageHref(nextPage: number): string {

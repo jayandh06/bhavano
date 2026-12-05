@@ -1,7 +1,8 @@
 # Homepage modernization (SEO- and performance-safe)
 
 Status: **in progress.** Phase 0 (baseline) done 2026-12-05. Phase 1 started: INP fix (tracking scripts load after
-page load) and INP reporter shipped 2026-12-05; LCP render delay and the rest of Phase 1 still to do. No UI change yet.
+page load) and INP reporter shipped 2026-12-05; rail image sizes, no fade on first-screen cards and parallel fetches
+next (ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay open.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
@@ -171,6 +172,41 @@ Do this before adding anything visible, so the redesign spends budget it has ear
    (trade-off already noted in the PSI doc).
 
 Exit: first-load JS down, LCP/INP no worse, crawler snapshot identical.
+
+### Phase 1 results (2026-12-05)
+
+Measured with `apps/web/scripts/homepage-baseline.mjs` against production and a local production
+build pointed at the production API (same data), back to back.
+
+- **Item 1, `ListingCard` split: tried and reverted.** Card made server-renderable (no
+  `"use client"`, still usable from `GuestFavourites`) with the photo cycle, favourite, like count
+  and Message/Contact as client islands sharing a context. Result on plain `/`: HTML 373 → 531 KB
+  raw, **48.9 → 58.6 KB gzip (+20 %)**, first-party JS −1 KB. Server-rendered children passed through
+  a client wrapper go to the browser twice (HTML + the RSC element tree), which is far more verbose
+  than the compact `ListingCardDto` the client card is built from; and the favourite button needs the
+  full DTO anyway (a guest save stores it), so the DTO stays in the payload too. Fails the +5 % HTML
+  budget for no JS gain. Don't retry this shape; a real win would need cards whose interactive parts
+  don't need the whole DTO, or a different guest-save design.
+- **Item 2, `content-visibility`: dropped.** On a 375 px view the SEO sections are 130 of ~1,800 DOM
+  nodes (the Featured rail is 588, the grid 621), so there is little rendering to skip, and a
+  placeholder height risks layout shift on a page with a CLS history.
+- **Item 3, image sizing: done.** Rail cards are 250 px (phone) / 290 px wide but used
+  `sizes="(max-width: 768px) 100vw, 400px"`, so phones fetched a full-screen-wide photo, LCP image
+  included. `FeaturedRail` now passes `(max-width: 639px) 250px, 290px` (new `imageSizes` prop on
+  `ListingCard`). At 2× DPR: 750w → 640w (photos here are small, ~13–14 KB either way); at 3× DPR
+  1200w → 828w.
+- **Fade-in on first-screen cards: removed.** Every card animated from `opacity: 0`
+  (`animate-[fadein_0.4s]`), including the LCP card; an image at opacity 0 doesn't count as painted
+  for LCP until it shows. Cards with `imageLoading` (the first three rail cards) no longer fade; the
+  rest still do.
+- **Item 4, parallel fetches: done.** Listings, areas + area counts, popular searches, ad-landing
+  pricing and the popular-areas lookup now run in one `Promise.all` after cities/session, instead of
+  four sequential rounds. Server timing locally is too noisy to quote; judge by field TTFB.
+- **Checks:** gzip HTML 49.0 → 49.1 KB (+0.2 %), JS unchanged, title/description/headings/JSON-LD/
+  robots/links identical to production on `/`, `/?city=bengaluru`, `/?category=rentLease`; CLS 0 at
+  375 px; logged-out favourite still saves on the device.
+- **Still open:** LCP render delay (re-run PageSpeed now that tracking loads after page load) and
+  item 5.
 
 ## Phase 2 — design foundation (tokens, not components)
 

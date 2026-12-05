@@ -20,6 +20,9 @@ import { ListingPrice } from "./PriceWithWords";
 /** How long each photo of a Featured card stays up while it cycles. It was 1.2 s, too quick to see what a photo shows; 2.5 s lets each one register. */
 const PHOTO_CYCLE_MS = 2500;
 
+/** The grid's card width: full width on a phone, a ~400px column above that. */
+const IMAGE_SIZES = "(max-width: 768px) 100vw, 400px";
+
 export function ListingCard({
   item,
   /** For a horizontal rail (FeaturedRail) where every card sits in the same row and an uneven
@@ -30,12 +33,18 @@ export function ListingCard({
   fixedHeight = false,
   /** For cards that are on screen at first paint: "preload" is the page's likely LCP image (it is
    * fetched at high priority from the HTML), "eager" just stops it waiting to be lazy-loaded. Every
-   * other card keeps Next's default lazy loading. */
+   * other card keeps Next's default lazy loading. These cards also skip the fade-in: an image that
+   * starts at opacity 0 isn't painted for LCP until the animation shows it. */
   imageLoading,
+  /** The `sizes` of the card's photo: how wide the card really is. A rail of fixed-width cards
+   * passes its own, or phones download a full-screen-wide photo for a 250px card — including the
+   * page's LCP image. */
+  imageSizes = IMAGE_SIZES,
 }: {
   item: ListingCardDto;
   fixedHeight?: boolean;
   imageLoading?: "preload" | "eager";
+  imageSizes?: string;
 }) {
   const { requireLogin } = useAuthGate();
   const { buyCredits } = useBuyCredits();
@@ -194,7 +203,7 @@ export function ListingCard({
     // A faint resting shadow (border alone read flat against the page's own near-white bg) plus
     // a lighter border, since the two together at full strength double up on the same job.
     <div
-      className={`bg-surface rounded-2xl overflow-hidden flex flex-col animate-[fadein_0.4s_ease_both] transition-[box-shadow,border-color] duration-200 sm:hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${fixedHeight ? "h-full" : ""} ${
+      className={`bg-surface rounded-2xl overflow-hidden flex flex-col ${imageLoading ? "" : "animate-[fadein_0.4s_ease_both]"} transition-[box-shadow,border-color] duration-200 sm:hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${fixedHeight ? "h-full" : ""} ${
         // Featured cards win attention at rest, not only on hover like every other card —
         // the gold badge alone is easy to miss in a dense grid; a matching border/glow carries
         // the same signal across the whole card. See docs/plans/homepage-category-mix-and-boost-page-cap.md.
@@ -226,7 +235,7 @@ export function ListingCard({
             src={item.photos[hoverPhotoIndex] ?? item.photos[0]}
             alt={item.title}
             fill
-            sizes="(max-width: 768px) 100vw, 400px"
+            sizes={imageSizes}
             quality={60}
             className="object-cover"
             preload={imageLoading === "preload"}
