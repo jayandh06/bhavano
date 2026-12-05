@@ -30,7 +30,7 @@ Checked 2026-12-05:
 | Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
 | AlternativeTo | Not listed; not signed in |
 | Product Hunt | No product found; not signed in |
-| Tracxn | Signed in; the search did not finish, so unknown (a web search showed no Bhavano profile) |
+| Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Description does not name the US. Not claimed yet |
 
 Crunchbase **updated on 2026-12-05** (short description and "About the Company", both checked on the public
 page). The legal name there still reads "Finfolia technologies LLP" with a lowercase t.
@@ -43,6 +43,9 @@ Text to use (US and India):
 
 The Wellfound page came with a recruiter (hiring) account; no job was posted. Not checked while signed out. Still
 empty there: image, social links, company type, funding.
+
+Tracxn takes edits from a claimed profile after its team's review (Profile → "Founder? claim profile"). Its public page
+address is not known yet, so it is not in `SAME_AS`; do not use the signed-in `platform.tracxn.com` address.
 
 Product Hunt is a one-time launch with a date and images, so plan it rather than filing it as a profile.
 
