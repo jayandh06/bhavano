@@ -123,7 +123,7 @@ function CheckboxDropdown({
           {options.map((opt) => (
             <label
               key={opt.value}
-              className="flex items-center gap-2 px-1 py-[7px] text-[13px] text-text cursor-pointer"
+              className="flex items-center gap-2 px-1 py-3 sm:py-[7px] text-[13px] text-text cursor-pointer"
             >
               <input
                 type="checkbox"
@@ -163,7 +163,8 @@ function YesNoToggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(checked ? "no" : "yes")}
-      className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full border-0 cursor-pointer transition-colors ${
+      // The switch is drawn 22px tall; the invisible ::before makes the part a finger can hit 44px.
+      className={`relative inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full border-0 cursor-pointer transition-colors before:content-[''] before:absolute before:-inset-x-1.5 before:-inset-y-[11px] ${
         checked ? "bg-green" : "bg-border"
       }`}
     >
@@ -188,7 +189,7 @@ function PostedByButtons({ value, onChange }: { value: string | string[] | undef
           type="button"
           aria-pressed={value === optionValue}
           onClick={() => onChange(optionValue)}
-          className={`text-center border-[1.5px] rounded-[10px] px-4 py-2.5 text-sm font-bold text-text cursor-pointer min-w-[112px] ${
+          className={`text-center border-[1.5px] rounded-[10px] px-4 py-2.5 text-sm font-bold text-text cursor-pointer min-w-[112px] min-h-[44px] sm:min-h-0 ${
             value === optionValue ? "border-green bg-surface-alt" : "border-border bg-surface"
           }`}
         >
@@ -286,7 +287,7 @@ function CategoryFieldInput({
               role="radio"
               aria-checked={selected}
               onClick={() => onChange(selected && !field.required ? "" : opt.value)}
-              className={`rounded-lg border px-3 py-2 text-[13px] font-bold cursor-pointer ${
+              className={`rounded-lg border px-3 py-2 min-h-[44px] sm:min-h-0 text-[13px] font-bold cursor-pointer ${
                 selected ? "border-green bg-green/10 text-text" : "border-border bg-surface text-text-soft hover:border-green"
               }`}
             >
@@ -389,6 +390,7 @@ function CategoryFieldInput({
   return (
     <input
       type={field.type === "number" ? "number" : "text"}
+      inputMode={field.type === "number" ? "numeric" : undefined}
       min={field.type === "number" ? (field.min ?? 0) : undefined}
       max={maxValue}
       value={typeof value === "string" ? value : ""}

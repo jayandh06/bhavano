@@ -49,6 +49,9 @@ export function ProfileCompletionBanner() {
   }, [pathname]);
 
   if (dismissed || !profile) return null;
+  // Not on the posting form: its Back/Preview and Pay bars are fixed to the bottom of a phone screen, right where this pill
+  // sits, and the form asks for a phone number itself when one is needed to publish.
+  if (pathname === "/post" || pathname.startsWith("/post/")) return null;
 
   const missing = [!profile.email && "email", !profile.phone && "phone number"].filter(Boolean) as string[];
   if (missing.length === 0) return null;

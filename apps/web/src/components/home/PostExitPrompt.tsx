@@ -131,7 +131,7 @@ export function PostExitPrompt({ enabled, minPhotos }: { enabled: boolean; minPh
     <div
       role="dialog"
       aria-label="Before you go"
-      className="fixed z-40 bottom-[calc(0.75rem+var(--app-strip-h,0px))] inset-x-3 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px] rounded-xl border border-border bg-surface text-text shadow-lg p-4"
+      className="fixed z-40 bottom-[calc(5rem+var(--app-strip-h,0px))] inset-x-3 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px] rounded-xl border border-border bg-surface text-text shadow-lg p-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="font-bold text-[14px]">{reason ? "Here's what helps" : "Before you go: what's stopping you?"}</div>

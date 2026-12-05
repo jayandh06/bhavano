@@ -1,8 +1,8 @@
 # Better Post an ad, Preview and confirmation pages (website and apps)
 
 Status: proposal (2026-12-05). Built so far: location measurement and two small location fixes (section 7), the
-photo counter and the suggested title (section 8), the Preview page (section 9) and the confirmation page (section 10).
-The rest is not built.
+photo counter and the suggested title (section 8), the Preview page (section 9), the confirmation page (section 10) and
+the Details layout on laptops and phones (section 11). Not built: the app versions, which need a store release.
 
 Builds on what is already live, and does not repeat it: the "N left / Next" chip and jump-to-first-problem
 ([post-details-step-experience.md](post-details-step-experience.md)), form v2 at 50% with location first and one photos
@@ -63,9 +63,11 @@ autosave, and one money screen with ads saved at Preview ([consolidate-fee-and-f
 
 **F. Desktop and mobile layout**
 - **Desktop:** two columns, the form on the left and a live preview card with the checklist on the right (sticky).
+  **Already there from 1280 px; now from 1024 px, section 11.**
 - **Mobile:** a sticky bottom bar (Back, "2 left", Preview) instead of a button at the end of a long scroll; numeric
-  keyboards for every number; tap targets at least 44 px.
+  keyboards for every number; tap targets at least 44 px. **Built, section 11.**
 - **Apps:** bring the exit question, "Let us post it for you" and "Finish your ad" to the apps (website only today).
+  **Not built:** app work, for the next store release.
 
 ## 3. Preview
 
@@ -227,3 +229,22 @@ Website only. No server change.
 
 **Measure:** Featured bought from `post_success` as a share of posted ads, for two weeks, against about 4% from the
 old offer screen.
+
+## 11. Details layout on laptops and phones (built 2026-12-05)
+
+Website only (form v1 and v2). No server change.
+
+- **Laptops:** the live preview card and the "N left before you can preview" checklist beside the form now start at
+  1024 px wide (columns: form, then 300 px), not only at 1280 px (form up to 820 px, then 340 px). Below 1024 px the
+  "See all" list under the sticky chip does the checklist's job, as before.
+- **Phones:** Back and the Preview button are fixed to the bottom of the screen instead of sitting after the whole
+  form. The bar hides while a text box has focus, since the keyboard is up then and the bar would cover the field. The
+  exit question, also fixed to the bottom on phones, now sits above the bar. The "Add your email/phone to your profile"
+  pill is no longer shown on `/post`: it sat on top of this bar and of the Preview page's Pay bar (live since section
+  9) for anyone with an incomplete profile; the form asks for the phone itself when publishing needs it.
+- **Number keypad:** every whole-number field (deposit, maintenance, area and the like) asks for the numeric keypad.
+  Price, counts and decimals already did.
+- **Tap targets:** on phones, the "N left" chip, "See all", the option buttons and chips, and the rows of multi-select
+  lists are at least 44 px tall; the yes/no switches keep their look with a 44 px invisible tap area.
+
+**Measure:** Details to Preview by device (admin Post-ad funnel, website), two weeks after deploy.
