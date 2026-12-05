@@ -638,6 +638,13 @@ export function PostAdWizard({
   // advertiser explicitly skipped it (see selectCategory's pre-fill and BoostPlanSelector's own
   // "Skip" affordance). Read through `boostIntent` below.
   const [selectedBoostPlan, setSelectedBoostPlan] = useState<BoostPlanSelection | null>(null);
+  /** The seller has made their own Featured choice (another duration, or skipped). Until then Preview starts at Featured
+   * 15 days (owner's decision, 2026-12-05; docs/plans/consolidate-fee-and-featured-placement.md). */
+  const featuredChoiceMadeRef = useRef(false);
+  function chooseBoostPlan(plan: BoostPlanSelection | null) {
+    featuredChoiceMadeRef.current = true;
+    setSelectedBoostPlan(plan);
+  }
   // See docs/plans/boost-recovery-dialog.md.
   const [showBoostRecovery, setShowBoostRecovery] = useState(false);
   // Which trigger opened the dialog: "skip" defers removing Featured until it resolves, "cancelled" follows a closed
@@ -691,6 +698,7 @@ export function PostAdWizard({
           : null;
     setCategory(presetCategory);
     setAttributes({ ...defaultAttributesFor(presetCategory, market.id), ...fromBrokerDefault(presetCategory, preset.sellerType) });
+    featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(null);
     setTransactionType(presetType);
     setPriceQualifier(presetType ? (getPriceQualifierOptions(presetCategory, presetType, market.id)[0]?.value ?? "") : "");
@@ -715,7 +723,9 @@ export function PostAdWizard({
     setPin(draft.pin);
     setDescription(draft.description);
     setAttributes(draft.attributes);
-    // A draft with no id predates this form and carries a Featured default its seller may never have seen.
+    // A draft with no id predates this form and carries a Featured default its seller may never have seen. One that was on
+    // Preview holds the seller's own choice there, a skip included, so the 15-day default does not come back over it.
+    featuredChoiceMadeRef.current = !!draft.listingId && draft.step === "review";
     setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
     if (draft.listingId) setListingId(draft.listingId);
     if (draft.postedAs) setPostedAs(draft.postedAs);
@@ -832,7 +842,7 @@ export function PostAdWizard({
       setDescription(copy.description);
       setAttributes(scenarioAttributes(scenario.category, scenario.transactionType, scenario.variant, price));
       // Skipped, so Post ad publishes straight away and the success screen shows the Featured offer (no payment starts).
-      setSelectedBoostPlan(null);
+      chooseBoostPlan(null);
       scenarioFilledRef.current = true;
       setPhotos(files.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })));
       onPinChange(pin, suggestion);
@@ -956,6 +966,7 @@ export function PostAdWizard({
     setPin(null);
     setDescription("");
     setAttributes({});
+    featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(null);
     setPinLookupNote(null);
     setError(null);
@@ -1121,15 +1132,16 @@ export function PostAdWizard({
   }, [category, planPricingSettings, transactionType, price, market.paymentsEnabled]);
 
   // Preview is the only screen that asks for money: the platform fee where there is one, and Featured as an optional
-  // extra with nothing pre-selected. docs/plans/consolidate-fee-and-featured-placement.md
+  // extra, pre-selected at 15 days since 2026-12-05. docs/plans/consolidate-fee-and-featured-placement.md
   const showPublishPanelOnReview = !assistedMode && !!previewBoostDisplay;
   const boostIntent = showPublishPanelOnReview ? selectedBoostPlan : null;
 
-  // Admin → Plans can require Featured; only then is a duration chosen for the seller.
+  // Featured starts selected at the default duration (15 days where offered) until the seller makes their own choice; when
+  // Admin → Plans requires Featured it is selected whatever happened before.
   useEffect(() => {
-    if (!previewBoostDisplay || previewBoostDisplay.allowSkippingBoost !== false || selectedBoostPlan) return;
+    if (!previewBoostDisplay || selectedBoostPlan) return;
+    if (featuredChoiceMadeRef.current && previewBoostDisplay.allowSkippingBoost !== false) return;
     const duration = defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) as BoostPlanSelection["duration"];
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedBoostPlan({ duration, includeInstantAlerts: true });
   }, [previewBoostDisplay, selectedBoostPlan]);
 
@@ -1186,6 +1198,7 @@ export function PostAdWizard({
   }
 
   function handleBoostRecoverySkip() {
+    featuredChoiceMadeRef.current = true;
     setShowBoostRecovery(false);
     pushDataLayerEvent("boost_recovery_dismissed", {});
     reportBoostRecoveryEvent("dismissed");
@@ -1338,7 +1351,8 @@ export function PostAdWizard({
     // at all, or a different one) — reset to the plain default rather than risk submitting a
     // priceUnit that no longer matches anything.
     setPriceMode("total");
-    // Featured is never pre-selected, and a choice made for another category does not carry over.
+    // A choice made for another category does not carry over; Preview starts at the default again.
+    featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(null);
     const postable = postableTransactionTypes(next, market.id);
     // The intent may already be chosen (intent-first), or the category may only allow one thing (PG, plot,
@@ -3351,7 +3365,7 @@ export function PostAdWizard({
                 <BoostPlanSelector
                   pricing={previewBoostDisplay}
                   value={selectedBoostPlan}
-                  onChange={setSelectedBoostPlan}
+                  onChange={chooseBoostPlan}
                   category={category}
                   platformFeeSettings={planPricingSettings.platformFee}
                   showPriceSummary={false}
