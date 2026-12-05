@@ -656,6 +656,8 @@ export function PostAdWizard({
   // continue it or start a new ad. Resuming it unasked dropped people mid-form in an ad they
   // didn't recognise as the one they'd abandoned.
   const [offeredDraft, setOfferedDraft] = useState<SavedDraft | null>(null);
+  /** Set when this tab reloaded on Preview: once the draft is back on Details, it reopens Preview (see below). */
+  const resumePreviewRef = useRef(false);
   // Read once, before anything this mount saves re-marks the tab.
   const [draftFromThisTab] = useState(() => typeof window !== "undefined" && draftBelongsToThisTab());
   const presetRef = useRef({ category: presetCategory, transactionType: presetTransactionType, sellerType: profileSellerType });
@@ -703,6 +705,7 @@ export function PostAdWizard({
     // A draft with no id predates this form and carries a Featured default its seller may never have seen.
     setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
     if (draft.listingId) setListingId(draft.listingId);
+    if (draft.postedAs) setPostedAs(draft.postedAs);
     setPhotos(saved.photos.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })));
     if (saved.droppedPhotos > 0) {
       setPhotoNotice({
@@ -713,7 +716,8 @@ export function PostAdWizard({
             : `${saved.droppedPhotos} photos from your saved ad couldn't be restored. Please add them again.`,
       });
     }
-    // The preview is only shown after the account check in onPreview, so resume one step back.
+    // The preview is only shown after the account check in onPreview, so resume one step back. A reload on Preview
+    // then goes on to Preview by itself (resumePreviewRef).
     setStep(draft.step === "review" ? "details" : draft.step === "transactionType" ? "category" : draft.step);
   }
 
@@ -765,6 +769,7 @@ export function PostAdWizard({
         if (!saved) {
           applyPreset();
         } else if (draftFromThisTab) {
+          resumePreviewRef.current = saved.draft.step === "review";
           applyDraft(saved);
           setDraftRestored(true);
         } else {
@@ -869,6 +874,7 @@ export function PostAdWizard({
         description,
         attributes,
         selectedBoostPlan,
+        postedAs,
       });
       setDraftSavedAt(Date.now());
     }, 400);
@@ -891,6 +897,7 @@ export function PostAdWizard({
     selectedBoostPlan,
     assistedMode,
     listingId,
+    postedAs,
   ]);
 
   useEffect(() => {
@@ -1896,6 +1903,21 @@ export function PostAdWizard({
       });
     }
   }
+  // A reload on Preview (iPhone Safari reloading a tab the seller came back to, pull-to-refresh, a deploy) used to leave
+  // the seller at the top of the form under the "restored" notice, with their ad already saved and only the payment
+  // left (a seller on 5 Dec 2026 left four seconds later). So reopen Preview through the same
+  // onPreview a tap uses (it asks for sign-in again only if the session has gone). Anything that did not come back,
+  // such as a photo the browser lost, keeps the seller on Details, where it shows.
+  useEffect(() => {
+    if (!resumePreviewRef.current || step !== "details") return;
+    resumePreviewRef.current = false;
+    if (issues.length > 0) return;
+    leftViaPreviewRef.current = true;
+    void onPreview();
+    // Once, on the first render of the restored Details step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   /** Preview with things left does not do nothing: it takes the seller to the first problem. */
   function onPreviewTap() {
     if (issues.length === 0) {
