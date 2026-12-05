@@ -17,16 +17,24 @@ options, but the choice was thrown away and only the fee charged.
 | | Fee on | Fee off |
 |---|---|---|
 | Platform fee line | shown, required | hidden |
-| Featured options | optional, none pre-selected | optional, none pre-selected |
+| Featured options | optional, 15 days pre-selected (website) | optional, 15 days pre-selected (website) |
 | Button | "Pay ₹N and publish" | "Post ad", or "Pay ₹N and publish" with Featured chosen |
 | After | confirmation | confirmation |
 
 - iPhone's button reads "Pay and publish" (App Store prices are listed above it) and takes two purchases: fee, then
   Featured, until the [combined App Store products](ios-in-app-purchase.md) exist; then one. Featured is hidden for a category with no App Store product.
-- The offer screen no longer opens by itself. It remains behind "Make it Featured" on the confirmation.
-- Nothing is pre-selected, because a pre-selected 15-day boost led to hesitation and unpaid ads
-  ([post-first offer](post-first-featured-upsell.md)). With `allowSkippingBoost` off, the default duration is
-  selected and cannot be removed.
+- The offer screen no longer opens by itself. Since 2026-12-05 the same offer sits on the confirmation itself
+  ([post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md), section 10).
+- **Changed 2026-12-05, owner's decision: Featured 15 days is pre-selected on the website's Preview** (the first
+  duration offered when 15 is switched off). It stays until the seller picks another duration or skips ("Skip — post
+  without featuring", confirmed in the recovery dialog). A category change or a new form starts at 15 days again; a
+  draft restored on Preview keeps the seller's own choice, a skip included. With `allowSkippingBoost` off, the
+  default duration is selected and cannot be removed, as before. The apps are unchanged.
+  - Before this, nothing was pre-selected, because a pre-selected 15-day boost had led to hesitation and unpaid ads
+    ([post-first offer](post-first-featured-upsell.md)). Raised before the change, and accepted: that history, and
+    that India's 2023 dark-pattern guidelines name paid extras added by default ("basket sneaking").
+  - **Watch:** Preview to posted, the number of unpaid Preview saves (Awaiting payment), and Featured bought on
+    Preview, two weeks against the two weeks before. If posting drops, go back to nothing pre-selected.
 - The Featured recovery dialog now appears only on "Skip" and after a cancelled payment. Its idle and "Post ad"
   triggers assumed a default selection and are gone.
 - A draft saved before this change loses its Featured choice, which was usually the unseen default.

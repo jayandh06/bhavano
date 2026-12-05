@@ -54,6 +54,12 @@ test.describe("post-ad draft photo restore", () => {
     // The preview asks how to alert the owner; "none of these" needs no email or app. Then the button reads "Post ad", or
     // "Pay ₹N and publish" where the category has a platform fee (disabled until a channel is chosen).
     await page.getByRole("checkbox", { name: /None of these can reach me/ }).check();
+    // Featured starts selected on Preview; skip it so posting does not open a payment for it.
+    const skipFeatured = page.getByRole("button", { name: "Skip — post without featuring" });
+    if (await skipFeatured.isVisible()) {
+      await skipFeatured.click();
+      await page.getByRole("button", { name: "Cancel" }).click();
+    }
     await page.getByRole("button", { name: /^(Post ad|Pay .* and publish)$/ }).click();
     await expect(page.getByText("Your ad is live!")).toBeVisible({ timeout: 60_000 });
     // The confirmation leads with the ad, and ends with what to do next (docs/plans/post-preview-confirmation-ux-plan.md, section 4).

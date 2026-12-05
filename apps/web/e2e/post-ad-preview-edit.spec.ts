@@ -47,6 +47,24 @@ test.describe("post-ad preview page", () => {
     await expect(page.locator("[data-preview-pay-trust]").getByRole("link", { name: "Refund policy" })).toBeVisible();
   });
 
+  test("Featured starts selected at 15 days, and a skip sticks", async ({ page }) => {
+    await openPreview(page);
+    const skip = page.getByRole("button", { name: "Skip — post without featuring" });
+    // Only where this server offers Featured on Preview.
+    if ((await page.getByText("Feature this ad").count()) === 0) return;
+    await expect(skip).toBeVisible();
+    if ((await page.locator("[data-preview-pay-box]").count()) > 0) {
+      await expect(page.locator("[data-preview-pay-box]")).toContainText("Featured, 15 days");
+    }
+
+    await skip.click();
+    // The skip asks once more before it takes effect; "Cancel" there confirms the skip.
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(skip).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(skip).toHaveCount(0);
+  });
+
   test("on a phone the Pay row stays on screen while the page scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openPreview(page);

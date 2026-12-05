@@ -209,6 +209,10 @@ Website only (form v1 and v2). No server change.
 **Measure:** Preview to posted in the admin Post-ad funnel, two weeks after deploy, against 77% (web, 5 Nov to 5 Dec,
 before the fee and the one money screen) and the figure for the two weeks before this deploy.
 
+Since 2026-12-05 Featured 15 days also starts selected on Preview (owner's decision; see
+[consolidate-fee-and-featured-placement.md](consolidate-fee-and-featured-placement.md)), so the money box shows the
+fee and Featured from the start.
+
 ## 10. Confirmation page (built 2026-12-05)
 
 Website only. No server change.
