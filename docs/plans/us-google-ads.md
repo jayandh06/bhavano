@@ -1,6 +1,6 @@
 # Google Ads for the US, in selected cities
 
-## Status: 2026-12-04, account, tag, conversion actions and server connected; 15-city campaign created paused; no real conversion yet
+## Status: 2026-12-04, account, tag, conversion actions and server connected; 15-city campaign switched on 3 Dec (US Eastern); no impressions as of 5 Dec, no real sign-up conversion yet
 
 "Like India": search campaigns advertising Bhavano to people in chosen cities (not ads shown on Bhavano).
 
