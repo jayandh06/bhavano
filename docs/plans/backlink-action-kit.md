@@ -11,6 +11,16 @@ copy-and-send material. The order of work, pitches and target are for India; the
   Organization data (Facebook, Instagram, LinkedIn, Play Store, App Store).
 - **Not known:** whether any of the outreach in the earlier docs was sent. Nothing in the repo records it.
 
+## Search Console and Bing (2026-12-05)
+- **Search Console → Links (property `bhavano.com`):** 14 external links. Top linking sites: chrome-stats.com 11,
+  google.com 2, crunchbase.com 1. Linked pages: the home page 8, `/privacy` 6. This is the better baseline than the
+  Semrush count of 115 junk domains; use it for the monthly check.
+- **Crunchbase already links to the site,** so check for an existing profile before creating one.
+- **Bing Webmaster Tools:** `https://www.bhavano.com/` imported from Search Console, which gave Bing view-only
+  access to Search Console (remove it from the Google account's connected apps). Reports take up to 48 hours; the
+  Sitemaps page was still empty. Check Backlinks and Sitemaps again after 2026-12-07, including
+  `https://www.bhavano.com/us/sitemap.xml`.
+
 ## Order of work
 | # | Task | Time | Notes |
 |---|---|---|---|
