@@ -33,7 +33,7 @@ const POSTING: Faq[] = [
     a: (
       <>
         Tap <Bold>Post ad</Bold>, pick a category, then a transaction type (buy/sell/rent/lease, where applicable),
-        fill in the details, review, and post. It&rsquo;s free.
+        fill in the details, review, and post. If your category has a listing fee, you see the amount before you pay.
       </>
     ),
   },

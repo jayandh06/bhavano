@@ -35,7 +35,7 @@ describe("marketCopy: India is exactly what the components hardcoded", () => {
     expect(c.homeIntro).toBe(
       "Bhavano is India's classifieds marketplace for buying, selling, renting and leasing homes, plots, commercial space, coworking desks, PG stays and furniture. Sign in with Google or your phone number only when you want to post a listing, save a favourite, or message a seller — we use your account solely to power those features.",
     );
-    expect(c.homeIntroShort).toBe("Buy, rent, sell & lease — free, no brokerage, message sellers directly.");
+    expect(c.homeIntroShort).toBe("Buy, rent, sell & lease — no brokerage, message sellers directly.");
     expect(c.footerBlurb).toBe(
       "Verified listings to buy, rent or lease houses, apartments, villas, plots, coworking desks, commercial spaces and PG accommodation across India — no login needed to browse.",
     );
