@@ -1,6 +1,6 @@
 # Organic traffic: what Analytics shows and what to do (2026-12-05)
 
-## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); action 1's key events fixed in Analytics (its `gtm.dom` tag is not); the rest is proposal. Search Console unchanged
+## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); action 1 done (key events and the `gtm.dom` tag); duplicate sending found, see section 7; the rest is proposal. Search Console unchanged
 
 What was built is in section 5.
 
@@ -94,5 +94,26 @@ Events). Checked first in Google Ads: the web imports of these are removed actio
 goal, and they had only ever counted in "All conversions". Confirmed afterwards through the Admin API.
 
 - **Not retroactive.** Compare engagement rate and key events only from 6 Dec 2026; both will read much lower, which is expected.
-- Still open: the `gtm.dom` event (a GTM tag), and the unused `Bhavano-GA4-Tag` key event.
+- Still open: the unused `Bhavano-GA4-Tag` key event.
+
+## 7. Done: `gtm.dom` stopped (2026-12-05), and a duplicate-sending problem left open
+
+GTM version 14 removed the DOM Ready trigger from `FB_CONVERSIONS_API-1112805525054100-Web-Tag-GA4_Event`, which sent the event
+name `{{Event}}` to Analytics. Checked on the live site: `gtm.dom` is gone, a custom event still arrives, and the Meta Pixel
+sends the same events as before. Roll back with `python gtm_publish.py --rollback-to 13`. The check sent a test event,
+`zz_gtm_check`, a few times; ignore it.
+
+**Open, not changed.** The Meta setup tags (GTM, from version 13) also:
+
+- Forward **every** custom event to Analytics. Events that already have their own GA4 tag are therefore counted twice
+  (`signup_complete` is an even number on every one of the last 35 days). Events without their own tag, such as
+  `post_step_view`, `post_page_view`, `ad_card_click` and `featured_upsell_shown`, reach Analytics **only** this way, so the tag
+  cannot simply be paused. Fix: exclude the names that have their own GA4 tag from its trigger.
+- Add a second Google tag for the same property (`...GA4_Config`), and page views are sent more than once per load. Its
+  server address (`transport_url`) is empty, so it does not reach Meta.
+- Send a browser `PageView` and every custom event to Meta from GTM, besides the pixel in `layout.tsx` and the server-side
+  events. [`meta-facebook-instagram-ads-test.md`](meta-facebook-instagram-ads-test.md) intends page views only from the
+  browser, so check this against the privacy page.
+
+Until then, halve Analytics counts of events that have their own tag, and do not trust page-view totals.
 
