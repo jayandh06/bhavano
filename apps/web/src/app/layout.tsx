@@ -27,7 +27,7 @@ import "./globals.css";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
-// Meta (Facebook / Instagram) Pixel: page views only. Sign-ups, posted ads and purchases reach Meta server to server (apps/bff/src/ads/meta-capi.ts). Off until the dataset id is set.
+// Meta (Facebook / Instagram) Pixel: page views only. Sign-ups, posted ads and purchases reach Meta server to server (apps/bff/src/ads/meta-capi.ts). Off until the dataset id is set; leave it unset while Tag Manager loads this pixel, or page views are sent twice.
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const GOOGLE_MAPS_JS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_JS_KEY;
 const SITE_NAME = "Bhavano";
