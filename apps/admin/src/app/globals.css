@@ -34,6 +34,9 @@
   --hl-ad-edge: #3c6eaa;
   --hl-requirement-tint: rgba(130, 80, 170, 0.12);
   --hl-requirement-edge: #8250aa;
+  /* Chart series (Page visits daily trend): slots 1-2 of the dataviz skill's validated palette, stepped per mode. */
+  --series-1: #257de0;
+  --series-2: #f47230;
 }
 
 :root[data-theme="dark"] {
@@ -64,6 +67,8 @@
   --hl-ad-edge: #6ea0dc;
   --hl-requirement-tint: rgba(175, 130, 215, 0.17);
   --hl-requirement-edge: #af82d7;
+  --series-1: #338ced;
+  --series-2: #e76624;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -95,6 +100,8 @@
     --hl-ad-edge: #6ea0dc;
     --hl-requirement-tint: rgba(175, 130, 215, 0.17);
     --hl-requirement-edge: #af82d7;
+    --series-1: #338ced;
+    --series-2: #e76624;
   }
 }
 

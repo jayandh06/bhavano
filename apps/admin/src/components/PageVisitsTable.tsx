@@ -5,8 +5,9 @@ import Link from "next/link";
 import type { DeviceType, OsFamily, PageVisitDto, PageVisitHighlights, SessionTrailDto } from "@bhavano/types";
 import { fetchSessionTrailAction } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/formatDateTime";
-import { publicPath, trailEntry, trailEntryHref, trailPath, trailText } from "@/lib/pageTrail";
+import { publicPath } from "@/lib/pageTrail";
 import { useAdminMarketId } from "./MarketContext";
+import { TrailList } from "./TrailList";
 import { HighlightBadge, HighlightLegend, rowHighlightStyle, rowHighlightVars, type HighlightKey } from "@/components/RowHighlights";
 import type { PageVisitColumnKey } from "@/lib/pageVisitColumns";
 
@@ -301,59 +302,10 @@ function SessionTrailPanel({
       {pageViews.length === 0 ? (
         <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>No page views recorded for this session.</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {pageViews.map((pv, i) => {
-            const prev = i > 0 ? pageViews[i - 1] : null;
-            const gapMs = prev ? new Date(pv.createdAt).getTime() - new Date(prev.createdAt).getTime() : null;
-            const href = trailEntryHref(pv.path, pv.query, marketId);
-            return (
-              <div
-                key={`${pv.path}-${pv.createdAt}-${i}`}
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 12,
-                  border: trailEntry(trailPath(pv)).isError ? "1px solid var(--danger)" : "1px solid var(--border)",
-                  borderRadius: 9,
-                  padding: "8px 12px",
-                  background: "var(--surface)",
-                  fontSize: 13,
-                }}
-              >
-                {/* Time first, left-aligned — see the standalone session page's identical fix for
-                    why: space-between pinned this to the far right edge, which on a full-width
-                    page meant scrolling all the way across just to read it. */}
-                <div style={{ flexShrink: 0, width: 130 }}>
-                  <div style={{ fontSize: 11, color: "var(--muted)" }}>{formatDateTime(pv.createdAt)}</div>
-                  {gapMs !== null && <div style={{ fontSize: 10.5, color: "var(--muted)" }}>{formatGap(gapMs)}</div>}
-                </div>
-                <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11 }}>
-                  {i + 1}.{" "}
-                  {href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--green)" }}>
-                      {trailText(pv, marketId)}
-                    </a>
-                  ) : (
-                    trailText(pv, marketId)
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <TrailList pageViews={pageViews} marketId={marketId} complete={pageViews.length >= visit.pageViewCount} />
       )}
     </div>
   );
-}
-
-/** "3s later" / "4m later" / "2h later" — same as the standalone session-trail page. */
-function formatGap(ms: number): string {
-  const seconds = Math.round(ms / 1000);
-  if (seconds < 60) return `${seconds}s later`;
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m later`;
-  const hours = Math.round(minutes / 60);
-  return `${hours}h later`;
 }
 
 /**

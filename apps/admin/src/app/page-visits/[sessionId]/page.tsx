@@ -4,8 +4,8 @@ import type { DeviceType } from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchSessionTrail } from "@/lib/bff";
 import { formatDateTime } from "@/lib/formatDateTime";
-import { trailEntry, trailEntryHref, trailPath, trailText } from "@/lib/pageTrail";
 import { adminMarket } from "@/lib/market";
+import { TrailList } from "@/components/TrailList";
 
 const DEVICE_TYPE_LABELS: Record<DeviceType, string> = {
   desktop: "Desktop",
@@ -23,17 +23,6 @@ function formatSource(source: string | null, medium?: string | null, campaign?: 
 function formatIpLocation(city: string | null, region: string | null, country: string | null): string | null {
   const parts = [city, region, country].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : null;
-}
-
-/** "3s later" / "4m later" / "2h later" — the gap since the previous page view, so a long pause
- * (reading a listing, stepping away) is visually distinct from rapid clicking. */
-function formatGap(ms: number): string {
-  const seconds = Math.round(ms / 1000);
-  if (seconds < 60) return `${seconds}s later`;
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m later`;
-  const hours = Math.round(minutes / 60);
-  return `${hours}h later`;
 }
 
 export default async function SessionTrailPage({ params }: { params: Promise<{ sessionId: string }> }) {
@@ -122,48 +111,7 @@ export default async function SessionTrailPage({ params }: { params: Promise<{ s
         {pageViews.length === 0 ? (
           <p style={{ color: "var(--muted)", fontSize: 14 }}>No page views recorded for this session.</p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {pageViews.map((pv, i) => {
-              const prev = i > 0 ? pageViews[i - 1] : null;
-              const gapMs = prev ? new Date(pv.createdAt).getTime() - new Date(prev.createdAt).getTime() : null;
-              const href = trailEntryHref(pv.path, pv.query, marketId);
-              return (
-                <div
-                  key={`${pv.path}-${pv.createdAt}-${i}`}
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-start",
-                    gap: 12,
-                    border: trailEntry(trailPath(pv)).isError ? "1px solid var(--danger)" : "1px solid var(--border)",
-                    borderRadius: 9,
-                    padding: "10px 14px",
-                    background: "var(--surface)",
-                  }}
-                >
-                  {/* Time first, left-aligned — with justify-content: space-between this used to
-                      sit pinned to the far right edge, which on a full-width page meant scrolling
-                      all the way across just to read it. A fixed width keeps every row's label
-                      starting in the same column regardless of how long that row's gap text is. */}
-                  <div style={{ flexShrink: 0, width: 150 }}>
-                    <div style={{ fontSize: 11.5, color: "var(--muted)" }}>{formatDateTime(pv.createdAt)}</div>
-                    {gapMs !== null && (
-                      <div style={{ fontSize: 11, color: "var(--muted)" }}>{formatGap(gapMs)}</div>
-                    )}
-                  </div>
-                  <div style={{ fontSize: 13.5, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
-                    {i + 1}.{" "}
-                    {href ? (
-                      <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--green)" }}>
-                        {trailText(pv, marketId)}
-                      </a>
-                    ) : (
-                      trailText(pv, marketId)
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <TrailList pageViews={pageViews} marketId={marketId} complete={pageViews.length >= visit.pageViewCount} size="full" />
         )}
       </div>
     </div>

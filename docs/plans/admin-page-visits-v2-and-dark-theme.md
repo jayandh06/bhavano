@@ -102,7 +102,7 @@ What's missing is **the summary**: you can only read it row by row. The proposed
 
 ### As built (2026-12-05): B4, B3, B5, B1
 
-Built in the suggested order. B2, B6, B7 and B8 are **not built** yet. B7 still waits on the open question about
+Built in the suggested order. B2 and B6 followed in a second batch (below); B7 and B8 are **not built** yet. B7 still waits on the open question about
 exporting email, phone and IP.
 
 - **B3 column chooser:** this uses `?cols=` in the URL, the same shape as the Listings table, **not**
@@ -142,6 +142,46 @@ exporting email, phone and IP.
     - a top source or landing page sets an exact `{value}` text filter, so `/pune` doesn't also match `/pune-east`;
     - a top campaign sets `campaignId=`.
   - The types are `PageVisitSummaryDto` and `PageVisitTopEntry` in `@bhavano/types`.
+
+### As built (2026-12-05, second batch): B2, B6
+
+B7 and B8 are still **not built**.
+
+- **B2 daily trend:** the summary endpoint returns `daily` (one point per market-local day: `sessions` and
+  `loggedIn`) and `dailyCapped`. The strip draws them as a full-width card of stacked bars, logged in below and
+  anonymous above.
+  - Bucketing is by market-local day (`MARKET_TIME_ZONE`, through `Intl`), which Prisma's `groupBy` can't do. So the
+    summary reads three small columns (`lastActivityAt`, `createdAt`, `userId`) per matching session, newest first, up
+    to `PAGE_VISIT_DAILY_SCAN_CAP` (50,000).
+    - Past the cap, the oldest day seen is partial, so the trend starts the day after it and says so ("busiest
+      range: oldest days left out").
+    - A day counts by last activity, the same instant the date filter tests.
+    - Every day of the range is present, with zero on quiet days.
+    - At most `PAGE_VISIT_DAILY_MAX_DAYS` (180), the most recent ones.
+    - Logic: `apps/bff/src/admin/page-visit-daily.ts`, with tests.
+  - Bars are flex `div`s, not an SVG. A stretched SVG `viewBox` would distort the 4px corners and the 2px segment gap.
+    There is no client JS: each day's full-height column carries a native `title` tooltip.
+  - Colours are new tokens `--series-1` (blue) and `--series-2` (orange), slots 1–2 of the dataviz skill's validated
+    palette, stepped per mode in `globals.css`.
+    - They pass the validator on both admin surfaces.
+    - Orange is below 3:1 on the light surface. That is why the legend, the peak label and a "Show as table" view are
+      always there.
+  - The admin reads `summary.daily` defensively (`daily?.length`). An admin deployed before its BFF gets a summary
+    without it and must not crash.
+- **B6 trail:** `trailRows()` in `lib/pageTrail.ts` (tested in `pageTrailRows.test.ts`) and a shared `TrailList`
+  component. Both the inline panel and `/page-visits/[sessionId]` now use them, so the two can't drift apart. The old
+  "Xs later" gap is replaced by:
+  - **Time on page:** "2m 10s on this page", measured from the page's first view to the next *page*. Event markers
+    (`trailEntryHref` returns null) are skipped for this and get no time of their own. They are shaded `--surface-alt`.
+  - **Entry / Exit tags:** on the first and last page.
+    - A gap of more than 30 minutes (`TRAIL_BREAK_MS`) counts as leaving and coming back. The pages either side get
+      Exit and Entry, and no time on page is claimed across the gap. This also splits a grouped (several-session)
+      trail, whose page views don't carry their session.
+    - When the trail was cut short (fewer views sent than `pageViewCount`), the last page isn't called the exit.
+  - **Folding:** consecutive views of the same path, with no event between them, fold into one row.
+    - The row shows the filters they *ended* on, with "+N filter changes" (or "+N repeat views" when the query never
+      changed).
+    - The row number is the run's first position in the raw trail, so the numbers still match the page count.
 
 ### B1. Summary strip above the table *(high value, ~1 day)*
 A row of figures for the current filters and date range:
