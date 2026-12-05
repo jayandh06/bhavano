@@ -167,6 +167,8 @@ last known; the form shows the current one.
 blog article instead.
 
 ## Pitches
+This week's ten messages and their status: [`outreach-messages.md`](outreach-messages.md).
+
 Replace the parts in `<>`. Send from a real person's address, one at a time.
 
 **Relocation, HR, college and alumni pages**
