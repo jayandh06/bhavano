@@ -13,12 +13,14 @@ import {
   fetchCities,
   fetchCitySlugRedirect,
   fetchListingById,
+  fetchListingInventory,
   fetchListingMeta,
   fetchListings,
   fetchNearbyListings,
 } from "@/lib/bff";
 import { rankAreasForLinks } from "@/lib/areaRanking";
 import { areasNearestFirst } from "@/lib/nearbyCopy";
+import { areaMetaTitle } from "@/lib/areaMetaTitle";
 import { listingMetaDescription, listingMetaTitle } from "@/lib/listingMetaText";
 import { sessionAccessToken, sessionHeaderName } from "@/lib/session";
 import { CATEGORY_LABELS, isListingCategory, isTransactionType, resolveArea, resolveCity, formerCityRedirectPath } from "@/lib/browseRoute";
@@ -544,9 +546,15 @@ export async function generateMetadata({
   const { total } = await fetchListings({ ...baseQuery, cityId: cityRow.id, areaId: areaRow?.id, limit: 1 }).catch(
     () => ({ total: 0, items: [], nextCursor: null }),
   );
+  // "All Listings in Ghatlodiya" matches nothing anyone types; the plain locality page's <title> and description name what is
+  // there instead. The H1 is unchanged.
+  const metaHeading =
+    isPlainAreaPage && total > 0 && buildMarket().id === "in"
+      ? areaMetaTitle(await fetchListingInventory().catch(() => []), areaRow!.name, cityRow.name)
+      : heading;
   const baseDescription =
     total > 0
-      ? `${heading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"} posted by owners and agents.`
+      ? `${metaHeading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"} posted by owners and agents.`
       : `Browse ${heading} on Bhavano.`;
 
   // Distinct-window pagination (docs/plans/seo-distinct-window-pagination.md): page 1 is the
@@ -557,7 +565,7 @@ export async function generateMetadata({
   const page = parsePage(sp.page);
   const canonicalBase = resolvedCanonicalPath(cityRow.name, parsed, areaRow?.name);
   const canonicalPath = page > 1 ? `${canonicalBase}?page=${page}` : canonicalBase;
-  const title = page > 1 ? `${heading} — Page ${page}` : heading;
+  const title = page > 1 ? `${metaHeading} — Page ${page}` : metaHeading;
   // Each page is its own indexable URL, so each needs its own description — every page past the
   // first used to repeat page 1's word for word, which Search Console flags as duplicates. The
   // window of results it holds makes it distinct without inventing copy.
