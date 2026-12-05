@@ -1070,7 +1070,7 @@ const secondaryActionButtonStyle: React.CSSProperties = {
 };
 
 const actionButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

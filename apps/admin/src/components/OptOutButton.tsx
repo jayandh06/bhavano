@@ -48,9 +48,9 @@ export function OptOutButton({ contactId }: { contactId: string }) {
           style={{
             fontSize: 12,
             fontWeight: 700,
-            color: "#b3413a",
+            color: "var(--danger)",
             background: "none",
-            border: "1px solid #b3413a",
+            border: "1px solid var(--danger)",
             borderRadius: 8,
             padding: "6px 12px",
             cursor: pending ? "default" : "pointer",
@@ -74,7 +74,7 @@ export function OptOutButton({ contactId }: { contactId: string }) {
           Cancel
         </button>
       </div>
-      {error && <span style={{ fontSize: 11, color: "#b3413a" }}>{error}</span>}
+      {error && <span style={{ fontSize: 11, color: "var(--danger)" }}>{error}</span>}
     </div>
   );
 }

@@ -286,7 +286,7 @@ const selectStyle: React.CSSProperties = {
 };
 
 const buttonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

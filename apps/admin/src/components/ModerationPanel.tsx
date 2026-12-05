@@ -251,7 +251,7 @@ export function ModerationPanel({
           <button
             onClick={onDelete}
             disabled={pending || deleteConfirm.trim().toUpperCase() !== "DELETE"}
-            style={{ ...dangerButtonStyle, background: "var(--danger)", color: "#fff", borderColor: "var(--danger)", opacity: pending || deleteConfirm.trim().toUpperCase() !== "DELETE" ? 0.5 : 1 }}
+            style={{ ...dangerButtonStyle, background: "var(--danger)", color: "var(--on-danger)", borderColor: "var(--danger)", opacity: pending || deleteConfirm.trim().toUpperCase() !== "DELETE" ? 0.5 : 1 }}
           >
             {pending ? "Deleting…" : "Permanently delete this listing"}
           </button>
@@ -296,7 +296,7 @@ export function ModerationPanel({
               >
                 <div
                   style={{
-                    background: isMine ? "var(--green)" : "var(--surface-alt)",
+                    background: isMine ? "var(--green-fill)" : "var(--surface-alt)",
                     color: isMine ? "var(--on-green)" : "var(--text)",
                     borderRadius: 10,
                     padding: "8px 12px",
@@ -351,7 +351,7 @@ export function ModerationPanel({
 }
 
 const primaryButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

@@ -190,7 +190,7 @@ export function LoginForm() {
 
 const primaryButtonStyle: React.CSSProperties = {
   width: "100%",
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

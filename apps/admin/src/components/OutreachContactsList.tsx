@@ -18,7 +18,7 @@ const CONSENT_COLORS: Record<string, string> = {
   none: "var(--muted)",
   implied: "var(--text-soft)",
   explicit: "var(--green)",
-  opted_out: "#b3413a",
+  opted_out: "var(--danger)",
 };
 
 const DIRECT_CREATE_CATEGORIES = new Set(["pg", "coworking"]);
@@ -127,7 +127,7 @@ export function OutreachContactsList({ contacts, sp }: { contacts: OutreachConta
           </div>
           <ul style={resultListStyle}>
             {createResults.map((r) => (
-              <li key={r.contactId} style={{ color: r.ok ? "var(--green)" : "#b3413a" }}>
+              <li key={r.contactId} style={{ color: r.ok ? "var(--green)" : "var(--danger)" }}>
                 {r.name} — {r.ok ? `listing ${r.listingId} created` : r.error}
               </li>
             ))}
@@ -169,7 +169,7 @@ export function OutreachContactsList({ contacts, sp }: { contacts: OutreachConta
           </div>
           <ul style={resultListStyle}>
             {sendResults.map((r) => (
-              <li key={r.contactId} style={{ color: r.sent ? "var(--green)" : "#b3413a" }}>
+              <li key={r.contactId} style={{ color: r.sent ? "var(--green)" : "var(--danger)" }}>
                 {r.name} — {r.sent ? `sent via ${r.channels.join(" + ")}` : r.reason ?? "failed"}
               </li>
             ))}
@@ -302,7 +302,7 @@ function ListingStatus({ contact }: { contact: OutreachContactDto }) {
   if (!contact.hasListing) return dash;
   if (contact.hasClaimableListing) {
     return (
-      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--gold, #b8860b)" }}>Created — unclaimed</span>
+      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--gold)" }}>Created — unclaimed</span>
     );
   }
   return <span style={{ fontSize: 11, fontWeight: 700, color: "var(--green)" }}>Claimed</span>;
@@ -317,7 +317,7 @@ const LOW_RATING_THRESHOLD = 3.5;
 function RatingCell({ contact }: { contact: OutreachContactDto }) {
   if (contact.businessStatus && CLOSED_STATUSES.has(contact.businessStatus)) {
     return (
-      <span style={{ fontSize: 11, fontWeight: 700, color: "#b3413a" }}>
+      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--danger)" }}>
         {contact.businessStatus === "CLOSED_PERMANENTLY" ? "Closed permanently" : "Closed temporarily"}
       </span>
     );
@@ -325,7 +325,7 @@ function RatingCell({ contact }: { contact: OutreachContactDto }) {
   if (contact.googleRating == null) return dash;
   const low = contact.googleRating < LOW_RATING_THRESHOLD;
   return (
-    <span style={{ color: low ? "#b3413a" : undefined, fontWeight: low ? 700 : undefined }}>
+    <span style={{ color: low ? "var(--danger)" : undefined, fontWeight: low ? 700 : undefined }}>
       ★ {contact.googleRating} ({contact.googleReviewCount ?? 0})
     </span>
   );
@@ -390,8 +390,8 @@ function buttonStyle(disabled: boolean): CSSProperties {
     padding: "7px 14px",
     borderRadius: 8,
     border: "none",
-    background: "var(--green)",
-    color: "var(--on-green, #fff)",
+    background: "var(--green-fill)",
+    color: "var(--on-green)",
     fontWeight: 700,
     fontSize: 12.5,
     cursor: disabled ? "default" : "pointer",

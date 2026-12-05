@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions/auth";
+import type { AdminTheme } from "@/lib/theme";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_GROUPS: { label: string; links: { href: string; label: string }[] }[] = [
   {
@@ -91,7 +93,7 @@ function isActive(pathname: string, href: string): boolean {
  * never has to be duplicated per-page. Hidden on `/login` and `/auth/*` — the only admin routes
  * reached before a session exists, the latter being the Google sign-in popup's own two pages,
  * which have no business showing a nav bar for pages the popup never visits. */
-export function AdminNav() {
+export function AdminNav({ theme }: { theme: AdminTheme }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   // The desktop bar: which group's dropdown is open (hover or click), if any.
@@ -210,6 +212,7 @@ export function AdminNav() {
             );
           })}
         </nav>
+        <ThemeToggle initial={theme} />
         <form action={signOutAction}>
           <button type="submit" className="admin-nav-logout">Logout</button>
         </form>

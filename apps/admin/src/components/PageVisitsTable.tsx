@@ -353,7 +353,7 @@ function SessionUsers({ visit }: { visit: PageVisitDto }) {
         </Link>
       ))}
       {logins.length > 1 && (
-        <span style={{ fontSize: 10.5, fontWeight: 700, color: "var(--gold, #b8860b)", whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 10.5, fontWeight: 700, color: "var(--gold)", whiteSpace: "nowrap" }}>
           {logins.length} accounts — possible duplicate
         </span>
       )}

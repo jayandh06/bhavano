@@ -433,7 +433,7 @@ const inputStyle: React.CSSProperties = {
 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

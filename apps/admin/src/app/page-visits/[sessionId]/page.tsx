@@ -82,7 +82,7 @@ export default async function SessionTrailPage({ params }: { params: Promise<{ s
                 background: "var(--surface-alt)",
               }}
             >
-              <strong style={{ color: "var(--gold, #b8860b)" }}>
+              <strong style={{ color: "var(--gold)" }}>
                 {visit.sessionLogins.length} accounts logged in during this session
               </strong>
               <span style={{ color: "var(--muted)" }}> — possibly one person with duplicate accounts.</span>

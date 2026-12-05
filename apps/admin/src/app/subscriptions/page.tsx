@@ -68,8 +68,8 @@ const PROVIDER_OPTIONS: { value: PaymentProvider | "any"; label: string }[] = [
 
 const STATUS_COLORS: Record<PaymentStatus, string> = {
   paid: "var(--green)",
-  created: "var(--gold, #b8860b)",
-  failed: "#c0554b",
+  created: "var(--gold)",
+  failed: "var(--danger)",
   refunded: "var(--muted)",
 };
 
@@ -372,7 +372,7 @@ const selectStyle: React.CSSProperties = {
 const dateInputStyle: React.CSSProperties = { ...selectStyle, minWidth: undefined };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

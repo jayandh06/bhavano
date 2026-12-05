@@ -61,7 +61,7 @@ export function GrantFeaturedForm({ listingId, boostedUntil, expiresAt }: { list
           onClick={onGrant}
           disabled={busy || !reasonValid}
           style={{
-            background: "var(--green)",
+            background: "var(--green-fill)",
             color: "var(--on-green)",
             border: "none",
             borderRadius: 8,

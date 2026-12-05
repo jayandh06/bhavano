@@ -143,7 +143,7 @@ function MessageThread({
             </div>
             <div
               style={{
-                background: fromOwner ? "var(--green)" : "var(--surface-alt)",
+                background: fromOwner ? "var(--green-fill)" : "var(--surface-alt)",
                 color: fromOwner ? "var(--on-green)" : "var(--text)",
                 borderRadius: 10,
                 padding: "8px 12px",

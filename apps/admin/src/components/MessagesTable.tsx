@@ -198,7 +198,7 @@ function Thread({ state, row }: { state: MessageDto[] | "loading" | "error" | un
             </div>
             <div
               style={{
-                background: fromBuyer ? "var(--surface-alt)" : "var(--green)",
+                background: fromBuyer ? "var(--surface-alt)" : "var(--green-fill)",
                 color: fromBuyer ? "var(--text)" : "var(--on-green)",
                 borderRadius: 10,
                 padding: "8px 12px",

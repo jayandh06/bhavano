@@ -39,7 +39,7 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
       <button
         onClick={reset}
         style={{
-          background: "var(--green)",
+          background: "var(--green-fill)",
           color: "var(--on-green)",
           border: 0,
           borderRadius: 8,
