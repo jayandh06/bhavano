@@ -1,0 +1,89 @@
+# Organic traffic: what Analytics shows and what to do (2026-12-05)
+
+## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); the rest is proposal. Analytics and Search Console unchanged
+
+What was built is in section 5.
+
+India only. Follows [`traffic-and-paid-subscriptions-plan-2026-12.md`](traffic-and-paid-subscriptions-plan-2026-12.md) (Phase 3)
+and [`semrush-snapshot-2026-11.md`](semrush-snapshot-2026-11.md).
+
+Sources, read 2026-12-05: Google Analytics property `bhavano-23f72` (reports and Data API, including its linked Search Console
+reports), Search Console (queries, pages, indexing, sitemaps) and a few live pages.
+
+## 1. Where organic stands
+
+Search Console figures inside Analytics, 28 days against the 28 before (both end 3 days before reading):
+
+| | Last 28 days | Previous 28 days |
+|---|---|---|
+| Clicks | 292 | 159 |
+| Impressions | 43,024 | 20,527 |
+
+Growth is strong. Click-through is low (0.7%) and the average position is about 17. India is 94% of organic sessions, mobile 71%;
+Bengaluru, Chennai and Hyderabad lead.
+
+| Page type (last 28 days) | Clicks | Impressions | CTR | Avg position | Pages shown / clicked |
+|---|---|---|---|---|---|
+| Blog | 50 | 16,916 | 0.30% | 19.3 | 66 / 20 |
+| PG ads | 42 | 6,189 | 0.68% | 8.7 | 217 / 26 |
+| Locality pages | 32 | 5,491 | 0.58% | 23.3 | 1,135 / 29 |
+| Coworking ads | 14 | 5,158 | 0.27% | 11.7 | 130 / 12 |
+| City category pages | 16 | 2,596 | 0.62% | 32.7 | 217 / 14 |
+| Other ads (flat, plot, house, commercial, villa, other) | 67 | 4,635 | 1.4% | 8 to 12 | |
+| Home (mostly the brand name) | 56 | 455 | 12.3% | 2.8 | |
+
+## 2. Analytics is misreporting (fix before judging anything)
+
+- **`page_view`, `session_start`, `first_visit`, `user_engagement` and `scroll` are counted as key events** (for organic,
+  `page_view` count and key events are both 7,518). Every session therefore counts as engaged: engagement rate reads 99 to 100% and
+  key-event totals mean nothing.
+- A `gtm.dom` event is being sent to Analytics (1,075 times from organic in 28 days), which looks like a GTM tag passing its trigger name.
+- **"Organic Search" sessions (846) are far more than search clicks (about 290).** 324 of them start on `/post`, `/my-listings` or
+  `/messages`, which robots.txt blocks, so they are not direct arrivals from a result. Returning signed-in users keeping an old
+  organic attribution explains some; the 147 from new users are not explained (the delayed loading of GTM is a guess, untested).
+  **Use Search Console clicks as the organic number.**
+- Not organic, but distorting totals: a "Direct" spike with Singapore traffic around 20 Nov, and about 1,700 `facebook.com`
+  referral sessions with about a second of engagement. Both look automated.
+
+## 3. Actions, in order
+
+| # | Action | Evidence | Effort |
+|---|---|---|---|
+| 1 | In Analytics, unmark the five automatic events as key events (first check that Google Ads imports none of them); fix the `gtm.dom` tag in GTM. | Section 2 | Under an hour, no deploy |
+| 2 | **Ad page titles and descriptions.** Title is only the seller's text ("Mithra mens hostel"). Add type, locality and city; drop the leading "Contact for price". `apps/web/src/app/[city]/[[...rest]]/page.tsx`, `generateMetadata`. | PG and coworking ads: 11,347 impressions, 56 clicks, position 9 to 12 | Small code change |
+| 3 | **Locality page titles.** "All Listings in Ghatlodiya, Ahmedabad" matches nothing people type. Say property, rent, sale, PG, with the count of ads, using only types that have inventory. | 1,135 pages shown, 29 clicked | Small code change |
+| 4 | Improve locality pages already near page 1 (positions 8 to 20): more inventory, area text, links from the city page and from guides. | Same | Ongoing |
+| 5 | Guides: link each to matching listing pages; write the next ones close to a transaction (area guides, deposits, rent agreements, selling) rather than definitions. | "What does BHK mean": 9,143 impressions in 3 months, 6 clicks. Searchers get the answer on the results page | Ongoing |
+| 6 | **Indexing.** "Excluded by noindex" rose from 2,459 (23 Oct) to 6,963 (30 Nov). Not indexed 10.1K, indexed 8.5K, sitemap 2,665. Noindex on empty pages is by design ([`seo-indexing-cleanup.md`](seo-indexing-cleanup.md)), but find which links still lead Google to them. Examples not yet pulled. | Page indexing report | Investigate |
+| 7 | Supply where demand is: a locality with one ad is noindex (`/bengaluru/iti-layout`, ranked 14th in November for a large search term). Claim campaign for imported PG and coworking ads; ask operators to link to their page. | Semrush snapshot, live page | Ongoing |
+
+Not worth chasing now: city category head terms (position 33, large portals).
+
+**SEO impact:** actions 2 and 3 change titles on indexed pages. URLs and canonicals stay the same. Positions can move for a few weeks,
+so ship them once and do not keep rewording.
+
+## 4. Measure
+
+Monthly, from Search Console: clicks, impressions, and CTR for PG ads, coworking ads and locality pages. Rough aim, an estimate
+rather than a forecast: 292 clicks per 28 days to 600 or more within 90 days.
+
+## 5. Built: ad and locality page titles (actions 2 and 3)
+
+**Ad pages (action 2)** were built in a separate change, merged first (PR 167): see
+[`listing-meta-title-location.md`](listing-meta-title-location.md).
+
+**Plain locality pages (action 3)**, `/{city}/{area}`: wording in `apps/web/src/lib/areaMetaTitle.ts` (tests beside it).
+India only.
+
+- `<title>` and description name up to three types the locality actually has, commonest first, and rent, sale or both:
+  "Flats, PG & Plots for Rent and Sale in Ghatlodiya, Ahmedabad". The count of ads stays in the description, not the title,
+  so the title does not change with every new ad. Inventory is the sitemap list, cached 10 minutes.
+- Unchanged: URLs, canonicals, robots rules, H1, structured data, city and category pages.
+
+Open: the locality H1 still reads "All Listings in …". Google may show the H1 instead of the title; check Search Console in a
+few weeks and consider matching it.
+
+Checked live after deploy (`sha-ecdbbe91`): Ghatlodiya, HSR Layout, Whitefield and New Town show the new titles; canonicals
+and H1s are as before; ITI layout (one ad) is still noindex; the city page is unchanged. Compare locality-page CTR in Search
+Console from early January 2027.
+
