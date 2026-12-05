@@ -6,6 +6,7 @@ import {
   APPLE_CREDITS_PRODUCT_ID,
   appleBoostProductId,
   appleBoostTierFor,
+  appleListingFeeProductId,
   appleSubscriptionsFor,
 } from "@bhavano/types/appleProducts";
 import { useAppTheme } from "../../theme/ThemeContext";
@@ -266,6 +267,36 @@ export function IosBoostSheet({
       blurb="Show your ad higher in search for more views. Instant Alerts are included for the length of the boost."
       options={options}
       emptyMessage="Featuring isn't available for this type of ad in the iPhone app yet."
+      onClose={onClose}
+      onPurchased={onPurchased}
+    />
+  );
+}
+
+export function IosListingFeeSheet({
+  visible,
+  listingId,
+  category,
+  onClose,
+  onPurchased,
+}: {
+  visible: boolean;
+  listingId: string;
+  category: ListingCategory;
+  onClose: () => void;
+  onPurchased: () => void;
+}) {
+  const tier = appleBoostTierFor(category);
+  const options: IosPurchaseOption[] = tier
+    ? [{ productId: appleListingFeeProductId(tier), label: "Platform fee", request: { type: "listing_fee", listingId } }]
+    : [];
+  return (
+    <IosPurchaseSheet
+      visible={visible}
+      title="Publish this ad"
+      blurb="A one-time platform fee for this ad. It goes live once paid."
+      options={options}
+      emptyMessage="This type of ad can't be paid for in the iPhone app yet."
       onClose={onClose}
       onPurchased={onPurchased}
     />

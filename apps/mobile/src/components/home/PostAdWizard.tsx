@@ -114,6 +114,7 @@ import { OwnerWhatsAppShare } from "./OwnerWhatsAppShare";
 import { PostFeedbackForm } from "./PostFeedbackForm";
 import { PerUnitTotalHint, PriceWordsHint } from "./PriceWithWords";
 import { iosPurchases } from "../../lib/iosPurchasesClient";
+import type { IosPurchaseRequest } from "../../lib/iosPurchases";
 import { IosBoostSheet } from "./IosPurchaseSheets";
 import { useMarket } from "../../lib/market";
 import { useSchoolLists } from "../../lib/useSchoolLists";
@@ -810,37 +811,57 @@ export function PostAdWizard({
     return false;
   }
 
+  /** One App Store purchase that should publish the held ad: true once it is live. */
+  async function buyToPublishOnIos(request: IosPurchaseRequest, listingId: string, token: string): Promise<boolean> {
+    const result = await iosPurchases.purchase(request);
+    if (result.outcome === "cancelled") {
+      setPublishCheckoutError("Payment was cancelled — your ad is not live yet. Try again.");
+      return false;
+    }
+    if (result.outcome === "pending") {
+      setPublishCheckoutError("Your payment is waiting for approval. Your ad will go live once it is approved.");
+      return false;
+    }
+    if (result.outcome === "error") {
+      setPublishCheckoutError(`Payment failed — ${result.message} Try again.`);
+      return false;
+    }
+    if (!(await waitForListingLive(listingId, token))) {
+      setPublishCheckoutError("Payment received — still confirming publish. Please retry in a moment.");
+      return false;
+    }
+    return true;
+  }
+
   async function finishPublishCheckout(listing: ListingDetailDto, token: string): Promise<boolean> {
     setPublishCheckoutError(null);
     if (Platform.OS === "ios") {
-      // The ad is held in pending_checkout until paid, same as Android/web. iOS has no product for a
-      // listing fee (and linking to the website to pay isn't allowed — Guideline 3.1.1), so only
-      // the boost can be bought here, through In-App Purchase; the server publishes the held ad
-      // when it verifies that purchase. The fee defaults to 0 in every category, so a fee is only
-      // reached if an admin turns one on. See docs/plans/ios-in-app-purchase.md.
-      const feeApplies = !!(category && planPricingSettings && platformFeeApplies(category, planPricingSettings.platformFee));
-      if (feeApplies || !boostIntent) {
+      // The ad is held in pending_checkout until paid, same as Android/web. iOS pays through In-App Purchase only (linking to
+      // the website isn't allowed — Guideline 3.1.1), and Apple sells one product per purchase: the platform fee first, which
+      // publishes the ad, then Featured. See docs/plans/ios-in-app-purchase.md.
+      const feeSettings = planPricingSettings?.platformFee;
+      const feeApplies = !!(
+        category && feeSettings && !feeSettings.allowLivePublishWithPendingPayment && platformFeeApplies(category, feeSettings)
+      );
+      const boost = boostIntent
+        ? ({ type: "boost", listingId: listing.id, boostDays: boostIntent.duration } as const)
+        : null;
+      if (feeApplies) {
+        // A retry after the fee went through must not charge it again.
+        const alreadyLive = (await fetchListingById(listing.id, token)).publishState === "live";
+        if (!alreadyLive && !(await buyToPublishOnIos({ type: "listing_fee", listingId: listing.id }, listing.id, token))) return false;
+        // The ad is live now, so a Featured purchase that doesn't go through leaves it posted; Featured stays on offer.
+        if (boost && (await iosPurchases.purchase(boost)).outcome === "purchased") {
+          setIosBoostDone(true);
+          setShowRegenerateBanner(true);
+        }
+        return true;
+      }
+      if (!boost) {
         setPublishCheckoutError("This ad needs a payment that can't be made in the iPhone app yet, so it can't be published here.");
         return false;
       }
-      const result = await iosPurchases.purchase({ type: "boost", listingId: listing.id, boostDays: boostIntent.duration });
-      if (result.outcome === "cancelled") {
-        setPublishCheckoutError("Payment was cancelled — your ad is not live yet. Try again.");
-        return false;
-      }
-      if (result.outcome === "pending") {
-        setPublishCheckoutError("Your payment is waiting for approval. Your ad will go live once it is approved.");
-        return false;
-      }
-      if (result.outcome === "error") {
-        setPublishCheckoutError(`Payment failed — ${result.message} Try again.`);
-        return false;
-      }
-      const live = await waitForListingLive(listing.id, token);
-      if (!live) {
-        setPublishCheckoutError("Payment received — still confirming publish. Please retry in a moment.");
-        return false;
-      }
+      if (!(await buyToPublishOnIos(boost, listing.id, token))) return false;
       setIosBoostDone(true);
       setShowRegenerateBanner(true);
       return true;

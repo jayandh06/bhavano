@@ -52,6 +52,12 @@ export function appleBoostProductId(tier: AppleBoostTier, boostDays: BoostDurati
   return id(`boost.${tier}.${boostDays}d`);
 }
 
+/** The platform fee to publish one ad, in the same two tiers as boosts. Its price is the one set in App Store Connect, not the admin's:
+ * the admin fee only decides whether a category owes it. */
+export function appleListingFeeProductId(tier: AppleBoostTier): string {
+  return id(`listingfee.${tier}`);
+}
+
 export const APPLE_CREDITS_PRODUCT_ID = id("credits.pack");
 
 /** Every product id, subscriptions first. */
@@ -59,12 +65,13 @@ export const ALL_APPLE_PRODUCT_IDS: readonly string[] = [
   ...APPLE_SUBSCRIPTIONS.map((p) => p.productId),
   ...(["property", "other"] as const).flatMap((tier) => APPLE_BOOST_DAYS.map((days) => appleBoostProductId(tier, days))),
   APPLE_CREDITS_PRODUCT_ID,
+  ...(["property", "other"] as const).map(appleListingFeeProductId),
 ];
 
-/** Boosts and credit packs are consumables (they can be bought again); plans are subscriptions.
+/** Boosts, listing fees and credit packs are consumables (they can be bought again); plans are subscriptions.
  * Matters when finishing a transaction. */
 export function isAppleConsumableProductId(productId: string): boolean {
-  return productId.startsWith(id("boost.")) || productId === APPLE_CREDITS_PRODUCT_ID;
+  return productId.startsWith(id("boost.")) || productId.startsWith(id("listingfee.")) || productId === APPLE_CREDITS_PRODUCT_ID;
 }
 
 export function isAppleProductId(productId: string | undefined | null): boolean {

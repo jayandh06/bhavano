@@ -52,6 +52,7 @@ import {
 } from '../plans/plans.constants';
 import { toBoostPriceSettings } from '../plans/boost-pricing-settings.service';
 import { platformFeeFor } from '@bhavano/types/platformFeePricing';
+import { assertNoUnpaidFee } from '../listings/holds-for-payment';
 import type { PurchaseSource } from '@bhavano/types/purchaseSource';
 import { ListingsService } from '../listings/listings.service';
 import { isMetaTraffic, sendMetaConversion } from '../ads/meta-capi';
@@ -469,6 +470,8 @@ export class PaymentsService {
     const listing = await this.prisma.listing.findUnique({ where: { id: listingId } });
     if (!listing) throw new NotFoundException(`Listing ${listingId} not found`);
     if (listing.ownerId !== userId) throw new ForbiddenException("You don't own this listing");
+    // A paid boost publishes a held ad, so one that still owes its fee must pay through the publish checkout.
+    await assertNoUnpaidFee(this.prisma, listing);
 
     // A retry (after cancelling/abandoning Razorpay's checkout) must not leave the previous
     // attempt's order stuck at `created` forever — nothing else ever resolves it, since the
@@ -913,6 +916,8 @@ export class PaymentsService {
     if (listing.publishState !== 'pending_checkout') {
       throw new BadRequestException('This listing is not awaiting publish checkout');
     }
+    // "Post without Featured" drops the boost, never the platform fee.
+    await assertNoUnpaidFee(this.prisma, listing);
 
     await this.prisma.payment.updateMany({
       where: { listingId, purpose: 'listing_publish', status: 'created' },

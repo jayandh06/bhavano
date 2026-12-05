@@ -192,15 +192,9 @@ export default function MyListingsScreen() {
                       Boost, Instant Alerts, and whatever's added later), they wrap on their own
                       line and never push the two core nav icons below out of bounds. */}
                   <View style={styles.actionsRow}>
-                    {isPendingPublish && Platform.OS === "ios" && (
-                      // No payment button and no link to pay elsewhere: App Review Guideline 3.1.1.
-                      <Text style={{ color: colors.muted, fontSize: 12.5, flexShrink: 1 }}>
-                        This ad is waiting for a payment that can&rsquo;t be made in the iPhone app.
-                      </Text>
-                    )}
-                    {isPendingPublish && Platform.OS !== "ios" && (
+                    {isPendingPublish && (
                       <Pressable
-                        // Without the website, the Plans screen's own checkout finishes the payment.
+                        // Without the website (always so on iPhone: App Review Guideline 3.1.1), the Plans screen finishes the payment.
                         onPress={() => (webPayment ? openPublishCheckoutOnWeb(item.id) : router.push("/plans"))}
                         style={[styles.outlineButton, { borderColor: colors.green, backgroundColor: colors.green }]}
                       >

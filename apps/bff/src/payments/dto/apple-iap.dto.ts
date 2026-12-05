@@ -3,8 +3,8 @@ import { IsIn, IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
 /** What the iOS app wants to buy. The server resolves it to a concrete Apple product, so a client
  * cannot name an arbitrary product: a boost is identified by listing and duration, never by id. */
 export class CreateAppleIntentDto {
-  @IsIn(['subscription', 'boost', 'credits'])
-  type!: 'subscription' | 'boost' | 'credits';
+  @IsIn(['subscription', 'boost', 'credits', 'listing_fee'])
+  type!: 'subscription' | 'boost' | 'credits' | 'listing_fee';
 
   /** Subscriptions only. */
   @IsOptional()
@@ -12,7 +12,7 @@ export class CreateAppleIntentDto {
   @MaxLength(100)
   productId?: string;
 
-  /** Boosts only. */
+  /** Boosts and listing fees. */
   @IsOptional()
   @IsString()
   listingId?: string;

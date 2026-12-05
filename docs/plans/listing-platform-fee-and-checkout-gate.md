@@ -294,6 +294,10 @@ Rename/evolve the selector conceptually to **“Publish options”** (implementa
 
 ### iOS (mobile)
 
+> **Changed 2026-12-05:** iPhone no longer sends people to the website: it buys the fee through Apple In-App Purchase,
+> and an unpaid fee can no longer be skipped by dropping or buying Featured. See
+> [In-App Purchase for iOS](ios-in-app-purchase.md#platform-fee-on-iphone-2026-12-05-built-not-yet-released-or-tested-against-apple).
+
 - No in-app Razorpay for digital goods (unchanged).
 - For pending checkout: open the same website URL with query params (`openPublishCheckout=<listingId>`
   or reuse `openBoost=` with expanded server support) so payment + publish completes on web; app polls

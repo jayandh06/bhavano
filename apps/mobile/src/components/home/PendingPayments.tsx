@@ -1,23 +1,24 @@
 import { useState } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ListingCategory } from "@bhavano/types";
+import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
 import { useAppTheme } from "../../theme/ThemeContext";
-import { fetchListingById } from "../../lib/bffClient";
+import { fetchListingById, fetchPlanPricing } from "../../lib/bffClient";
 import { startListingPublishCheckout } from "../../lib/listingPublishCheckout";
 import { useMyListingsQuery } from "../../lib/queries";
-import { IosBoostSheet } from "./IosPurchaseSheets";
+import { IosBoostSheet, IosListingFeeSheet } from "./IosPurchaseSheets";
 
 /** Ads that were posted but never paid for, so they are held in `pending_checkout` and invisible to
  * buyers. Lives on the Plans screen so an abandoned or failed payment is recoverable from the
- * place people go to pay, on both platforms. iOS completes through the App Store boost purchase
- * (the server publishes the held ad when it verifies it); Android reruns the Razorpay publish
+ * place people go to pay, on both platforms. iOS completes through an App Store purchase: the
+ * platform fee where the ad owes one, otherwise a boost (the server publishes the held ad when it verifies either); Android reruns the Razorpay publish
  * checkout. Renders nothing when there is nothing pending. */
 export function PendingPayments({ accessToken }: { accessToken: string | null }) {
   const { colors } = useAppTheme();
   const { data: listings, refetch } = useMyListingsQuery(accessToken);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<{ id: string; message: string } | null>(null);
-  const [iosPick, setIosPick] = useState<{ id: string; category: ListingCategory } | null>(null);
+  const [iosPick, setIosPick] = useState<{ id: string; category: ListingCategory; owesFee: boolean } | null>(null);
 
   const pending = (listings ?? []).filter((l) => l.publishState === "pending_checkout");
   if (!accessToken || pending.length === 0) return null;
@@ -28,6 +29,26 @@ export function PendingPayments({ accessToken }: { accessToken: string | null })
       await new Promise((r) => setTimeout(r, 1500));
     }
     return false;
+  }
+
+  // Asked at the tap, so the sheet matches the fee as it stands now.
+  async function onIosPay(id: string, category: ListingCategory) {
+    setBusyId(id);
+    setError(null);
+    try {
+      const { platformFee } = await fetchPlanPricing();
+      const owesFee = !platformFee.allowLivePublishWithPendingPayment && platformFeeApplies(category, platformFee);
+      setIosPick({ id, category, owesFee });
+    } catch {
+      setError({ id, message: "Couldn't load the price. Please try again." });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function onIosPurchased() {
+    setIosPick(null);
+    void refetch();
   }
 
   async function onAndroidPay(id: string) {
@@ -68,7 +89,7 @@ export function PendingPayments({ accessToken }: { accessToken: string | null })
           ) : null}
           <Pressable
             onPress={() =>
-              Platform.OS === "ios" ? setIosPick({ id: item.id, category: item.category }) : void onAndroidPay(item.id)
+              void (Platform.OS === "ios" ? onIosPay(item.id, item.category) : onAndroidPay(item.id))
             }
             disabled={busyId === item.id}
             style={[styles.button, { borderColor: colors.green, opacity: busyId === item.id ? 0.6 : 1 }]}
@@ -83,16 +104,22 @@ export function PendingPayments({ accessToken }: { accessToken: string | null })
           </Pressable>
         </View>
       ))}
-      {Platform.OS === "ios" && iosPick && (
+      {Platform.OS === "ios" && iosPick && !iosPick.owesFee && (
         <IosBoostSheet
           visible
           listingId={iosPick.id}
           category={iosPick.category}
           onClose={() => setIosPick(null)}
-          onPurchased={() => {
-            setIosPick(null);
-            void refetch();
-          }}
+          onPurchased={onIosPurchased}
+        />
+      )}
+      {Platform.OS === "ios" && iosPick?.owesFee && (
+        <IosListingFeeSheet
+          visible
+          listingId={iosPick.id}
+          category={iosPick.category}
+          onClose={() => setIosPick(null)}
+          onPurchased={onIosPurchased}
         />
       )}
     </View>

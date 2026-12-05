@@ -1,10 +1,12 @@
-import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { BoostPlanSelection, BoostPricingPreviewDto, ListingCategory } from "@bhavano/types";
 import { boostOptionFor, boostSavings, defaultBoostDuration, offeredBoostDurations } from "@bhavano/types/boostPricing";
 import { listingPublishCheckoutTotalRupees } from "@bhavano/types/listingPublishPricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { platformFeeFor } from "@bhavano/types/platformFeePricing";
+import { appleBoostTierFor, appleListingFeeProductId } from "@bhavano/types/appleProducts";
+import { iosPurchases } from "../../lib/iosPurchasesClient";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { discountPercentFor } from "@bhavano/types/promoCode";
 import { Icon } from "../Icon";
@@ -63,6 +65,24 @@ export function BoostPlanSelector({
     platformFeeFor(category, platformFeeSettings) > 0
       ? platformFeeFor(category, platformFeeSettings)
       : 0;
+  // iPhone charges the App Store's price for the fee, not the admin's, so that is the one to show.
+  const feeTier = Platform.OS === "ios" && platformFeeRupees > 0 ? appleBoostTierFor(category) : null;
+  const feeProductId = feeTier ? appleListingFeeProductId(feeTier) : null;
+  const [appleFeePrice, setAppleFeePrice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!feeProductId) return;
+    let cancelled = false;
+    setAppleFeePrice(null);
+    iosPurchases
+      .prices([feeProductId])
+      .then((prices) => {
+        if (!cancelled) setAppleFeePrice(prices[feeProductId] ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [feeProductId]);
   const dueToday =
     platformFeeRupees > 0 || value
       ? listingPublishCheckoutTotalRupees(
@@ -100,7 +120,9 @@ export function BoostPlanSelector({
       {platformFeeRupees > 0 && (
         <View style={[styles.optionButton, { borderColor: colors.green, backgroundColor: `${colors.green}1a`, marginBottom: 12 }]}>
           <Text style={{ flex: 1, fontWeight: "700", fontSize: 14, color: colors.text }}>Platform fee (required)</Text>
-          <Text style={{ fontWeight: "700", fontSize: 14, color: colors.green }}><Currency />{platformFeeRupees}</Text>
+          <Text style={{ fontWeight: "700", fontSize: 14, color: colors.green }}>
+            {Platform.OS === "ios" ? (appleFeePrice ?? "…") : <><Currency />{platformFeeRupees}</>}
+          </Text>
         </View>
       )}
 
@@ -213,7 +235,8 @@ export function BoostPlanSelector({
         </>
       )}
 
-      {(platformFeeRupees > 0 || value) && (
+      {/* No total on iPhone with a fee: Apple charges it and Featured separately, at its own prices. */}
+      {(platformFeeRupees > 0 || value) && !(Platform.OS === "ios" && platformFeeRupees > 0) && (
         <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>Due today: <Currency />{dueToday}</Text>
       )}
     </View>

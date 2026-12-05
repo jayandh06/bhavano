@@ -1160,7 +1160,7 @@ export function PostAdWizard({
       // boost plan still selected and opens a brand-new Razorpay checkout for the Feature this
       // skip just declined — the very "Razorpay again" bug this fixed.
       setSelectedBoostPlan(null);
-      if (createdListing) void handlePostWithoutFeatured(createdListing.id);
+      if (createdListing) void handlePostWithoutFeatured(createdListing);
       return;
     }
     // Skip-click trigger: this is the deferred commit — confirm the skip now, stay on the review
@@ -1177,6 +1177,11 @@ export function PostAdWizard({
     void onSubmit();
   }
 
+  function owesFee(listing: ListingDetailDto): boolean {
+    const settings = planPricingSettings?.platformFee;
+    return !!settings && !settings.allowLivePublishWithPendingPayment && platformFeeApplies(listing.category, settings);
+  }
+
   async function waitForListingLive(listingId: string): Promise<boolean> {
     for (let i = 0; i < 20; i++) {
       const listing = await fetchMyListingAction(listingId);
@@ -1186,12 +1191,12 @@ export function PostAdWizard({
     return false;
   }
 
-  async function finishPublishCheckout(listing: ListingDetailDto): Promise<boolean> {
+  async function finishPublishCheckout(listing: ListingDetailDto, boostSelection: BoostPlanSelection | null = boostIntent): Promise<boolean> {
     setPublishCheckoutError(null);
     const checkout = await startListingPublishCheckout({
       listingId: listing.id,
       category: listing.category,
-      boostSelection: boostIntent,
+      boostSelection,
     });
     if (checkout.outcome === "cancelled") {
       setPublishCheckoutError("Payment was cancelled — your ad is not live yet.");
@@ -1214,9 +1219,16 @@ export function PostAdWizard({
   // The explicit, named alternative to "Retry payment" on the cancellation screen — publishes
   // the already-created listing exactly as a non-boosted post, same outcome as never having
   // requested Featured, instead of leaving the cancelled checkout as a silent dead end.
-  async function handlePostWithoutFeatured(listingId: string) {
+  async function handlePostWithoutFeatured(listing: ListingDetailDto) {
     setPostWithoutFeaturedPending(true);
-    const result = await cancelListingPublishCheckoutAction(listingId);
+    // Dropping Featured does not drop a platform fee: that is still paid, on its own.
+    if (owesFee(listing)) {
+      const paid = await finishPublishCheckout(listing, null);
+      setPostWithoutFeaturedPending(false);
+      if (paid) setStep("success");
+      return;
+    }
+    const result = await cancelListingPublishCheckoutAction(listing.id);
     setPostWithoutFeaturedPending(false);
     if (!result.success) {
       setPublishCheckoutError(result.error);
@@ -3173,14 +3185,21 @@ export function PostAdWizard({
                   >
                     Retry payment
                   </button>
-                  <button
-                    type="button"
-                    className={secondaryButtonClass}
-                    disabled={postWithoutFeaturedPending}
-                    onClick={handlePostWithoutFeaturedAttempt}
-                  >
-                    {postWithoutFeaturedPending ? "Posting…" : "Post without Featured"}
-                  </button>
+                  {/* With a fee due and no Featured chosen, "Retry payment" is already the fee alone. */}
+                  {(!owesFee(createdListing) || boostIntent) && (
+                    <button
+                      type="button"
+                      className={secondaryButtonClass}
+                      disabled={postWithoutFeaturedPending}
+                      onClick={handlePostWithoutFeaturedAttempt}
+                    >
+                      {owesFee(createdListing)
+                        ? "Pay the platform fee only"
+                        : postWithoutFeaturedPending
+                          ? "Posting…"
+                          : "Post without Featured"}
+                    </button>
+                  )}
                 </>
               )}
             </div>

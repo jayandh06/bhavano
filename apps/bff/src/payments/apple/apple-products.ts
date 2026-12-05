@@ -7,6 +7,7 @@ import {
   APPLE_SUBSCRIPTIONS,
   appleBoostProductId,
   appleBoostTierFor,
+  appleListingFeeProductId,
   type AppleBoostTier,
 } from '@bhavano/types/appleProducts';
 
@@ -24,7 +25,8 @@ export type AppleProduct =
   | { productId: string; kind: 'subscription'; purpose: 'seller_slot_pack'; months: 1 }
   | { productId: string; kind: 'subscription'; purpose: 'agent_pro'; months: 1; units: 1 }
   | { productId: string; kind: 'consumable'; purpose: 'listing_boost'; boostDays: BoostDurationDays; tier: BoostTier }
-  | { productId: string; kind: 'consumable'; purpose: 'contact_reveal_credits' };
+  | { productId: string; kind: 'consumable'; purpose: 'contact_reveal_credits' }
+  | { productId: string; kind: 'consumable'; purpose: 'listing_publish'; tier: BoostTier };
 
 function subscriptionProduct(p: (typeof APPLE_SUBSCRIPTIONS)[number]): AppleProduct {
   if (p.tier === 'buyerPremium') return { productId: p.productId, kind: 'subscription', purpose: 'buyer_premium', months: p.months };
@@ -46,6 +48,9 @@ export const APPLE_PRODUCTS: readonly AppleProduct[] = [
     ),
   ),
   { productId: APPLE_CREDITS_PRODUCT_ID, kind: 'consumable', purpose: 'contact_reveal_credits' },
+  ...(['property', 'other'] as const).map(
+    (tier): AppleProduct => ({ productId: appleListingFeeProductId(tier), kind: 'consumable', purpose: 'listing_publish', tier }),
+  ),
 ];
 
 const BY_ID = new Map(APPLE_PRODUCTS.map((p) => [p.productId, p]));
@@ -57,6 +62,10 @@ export function appleProductById(productId: string | undefined): AppleProduct | 
 /** The boost tier a listing falls in, or null when iOS cannot sell a boost for it. */
 export function boostTierFor(category: ListingCategory): BoostTier | null {
   return appleBoostTierFor(category);
+}
+
+export function listingFeeProductId(tier: BoostTier): string {
+  return appleListingFeeProductId(tier);
 }
 
 export function boostProductId(tier: BoostTier, boostDays: BoostDurationDays): string {

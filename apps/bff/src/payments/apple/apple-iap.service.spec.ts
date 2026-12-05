@@ -13,6 +13,7 @@ function makeService() {
     payment: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
     listing: { findUnique: jest.fn() },
     contactRevealSetting: { findUnique: jest.fn().mockResolvedValue(null) },
+    platformFeeSetting: { findUnique: jest.fn().mockResolvedValue(null) },
     user: { update: jest.fn() },
   };
   const config = { get: jest.fn() };
@@ -70,9 +71,9 @@ describe('Apple product catalogue', () => {
     for (const id of ids) expect(id.startsWith(P)).toBe(true);
   });
 
-  it('covers the 5 subscriptions and 7 consumables the plan lists', () => {
+  it('covers the 5 subscriptions and 9 consumables the plan lists', () => {
     expect(APPLE_PRODUCTS.filter((p) => p.kind === 'subscription')).toHaveLength(5);
-    expect(APPLE_PRODUCTS.filter((p) => p.kind === 'consumable')).toHaveLength(7);
+    expect(APPLE_PRODUCTS.filter((p) => p.kind === 'consumable')).toHaveLength(9);
   });
 
   it('maps listing categories to a boost tier, and pauses furniture and interiors', () => {
@@ -410,5 +411,36 @@ describe('AppleIapService.handleNotification', () => {
       expect(payments.fulfilPaidPayment).not.toHaveBeenCalled();
     }
     void notification;
+  });
+});
+
+describe('the platform fee on iOS', () => {
+  const held = { id: 'l1', ownerId: 'u1', category: 'apartment', publishState: 'pending_checkout' };
+  const fee = { propertyListingFee: 50, coworkingPgStorageListingFee: 50, furnitureInteriorsListingFee: 0, allowLivePublishWithPendingPayment: false };
+  const setup = (listing: Record<string, unknown> = held) => {
+    const made = makeService();
+    made.prisma.listing.findUnique.mockResolvedValue(listing);
+    made.prisma.platformFeeSetting.findUnique.mockResolvedValue(fee);
+    made.prisma.applePurchaseIntent.create.mockResolvedValue({ id: 'intent1' });
+    return made;
+  };
+
+  it('sells the fee for a held ad, in its category tier', async () => {
+    const { service } = setup();
+    await expect(service.createIntent('u1', { type: 'listing_fee', listingId: 'l1' })).resolves.toEqual({
+      intentId: 'intent1',
+      productId: `${P}listingfee.property`,
+    });
+  });
+
+  it('does not sell it for an ad that owes none', async () => {
+    const { service } = setup({ ...held, publishState: 'live' });
+    await expect(service.createIntent('u1', { type: 'listing_fee', listingId: 'l1' })).rejects.toThrow(BadRequestException);
+  });
+
+  it('refuses a boost, before any charge, while the fee is unpaid', async () => {
+    const { service, prisma } = setup();
+    await expect(service.createIntent('u1', { type: 'boost', listingId: 'l1', boostDays: 7 })).rejects.toThrow('platform fee');
+    expect(prisma.applePurchaseIntent.create).not.toHaveBeenCalled();
   });
 });

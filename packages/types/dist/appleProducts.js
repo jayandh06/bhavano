@@ -4,6 +4,7 @@ exports.ALL_APPLE_PRODUCT_IDS = exports.APPLE_CREDITS_PRODUCT_ID = exports.APPLE
 exports.appleSubscriptionsFor = appleSubscriptionsFor;
 exports.appleBoostTierFor = appleBoostTierFor;
 exports.appleBoostProductId = appleBoostProductId;
+exports.appleListingFeeProductId = appleListingFeeProductId;
 exports.isAppleConsumableProductId = isAppleConsumableProductId;
 exports.isAppleProductId = isAppleProductId;
 /** The product ids for In-App Purchase on the iOS app — the contract between the app, the server
@@ -41,17 +42,23 @@ function appleBoostTierFor(category) {
 function appleBoostProductId(tier, boostDays) {
     return id(`boost.${tier}.${boostDays}d`);
 }
+/** The platform fee to publish one ad, in the same two tiers as boosts. Its price is the one set in App Store Connect, not the admin's:
+ * the admin fee only decides whether a category owes it. */
+function appleListingFeeProductId(tier) {
+    return id(`listingfee.${tier}`);
+}
 exports.APPLE_CREDITS_PRODUCT_ID = id("credits.pack");
 /** Every product id, subscriptions first. */
 exports.ALL_APPLE_PRODUCT_IDS = [
     ...exports.APPLE_SUBSCRIPTIONS.map((p) => p.productId),
     ...["property", "other"].flatMap((tier) => exports.APPLE_BOOST_DAYS.map((days) => appleBoostProductId(tier, days))),
     exports.APPLE_CREDITS_PRODUCT_ID,
+    ...["property", "other"].map(appleListingFeeProductId),
 ];
-/** Boosts and credit packs are consumables (they can be bought again); plans are subscriptions.
+/** Boosts, listing fees and credit packs are consumables (they can be bought again); plans are subscriptions.
  * Matters when finishing a transaction. */
 function isAppleConsumableProductId(productId) {
-    return productId.startsWith(id("boost.")) || productId === exports.APPLE_CREDITS_PRODUCT_ID;
+    return productId.startsWith(id("boost.")) || productId.startsWith(id("listingfee.")) || productId === exports.APPLE_CREDITS_PRODUCT_ID;
 }
 function isAppleProductId(productId) {
     return !!productId && exports.ALL_APPLE_PRODUCT_IDS.includes(productId);

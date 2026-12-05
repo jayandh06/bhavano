@@ -164,6 +164,7 @@ export class PaymentsController {
   createAppleIntent(@Body() dto: CreateAppleIntentDto, @CurrentUser() user: RequestUser) {
     if (dto.type === 'subscription') return this.appleIap.createIntent(user.id, { type: 'subscription', productId: dto.productId ?? '' });
     if (dto.type === 'credits') return this.appleIap.createIntent(user.id, { type: 'credits' });
+    if (dto.type === 'listing_fee') return this.appleIap.createIntent(user.id, { type: 'listing_fee', listingId: dto.listingId ?? '' });
     return this.appleIap.createIntent(user.id, { type: 'boost', listingId: dto.listingId ?? '', boostDays: dto.boostDays ?? 0 });
   }
 
