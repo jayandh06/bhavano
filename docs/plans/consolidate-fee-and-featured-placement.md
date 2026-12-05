@@ -1,6 +1,6 @@
 # One screen for the platform fee and Featured, and ads saved at Preview
 
-## Status: built (2026-12-05); not merged or deployed. Not yet clicked through in a browser or on a phone.
+## Status: built (2026-12-05); not merged or deployed. Automated browser tests only; not clicked through by hand or on a phone.
 
 Request: the platform fee and the Featured price showed on two screens (Preview, and "Show your ad to more …"). Show
 them on one screen on desktop, mobile browser and both apps. An ad whose seller does not pay is still saved, stays off
@@ -45,7 +45,10 @@ Only where payments are enabled (not the US), and not for admin-assisted posting
   it would a new one. Only added or swapped photos are processed again. `adminReviewed` goes back to false.
 - The save runs behind the Preview screen; the button waits for it. A failed save is silent, except duplicate photos
   and the ad limit; posting tries again and reports.
-- Preview needs sign-in (as before) and now also a verified phone, where the market verifies phones.
+- Preview needs sign-in (as before). Where the market verifies phones, saving also needs a verified phone: the web asks
+  for it once Preview is showing (closing the prompt leaves the ad unsaved until posting), the apps before Preview.
+- On the web, nothing may await a server call between pressing Preview and showing it: doing so broke the browser's
+  Back button from Preview.
 - The draft keeps the ad's id, so a reload does not create a second ad. "Start over" takes a new id.
 - A `previewOnly` ad takes no ad slot, does not block others from using its photos, and does not send its seller to
   the payment screen after login. Paying or publishing from My listings checks the slot limit and clears the flag.

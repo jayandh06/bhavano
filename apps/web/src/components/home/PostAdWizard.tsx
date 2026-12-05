@@ -2061,14 +2061,7 @@ export function PostAdWizard({
       requireLogin({ onSuccess: () => void onPreview() });
       return;
     }
-    if (market.paymentsEnabled && market.publishRequiresVerifiedPhone && !assistedMode) {
-      // A failed lookup never blocks Preview: Post ad checks again.
-      const contact = await getUserContactAction().catch(() => null);
-      if (contact && !contact.phone) {
-        requireVerifiedPhone({ onSuccess: () => void onPreview() });
-        return;
-      }
-    }
+    // Do not await a server call before this: doing so broke the browser's Back from Preview (post-ad-preview-back).
     // The restore notice has done its job once the seller has gone through the details.
     setDraftRestored(false);
     setStep("review");
@@ -2172,6 +2165,15 @@ export function PostAdWizard({
     // code (the US): the BFF does not ask there either.
     const publisherPromise =
       assistedMode || !market.publishRequiresVerifiedPhone ? Promise.resolve(null) : getUserContactAction();
+
+    // The ad is stored on reaching Preview and needs a verified phone, so there it is asked for before any upload.
+    if (!posting) {
+      const contact = await publisherPromise;
+      if (contact && !contact.phone) {
+        requireVerifiedPhone({ onSuccess: saveAtPreview });
+        return;
+      }
+    }
 
     // Uploaded with up to 3 in flight at once (runWithConcurrency) rather than one at a time —
     // see docs/plans/posting-speed-and-progress.md: sequential upload of every photo then every
@@ -2435,10 +2437,14 @@ export function PostAdWizard({
     setStep("success");
   }
 
+  function saveAtPreview() {
+    previewSaveRef.current = previewSaveRef.current.then(() => publish("preview")).catch(() => undefined);
+  }
+
   // Reaching Preview stores the ad, so it is kept (hidden, for an admin to see) even if the seller leaves there.
   useEffect(() => {
     if (step !== "review" || !market.paymentsEnabled || assistedMode || !token || scenarioFilledRef.current) return;
-    previewSaveRef.current = previewSaveRef.current.then(() => publish("preview")).catch(() => undefined);
+    saveAtPreview();
     // Once per arrival on Preview, with that render's values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, token]);
