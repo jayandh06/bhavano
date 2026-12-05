@@ -61,6 +61,8 @@ Product Hunt is a one-time launch with a date and images, so plan it rather than
 web apps are next deployed. Add other profile URLs the same way.
 
 ### Product Hunt launch (scheduled for 2026-12-08)
+Decided 2026-12-05: keep the date, with the US still empty. Before the day: replace the gallery images and the logo
+avatar; on the day, someone answers comments; ask for feedback, never upvotes.
 Saved on Product Hunt with the text below, tag Home, pricing "Free Options", role maker, and 5 links filled from the
 site. The gallery images are the site's share banner, which lists India categories only; replace them before launching.
 - **Name:** Bhavano
