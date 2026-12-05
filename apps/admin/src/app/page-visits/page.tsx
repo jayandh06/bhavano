@@ -76,7 +76,8 @@ const HIGHLIGHT_OPTIONS: { value: string; label: string }[] = [
   { value: "ad", label: "Ad posted (live or pending)" },
   { value: "featured", label: "Featured listing" },
   { value: "requirement", label: "Requirement posted" },
-  { value: "purchased", label: "Has purchased" },
+  { value: "purchased", label: "Has purchased (any visit)" },
+  { value: "purchased_here", label: "Paid in this visit" },
   { value: "active", label: "Active purchase now" },
 ];
 
@@ -298,7 +299,7 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
             child of <table>, but inputs inside cells associate with an ancestor form just fine.
             Sorting is the exception: those are plain links (SortableHeader), so clicking a column
             doesn't require pressing Apply. */}
-        {summary && <PageVisitSummaryStrip summary={summary} sp={sp} activeHighlight={highlight} />}
+        {summary && <PageVisitSummaryStrip summary={summary} sp={sp} activeHighlight={highlight} timeZone={adminMarket().timeZone} />}
         <form method="get">
           <div
             style={{

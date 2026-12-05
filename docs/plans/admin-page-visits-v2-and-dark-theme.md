@@ -102,7 +102,7 @@ What's missing is **the summary**: you can only read it row by row. The proposed
 
 ### As built (2026-12-05): B4, B3, B5, B1
 
-Built in the suggested order. B2 and B6 followed in a second batch (below); B7 and B8 are **not built** yet. B7 still waits on the open question about
+Built in the suggested order. B2 and B6 followed in a second batch, B8 in a third (below); B7 is **not built** yet. B7 still waits on the open question about
 exporting email, phone and IP.
 
 - **B3 column chooser:** this uses `?cols=` in the URL, the same shape as the Listings table, **not**
@@ -182,6 +182,27 @@ B7 and B8 are still **not built**.
     - The row shows the filters they *ended* on, with "+N filter changes" (or "+N repeat views" when the query never
       changed).
     - The row number is the run's first position in the raw trail, so the numbers still match the page count.
+
+### As built (2026-12-05, third batch): B8
+
+B7 is the only item still **not built**.
+
+- **B8 previous period:** the summary returns `previous` with the same headline figures for the same-length window
+  just before the range, plus that window's `from` and `to`. Every other filter stays unchanged.
+  - The window comes from `previousPeriod()` in `apps/bff/src/admin/page-visit-period.ts`, which is tested. Both bounds
+    are inclusive instants, so 7 IST days compare with the 7 IST days before them. An open-ended range gets `null`.
+  - The headline counts were extracted into `pageVisitCounts()`, and the summary runs it twice in parallel.
+  - Top lists and the daily trend aren't compared.
+- **What the strip shows:**
+  - Sessions get ▲/▼ with a percentage, and logged-in accounts and each highlight count get a compact one.
+  - Below the sessions figure: "vs 22 Nov – 28 Nov", in the market's time zone.
+  - A figure that was 0 shows "+N" instead of a percentage.
+  - The deltas use text inks, not green/red: more of something isn't good for every figure, and the arrow carries the
+    direction.
+  - The previous figure is in each delta's tooltip.
+  - `previous` is optional in the type, for a BFF older than the admin.
+- The same batch also split **Purchased** into paid *in this visit* vs *in another visit*. See
+  `admin-page-visit-highlights.md`, "Paid in this visit vs another visit".
 
 ### B1. Summary strip above the table *(high value, ~1 day)*
 A row of figures for the current filters and date range:

@@ -141,11 +141,22 @@ export function ActiveFilterChips({ chips, resetHref }: { chips: FilterChip[]; r
   );
 }
 
+/** The `highlight=` value each summary figure applies: the same word, except the summary's camelCase purchasedHere. */
+const HIGHLIGHT_PARAM: Record<keyof PageVisitSummaryDto["highlights"], string> = {
+  ad: "ad",
+  featured: "featured",
+  requirement: "requirement",
+  purchased: "purchased",
+  purchasedHere: "purchased_here",
+  active: "active",
+};
+
 const HIGHLIGHT_FIGURES: { key: keyof PageVisitSummaryDto["highlights"]; label: string }[] = [
   { key: "ad", label: "Ad posted" },
   { key: "featured", label: "Featured" },
   { key: "requirement", label: "Requirement" },
-  { key: "purchased", label: "Purchased" },
+  { key: "purchased", label: "Purchased (any visit)" },
+  { key: "purchasedHere", label: "Paid in this visit" },
   { key: "active", label: "Active purchase" },
 ];
 
@@ -155,11 +166,15 @@ export function PageVisitSummaryStrip({
   summary,
   sp,
   activeHighlight,
+  timeZone,
 }: {
   summary: PageVisitSummaryDto;
   sp: SearchParams;
   activeHighlight: string | undefined;
+  /** The market's, for naming the previous period's days. */
+  timeZone: string;
 }) {
+  const prev = summary.previous ?? null;
   const anonymous = summary.sessions - summary.loggedInSessions;
   const anonymousShare = summary.sessions > 0 ? Math.round((anonymous / summary.sessions) * 100) : 0;
   return (
@@ -173,21 +188,34 @@ export function PageVisitSummaryStrip({
       }}
     >
       <Card title="Sessions">
-        <Big>{summary.sessions.toLocaleString()}</Big>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+          <Big>{summary.sessions.toLocaleString()}</Big>
+          {prev && <Delta now={summary.sessions} before={prev.sessions} />}
+        </div>
         <Small>
-          {summary.uniqueUsers.toLocaleString()} logged-in {summary.uniqueUsers === 1 ? "account" : "accounts"} ·{" "}
-          {anonymousShare}% anonymous
+          {summary.uniqueUsers.toLocaleString()} logged-in {summary.uniqueUsers === 1 ? "account" : "accounts"}
+          {prev && (
+            <>
+              {" "}
+              <Delta now={summary.uniqueUsers} before={prev.uniqueUsers} compact />
+            </>
+          )}{" "}
+          · {anonymousShare}% anonymous
         </Small>
+        {prev && <Small>vs {periodLabel(prev.from, prev.to, timeZone)}</Small>}
       </Card>
       <Card title="Highlights">
         <div style={{ display: "grid", gridTemplateColumns: "1fr auto", rowGap: 3, columnGap: 10, fontSize: 12.5 }}>
           {HIGHLIGHT_FIGURES.map(({ key, label }) => {
+            // purchasedHere is absent from an older BFF (mid-deploy): skip the row rather than show a wrong zero.
             const count = summary.highlights[key];
-            const active = activeHighlight === key;
+            if (count === undefined) return null;
+            const active = activeHighlight === HIGHLIGHT_PARAM[key];
             return (
               <Row key={key} label={label} active={active}>
+                {prev && prev.highlights[key] !== undefined && <Delta now={count} before={prev.highlights[key]!} compact />}{" "}
                 {count > 0 && !active ? (
-                  <Link href={withParamsHref(sp, { highlight: key })} prefetch={false} style={{ fontWeight: 700 }}>
+                  <Link href={withParamsHref(sp, { highlight: HIGHLIGHT_PARAM[key] })} prefetch={false} style={{ fontWeight: 700 }}>
                     {count.toLocaleString()}
                   </Link>
                 ) : (
@@ -364,6 +392,31 @@ function Legend({ color, label }: { color: string; label: string }) {
     <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--text-soft)" }}>
       <span aria-hidden style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
       {label}
+    </span>
+  );
+}
+
+/** "22 Nov – 28 Nov": the previous period's days, in the market's time zone (the bounds are that zone's midnights). */
+function periodLabel(from: string, to: string, timeZone: string): string {
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone });
+  const a = day(from);
+  const b = day(to);
+  return a === b ? a : `${a} – ${b}`;
+}
+
+/** ▲ / ▼ against the previous period (B8). In text inks, not green/red: more sessions isn't "good" for every figure,
+ * and the arrow plus the number carry the direction without colour. The exact previous figure is in the tooltip. */
+function Delta({ now, before, compact }: { now: number; before: number; compact?: boolean }) {
+  const diff = now - before;
+  const title = `Previous period: ${before.toLocaleString()}`;
+  const style: React.CSSProperties = { fontSize: compact ? 11 : 12, fontWeight: 700, color: diff === 0 ? "var(--muted)" : "var(--text-soft)", whiteSpace: "nowrap" };
+  if (diff === 0) return <span title={title} style={style}>{compact ? "=" : "no change"}</span>;
+  const arrow = diff > 0 ? "▲" : "▼";
+  // A percentage from zero is meaningless, so a figure that was 0 shows the plain difference.
+  const amount = before === 0 ? `+${diff.toLocaleString()}` : `${Math.round((Math.abs(diff) / before) * 100)}%`;
+  return (
+    <span title={title} aria-label={`${diff > 0 ? "up" : "down"} ${amount} on the previous period (${before.toLocaleString()})`} style={style}>
+      {arrow} {amount}
     </span>
   );
 }
