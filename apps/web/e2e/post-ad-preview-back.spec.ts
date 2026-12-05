@@ -21,7 +21,7 @@ test.describe("post-ad preview back button", () => {
     }).toPass({ timeout: 60_000 });
 
     await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
-    await page.locator('input[type="file"][accept^="image/"]').setInputFiles(PHOTOS);
+    await page.locator('#post-field-photos [data-upload-zone] input[type="file"]').setInputFiles(PHOTOS);
     // The seeded demo user has not said whether they are an owner or an agent, so the form asks.
     const owner = page.getByRole("button", { name: "Owner", exact: true });
     if (await owner.isVisible()) await owner.click();

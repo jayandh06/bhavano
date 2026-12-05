@@ -16,7 +16,7 @@ async function restoreDraftWithPhotos(page: Page) {
   await page.goto("/post");
   await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
 
-  await page.locator('input[type="file"][accept^="image/"]').setInputFiles(PHOTOS);
+  await page.locator('#post-field-photos [data-upload-zone] input[type="file"]').setInputFiles(PHOTOS);
   const owner = page.getByRole("button", { name: "Owner", exact: true });
   if (await owner.isVisible()) await owner.click();
   await expect(page.getByRole("button", { name: "Preview Ad" })).toBeEnabled({ timeout: 20_000 });

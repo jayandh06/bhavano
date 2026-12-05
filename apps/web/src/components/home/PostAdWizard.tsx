@@ -55,6 +55,7 @@ import { audienceFor } from "@bhavano/types/audience";
 import { reportPostAction } from "@/lib/postActionTrail";
 import { reportPostFieldEvent } from "@/lib/postFieldTrail";
 import type { PinSetMethod } from "@bhavano/types/postFieldEvents";
+import { suggestListingTitle } from "@bhavano/types/listingTitleSuggestion";
 import { reuseAttributes, type LastListingDetailsDto } from "@bhavano/types/listingReuse";
 import { attributeKeyForTarget, scrollToTarget } from "@/lib/postDetailsFocus";
 import { postDetailsIssues, previewButtonLabel } from "@bhavano/types/postDetailsIssues";
@@ -509,7 +510,15 @@ export function PostAdWizard({
   // field is currently set to (never a separately-chosen one) — see
   // docs/plans/plot-commercial-area-units-and-price-per-unit.md.
   const [priceMode, setPriceMode] = useState<"total" | "perUnit">("total");
-  const [title, setTitle] = useState("");
+  /** What the seller, a draft or the AI helper put in the title box. Until there is something, the box shows a title
+   * written from the answers instead (`suggestedTitle`, below; docs/plans/post-preview-confirmation-ux-plan.md, C1). */
+  const [ownTitle, setOwnTitle] = useState("");
+  const [titleIsOwn, setTitleIsOwn] = useState(false);
+  /** Set the title from code (a draft, the AI helper, a reset). Empty hands the box back to the suggestion. */
+  function setTitle(value: string) {
+    setOwnTitle(value);
+    setTitleIsOwn(value.trim() !== "");
+  }
   /** The "what is left" list under the sticky chip, for screens too narrow for the desktop side checklist. */
   const [checklistOpen, setChecklistOpen] = useState(false);
   // Grows when the map picker's reverse-geocode resolves to a just-created city (not in this
@@ -556,6 +565,8 @@ export function PostAdWizard({
   const askSellerType = profileSellerType === null && !categoryHasPostedBy && !assistedMode;
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [preparingPhotos, setPreparingPhotos] = useState(false);
+  /** Which picked photo is being prepared (shrunk and copied), so picking six shows progress instead of one long pause. */
+  const [photoPrep, setPhotoPrep] = useState<{ done: number; total: number } | null>(null);
   const [preparingVideos, setPreparingVideos] = useState(false);
   // Picked files are only added once checked (and photos resized), so Preview waits for them —
   // otherwise a Publish could go out without the media the seller just chose.
@@ -851,6 +862,16 @@ export function PostAdWizard({
     applyPreset();
   }
 
+  const suggestedTitle = suggestListingTitle({
+    category,
+    transactionType,
+    attributes,
+    area: areaQuery,
+    city: cities.find((c) => c.id === cityId)?.name ?? "",
+    marketId: market.id,
+  });
+  const title = titleIsOwn ? ownTitle : (suggestedTitle ?? "");
+
   // Off while posting for someone else: one seller's ad must never come back as the admin's own
   // next post.
   useEffect(() => {
@@ -865,7 +886,8 @@ export function PostAdWizard({
         price,
         priceQualifier,
         priceMode,
-        title,
+        // Only the seller's own title: a suggested one is written again from the answers when the draft comes back.
+        title: titleIsOwn ? ownTitle : "",
         cityId,
         city: cities.find((c) => c.id === cityId) ?? null,
         areaQuery,
@@ -886,7 +908,8 @@ export function PostAdWizard({
     price,
     priceQualifier,
     priceMode,
-    title,
+    ownTitle,
+    titleIsOwn,
     cityId,
     cities,
     areaQuery,
@@ -1336,9 +1359,11 @@ export function PostAdWizard({
     }
 
     setPreparingPhotos(true);
+    setPhotoPrep({ done: 0, total: candidates.length });
     const accepted: SelectedPhoto[] = [];
     const refused: string[] = [];
-    for (const picked of candidates) {
+    for (const [n, picked] of candidates.entries()) {
+      setPhotoPrep({ done: n, total: candidates.length });
       // A photo small enough to skip shrinking is still the picker's File, which only points at
       // the phone's copy; that copy can vanish before Post ad (29 Sept, Delhi: "Photo 1 can no
       // longer be read" a minute after the preview). Holding the bytes from the start avoids that.
@@ -1359,6 +1384,7 @@ export function PostAdWizard({
     // Every refused photo is named, not just the last one.
     if (refused.length > 0) setPhotoNotice({ kind: "file", text: refused.join("\n") });
     setPreparingPhotos(false);
+    setPhotoPrep(null);
     setPhotos((prev) => [...prev, ...accepted].slice(0, MAX_PHOTOS));
   }
 
@@ -1395,10 +1421,12 @@ export function PostAdWizard({
   function renderPhotosBlock() {
     return (
       <div id="post-field-photos" data-req={stateOf("photos")} className={`max-w-[720px] ${ringFor("photos")}`} ref={photoSectionRef}>
+        {/* "1 of 3" from the first look, not only after a blocked Preview: photos were the top blocker in every category
+          * (docs/plans/post-preview-confirmation-ux-plan.md, B1). */}
         <RequiredLabel
-          text={`Photos (${MIN_PHOTOS}-${MAX_PHOTOS})`}
+          text={`Photos (at least ${MIN_PHOTOS}, up to ${MAX_PHOTOS})`}
           done={photos.length >= MIN_PHOTOS}
-          pill={`Required: at least ${MIN_PHOTOS} (${photos.length} added)`}
+          pill={photos.length >= MIN_PHOTOS ? `${photos.length} added` : `${photos.length} of ${MIN_PHOTOS} added`}
         />
         {photos.length < MAX_PHOTOS && (
           // A styled label wrapping a hidden input rather than a bare <input type="file">.
@@ -1409,8 +1437,20 @@ export function PostAdWizard({
             accept={PHOTO_ACCEPT}
             onFiles={(files) => void onPhotosSelected(files)}
             icon="camera"
-            label={preparingPhotos ? "Preparing photos…" : photos.length > 0 ? "Add more photos" : "Add photos"}
-            hint={`JPG, PNG or WebP · up to ${PHOTO_SIZE_LABEL} each · ${MAX_PHOTOS - photos.length} more allowed`}
+            label={
+              photoPrep && photoPrep.total > 1
+                ? `Preparing photo ${photoPrep.done + 1} of ${photoPrep.total}…`
+                : preparingPhotos
+                  ? "Preparing photos…"
+                  : photos.length > 0
+                    ? "Add more photos"
+                    : `Add ${MIN_PHOTOS} or more photos`
+            }
+            hint={
+              photos.length === 0
+                ? `Pick several at once from your gallery · JPG, PNG or WebP · up to ${PHOTO_SIZE_LABEL} each`
+                : `JPG, PNG or WebP · up to ${PHOTO_SIZE_LABEL} each · ${MAX_PHOTOS - photos.length} more allowed`
+            }
           />
         )}
         {/* An extra, not a restriction: 3-6 photos and a video stay free (docs/plans/featured-ad-benefits-and-media-limits.md). */}
@@ -1429,7 +1469,7 @@ export function PostAdWizard({
             already be in use on another listing — remove {duplicatePhotoNos.length === 1 ? "it" : "them"} or replace with a different photo.
           </p>
         )}
-        {photos.length > 0 && (
+        {(photos.length > 0 || photos.length < MIN_PHOTOS) && (
           <div className="flex flex-wrap gap-2.5 mt-2.5">
             {photos.map((photo, i) => (
               <div key={photo.previewUrl} className="relative">
@@ -1466,6 +1506,28 @@ export function PostAdWizard({
                   ×
                 </button>
               </div>
+            ))}
+            {/* The photos still needed, as empty slots that open the picker: the target is visible before anything is
+              * added, and each slot is a large tap target of its own. */}
+            {Array.from({ length: Math.max(0, MIN_PHOTOS - photos.length) }, (_, k) => photos.length + k + 1).map((no) => (
+              <label
+                key={`slot-${no}`}
+                data-photo-slot
+                className="h-[100px] w-[100px] rounded-lg border-[1.5px] border-dashed border-border bg-surface-alt flex flex-col items-center justify-center gap-0.5 cursor-pointer text-muted"
+              >
+                <input
+                  type="file"
+                  accept={PHOTO_ACCEPT}
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    void onPhotosSelected(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <span className="text-xl leading-none">+</span>
+                <span className="text-[11px] font-bold">{preparingPhotos ? "…" : `Photo ${no}`}</span>
+              </label>
             ))}
           </div>
         )}
@@ -1960,7 +2022,7 @@ export function PostAdWizard({
     // fetch, no rate-limit hit.
     if (!opts?.listingId) {
       if (
-        (title.trim() || description.trim()) &&
+        ((titleIsOwn && ownTitle.trim()) || description.trim()) &&
         !window.confirm("Replace your current Title and Description with AI-generated versions?")
       ) {
         return;
@@ -2982,7 +3044,11 @@ export function PostAdWizard({
                 required
                 value={title}
                 maxLength={TITLE_MAX_LENGTH}
-                onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX_LENGTH))}
+                onChange={(e) => {
+                  // Typed, even when emptied: clearing the box to write a new title must not bring the suggestion back.
+                  setOwnTitle(e.target.value.slice(0, TITLE_MAX_LENGTH));
+                  setTitleIsOwn(true);
+                }}
                 className={`${fieldClass} flex-1`}
               />
               <span
@@ -2991,6 +3057,9 @@ export function PostAdWizard({
                 {title.length}/{TITLE_MAX_LENGTH}
               </span>
             </div>
+            {!titleIsOwn && suggestedTitle && (
+              <p className="text-xs text-muted mt-1 mb-0">Written from your answers. Change it if you like.</p>
+            )}
             {fieldMessage("title")}
           </div>
 
