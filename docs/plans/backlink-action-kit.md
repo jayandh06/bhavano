@@ -33,7 +33,8 @@ Checked 2026-12-05:
 | Tracxn | Signed in; the search did not finish, so unknown (a web search showed no Bhavano profile) |
 
 Crunchbase is **not yet updated**: editing needs a Google or LinkedIn account connected to the Crunchbase login, then
-Crunchbase's review (up to one business day). Approved change: short description to the shared one line, "About the
+Crunchbase's review (up to one business day). The owner reported connecting on 2026-12-05; the editor still showed the
+authentication pop-up (buttons greyed), so try again after 2026-12-08. Approved change: short description to the shared one line, "About the
 Company" to the shared longer paragraph, and capitalise "Technologies" in the legal name if the owner agrees.
 
 Text to use (US and India):
