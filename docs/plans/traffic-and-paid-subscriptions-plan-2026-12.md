@@ -1,6 +1,8 @@
 # Traffic and paid subscriptions: analysis and 90-day plan (2026-12-05)
 
-## Status: analysis and proposal; nothing changed in the product or ad accounts
+## Status: proposal. Action 1 (renewal reminders: results, email, after-expiry message) deployed to India 2026-12-05, WhatsApp not built; nothing else changed
+
+The figures below are from before that deploy.
 
 Follows [`growth-and-monetization-analysis-2026-10.md`](growth-and-monetization-analysis-2026-10.md). India only.
 
