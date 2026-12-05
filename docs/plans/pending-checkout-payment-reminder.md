@@ -199,3 +199,10 @@ OAuth error 200 (`API access blocked`) for both the sender lookup and token-perm
 The app now routes this reminder through MSG91 like welcome and ad-posted notifications. Meta
 template approval does not automatically provide an MSG91 template namespace; the MSG91 dashboard
 template configuration is still required before this route can send.
+
+**Fix (2026-12-05): doubled button URL.** The approved `pending_checkout_reminder_v3` button is
+`https://www.bhavano.com/my-listings?openPublishCheckout={{1}}` (checked against Meta's API), but
+`Msg91Provider.sendPendingCheckoutReminder` filled `{{1}}` with `my-listings?openPublishCheckout=<id>`,
+so every WhatsApp reminder linked to `…?openPublishCheckout=my-listings?openPublishCheckout=<id>` and
+opened no checkout. The suffix is now just the listing id. 51 reminders went out with the broken link,
+the last on 2026-10-20.

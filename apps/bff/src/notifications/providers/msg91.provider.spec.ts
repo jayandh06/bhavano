@@ -86,7 +86,8 @@ describe('Msg91Provider.sendPendingCheckoutReminder', () => {
             button_1: {
               subtype: 'url',
               type: 'text',
-              value: 'my-listings?openPublishCheckout=listing-123',
+              // The approved template's base URL already ends in `my-listings?openPublishCheckout=`.
+              value: 'listing-123',
             },
           },
         },

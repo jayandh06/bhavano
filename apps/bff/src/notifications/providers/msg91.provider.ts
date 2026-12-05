@@ -527,7 +527,9 @@ export class Msg91Provider {
     return this.sendListingStatusReminder(phone, vars, {
       templateKey: 'MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_TEMPLATE_NAME',
       namespaceKey: 'MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_NAMESPACE',
-      buttonSuffix: `my-listings?openPublishCheckout=${listingId}`,
+      // The approved template's button URL already ends in `/my-listings?openPublishCheckout=`; sending the path
+      // again produced `?openPublishCheckout=my-listings?openPublishCheckout=<id>`, which opened no checkout.
+      buttonSuffix: listingId,
       method: 'sendPendingCheckoutReminder',
       label: 'pending-checkout',
     });
