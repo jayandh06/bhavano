@@ -487,7 +487,7 @@ export async function generateMetadata({
       // " — Bhavano", so the explicit suffix produced "Buy Properties in India | Bhavano — Bhavano".
       title: heading,
       // Lower-cased to read as a sentence; a country name keeps its capitals (India's text is as it has always been).
-      description: `Browse ${keepCountryName(heading.toLowerCase())} across every city on Bhavano. Post your own ad free — no brokerage.`,
+      description: `Browse ${keepCountryName(heading.toLowerCase())} across every city on Bhavano. Post your own ad — no brokerage.`,
       alternates: { canonical: path },
     };
   }

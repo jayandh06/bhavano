@@ -14,6 +14,16 @@ Related: [`monetization-boosted-listings-premium-tiers.md`](monetization-boosted
 
 ---
 
+## Wording that no longer says posting is free (2026-12-05)
+
+Ahead of charging a fee, the claim was removed from the India home page intro, the description of the all-cities browse
+pages, and the web and app help answers, which now say a category's fee is shown before payment. The ad landing card's
+"Free to post" already follows the configured fee. The app help text reaches users with the next app update. Not changed:
+the terms (section 9) and the refund policy do not name the platform fee; the 2026 Diwali banner says "Post a free ad"
+but its dates have passed.
+
+---
+
 ## Goals
 
 1. **Checkout gate** — If the advertiser selected Boost and/or Instant Alerts, the ad must **not
