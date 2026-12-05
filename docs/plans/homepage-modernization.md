@@ -2,7 +2,8 @@
 
 Status: **in progress.** Phase 0 (baseline) done 2026-12-05. Phase 1 shipped 2026-12-05: INP fix (tracking
 scripts load after page load), INP reporter, rail image sizes, no fade on first-screen cards and parallel fetches
-(ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay open.
+(ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay fixed
+(3.44 s → 20 ms; see "PageSpeed after Phases 1–2"). Desktop lab TBT 550 ms from GTM/Pixel open.
 Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results.
 
 Builds on, and must not contradict:
@@ -207,7 +208,7 @@ build pointed at the production API (same data), back to back.
   robots/links identical to production on `/`, `/?city=bengaluru`, `/?category=rentLease`; CLS 0 at
   375 px; logged-out favourite still saves on the device.
 - **Still open:** LCP render delay (re-run PageSpeed now that tracking loads after page load) and
-  item 5.
+  item 5. *Render delay since fixed: see "PageSpeed after Phases 1–2" below.*
 
 ## Phase 2 — design foundation (tokens, not components)
 
@@ -238,7 +239,7 @@ Tokens only, no component restructuring. All in `globals.css`, mapped through `@
   `text-gold-ink`.
 - **New colour tokens:** `gold-ink`, `on-gold`, `danger`, `danger-soft`, `on-danger`, each with a
   dark value. Replaced every hard-coded `#b3413a` (92 class uses plus 2 inline styles),
-  `#fdf1f0` (3) and `#3a2e0f` (3) across 49 files, so danger states now theme correctly in dark mode.
+  `#fdf1f0` (3) and `#3a2e0f` (3) across 48 components, so danger states now theme correctly in dark mode.
 - **Type scale:** `text-2xs` 11, `text-meta` 13, `text-body` 15, `text-title` 19, `text-display`
   26 (px, with line heights). Defined only: the app uses ~20 distinct arbitrary sizes (13 px is the
   most common), and mass-replacing them would restyle every page at once. Components adopt the scale
@@ -253,6 +254,33 @@ Tokens only, no component restructuring. All in `globals.css`, mapped through `@
   smaller, JS unchanged. Title, description, canonical, headings, JSON-LD and links identical.
   Typecheck clean, 396 tests pass; `lint` shows the same 4 react-hooks errors that already exist
   on master.
+- Shipped in PR #203, deployed to India and US 2026-12-05 (`sha-2e11ffbb`).
+
+### PageSpeed after Phases 1–2 (2026-12-05, `/`, Lighthouse 13.6)
+
+Keyless API still out of quota, so via pagespeed.web.dev. A second mobile run a minute later
+returned the cached report (identical to the millisecond), so this is effectively one run.
+
+| | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | SI |
+|---|---|---|---|---|---|---|---|---|---|
+| Mobile, Phase 0 | 87 | 96 | 100 | 100 | 1.1 s | 4.0 s | 40 ms | 0.001 | — |
+| Mobile, now | 90 | **100** | 100 | 100 | 1.1 s | **3.4 s** | 130 ms | 0.001 | 2.5 s |
+| Desktop, now (no Phase 0 run) | 77 | 100 | 100 | 100 | 0.3 s | 0.4 s | **550 ms** | 0 | 0.9 s |
+
+- **LCP render delay fixed: 3.44 s → 20 ms.** Mobile LCP breakdown is now TTFB 280 ms, load delay
+  540 ms, load 1,090 ms, render delay 20 ms. The phone no longer waits on main-thread work to paint
+  the first Featured photo; what is left is the photo download itself (Phase 3/4 territory: smaller
+  first image, or a server-rendered hero).
+- **Accessibility 96 → 100:** the colour-contrast failures are gone.
+- **Desktop TBT 550 ms (score 77) is third-party:** of 1.3 s JS CPU, GTM/gtag 642 ms and the Meta
+  Pixel 278 ms; first-party 815 ms (main chunk 425 ms). On a fast desktop the page reaches `load`
+  almost at once, so the after-idle tracking scripts still run inside Lighthouse's blocking window.
+  Mobile TBT rose 40 → 130 ms for the same reason. Lab-only so far: real users are judged by INP,
+  which the Phase 1 reporter now logs (`[inp]` lines in Loki). Options if field INP doesn't recover:
+  delay tracking until first interaction or a longer idle, or trim GTM tags (two gtag configs plus
+  `gtm.js`).
+- Field data (CrUX, 28 days) unchanged so far: LCP 1.9 s, INP 242 ms, CLS 0.01. Re-check from
+  about 2026-12-19, when half the window postdates the fixes.
 
 ## Phase 3 — above-the-fold redesign (highest risk, smallest scope)
 
