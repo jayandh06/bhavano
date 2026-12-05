@@ -39,7 +39,7 @@ function make(overrides: { user?: Record<string, unknown> | null } = {}) {
     { get: jest.fn().mockReturnValue('') } as unknown as ConfigService,
     {} as NotificationsService,
     { uploadClickConversion } as unknown as GoogleAdsConversionProvider,
-    { completePendingPublish, getMine } as unknown as ListingsService,
+    { completePendingPublish, getMine, markSubmitted: jest.fn() } as unknown as ListingsService,
     { getRedeemableCreditSummary: jest.fn().mockResolvedValue(null) } as unknown as ReferralsService,
     { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
   );

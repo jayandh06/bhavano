@@ -1,5 +1,7 @@
 # Platform fee (admin) + checkout gate when paid add-ons are selected
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): ads are also saved as pending_checkout when the seller reaches Preview (previewOnly).
+
 ## Status: implemented (2026-09-23) — Phase 1
 
 Supersedes the **accepted failure mode** in

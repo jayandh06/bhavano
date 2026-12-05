@@ -615,7 +615,7 @@ export class AdminService {
   async forcePublishListing(id: string, adminId: string): Promise<ListingDetailDto> {
     const existing = await this.prisma.listing.findUnique({
       where: { id },
-      select: { id: true, publishState: true },
+      select: { id: true, publishState: true, previewOnly: true },
     });
     if (!existing) throw new NotFoundException(`Listing ${id} not found`);
 
@@ -627,7 +627,9 @@ export class AdminService {
       await this.sendModerationMessage(
         id,
         adminId,
-        'An admin published this ad without payment (fee waived / settled offline).',
+        existing.previewOnly
+          ? 'An admin published this saved ad before you posted it. No payment was taken.'
+          : 'An admin published this ad without payment (fee waived / settled offline).',
       );
     } else if (wasScheduled) {
       await this.sendModerationMessage(id, adminId, 'An admin published this ad ahead of its scheduled time.');

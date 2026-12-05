@@ -269,7 +269,7 @@ function MyListingRow({
           </span>
           {isPendingPublish && (
             <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-[#b3413a] text-[#b3413a]">
-              Not live — payment pending
+              {item.previewOnly ? "Not posted yet" : "Not live — payment pending"}
             </span>
           )}
           {item.publishState === "scheduled" && item.publishAt && (
@@ -285,7 +285,9 @@ function MyListingRow({
           {listingPriceText(item, "full")} {item.priceQualifier} · {item.area}, {item.cityName}
         </div>
         {isPendingPublish && (
-          <p className="text-[12.5px] text-[#b3413a] m-0 mt-1.5">Not visible to buyers until you complete payment.</p>
+          <p className="text-[12.5px] text-[#b3413a] m-0 mt-1.5">
+            Not visible to buyers until you {item.previewOnly ? "post it" : "complete payment"}.
+          </p>
         )}
         <div className="flex gap-3 text-[11.5px] text-muted mt-1.5">
           <span className="flex items-center gap-1"><Icon name="eye" /> {item.viewCount}</span>

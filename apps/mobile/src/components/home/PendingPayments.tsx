@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "
 import type { ListingCategory } from "@bhavano/types";
 import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
 import { useAppTheme } from "../../theme/ThemeContext";
-import { fetchListingById, fetchPlanPricing } from "../../lib/bffClient";
+import { fetchListingById, fetchPlanPricing, publishWithoutPayment } from "../../lib/bffClient";
 import { startListingPublishCheckout } from "../../lib/listingPublishCheckout";
 import { useMyListingsQuery } from "../../lib/queries";
 import { IosBoostSheet, IosListingFeeSheet } from "./IosPurchaseSheets";
@@ -29,6 +29,28 @@ export function PendingPayments({ accessToken }: { accessToken: string | null })
       await new Promise((r) => setTimeout(r, 1500));
     }
     return false;
+  }
+
+  // An ad only saved at Preview may owe nothing, on either platform: then it is published as it is.
+  async function onFinish(id: string, category: ListingCategory, previewOnly: boolean) {
+    if (previewOnly) {
+      setBusyId(id);
+      setError(null);
+      try {
+        const { platformFee } = await fetchPlanPricing();
+        if (platformFee.allowLivePublishWithPendingPayment || !platformFeeApplies(category, platformFee)) {
+          await publishWithoutPayment(accessToken!, id);
+          setBusyId(null);
+          void refetch();
+          return;
+        }
+      } catch {
+        setError({ id, message: "Couldn't publish. Please try again." });
+        setBusyId(null);
+        return;
+      }
+    }
+    await (Platform.OS === "ios" ? onIosPay(id, category) : onAndroidPay(id));
   }
 
   // Asked at the tap, so the sheet matches the fee as it stands now.
@@ -72,9 +94,9 @@ export function PendingPayments({ accessToken }: { accessToken: string | null })
 
   return (
     <View style={[styles.card, { borderColor: "#b3413a", backgroundColor: colors.surface }]}>
-      <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text }}>Pending payments</Text>
+      <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text }}>Ads not live yet</Text>
       <Text style={{ fontSize: 12.5, color: colors.muted, marginTop: 4 }}>
-        These ads aren&apos;t visible to buyers until the payment is completed.
+        These ads aren&apos;t visible to buyers until you finish posting them.
       </Text>
       {pending.map((item) => (
         <View key={item.id} style={[styles.row, { borderTopColor: colors.border }]}>
@@ -88,9 +110,7 @@ export function PendingPayments({ accessToken }: { accessToken: string | null })
             <Text style={{ fontSize: 12.5, color: "#c0554b", marginTop: 6 }}>{error.message}</Text>
           ) : null}
           <Pressable
-            onPress={() =>
-              void (Platform.OS === "ios" ? onIosPay(item.id, item.category) : onAndroidPay(item.id))
-            }
+            onPress={() => void onFinish(item.id, item.category, !!item.previewOnly)}
             disabled={busyId === item.id}
             style={[styles.button, { borderColor: colors.green, opacity: busyId === item.id ? 0.6 : 1 }]}
           >
@@ -98,7 +118,7 @@ export function PendingPayments({ accessToken }: { accessToken: string | null })
               <ActivityIndicator color={colors.green} />
             ) : (
               <Text style={{ color: colors.green, fontWeight: "700", fontSize: 13.5 }}>
-                {error?.id === item.id ? "Retry payment" : "Complete payment"}
+                {item.previewOnly ? "Finish posting" : error?.id === item.id ? "Retry payment" : "Complete payment"}
               </Text>
             )}
           </Pressable>

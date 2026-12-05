@@ -1,5 +1,7 @@
 # Pending-checkout payment reminder ("finish posting your ad")
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): ads only previewed get different wording by email and push, and no WhatsApp.
+
 ## Context
 
 A listing that needs a platform fee or an elected Boost stays in `publishState: 'pending_checkout'`

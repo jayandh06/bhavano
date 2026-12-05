@@ -51,10 +51,10 @@ test.describe("post-ad draft photo restore", () => {
     const owner = page.getByRole("button", { name: "Owner", exact: true });
     if (await owner.isVisible()) await owner.click();
     await page.getByRole("button", { name: "Preview Ad" }).click();
-    // The preview asks how to alert the owner; "none of these" needs no email or app. Then the button reads "Reach more <audience>"
-    // (disabled until a channel is chosen).
+    // The preview asks how to alert the owner; "none of these" needs no email or app. Then the button reads "Post ad", or
+    // "Pay ₹N and publish" where the category has a platform fee (disabled until a channel is chosen).
     await page.getByRole("checkbox", { name: /None of these can reach me/ }).check();
-    await page.getByRole("button", { name: /^Reach more/ }).click();
+    await page.getByRole("button", { name: /^(Post ad|Pay .* and publish)$/ }).click();
     await expect(page.getByText("Your ad is live!")).toBeVisible({ timeout: 60_000 });
   });
 });

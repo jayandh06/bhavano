@@ -438,7 +438,7 @@ describe('PaymentsService.createListingPublishOrder — skipping Boost with no p
       { get: jest.fn().mockReturnValue('key') } as unknown as ConfigService,
       {} as NotificationsService,
       {} as GoogleAdsConversionProvider,
-      { completePendingPublish } as unknown as ListingsService,
+      { completePendingPublish, markSubmitted: jest.fn() } as unknown as ListingsService,
       {} as ReferralsService,
       { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
     );

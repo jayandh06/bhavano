@@ -1,0 +1,5 @@
+Hi {{name}},
+
+Your ad "{{title}}" is saved on Bhavano, but you haven't posted it yet, so nobody can see it.
+
+Tap below to check it and publish. Nothing needs to be filled in again.

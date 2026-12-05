@@ -1,5 +1,7 @@
 # Post-ad draft autosave (web and mobile)
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): the draft keeps the ad id, and reaching Preview also saves the ad on the server.
+
 Status: built (2026-09-28).
 
 ## Why
