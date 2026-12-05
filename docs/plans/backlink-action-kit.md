@@ -27,7 +27,7 @@ Checked 2026-12-05:
 | Site | State |
 |---|---|
 | Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Now names India and the US. |
-| Wellfound | No page at `/company/bhavano`; not signed in |
+| Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
 | AlternativeTo | Not listed; not signed in |
 | Product Hunt | No product found; not signed in |
 | Tracxn | Signed in; the search did not finish, so unknown (a web search showed no Bhavano profile) |
@@ -41,9 +41,12 @@ Text to use (US and India):
 - **Description:** the shared longer paragraph under "Profile copy"
 - **Website:** `https://www.bhavano.com`. Location: Karur, Tamil Nadu, India (as on Crunchbase and LinkedIn)
 
+The Wellfound page came with a recruiter (hiring) account; no job was posted. Not checked while signed out. Still
+empty there: image, social links, company type, funding.
+
 Product Hunt is a one-time launch with a date and images, so plan it rather than filing it as a profile.
 
-`SAME_AS`: the Crunchbase URL is in pull request #160 (branch `seo-sameas-crunchbase`), live after it merges and the
+`SAME_AS`: the Crunchbase and Wellfound URLs are in pull request #160 (branch `seo-sameas-crunchbase`), live after it merges and the
 web apps are next deployed. Add other profile URLs the same way.
 
 ## Order of work
