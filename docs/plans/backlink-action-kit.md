@@ -26,16 +26,14 @@ copy-and-send material. The order of work, pitches and target are for India; the
 Checked 2026-12-05:
 | Site | State |
 |---|---|
-| Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Its description says India only. |
+| Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Now names India and the US. |
 | Wellfound | No page at `/company/bhavano`; not signed in |
 | AlternativeTo | Not listed; not signed in |
 | Product Hunt | No product found; not signed in |
 | Tracxn | Signed in; the search did not finish, so unknown (a web search showed no Bhavano profile) |
 
-Crunchbase is **not yet updated**: editing needs a Google or LinkedIn account connected to the Crunchbase login, then
-Crunchbase's review (up to one business day). The owner reported connecting on 2026-12-05; the editor still showed the
-authentication pop-up (buttons greyed), so try again after 2026-12-08. Approved change: short description to the shared one line, "About the
-Company" to the shared longer paragraph, and capitalise "Technologies" in the legal name if the owner agrees.
+Crunchbase **updated on 2026-12-05** (short description and "About the Company", both checked on the public
+page). The legal name there still reads "Finfolia technologies LLP" with a lowercase t.
 
 Text to use (US and India):
 - **Short, up to 60 characters:** Rent, buy and sell property in India and the US
