@@ -19,17 +19,15 @@ Server verification needs **no secret**: it checks Apple's signature against App
 certificates (bundled). The App Store Connect API/In-App Purchase `.p8` key is only for calling
 Apple's server API (not used yet), so step 3 under "What only you can do" is not needed for v1.
 
-What the app does NOT sell on iOS in v1, and what happens instead: the listing publish fee and
-Instant Alerts on their own (the fee defaults to 0, so no iOS user is blocked today; if an admin
-turns one on, iOS shows "needs a payment that can't be made in the iPhone app" and never links to
-the website).
+What the app does NOT sell on iOS: Instant Alerts on their own. The listing platform fee is sold since
+2026-12-05 (below).
 
 **Posting with a boost on iOS (2026-10-20):** the ad is created held in `pending_checkout`, as on
 Android/web, and the boost is bought through IAP before anything is shown as published. The server
 (`PaymentsService.fulfilPaidPayment`, `listing_boost` branch) publishes a held ad when it verifies
 the Apple boost purchase. A cancelled or failed purchase leaves the ad unpublished and the wizard
 shows "Payment failed ... tap Post ad to try again" (create is idempotent on the client-generated id).
-A listing publish fee still has no iOS product and is still refused. The Plans screen has a
+The Plans screen has a
 "Pending payments" section (`PendingPayments.tsx`) listing held ads on both platforms: iOS reopens
 the boost purchase sheet, Android reruns the Razorpay publish checkout. Not yet tested against a
 sandbox purchase; no unit test yet for the held-ad publish branch.
@@ -37,6 +35,27 @@ sandbox purchase; no unit test yet for the held-ad publish branch.
 Known gaps: refunded consumables are recorded but their benefit is not reversed (logged for a human
 to review); there is no `GET` for Apple purchase history beyond the existing `/purchases` list;
 boosts ignore the web's per-listing-value price bands (flat tiers only).
+
+## Platform fee on iPhone (2026-12-05): built, not yet released or tested against Apple
+
+- **Products:** two consumables, `com.finfolia.bhavano.listingfee.property` and `...listingfee.other` (same two tiers
+  as boosts). Furniture and interiors have none, so a fee on them cannot be paid on iPhone.
+- **Price:** whatever each product is set to in App Store Connect. The admin fee only decides *whether* a category owes
+  it, so changing the rupee amount in admin does not change what iPhone users pay. The posting screen shows Apple's price.
+- **Flow:** intent `{type: "listing_fee", listingId}` (owner only, and only while the held ad still owes the fee);
+  fulfilment publishes the ad. With Featured chosen too there are two App Store purchases, fee first: if the second
+  is cancelled the ad stays posted without Featured.
+- **Where:** posting wizard, Plans → Pending payments, and "Complete payment to publish" in My listings (leads to Plans).
+- **Skip routes closed (server):** while a fee is unpaid, a boost order or Apple boost intent is refused before any
+  charge, and so is the "publish without Featured" cancel call. The website button now pays the fee alone.
+- **Older iPhone builds** cannot pay the fee; they are refused a boost on a held ad rather than charged.
+
+**Release order (the fee must be set last):**
+1. Create both products in App Store Connect with a price point, and submit them with the build.
+2. Deploy the server and website.
+3. Release the new iPhone build and, once it is live, raise the forced-update minimum.
+4. Sandbox-test a fee purchase.
+5. Only then set the fee in admin → Plans.
 
 **One notification address for every market (2026-11-30):** see [US iPhone payments](us-ios-payments.md) for how notices for
 US purchases are passed to the US server.

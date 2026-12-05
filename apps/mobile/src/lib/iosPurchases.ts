@@ -12,6 +12,8 @@ import { isAppleConsumableProductId, isAppleProductId } from "@bhavano/types/app
 export type IosPurchaseRequest =
   | { type: "subscription"; productId: string }
   | { type: "boost"; listingId: string; boostDays: 7 | 15 | 30 }
+  /** The platform fee that publishes a held ad. */
+  | { type: "listing_fee"; listingId: string }
   | { type: "credits" };
 
 export type IosPurchaseOutcome =
