@@ -56,5 +56,10 @@ test.describe("post-ad draft photo restore", () => {
     await page.getByRole("checkbox", { name: /None of these can reach me/ }).check();
     await page.getByRole("button", { name: /^(Post ad|Pay .* and publish)$/ }).click();
     await expect(page.getByText("Your ad is live!")).toBeVisible({ timeout: 60_000 });
+    // The confirmation leads with the ad, and ends with what to do next (docs/plans/post-preview-confirmation-ux-plan.md, section 4).
+    const ad = page.locator("[data-confirm-ad]");
+    await expect(ad.getByRole("link", { name: "View my ad" })).toBeVisible();
+    await expect(ad.getByRole("link", { name: "Edit" })).toBeVisible();
+    await expect(page.locator("[data-confirm-next]").getByRole("button", { name: /Post another ad/ })).toBeVisible();
   });
 });

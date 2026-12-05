@@ -1,7 +1,8 @@
 # Better Post an ad, Preview and confirmation pages (website and apps)
 
 Status: proposal (2026-12-05). Built so far: location measurement and two small location fixes (section 7), the
-photo counter and the suggested title (section 8), and the Preview page (section 9). The rest is not built.
+photo counter and the suggested title (section 8), the Preview page (section 9) and the confirmation page (section 10).
+The rest is not built.
 
 Builds on what is already live, and does not repeat it: the "N left / Next" chip and jump-to-first-problem
 ([post-details-step-experience.md](post-details-step-experience.md)), form v2 at 50% with location first and one photos
@@ -88,13 +89,15 @@ autosave, and one money screen with ads saved at Preview ([consolidate-fee-and-f
 ## 4. Confirmation
 
 1. Lead with the ad itself, including a link to the live ad page and its full address, then share it on WhatsApp
-   (the share card is already there).
+   (the share card is already there). **Built, section 10.**
 2. **"Get enquiries instantly":** in the apps, ask for notification permission here, when the reason is obvious; on
-   the website, offer WhatsApp or email alerts.
+   the website, offer WhatsApp or email alerts. **Website: already covered** by the required alert-channel question on
+   Preview and the app card here. The app part waits for a store release.
 3. **Featured:** offer it inline on the confirmation, with the price and a one-line comparison, instead of a link to a
    second page. Compare Featured sales for two weeks against the old offer screen (it converted about 4% of posted
-   ads).
+   ads). **Built, section 10** (decision 2 taken as recommended, with the user's go-ahead to build section 4).
 4. Next actions: Post another ad (keeps city and contact details), Edit, My listings, and get the app (website only).
+   **Built, section 10.**
 
 ## 5. Order of work and how to measure
 
@@ -115,7 +118,7 @@ autosave, and one money screen with ads saved at Preview ([consolidate-fee-and-f
 ## 6. Decisions for the owner
 
 1. Allow posting with fewer than 3 photos for some categories, with a reminder, or keep 3?
-2. Featured on the confirmation: inline (recommended) or keep the separate page?
+2. Featured on the confirmation: inline (recommended) or keep the separate page? **Inline, built 2026-12-05.**
 3. Ask Meta to approve a new WhatsApp reminder template for unpaid ads?
 4. Start with location (biggest exit) or photos and title (most blocked taps)? Recommended: location.
 
@@ -203,3 +206,24 @@ Website only (form v1 and v2). No server change.
 
 **Measure:** Preview to posted in the admin Post-ad funnel, two weeks after deploy, against 77% (web, 5 Nov to 5 Dec,
 before the fee and the one money screen) and the figure for the two weeks before this deploy.
+
+## 10. Confirmation page (built 2026-12-05)
+
+Website only. No server change.
+
+- **The ad first:** under "Your ad is live!" (or "Your ad is posted!" when a free ad is held back), the ad's card, its
+  place ("Whitefield, Bengaluru"), and **View my ad** and **Edit** buttons.
+- **Featured on this page:** the separate "Show your ad to more …" screen behind "Make it Featured →" is gone. The same
+  offer now sits on the confirmation: the question, "Optional: your ad stays up either way", the benefits list, and the
+  same duration picker and checkout (`BoostBundlePicker`, source `post_success`, events under `screen=offer`), above
+  the share and app cards. Paying turns it into the existing "Your ad is now Featured" box.
+- **Next actions** at the bottom: Post another ad (a fresh form with `?city=<slug>`; the seller stays signed in, so
+  their contact details carry over), My listings, Feedback on posting. Add photos and Add a video stay.
+- New Page-visits events: `edit_ad`, `post_another`, `my_listings` (labels in the admin `pageTrail.ts`).
+  `make_featured` and `skipped` are no longer sent.
+
+**Not covered by an automated browser test:** reaching this page needs photo uploads, which CI does not have
+(`E2E_CAN_UPLOAD`); the posting spec checks it where uploads work.
+
+**Measure:** Featured bought from `post_success` as a share of posted ads, for two weeks, against about 4% from the
+old offer screen.
