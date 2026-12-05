@@ -51,7 +51,7 @@ Indexed 8,502, not indexed 10,134 (report dated 30/11). Web search clicks are ri
 
 Also: manual actions and security none; HTTPS and breadcrumbs clean; product snippets and merchant listings have no invalid
 items (the merchant warnings ask for shipping and returns, which do not apply to property); no Core Web Vitals field data.
-Only the India sitemap was submitted; `/us/sitemap.xml` was not.
+Only the India sitemap was submitted at first; `/us/sitemap.xml` was submitted on 2026-12-05 (Success, 15 pages).
 
 Live check: 147 of 148 sampled sitemap URLs were fine. Of 142 `/buy` and `/rent-lease` city pages in the sitemap, one was
 `noindex` (`/indore/rent-lease`): its only rental was a PG, which that page does not show. **Fixed:** the sitemap and the
