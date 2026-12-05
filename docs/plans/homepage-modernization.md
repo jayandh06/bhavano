@@ -97,7 +97,10 @@ pagespeed.web.dev UI. Do three runs per phase from here on.
 | `/` | 200 | 370 KB / 48.8 KB | 1 | `https://www.bhavano.com` | Organization, WebSite, FAQPage | 151 (95) | 32 | 6 |
 | `/?city=bengaluru` | 200 | 375 KB / 56.2 KB | 1 | `https://www.bhavano.com` | Organization | 142 (81) | 28 | 6 |
 | `/?category=rentLease` | 200 | 336 KB / 42.7 KB | 1 | `https://www.bhavano.com` | Organization | 104 (62) | 32 | 6 |
-| `/us` | **500** | 61 KB | 0 | `…/us/` | — | 0 | — | — |
+| `/us` (after the fix below) | 200 | 172 KB / 27.5 KB | 1 | `https://www.bhavano.com/us/` | Organization, WebSite, FAQPage | 105 (65) | 10 | 2 |
+
+US: title "Bhavano — Homes for Rent and Sale", H1 "Rent, buy and list homes across the United
+States", `robots: index, follow`, same 16 scripts / 301 KB gzip and 15.1 KB gzip CSS as India.
 
 Same on all India variants: 16 first-party scripts, 301 KB gzip (998 KB raw); 1 stylesheet
 15.3 KB gzip; 21–25 remaining inline `style=` attributes; `robots: index, follow`. Largest chunks
@@ -112,9 +115,16 @@ Same on all India variants: 16 first-party scripts, 301 KB gzip (998 KB raw); 1 
   Free tools and guides · Frequently asked questions.
 
 **Found along the way:**
-- **`https://www.bhavano.com/us` returns HTTP 500 every time** (Next error page; `/us/about` is 200;
-  `api.us.bhavano.com/health` and `/locations/cities` are 200). It is `noindex` and not launched, so
-  no SEO cost today, but it must be fixed before the US launches and before US is measured here.
+- **`https://www.bhavano.com/us` returned HTTP 500 every time — fixed 2026-12-05.** The US API answered
+  the homepage's `GET /listings` with 503 "Database schema is out of date" (Prisma P2021/P2022) while
+  every other call was 200, so only the homepage broke (`/us/about` was fine). The US `bff` image
+  `20261205143336_2ccd383f` had been deployed about 30 minutes earlier without its migration, and
+  `20261205090000_add_listing_preview_only` (adds `Listing.previewOnly BOOLEAN NOT NULL DEFAULT
+  false`) was pending. Ran `prisma migrate deploy` in the US `bff` container (the same step
+  `scripts/deploy-from-registry.ps1` runs unless `-SkipMigrate`); `/us` and `/us?category=rentLease`
+  are 200 since. The 500 page carried `noindex`, but the working page is `index, follow`, so the
+  outage was on an indexable URL. Lesson: when a deploy includes a new migration, don't pass
+  `-SkipMigrate`, and check `/us` (not only `/us/about`) after a US deploy.
 - **Category tabs (All, Buy, Rent & Lease, PG, Coworking) are `<button>`s, not links**, so crawlers
   don't follow them. The homepage SEO sections already link the browse pages, so this is not a loss,
   but Phase 3 can turn them into `<Link>`s to the `/{transaction}` browse pages for extra internal
