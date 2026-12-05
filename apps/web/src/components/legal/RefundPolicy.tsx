@@ -7,6 +7,8 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
 export const POLICY_UPDATED = "29 November 2026";
 /** The US refund page, which gained the iPhone app's wording after the shared date. */
 export const US_REFUND_UPDATED = "30 November 2026";
+/** India's refund page, which names the platform fee. The US charges none. */
+export const INDIA_REFUND_UPDATED = "5 December 2026";
 
 const contact = (
   <Link href="/contact" className="text-green font-bold">
@@ -21,12 +23,12 @@ const contact = (
 export function RefundPolicy({ marketId }: { marketId: MarketId }) {
   const { androidPaymentsEnabled: androidSells, iosPaymentsEnabled: appleSells } = MARKETS[marketId];
   return (
-    <StaticPageLayout title="Refund and cancellation policy" updated={marketId === "us" ? US_REFUND_UPDATED : POLICY_UPDATED}>
+    <StaticPageLayout title="Refund and cancellation policy" updated={marketId === "us" ? US_REFUND_UPDATED : INDIA_REFUND_UPDATED}>
       <PageSection heading="What this covers">
         <p className="m-0">{ENTITY_TAGLINE}.</p>
         <p className="m-0 mt-2">
           Paid features bought on the Bhavano website{androidSells ? " or Android app" : ""}: Featured ads, Instant Alerts, plans and
-          contact credits.
+          contact credits.{marketId === "in" && " Also the platform fee for publishing an ad, where one applies."}
         </p>
       </PageSection>
 
@@ -35,6 +37,12 @@ export function RefundPolicy({ marketId }: { marketId: MarketId }) {
           Each is a digital service that starts when your payment is confirmed. Once it has started, the payment is not refundable,
           including when you sell or rent the property, close your ad, or do not use the whole period or all credits.
         </p>
+        {marketId === "in" && (
+          <p className="m-0 mt-2">
+            The platform fee is a one-time charge to publish one ad, and its service starts when the ad is published. It does not make
+            the ad Featured, and it does not promise any enquiry, sale or rental.
+          </p>
+        )}
       </PageSection>
 
       <PageSection heading="When we refund">
