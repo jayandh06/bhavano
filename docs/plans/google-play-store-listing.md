@@ -83,7 +83,8 @@ Store listing language: en-IN only, no AI translations while the app itself is E
 - **Full description:** below. No "best"/"#1"/emoji per Play's metadata policy.
 - **Posting fee (2026-12-05):** the "A platform fee applies" line below is out of date; every platform fee is
   currently 0 in India and the US. The replacement line is in [`app-store-listing-text.md`](app-store-listing-text.md)
-  (not yet entered in Play Console). The fee is an admin setting, so check it before editing either listing.
+  (sent for Google's review on 2026-12-05; the text block below still shows the old line). The fee is an admin setting,
+  so check it before editing either listing.
 
 ```text
 Bhavano is a property classifieds app for buying, renting and leasing across India: houses, apartments, villas, plots, PG accommodation, coworking desks, storage and commercial spaces, plus furniture and interiors. Browse freely, with no login needed to look around.
