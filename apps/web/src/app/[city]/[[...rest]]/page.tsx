@@ -19,6 +19,7 @@ import {
 } from "@/lib/bff";
 import { rankAreasForLinks } from "@/lib/areaRanking";
 import { areasNearestFirst } from "@/lib/nearbyCopy";
+import { listingMetaDescription, listingMetaTitle } from "@/lib/listingMetaText";
 import { sessionAccessToken, sessionHeaderName } from "@/lib/session";
 import { CATEGORY_LABELS, isListingCategory, isTransactionType, resolveArea, resolveCity, formerCityRedirectPath } from "@/lib/browseRoute";
 import { buildBrowsePath, buildListingPath } from "@/lib/listingPath";
@@ -289,16 +290,6 @@ function listingSummary(listing: Pick<ListingDetailDto, "description" | "specs" 
   return own || listing.specs.join(", ") || listing.title;
 }
 
-/** Search engines truncate a meta description around 160 characters, and a description can now be
- * 4000. Cuts at a word boundary rather than mid-word, and only when there is something to gain —
- * a string already inside the limit is returned untouched. */
-function truncateForMeta(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
-}
-
 function listingJsonLd(listing: ListingDetailDto) {
   // priceOnRequest listings ("Contact for price") have no real amount to report — emitting
   // `price: "0"` would be actively misleading to crawlers/rich results, so the whole Offer is
@@ -518,24 +509,15 @@ export async function generateMetadata({
     const listing = await fetchListingMeta(extractListingId(parsed.listingSlugId)).catch(() => null);
     if (!listing) return {};
     const canonicalPath = buildListingPath(listing);
-    const priceText = [listing.price, listing.priceQualifier].filter(Boolean).join(" ");
-    // With no seller-written description the summary is only the specs ("Single, Men"), so every similar
-    // listing in an area got the identical meta description (flagged as duplicates by a site audit, 2026-10-20:
-    // PGs in Marathahalli, Dum Dum and Aundh). The title leads in that case so each page's text is its own.
-    // A seller's own description already differs per listing and is used as before.
-    const hasOwnDescription = !!plainListingDescription(listing.description ?? "");
-    const description = truncateForMeta(
-      hasOwnDescription
-        ? `${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`
-        : `${listing.title}: ${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`,
-    );
-    // Sellers write titles of any length — up to a whole sentence — and the layout appends
-    // " — Bhavano" to the <title>, which pushed many past what a results page shows (about 60
-    // characters) and was flagged by the SEO audit. The shortened form is only for <title>; the
-    // page's heading, the share cards and the structured data keep the seller's full text.
-    const metaTitle = truncateForMeta(listing.title, 50);
+    // What and where, added to the seller's own words — lib/listingMetaText.ts. Only the <title> and
+    // the description: the page's heading, the share card titles and the structured data keep the
+    // seller's full text.
+    const marketId = buildMarket().id;
+    const description = listingMetaDescription(listing, plainListingDescription(listing.description ?? ""), marketId);
+    const metaTitle = listingMetaTitle(listing, marketId);
     return {
-      title: metaTitle,
+      // `absolute` leaves off the layout's " — Bhavano" when there is no room for it.
+      title: metaTitle.branded ? metaTitle.text : { absolute: metaTitle.text },
       description,
       alternates: { canonical: canonicalPath },
       // No `images` key at all (rather than an explicit `[]`) when the listing has no photo —
