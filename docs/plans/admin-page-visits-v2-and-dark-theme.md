@@ -1,0 +1,161 @@
+# Admin: Page visits enhancements + dark theme (plan, 2026-12-05)
+
+**Status: Part A (dark theme) built 2026-12-05; Part B (Page visits) not started.** Asked for: "enhance the Page
+visits in admin, make admin support dark theme". The owner chose dark theme first.
+Admin is authenticated and `robots: noindex`, so neither part has SEO impact.
+
+Related docs this builds on (read before changing these areas): `admin-page-visit-highlights.md` (row colours/badges),
+`page-visits-one-row-per-user-per-day.md` (grouping), `page-visit-query-strings.md` (trail filters),
+`admin-page-visits-campaign-adgroup-names.md`, `analytics-bot-filtering-and-attribution.md` (Traffic filter),
+`admin-lazy-loaded-lists.md`, `admin-numbered-pagination.md`.
+
+---
+
+## Part A — Dark theme
+
+### As built (2026-12-05)
+- **Tokens** in `apps/admin/src/app/globals.css`: the dark set lives under `:root[data-theme="dark"]` and again
+  under `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }`, because CSS can't share one block.
+  New tokens: `--green-fill`, `--on-danger`, `--shadow`, and `--hl-{active,purchased,featured,featured-past,ad,requirement}-{tint,edge}`.
+  Light values are unchanged, so light mode looks the same apart from the near-identical reds becoming one `--danger`.
+- **`--green-fill`**: all 53 `background: var(--green)` uses were switched to it. Exceptions: the two unread dots and
+  the feedback star bars stay `--green`, because they're accents, not fills behind text.
+- **Row highlights**: `RowHighlights.tsx` reads the `--hl-*` tokens.
+- **Sweep**: literal reds → `var(--danger)`, white on danger buttons → `var(--on-danger)`, popover shadows →
+  `var(--shadow)`, `var(--gold, #b8860b)` → `var(--gold)` (the fallback never applied).
+- **Choice**: `admin_theme` cookie (`system` | `light` | `dark`; missing means `system`). `src/lib/theme.ts` holds the
+  helpers. `layout.tsx` (now `async`, reads `cookies()`) sets `<html data-theme>`, or leaves it off for system.
+  `ThemeToggle.tsx` is a client leaf in `AdminNav` beside Logout and cycles System → Light → Dark without a reload.
+  It isn't shown on `/login` (no nav there); login follows the cookie or the device.
+- **Guard**: `src/lib/noHardcodedColours.test.ts` fails on any hex or coloured `rgb()/rgba()` in `src/**/*.ts(x)`.
+  It allows translucent black (shadows and backdrops) and the allowlisted `GoogleIcon.tsx` and `RotatablePhotoGrid.tsx`.
+- **Defaults chosen** (the open question wasn't answered): follow the system. Contrast values weren't measured with a
+  tool; they were picked by eye.
+- **Checked**: tests, typecheck and lint pass. In the browser: the login page in light and dark, the server-sent
+  attribute for each cookie value, and Light overriding a dark device. **Not checked visually:** the signed-in screens
+  (Page visits highlights, tables, forms, the toggle itself), because the local browser had no admin sign-in.
+
+### Plan as proposed
+
+### What's there today (checked)
+- No Tailwind or CSS framework: `apps/admin/src/app/globals.css` (333 lines) defines 11 tokens on `:root`
+  (`--bg`, `--surface`, `--surface-alt`, `--border`, `--text`, `--text-soft`, `--muted`, `--green`, `--on-green`,
+  `--gold`, `--danger`), and nearly all styling is inline `style={{…}}` reading those tokens
+  (~430 `color: var(--muted)`, ~190 `background: var(--surface)`, etc.).
+- About 20 files still hardcode colours (~60 occurrences). The biggest: `RowHighlights.tsx` (row tints and edges),
+  `OutreachContactsList.tsx`, `RotatablePhotoGrid.tsx`, plus ~10 places with a literal `#b3413a` (that's `--danger`)
+  and `#fff` text on coloured buttons. `GoogleIcon.tsx` brand colours stay as they are.
+- `--green` does two jobs: link/accent **text** (`color: var(--green)`, ~60 uses) and a **filled** background
+  under `--on-green` (~47 uses). The dark green that reads well on cream won't read on a dark background, so in
+  dark mode these two jobs need different values.
+
+### Approach
+1. **Tokens.** Keep the token names (so the ~1,000 inline uses don't change) and add a dark set:
+   ```css
+   :root { color-scheme: light; /* current values */ }
+   :root[data-theme="dark"] {
+     color-scheme: dark;
+     --bg: #121412; --surface: #1b1e1b; --surface-alt: #232723; --border: #343a34;
+     --text: #ece8df; --text-soft: #c9c4b8; --muted: #8f8a7f;
+     --green: #7fc4a6;      /* accent as text/links: light enough on dark */
+     --green-fill: #1f5a45; /* accent as a background */
+     --on-green: #eef4ef;
+     --gold: #d8b46c; --danger: #e0776f;
+     --shadow: rgba(0,0,0,.5);
+   }
+   ```
+   Add `--green-fill` (light value = today's `#0b3d2e`), then change the ~47 `background: var(--green)` uses to
+   `var(--green-fill)`. It's a mechanical change, and the codemod just has to match `background: "var(--green)"`.
+   `color-scheme` makes native controls (date inputs, selects, scrollbars) follow the theme without extra work.
+   Final values get a contrast check (WCAG AA 4.5:1 for `--muted` on `--surface` and `--surface-alt`).
+2. **Highlight colours.** Move `RowHighlights.tsx`'s tint/edge values to tokens
+   (`--hl-active-tint`, `--hl-active-edge`, …) with dark variants. On dark, tints need higher alpha and lighter edges.
+   This matters most for Page visits, since the row colours are the screen's main signal.
+3. **Sweep the leftovers.** Replace the literal `#b3413a`, `#c0392b` and `#c0554b` with `var(--danger)`, and `#fff`
+   on filled buttons with `var(--on-green)` or a new `--on-danger`. Change the `rgba(0,0,0,.14)` popover shadows in
+   globals.css to `var(--shadow)`. Then add a lint guard: a small vitest that greps `src/**/*.tsx` for hex/rgba literals
+   outside an allowlist (`GoogleIcon.tsx`), so new hardcoded colours fail CI.
+4. **Choosing the theme: System / Light / Dark.**
+   - Store the choice in an `admin_theme` cookie (no DB field needed, since this is per browser).
+   - Read the cookie in `layout.tsx` with `cookies()` and render `<html data-theme=…>` on the server. If it's
+     `system`, render no attribute. A `prefers-color-scheme: dark` media block applies the dark tokens to
+     `:root:not([data-theme="light"])`, so there's no flash and no inline script.
+   - Put a toggle at the bottom of `AdminNav` as a tiny client leaf: it sets the cookie and flips the attribute
+     without a reload. Only that leaf is `"use client"`.
+   - Note: `cookies()` in the root layout makes every admin route dynamic. They're all authenticated, so they're
+     already dynamic in practice. Confirm `next build` output shows no change in static/dynamic.
+5. **Check each screen** in both themes in the browser pane: dashboard, Page visits (with highlights and an open
+   trail), Listings, a listing detail page with photos, Users, Outreach, Settings, and the login page.
+
+**Size:** about 1 day. The token work is small; most of the time goes to the sweep and the visual pass.
+
+---
+
+## Part B — Page visits enhancements
+
+Today `/page-visits` is a 17-column table (`page.tsx` 517 lines + `PageVisitsTable.tsx` 388) with a filter bar,
+per-column header filters, highlights, grouping modes, an expandable trail and pagination. It's capable but dense.
+What's missing is **the summary**: you can only read it row by row. The proposed items are ordered by value per effort.
+**Pick which ones to build.**
+
+### B1. Summary strip above the table *(high value, ~1 day)*
+A row of figures for the current filters and date range:
+sessions · unique logged-in users · anonymous share · avg pages/session (already computed) ·
+counts for each highlight (Ad posted / Featured / Requirement / Purchased / Active), where clicking a figure applies
+that `highlight` filter. Also a small "top 5" list each for source/medium, landing path and campaign, where clicking
+one applies that filter.
+- BFF: new `GET /admin/page-visits/summary` taking the same `ListPageVisitsDto` filters, so it reuses `buildWhere`
+  and `highlightWhere`. Use `groupBy` and count queries. Don't add to the list endpoint, so paging stays cheap.
+- Server-rendered in `page.tsx` (`Promise.all` with the list fetch). No client JS.
+- Watch for: the highlight counts use the same four queries as `highlightWhere`. Over a wide date range they need
+  the same scan cap the grouped view has (`groupedScanCapped`), and they should say so when capped.
+
+### B2. Daily trend sparkline *(medium, ~0.5 day, depends on B1)*
+Sessions per IST day across the range, split humans vs logged-in, as inline SVG with no chart library
+(follow the dataviz skill's palette and use theme tokens, so it works in dark mode). Comes from the same summary endpoint.
+
+### B3. Column chooser *(high value for daily use, ~0.5 day)*
+17 columns forces horizontal scrolling. Add a "Columns" menu (checkboxes) that hides gclid, IP, Region, UTM campaign,
+Email/Mobile, and so on. Remember the choice in `localStorage` (or the `rememberedFilters` pattern if it should follow
+the URL). Defaults: Time, User, Pages, Device, Source/Medium, Campaign, Landing path, City.
+Hiding is done with CSS (`data-hide-col` attributes + `:nth-child` rules), so the server-rendered table and its
+header filters stay as they are.
+
+### B4. Sticky header and first column *(~2 hours)*
+`position: sticky` on `thead` and on the Time column, so the column labels and the row's time stay visible while
+scrolling either way. Check this against the `overflow-x: clip` note in globals.css. The scroll container is the
+table wrapper, so sticky needs `max-height` on that wrapper or it won't stick.
+
+### B5. Active-filter chips *(~0.5 day)*
+Under the filter bar, one chip per active filter ("Source: google ✕", "Campaign: Sell Villa ✕"), where ✕ links to the
+same URL without that param. Header-filter values are currently only visible inside small inputs in a scrolled table,
+so it's easy to forget a filter is on. Plain links, server-rendered.
+
+### B6. Trail panel improvements *(~0.5 day)*
+In the expanded trail: time spent on each page (already have `formatGap` between views, so show it as "2m 10s on
+this page"), mark entry and exit pages, and collapse identical consecutive filter-only views ("+3 filter changes").
+
+### B7. CSV export of the current filter *(~0.5 day)*
+An "Export CSV" link to a BFF route that streams the same query (capped, e.g. 50k rows). Admin-only, same guard as the
+list. Note: the export includes email/phone/IP, so it's personal data leaving the system. Confirm this is wanted.
+
+### B8. Compare to the previous period *(optional, ~0.5 day on top of B1)*
+Show each summary figure with a ▲/▼ against the same-length window just before it.
+
+### Not proposed
+- Live auto-refresh: it breaks the URL-driven form flow and polls the BFF.
+- Moving the table to client-side fetching: the page is deliberately a server component with a client leaf for the
+  trail (see `PageVisitsTable.tsx` header comment).
+
+---
+
+## Suggested order
+1. Dark theme A1–A4 first. It touches the shared tokens that any new Page visits UI should be built on.
+2. B4 + B3 + B5 (layout, no BFF change).
+3. B1 → B2 (new BFF endpoint + tests in `apps/bff/src/admin/`).
+4. B6, then B7/B8 only if wanted.
+
+## Open questions
+- Which B items to build.
+- Theme default: follow the system (proposed) or always light unless changed?
+- CSV export (B7): OK for it to include email, phone and IP?

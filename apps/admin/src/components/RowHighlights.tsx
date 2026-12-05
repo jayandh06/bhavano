@@ -2,14 +2,15 @@ import type { CSSProperties } from "react";
 
 /** Row highlights shared by the admin Page visits, Listings and Users screens, so one colour always means one thing.
  * Strongest first: a row takes the colour of the most valuable thing about it, and every applicable badge still shows.
- * Colours are translucent so they read on the page background. See docs/plans/admin-page-visit-highlights.md. */
+ * Colours are translucent so they read on the page background; the values are theme tokens (`--hl-*` in globals.css)
+ * with a light and a dark set. See docs/plans/admin-page-visit-highlights.md. */
 export const HIGHLIGHT_STYLES = {
-  activePurchase: { tint: "rgba(11, 61, 46, 0.16)", edge: "#0b3d2e", label: "Active purchase", hint: "Holds a paid boost, alert or plan right now" },
-  purchased: { tint: "rgba(11, 61, 46, 0.07)", edge: "#4f8a73", label: "Purchased", hint: "This account has paid at least once" },
-  featured: { tint: "rgba(201, 161, 90, 0.22)", edge: "#c9a15a", label: "Featured", hint: "Featured now (a running boost), or an ad from this visit that was" },
-  featuredPast: { tint: "rgba(201, 161, 90, 0.10)", edge: "#dcc791", label: "Was featured", hint: "Was featured before; the boost has ended" },
-  ad: { tint: "rgba(60, 110, 170, 0.10)", edge: "#3c6eaa", label: "Ad posted", hint: "An ad from this visit is live or on its way to going live" },
-  requirement: { tint: "rgba(130, 80, 170, 0.12)", edge: "#8250aa", label: "Requirement posted", hint: "A requirement was posted in this visit (open now, or ended)" },
+  activePurchase: { tint: "var(--hl-active-tint)", edge: "var(--hl-active-edge)", label: "Active purchase", hint: "Holds a paid boost, alert or plan right now" },
+  purchased: { tint: "var(--hl-purchased-tint)", edge: "var(--hl-purchased-edge)", label: "Purchased", hint: "This account has paid at least once" },
+  featured: { tint: "var(--hl-featured-tint)", edge: "var(--hl-featured-edge)", label: "Featured", hint: "Featured now (a running boost), or an ad from this visit that was" },
+  featuredPast: { tint: "var(--hl-featured-past-tint)", edge: "var(--hl-featured-past-edge)", label: "Was featured", hint: "Was featured before; the boost has ended" },
+  ad: { tint: "var(--hl-ad-tint)", edge: "var(--hl-ad-edge)", label: "Ad posted", hint: "An ad from this visit is live or on its way to going live" },
+  requirement: { tint: "var(--hl-requirement-tint)", edge: "var(--hl-requirement-edge)", label: "Requirement posted", hint: "A requirement was posted in this visit (open now, or ended)" },
 } as const;
 
 export type HighlightKey = keyof typeof HIGHLIGHT_STYLES;

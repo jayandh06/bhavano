@@ -260,7 +260,7 @@ const thStyle: React.CSSProperties = { padding: "10px 12px", fontSize: 11.5, fon
 const tdStyle: React.CSSProperties = { padding: "9px 12px", verticalAlign: "top" };
 
 const actionButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

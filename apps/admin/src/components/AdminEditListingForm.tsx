@@ -97,7 +97,7 @@ function YesNoToggle({ checked, onChange }: { checked: boolean; onChange: (value
         borderRadius: 999,
         border: "none",
         cursor: "pointer",
-        background: checked ? "var(--green)" : "var(--border)",
+        background: checked ? "var(--green-fill)" : "var(--border)",
         transition: "background-color 120ms",
         padding: 0,
       }}
@@ -163,7 +163,7 @@ function CheckboxDropdown({
             border: "1px solid var(--border)",
             borderRadius: 10,
             padding: 8,
-            boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
+            boxShadow: "0 8px 24px var(--shadow)",
             zIndex: 50,
             maxHeight: 220,
             overflowY: "auto",
@@ -1118,7 +1118,7 @@ const sectionSummaryStyle: React.CSSProperties = {
 };
 
 const primaryButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

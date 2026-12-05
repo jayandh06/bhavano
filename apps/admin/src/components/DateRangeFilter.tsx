@@ -155,7 +155,7 @@ function pillStyle(active: boolean): React.CSSProperties {
     padding: "6px 12px",
     borderRadius: 20,
     textDecoration: "none",
-    background: active ? "var(--green)" : "var(--surface)",
+    background: active ? "var(--green-fill)" : "var(--surface)",
     color: active ? "var(--on-green)" : "var(--text-soft)",
     border: `1px solid ${active ? "var(--green)" : "var(--border)"}`,
   };

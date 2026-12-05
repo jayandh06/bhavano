@@ -22,8 +22,8 @@ const STATUS_LABELS: Record<PaymentStatus, string> = {
 
 const STATUS_COLORS: Record<PaymentStatus, string> = {
   paid: "var(--green)",
-  created: "var(--gold, #b8860b)",
-  failed: "#c0554b",
+  created: "var(--gold)",
+  failed: "var(--danger)",
   refunded: "var(--muted)",
 };
 

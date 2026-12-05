@@ -151,7 +151,7 @@ export function ImportContactsPanel({ cities }: { cities: City[] }) {
         </label>
       </div>
 
-      {error && <span style={{ fontSize: 12, color: "#b3413a" }}>{error}</span>}
+      {error && <span style={{ fontSize: 12, color: "var(--danger)" }}>{error}</span>}
       {summary && <span style={{ fontSize: 12.5, color: "var(--green)" }}>{summary}</span>}
 
       {rows.length > 0 && (
@@ -193,12 +193,12 @@ export function ImportContactsPanel({ cities }: { cities: City[] }) {
                     <td style={{ padding: "6px 8px", whiteSpace: "nowrap" }}>
                       {r.contact.phone ?? "—"}
                       {r.kind && (
-                        <span style={{ marginLeft: 6, fontSize: 11, color: r.kind === "mobile" ? "var(--green)" : "#b3413a" }}>
+                        <span style={{ marginLeft: 6, fontSize: 11, color: r.kind === "mobile" ? "var(--green)" : "var(--danger)" }}>
                           {r.kind}
                         </span>
                       )}
                     </td>
-                    <td style={{ padding: "6px 8px", color: r.cityMatched ? "var(--text)" : "#b3413a" }}>
+                    <td style={{ padding: "6px 8px", color: r.cityMatched ? "var(--text)" : "var(--danger)" }}>
                       {r.contact.cityId ? "✓" : "no city"}
                     </td>
                     <td style={{ padding: "6px 8px", color: "var(--muted)" }}>

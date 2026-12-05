@@ -75,8 +75,8 @@ export function RecentLoginsTable({ items }: { items: UserLoginSummaryDto[] }) {
                     style={{
                       fontSize: 11,
                       fontWeight: 700,
-                      color: "var(--gold, #b8860b)",
-                      border: "1px solid var(--gold, #b8860b)",
+                      color: "var(--gold)",
+                      border: "1px solid var(--gold)",
                       borderRadius: 6,
                       padding: "2px 8px",
                       whiteSpace: "nowrap",

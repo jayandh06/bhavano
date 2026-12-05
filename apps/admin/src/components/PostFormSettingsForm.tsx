@@ -87,7 +87,7 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: "pointer",
-                  background: parsed === p ? "var(--green)" : "var(--surface)",
+                  background: parsed === p ? "var(--green-fill)" : "var(--surface)",
                   color: parsed === p ? "var(--on-green)" : "var(--text)",
                 }}
               >
@@ -119,7 +119,7 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
         onClick={onSave}
         disabled={saving || !changed}
         style={{
-          background: "var(--green)",
+          background: "var(--green-fill)",
           color: "var(--on-green)",
           border: "none",
           borderRadius: 8,

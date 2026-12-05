@@ -193,7 +193,7 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
                   style={{
                     height: "100%",
                     width: `${topOfFunnel > 0 ? Math.max(2, (step.sessions / topOfFunnel) * 100) : 0}%`,
-                    background: "var(--green)",
+                    background: "var(--green-fill)",
                   }}
                 />
               </div>
@@ -326,7 +326,7 @@ const selectStyle: React.CSSProperties = {
 const dateInputStyle: React.CSSProperties = { ...selectStyle, minWidth: "auto" };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

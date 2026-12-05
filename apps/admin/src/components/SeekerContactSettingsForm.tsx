@@ -63,7 +63,7 @@ export function SeekerContactSettingsForm({ initial }: { initial: SeekerContactS
         <button
           onClick={onSave}
           disabled={saving || !valid}
-          style={{ background: "var(--green)", color: "var(--on-green)", border: "none", borderRadius: 8, padding: "10px 16px", fontSize: 13.5, fontWeight: 700, cursor: saving || !valid ? "default" : "pointer", opacity: saving || !valid ? 0.6 : 1 }}
+          style={{ background: "var(--green-fill)", color: "var(--on-green)", border: "none", borderRadius: 8, padding: "10px 16px", fontSize: 13.5, fontWeight: 700, cursor: saving || !valid ? "default" : "pointer", opacity: saving || !valid ? 0.6 : 1 }}
         >
           {saving ? "Saving…" : "Save"}
         </button>

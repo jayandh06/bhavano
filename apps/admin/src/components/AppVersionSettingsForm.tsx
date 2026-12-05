@@ -94,7 +94,7 @@ export function AppVersionSettingsForm({ initial }: { initial: AppVersionSetting
         onClick={onSave}
         disabled={saving || !valid}
         style={{
-          background: "var(--green)",
+          background: "var(--green-fill)",
           color: "var(--on-green)",
           border: "none",
           borderRadius: 8,

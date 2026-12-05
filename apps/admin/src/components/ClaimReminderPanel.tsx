@@ -37,7 +37,7 @@ const labelStyle = {
 
 function buttonStyle(disabled: boolean, primary: boolean) {
   return {
-    background: primary ? "var(--green)" : "transparent",
+    background: primary ? "var(--green-fill)" : "transparent",
     color: primary ? "var(--on-green)" : "var(--text)",
     border: primary ? "none" : "1px solid var(--border)",
     borderRadius: 8,
