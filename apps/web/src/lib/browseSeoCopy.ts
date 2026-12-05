@@ -189,7 +189,7 @@ function buildIntroParagraphs(input: BrowseSeoCopyInput): string[] {
   }
 
   const paragraphs = [
-    `Browse ${listingTotal} listings for ${heading.toLowerCase()} on Bhavano. Ads are posted directly by owners and agents — no login required to search.`,
+    `Browse ${listingTotal} ${listingTotal === 1 ? "listing" : "listings"} for ${heading.toLowerCase()} on Bhavano. Ads are posted directly by owners and agents — no login required to search.`,
   ];
 
   // The All tab shows every category mixed together and has no filter row at all (see

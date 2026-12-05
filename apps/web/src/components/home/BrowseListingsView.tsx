@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import type { Area, City, ListingCardDto, ListingCategory } from "@bhavano/types";
+import type { Area, City, ListingCardDto, ListingCategory, NearbyListingsDto } from "@bhavano/types";
 import { requirementCriteriaFromBrowse } from "@bhavano/types/requirementQuestions";
 import { auth } from "@/auth";
 import { fetchListings, type ListingsQuery } from "@/lib/bff";
@@ -25,6 +25,7 @@ import { AreaOverview } from "./AreaOverview";
 import { AreaPrices } from "@/components/home/AreaPrices";
 import { CityOverview } from "./CityOverview";
 import { BrowseSeoIntro } from "./BrowseSeoIntro";
+import { NearbyListings } from "./NearbyListings";
 import { JsonLd } from "@/components/JsonLd";
 import { resolvePopularSearches } from "@/lib/popularSearches";
 import { marketCopy } from "@/lib/marketCopy";
@@ -92,6 +93,8 @@ export async function BrowseListingsView({
   pathAreaName,
   cityAreas,
   linkAreas,
+  exploreAreas,
+  nearby,
   allCities,
   noAreaSelected = false,
   filteredHeading,
@@ -119,6 +122,10 @@ export async function BrowseListingsView({
   /** The areas to link to from the intro, "Explore nearby" and the footer, most listings first.
    * `cityAreas` stays alphabetical for the area filter. Defaults to `cityAreas`. */
   linkAreas?: Area[];
+  /** "Explore nearby" order on an area page: closest first. Defaults to `linkAreas`. */
+  exploreAreas?: Area[];
+  /** Set only for a plain area page with too few listings of its own. */
+  nearby?: NearbyListingsDto | null;
   /** Every city, passed through to the footer's all-cities block — the caller already fetches
    * this for `popularCities`, so reuse it instead of Footer fetching it again. */
   allCities: City[];
@@ -335,6 +342,7 @@ export async function BrowseListingsView({
             <RequirementPrompt variant="inline" label={requirementLabel} criteria={requirementCriteria} cityName={cityName} />
           </div>
         )}
+        {page === 1 && !noAreaSelected && nearby && pathAreaName && <NearbyListings nearby={nearby} areaName={pathAreaName} />}
         {page === 1 && cityName && (
           <CityOverview cityName={cityName} cityId={cityAreas[0]?.cityId} segments={currentSegments} />
         )}
@@ -365,7 +373,7 @@ export async function BrowseListingsView({
             areaName={pathAreaName}
             segments={currentSegments}
             listingTotal={listingsPage.total}
-            cityAreas={linkAreas ?? cityAreas}
+            cityAreas={exploreAreas ?? linkAreas ?? cityAreas}
             part="links"
           />
         )}

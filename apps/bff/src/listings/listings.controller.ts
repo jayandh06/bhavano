@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { UnlockLeadContactResponseDto } from '@bhavano/types/seekerContact';
-import type { ContactRevealSettingsDto, PublicLoginNudgeDto, ListingClaimPreviewDto, ListingDetailDto, ListingInterestPage, ListingMetaDto, ListingSitemapEntry, ListingsPage, PopularSearchDto, RecordListingInterestResponseDto, RevealContactResponseDto } from '@bhavano/types';
+import type { ContactRevealSettingsDto, PublicLoginNudgeDto, ListingClaimPreviewDto, ListingDetailDto, ListingInterestPage, ListingMetaDto, ListingSitemapEntry, ListingsPage, NearbyListingsDto, PopularSearchDto, RecordListingInterestResponseDto, RevealContactResponseDto } from '@bhavano/types';
 import { VIDEO_LIMITS } from '@bhavano/types/videoLimits';
 import { AuthGuard, OptionalAuthGuard } from '../auth/guards/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -63,6 +63,14 @@ export class ListingsController {
   @Get('sitemap')
   sitemap(): Promise<ListingSitemapEntry[]> {
     return this.listingsService.findAllForSitemap();
+  }
+
+  // Before ":id", like "sitemap". Listings around an area, for area pages with few of their own.
+  @Get('nearby')
+  @UseGuards(OptionalAuthGuard)
+  nearby(@Query('areaId') areaId: string, @CurrentUser() user?: RequestUser): Promise<NearbyListingsDto> {
+    if (!areaId) throw new BadRequestException('areaId query param is required');
+    return this.listingsService.findNearby(areaId, user?.id);
   }
 
   // Also registered before ":id" — see the comment on "sitemap" above.

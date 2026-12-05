@@ -42,6 +42,7 @@ import type {
   PropertyTypeFilter,
   TransactionType,
   UserRole,
+  NearbyListingsDto,
 } from '@bhavano/types';
 import { LISTING_RENEW_ATTENTION_WINDOW_DAYS } from '@bhavano/types/listingLimits';
 import { categoryImagePlaceholder } from '@bhavano/types/tokens';
@@ -70,6 +71,7 @@ import { formatInrInWords, perUnitTotalPrice } from '@bhavano/types/priceWords';
 import { listingPriceIssue } from '@bhavano/types/priceBounds';
 import { MULTI_VALUE_FACTS, SEARCH_FACT_KEYS } from '@bhavano/types/searchFacts';
 import { MAX_BEDROOMS } from '@bhavano/types/bedrooms';
+import { areaCentre, coarsen, distanceKm, NEARBY_RADII_KM, pickRadius, roundToHalfKm } from './nearby';
 import { resolveVideoEntitlement } from '@bhavano/types/videoLimits';
 import { countFittingRequirements } from '../requirements/requirement-lead-ready';
 import { MAX_PHOTOS, MIN_PHOTOS, PHOTO_LIMITS, resolvePhotoEntitlement } from '@bhavano/types/photoLimits';
@@ -571,13 +573,8 @@ const BULK_IMPORT_OPTIONAL_KEYS: ReadonlySet<string> = new Set(['gender']);
 /** How far a pin an owner sets on their own listing may be from the centre of the city it is filed under. */
 const OWNER_PIN_MAX_KM_FROM_CITY = 120;
 
-function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  const a =
-    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
-    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(a));
-}
+const NEARBY_MAX_ITEMS = 6;
+const NEARBY_MAX_AREAS = 8;
 
 @Injectable()
 export class ListingsService {
@@ -2866,7 +2863,7 @@ export class ListingsService {
         }
         const pinCity = await this.prisma.city.findUnique({ where: { id: dto.cityId } });
         if (!pinCity) throw new BadRequestException('Unknown city');
-        if (distanceKm(dto.lat, dto.lng, pinCity.lat, pinCity.lng) > OWNER_PIN_MAX_KM_FROM_CITY) {
+        if (distanceKm({ lat: dto.lat, lng: dto.lng }, pinCity) > OWNER_PIN_MAX_KM_FROM_CITY) {
           throw new BadRequestException("That pin is too far from the selected city. Move the pin or pick the right city.");
         }
       }
@@ -3233,6 +3230,105 @@ export class ListingsService {
         count: g._count._all,
       }))
       .filter((g): g is PopularSearchDto => g.cityName !== '');
+  }
+
+  /** What is on offer around an area: the closest listings in other areas of the same city, counts of everything within the radius, and
+   * the nearest areas. Empty when the area cannot be placed (no pinned listing and no stored point). */
+  async findNearby(areaId: string, currentUserId?: string): Promise<NearbyListingsDto> {
+    const empty: NearbyListingsDto = { radiusKm: 0, total: 0, forSale: 0, forRent: 0, categories: [], bedrooms: [], items: [], areas: [] };
+    const area = await this.prisma.area.findUnique({ where: { id: areaId } });
+    if (!area) throw new NotFoundException('Area not found');
+
+    const rows = await this.prisma.listing.findMany({
+      where: { cityId: area.cityId, status: 'active', publishState: 'live', moderationState: 'approved' },
+      select: {
+        id: true,
+        areaId: true,
+        lat: true,
+        lng: true,
+        category: true,
+        transactionType: true,
+        attributes: true,
+        createdAt: true,
+        area: { select: { name: true, lat: true, lng: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 5000,
+    });
+    const pinOf = (row: { lat: number | null; lng: number | null }) =>
+      row.lat == null || row.lng == null ? null : coarsen({ lat: row.lat, lng: row.lng });
+    const centre = areaCentre(
+      rows.filter((r) => r.areaId === areaId).flatMap((r) => pinOf(r) ?? []),
+      area,
+    );
+    if (!centre) return empty;
+
+    const others = rows
+      .filter((r) => r.areaId !== areaId)
+      .flatMap((r) => {
+        const pin = pinOf(r);
+        return pin ? [{ row: r, pin, km: distanceKm(centre, pin) }] : [];
+      });
+    const radiusKm = pickRadius(others.map((o) => o.km));
+    // Stable sort: equal distances stay newest first.
+    const within = others.filter((o) => o.km <= radiusKm).sort((a, b) => roundToHalfKm(a.km) - roundToHalfKm(b.km));
+
+    const byArea = new Map<string, typeof others>();
+    for (const other of others) byArea.set(other.row.areaId, [...(byArea.get(other.row.areaId) ?? []), other]);
+    const areas = [...byArea.entries()]
+      .map(([id, list]) => ({
+        areaId: id,
+        name: list[0].row.area.name,
+        km: distanceKm(centre, areaCentre(list.map((o) => o.pin), list[0].row.area)!),
+        listings: rows.filter((r) => r.areaId === id).length,
+      }))
+      .filter((a) => a.km <= NEARBY_RADII_KM[1])
+      .sort((a, b) => a.km - b.km)
+      .slice(0, NEARBY_MAX_AREAS)
+      .map(({ km, ...rest }) => ({ ...rest, distanceKm: roundToHalfKm(km) }));
+
+    const tally = <K>(keys: K[]) => {
+      const counts = new Map<K, number>();
+      for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+      return [...counts.entries()];
+    };
+    const forSale = within.filter((o) => o.row.transactionType === 'buy' || o.row.transactionType === 'sell').length;
+    const categories = tally(within.map((o) => o.row.category))
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count);
+    const bedrooms = tally(
+      within.flatMap((o) => {
+        const n = Number((o.row.attributes as Record<string, unknown> | null)?.bedrooms);
+        return Number.isFinite(n) && n > 0 ? [Math.min(n, MAX_BEDROOMS)] : [];
+      }),
+    )
+      .map(([n, count]) => ({ bedrooms: n, count }))
+      .sort((a, b) => a.bedrooms - b.bedrooms);
+
+    const closest = within.slice(0, NEARBY_MAX_ITEMS);
+    const full = closest.length
+      ? await this.prisma.listing.findMany({
+          where: { id: { in: closest.map((o) => o.row.id) } },
+          include: { city: true, area: true, ...LISTING_MEDIA_INCLUDE },
+        })
+      : [];
+    const favouritedIds = await this.getFavouritedIds(currentUserId, full.map((r) => r.id));
+    const revealStates = await this.contactRevealService.getRevealStatesForListings(
+      currentUserId,
+      full.map((r) => ({
+        id: r.id,
+        ownerPhone: r.owner.phone,
+        ownerEmail: r.owner.email,
+        fallbackPhone: r.claimContact?.phone ?? null,
+        fallbackEmail: r.claimContact?.email ?? null,
+      })),
+    );
+    const items = closest.flatMap((o) => {
+      const row = full.find((r) => r.id === o.row.id);
+      return row ? [{ listing: this.toCardDto(row, favouritedIds, currentUserId, revealStates), distanceKm: roundToHalfKm(o.km) }] : [];
+    });
+
+    return { radiusKm, total: within.length, forSale, forRent: within.length - forSale, categories, bedrooms, items, areas };
   }
 
   /** Minimal fields for every active listing — feeds the web app's sitemap.xml. See
