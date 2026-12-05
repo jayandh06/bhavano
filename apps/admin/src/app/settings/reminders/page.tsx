@@ -15,8 +15,8 @@ export default async function ReminderSettingsPage() {
         </FullPageLink>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 4px" }}>Featured reminders</h1>
         <p style={{ fontSize: 13, color: "var(--muted)", margin: "0 0 24px", maxWidth: 680 }}>
-          Two automatic in-app messages (with a push) from &ldquo;Bhavano Admin&rdquo;: one that nudges the owner of a new ad that is not Featured, and one that warns
-          the owner before a Featured period ends, with a Renew button. See docs/plans/featured-expiry-reminder.md.
+          Automatic in-app messages (with a push) from &ldquo;Bhavano Admin&rdquo;: one that nudges the owner of a new ad that is not Featured, and one that warns
+          the owner before and just after a Featured period ends, with a Renew button (these also go by email). See docs/plans/featured-expiry-reminder.md.
         </p>
         <ReminderSettingsForm initial={settings} />
       </div>
