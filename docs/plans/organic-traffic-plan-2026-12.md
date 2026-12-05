@@ -122,11 +122,19 @@ Checked on the live site: one `page_view` per load, a dedicated event once, an e
 `Exception - Google gtag messages` (`gtag.*` only). Checked on the live site: one `PageView` per load, a custom event still
 arrives, no `gtag.config`. Roll back with `python gtm_publish.py --rollback-to 15`.
 
-**Open: the privacy page does not mention the Meta Pixel, but it is running.** `NEXT_PUBLIC_META_PIXEL_ID` is not set in the
-India production build (no `fbq` in the page HTML), so the pixel in `layout.tsx` is off and the Meta paragraph on
-`/privacy`, which depends on the same setting, is hidden. The only browser pixel is the one in Tag Manager: a `PageView` on
-every load plus every custom event, for all visitors, not only those from a Meta ad. This corrects an earlier note here that
-GTM ran besides the site's own pixel. [`meta-facebook-instagram-ads-test.md`](meta-facebook-instagram-ads-test.md) intends
-page views only. Setting the variable while GTM's pixel stays on would send two page views, so decide both together.
+**Meta Pixel: page views only, and disclosed (GTM version 17).** The pixel on the live site comes only from Tag Manager
+(`NEXT_PUBLIC_META_PIXEL_ID` is not set, so the one in `layout.tsx` is off; leave it unset or page views are sent twice).
+Its tag now fires on DOM Ready only, with the pixel's automatic configuration off, and the `gtag.*` exception from version
+16 was removed as unused. Before this it also sent every custom event, and its template can pass the phone number in the
+sign-up event's `user_data` to Meta. Checked on the live site: one `PageView` with no user details; a custom event reaches
+Analytics but not Meta. Roll back with `python gtm_publish.py --rollback-to 16`.
+
+`/privacy` (web, and its copy in the app) now says the pixel loads for every visitor. The web wording shows when the build
+has a Tag Manager id. India only; the US container has no Meta pixel.
+
+Open:
+- Whether the server-side Meta conversions are switched on in production was not checked, so the policy says "may send".
+- In Meta Events Manager, check that automatic advanced matching is off for the dataset.
+- The Tag Manager container also has an `ahrefs tag`, which the privacy page does not mention.
 
 The second Google tag (`...GA4_Config`) is also still there; it was not seen to add hits.
