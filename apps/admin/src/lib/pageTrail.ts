@@ -379,3 +379,75 @@ export function trailText(pv: { path: string; query?: string | null }, marketId:
   return `${publicPath(pv.path, marketId)}${text.slice(pv.path.length)}`;
 }
 
+
+/** A gap longer than this between two page views is treated as the visitor having left: the page before it is an exit,
+ * the one after an entry, and no time-on-page is claimed across it. It also splits a grouped (several-session) trail,
+ * whose page views don't say which session they came from. */
+export const TRAIL_BREAK_MS = 30 * 60 * 1000;
+
+type TrailView = { path: string; query?: string | null; createdAt: string };
+
+export interface TrailRow<V extends TrailView = TrailView> {
+  /** The view to show: for a folded run, the last one (the filters they ended on). */
+  pv: V;
+  /** 1-based position of the run's first view in the raw trail. */
+  index: number;
+  /** When the run started. */
+  at: string;
+  /** Time from this page's first view to the next page view, or null when there is none to measure to (an exit). Event
+   * markers have none: they are not pages. */
+  timeOnPageMs: number | null;
+  isEvent: boolean;
+  isEntry: boolean;
+  isExit: boolean;
+  /** Further views of the same page folded into this row (filter changes or reloads). */
+  folded: number;
+  /** True when a folded view's filters differed from the one before it. */
+  foldedFilterChanges: boolean;
+}
+
+/**
+ * The trail as rows (B6 in docs/plans/admin-page-visits-v2-and-dark-theme.md): consecutive views of the same page,
+ * differing only in their filters, fold into one row ("+3 filter changes"); each page gets the time until the next
+ * page; the first page and the last are marked entry and exit, as are pages either side of a 30-minute break.
+ * `complete: false` (the trail was cut short) leaves the last page unmarked, since the visit went on past it.
+ */
+export function trailRows<V extends TrailView>(views: V[], opts: { complete?: boolean } = {}): TrailRow<V>[] {
+  const complete = opts.complete ?? true;
+  const rows: TrailRow<V>[] = [];
+  views.forEach((pv, i) => {
+    const isEvent = trailEntryHref(pv.path, pv.query) === null;
+    const prev = rows[rows.length - 1];
+    const sincePrev = i > 0 ? Date.parse(pv.createdAt) - Date.parse(views[i - 1].createdAt) : 0;
+    if (prev && !isEvent && !prev.isEvent && prev.pv.path === pv.path && sincePrev <= TRAIL_BREAK_MS) {
+      if ((prev.pv.query ?? "") !== (pv.query ?? "")) prev.foldedFilterChanges = true;
+      prev.pv = pv;
+      prev.folded += 1;
+      return;
+    }
+    rows.push({ pv, index: i + 1, at: pv.createdAt, timeOnPageMs: null, isEvent, isEntry: false, isExit: false, folded: 0, foldedFilterChanges: false });
+  });
+
+  const pages = rows.filter((r) => !r.isEvent);
+  pages.forEach((row, i) => {
+    const next = pages[i + 1];
+    const prev = pages[i - 1];
+    const gapToNext = next ? Date.parse(next.at) - Date.parse(row.at) : null;
+    // The run's own last view is still on this page, so measure from the run's start.
+    if (gapToNext !== null && gapToNext <= TRAIL_BREAK_MS) row.timeOnPageMs = gapToNext;
+    const brokeBefore = prev ? Date.parse(row.at) - Date.parse(prev.pv.createdAt) > TRAIL_BREAK_MS : true;
+    const breaksAfter = next ? Date.parse(next.at) - Date.parse(row.pv.createdAt) > TRAIL_BREAK_MS : complete;
+    row.isEntry = brokeBefore;
+    row.isExit = breaksAfter;
+  });
+  return rows;
+}
+
+/** "45s" / "2m 10s" / "1h 5m": how long someone stayed on a page. */
+export function formatTimeOnPage(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return seconds % 60 ? `${minutes}m ${seconds % 60}s` : `${minutes}m`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}

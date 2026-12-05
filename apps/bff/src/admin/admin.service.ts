@@ -83,6 +83,7 @@ import {
   type SessionRequirementFacts,
 } from './page-visit-highlights';
 import { groupVisitsByUser, groupVisitsByUserDay, istDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
+import { dailyVisitCounts, PAGE_VISIT_DAILY_SCAN_CAP } from './page-visit-daily';
 
 type VisitWithUser = Prisma.VisitGetPayload<{ include: { user: { select: { name: true; phone: true; email: true; deletedAt: true } } } }>;
 import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
@@ -1122,7 +1123,7 @@ export class AdminService {
     const now = new Date();
     const highlightKeys = ['ad', 'featured', 'requirement', 'purchased', 'active'] as const;
 
-    const [sessions, loggedInSessions, users, highlightCounts, sources, landings, campaigns] = await Promise.all([
+    const [sessions, loggedInSessions, users, highlightCounts, sources, landings, campaigns, dailyRows] = await Promise.all([
       this.prisma.visit.count({ where }),
       this.prisma.visit.count({ where: and(where, { userId: { not: null } }) }),
       this.prisma.visit.groupBy({ by: ['userId'], where: and(where, { userId: { not: null } }) }),
@@ -1150,7 +1151,21 @@ export class AdminService {
         orderBy: { _count: { id: 'desc' } },
         take: 5,
       }),
+      // The trend (B2) buckets by market-local day, which Prisma's groupBy can't, so it reads three small columns per
+      // session, newest first, up to a cap.
+      this.prisma.visit.findMany({
+        where,
+        select: { lastActivityAt: true, createdAt: true, userId: true },
+        orderBy: [{ lastActivityAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+        take: PAGE_VISIT_DAILY_SCAN_CAP + 1,
+      }),
     ]);
+
+    const dailyCapped = dailyRows.length > PAGE_VISIT_DAILY_SCAN_CAP;
+    const daily = dailyVisitCounts(
+      dailyRows.slice(0, PAGE_VISIT_DAILY_SCAN_CAP).map((r) => ({ at: r.lastActivityAt ?? r.createdAt, userId: r.userId })),
+      { from: query.from, to: query.to, timeZone: MARKET_TIME_ZONE, capped: dailyCapped },
+    );
 
     const [ad, featured, requirement, purchased, active] = highlightCounts;
     return {
@@ -1169,6 +1184,8 @@ export class AdminService {
         label: CAMPAIGN_NAMES[r.campaignId!] ?? r.campaignId!,
         sessions: r._count._all,
       })),
+      daily,
+      dailyCapped,
     };
   }
 

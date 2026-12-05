@@ -1177,6 +1177,18 @@ export interface PageVisitSummaryDto {
     topSources: PageVisitTopEntry[];
     topLandingPaths: PageVisitTopEntry[];
     topCampaigns: PageVisitTopEntry[];
+    /** Sessions per market-local calendar day (by last activity, like the date filter), oldest first, every day of the
+     * range present (zero when none). */
+    daily: PageVisitDailyPoint[];
+    /** True when the range had more sessions than the trend scans: `daily` then starts at the oldest complete day it saw. */
+    dailyCapped: boolean;
+}
+export interface PageVisitDailyPoint {
+    /** YYYY-MM-DD in the market's time zone. */
+    day: string;
+    sessions: number;
+    /** Of `sessions`, those with an account linked. */
+    loggedIn: number;
 }
 /** One page view within a session's trail — see the BFF's `PageView` model. */
 export interface PageViewDto {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { PageVisitSummaryDto, PageVisitTopEntry } from "@bhavano/types";
+import type { PageVisitDailyPoint, PageVisitSummaryDto, PageVisitTopEntry } from "@bhavano/types";
 import {
   PAGE_VISIT_COLUMNS,
   columnResetHref,
@@ -205,6 +205,8 @@ export function PageVisitSummaryStrip({
         href={(e) => withParamsHref(sp, { landingPath: exactTextFilter(e.value) })}
       />
       <TopCard title="Top campaigns" entries={summary.topCampaigns} href={(e) => withParamsHref(sp, { campaignId: e.value })} />
+      {/* `daily` is absent from a BFF older than this admin (mid-deploy), so read it defensively. */}
+      {(summary.daily?.length ?? 0) > 1 && <DailyTrend points={summary.daily} capped={summary.dailyCapped} />}
     </section>
   );
 }
@@ -273,5 +275,95 @@ function TopCard({
         </div>
       )}
     </Card>
+  );
+}
+
+/** "3 Dec" for a YYYY-MM-DD day. The day is already the market's, so format it as UTC to avoid shifting it again. */
+function shortDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+const TREND_H = 72;
+const SEGMENT_GAP = 2;
+
+/** Sessions per day across the range (B2): one stacked bar a day, logged-in below anonymous, no chart library and no
+ * client JS. Each day has a native hover tooltip on its full-height column, and the same numbers are
+ * one click away as a table, because the anonymous colour is below 3:1 on the light surface. */
+function DailyTrend({ points, capped }: { points: PageVisitDailyPoint[]; capped: boolean }) {
+  const max = Math.max(1, ...points.map((p) => p.sessions));
+  const peak = points.reduce((best, p) => (p.sessions > best.sessions ? p : best), points[0]);
+  // Pixel heights, leaving room for the segment gap so the tallest bar still fits.
+  const scale = (n: number) => (n > 0 ? Math.max(1, (n / max) * (TREND_H - SEGMENT_GAP)) : 0);
+  return (
+    <div style={{ gridColumn: "1 / -1", padding: "12px 14px", border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)", minWidth: 0 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 14, marginBottom: 8 }}>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--muted)" }}>Sessions per day</div>
+        <Legend color="var(--series-1)" label="Logged in" />
+        <Legend color="var(--series-2)" label="Anonymous" />
+        <span style={{ fontSize: 12, color: "var(--muted)", marginLeft: "auto" }}>
+          Peak {peak.sessions.toLocaleString()} on {shortDay(peak.day)}
+          {capped && " · busiest range: oldest days left out"}
+        </span>
+      </div>
+      <div
+        role="img"
+        aria-label={`Sessions per day, ${shortDay(points[0].day)} to ${shortDay(points[points.length - 1].day)}; peak ${peak.sessions} on ${shortDay(peak.day)}`}
+        style={{ display: "flex", alignItems: "flex-end", gap: points.length > 60 ? 1 : 2, height: TREND_H, borderBottom: "1px solid var(--border)" }}
+      >
+        {points.map((p) => {
+          const loggedH = scale(p.loggedIn);
+          const anonH = scale(p.sessions - p.loggedIn);
+          return (
+            // The whole column is the hover target, so a quiet day's tooltip is as easy to reach as the peak's.
+            <div
+              key={p.day}
+              title={`${shortDay(p.day)}: ${p.sessions.toLocaleString()} session${p.sessions === 1 ? "" : "s"} (${p.loggedIn.toLocaleString()} logged in)`}
+              style={{ flex: "1 1 0", minWidth: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center" }}
+            >
+              <div style={{ width: "72%", maxWidth: 28, display: "flex", flexDirection: "column", gap: loggedH > 0 && anonH > 0 ? SEGMENT_GAP : 0 }}>
+                {anonH > 0 && <div style={{ height: anonH, background: "var(--series-2)", borderRadius: "4px 4px 0 0" }} />}
+                {loggedH > 0 && <div style={{ height: loggedH, background: "var(--series-1)", borderRadius: anonH > 0 ? 0 : "4px 4px 0 0" }} />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--muted)", marginTop: 4 }}>
+        <span>{shortDay(points[0].day)}</span>
+        <span>{shortDay(points[points.length - 1].day)}</span>
+      </div>
+      <details style={{ marginTop: 6 }}>
+        <summary style={{ cursor: "pointer", fontSize: 12, color: "var(--muted)" }}>Show as table</summary>
+        <table style={{ marginTop: 6, fontSize: 12, borderCollapse: "collapse" }}>
+          <thead>
+            <tr style={{ color: "var(--muted)", textAlign: "right" }}>
+              <th style={{ textAlign: "left", padding: "2px 12px 2px 0", fontWeight: 700 }}>Day</th>
+              <th style={{ padding: "2px 12px", fontWeight: 700 }}>Sessions</th>
+              <th style={{ padding: "2px 12px", fontWeight: 700 }}>Logged in</th>
+              <th style={{ padding: "2px 0 2px 12px", fontWeight: 700 }}>Anonymous</th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.day} style={{ textAlign: "right", color: "var(--text)" }}>
+                <td style={{ textAlign: "left", padding: "2px 12px 2px 0" }}>{shortDay(p.day)}</td>
+                <td style={{ padding: "2px 12px" }}>{p.sessions.toLocaleString()}</td>
+                <td style={{ padding: "2px 12px" }}>{p.loggedIn.toLocaleString()}</td>
+                <td style={{ padding: "2px 0 2px 12px" }}>{(p.sessions - p.loggedIn).toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </div>
+  );
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "var(--text-soft)" }}>
+      <span aria-hidden style={{ width: 10, height: 10, borderRadius: 2, background: color }} />
+      {label}
+    </span>
   );
 }
