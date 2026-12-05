@@ -18,12 +18,13 @@ import { AdminListingsTable } from "@/components/AdminListingsTable";
 import { RemoveTestAds } from "@/components/RemoveTestAds";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 
-type FilterTab = "needsReview" | "flagged" | "awaitingClaim" | "scheduled" | "all";
+type FilterTab = "needsReview" | "flagged" | "awaitingClaim" | "awaitingPayment" | "scheduled" | "all";
 
 const TABS: { value: FilterTab; label: string }[] = [
   { value: "needsReview", label: "Needs review" },
   { value: "flagged", label: "Flagged" },
   { value: "awaitingClaim", label: "Awaiting claim" },
+  { value: "awaitingPayment", label: "Awaiting payment" },
   { value: "scheduled", label: "Going live" },
   { value: "all", label: "All listings" },
 ];
@@ -36,6 +37,8 @@ function tabToQuery(tab: FilterTab): {
   if (tab === "needsReview") return { adminReviewed: false };
   if (tab === "flagged") return { moderationState: "flagged" };
   if (tab === "awaitingClaim") return { publishState: "awaiting_claim" };
+  // Unpaid ads, and ads their seller saw on Preview but never posted. Nothing deletes them; an admin decides.
+  if (tab === "awaitingPayment") return { publishState: "pending_checkout" };
   // Free ads held off the site until their Posted confirmation time (Settings -> Posted confirmation).
   if (tab === "scheduled") return { publishState: "scheduled" };
   return {};
@@ -68,8 +71,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // confirmed with the user that this applies to Listings too, so the moderation queue defaults
   // to "created today" rather than unbounded history. Doesn't redirect the URL to show it.
   // Awaiting claim is a short list (unclaimed ads are deleted after 14 days) that staff need in
-  // full, so it gets no default window. Neither do the ads that are about to go live.
-  const noDefaultWindow = tab === "awaitingClaim" || tab === "scheduled";
+  // full, so it gets no default window. Neither do unpaid ads or the ones that are about to go live.
+  const noDefaultWindow = tab === "awaitingClaim" || tab === "awaitingPayment" || tab === "scheduled";
   const createdFrom = str(sp.createdFrom) ?? (noDefaultWindow ? undefined : daysAgoIST(1));
   const createdTo = str(sp.createdTo) ?? (noDefaultWindow ? undefined : todayIST());
   const updatedFrom = str(sp.updatedFrom);

@@ -16,16 +16,12 @@ import { Currency } from "./Currency";
  * Ad-preview-step counterpart to BoostBundleCard — same duration-rows + Instant-Alerts-toggle
  * visual language and the same `optionKey` indexing into `BoostPricingPreviewDto`, but no
  * Pay/Activate button: this only ever reports the advertiser's choice back via `onChange`, and the
- * actual checkout happens after "Post ad" is tapped (PostAdWizard.tsx). Only rendered when the
- * admin has moved the offer here (`pricing.showSelectorOnPreview`) — see
- * docs/plans/boost-instant-alerts-preview-selector.md.
+ * actual checkout happens after the publish button is tapped (PostAdWizard.tsx). The one place, with
+ * the platform fee, where a new ad is charged for — see
+ * docs/plans/consolidate-fee-and-featured-placement.md.
  *
- * `value === null` means the advertiser has explicitly skipped it, unlike BoostBundleCard where
- * "skip" is simply never showing the card. The wizard pre-fills a default (15-day boost + Instant
- * Alerts) the moment a category is picked, so this renders as an already dimmed-in choice — "Skip"
- * is what backs out of that default. The skip/"Add it back" link itself only renders when
- * `pricing.allowSkippingBoost` is not `false` (admin → Plans) — a standalone admin switch, not
- * derived from `showSelectorOnPreview` or whether a platform fee applies.
+ * `value === null` means no Featured, which is how it starts. The skip button appears once a duration
+ * is chosen, and only when `pricing.allowSkippingBoost` is not `false` (admin → Plans).
  */
 export function BoostPlanSelector({
   pricing,
@@ -44,7 +40,7 @@ export function BoostPlanSelector({
   showBoostOptions?: boolean;
   /** Called instead of `onChange(null)` when Skip is tapped from a selected state, so the parent
    * can show a dialog before actually committing to skipping — mirrors web's identical prop on
-   * BoostPlanSelector.tsx. Omit to skip immediately; "Add it back" is always direct. */
+   * BoostPlanSelector.tsx. Omit to skip immediately. */
   onSkipAttempt?: () => void;
 }) {
   const { colors } = useAppTheme();
@@ -120,7 +116,7 @@ export function BoostPlanSelector({
   }
 
   return (
-    <View style={[styles.card, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt, opacity: showBoostOptions && !value ? 0.55 : 1 }]}>
+    <View style={[styles.card, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt }]}>
       {platformFeeRupees > 0 && (
         <View style={[styles.optionButton, { borderColor: colors.green, backgroundColor: `${colors.green}1a`, marginBottom: 12 }]}>
           <Text style={{ flex: 1, fontWeight: "700", fontSize: 14, color: colors.text }}>Platform fee (required)</Text>
@@ -136,6 +132,7 @@ export function BoostPlanSelector({
         <Icon name="boost" size={17} color={colors.gold} />
         <Text style={{ fontFamily: "serif", fontWeight: "700", fontSize: 15, color: colors.text }}>
           Feature this ad
+          {pricing.allowSkippingBoost !== false && <Text style={{ fontWeight: "400", color: colors.muted }}> (optional)</Text>}
           {/* Appended only while a discount is actually live on the option being shown, and
               computed from its own amount/originalAmount rather than a hardcoded "50" — the real
               percent lives on an admin-edited DiscountCode row, so this can't quietly go stale. */}
@@ -219,20 +216,20 @@ export function BoostPlanSelector({
         )}
       </Text>
 
-      {pricing.allowSkippingBoost !== false && (
+      {value && pricing.allowSkippingBoost !== false && (
         // A real bordered button, not bare underlined text — this used to be a tap target no
         // bigger than its own words, sitting right under several bold bordered buttons above it,
         // and got missed. Deliberately neutral (no green, no fill) rather than styled like the
         // Feature options: still the de-emphasized choice, just no longer an invisible one.
         <Pressable
-          onPress={() => (value ? (onSkipAttempt ? onSkipAttempt() : onChange(null)) : onChange(effective))}
+          onPress={() => (onSkipAttempt ? onSkipAttempt() : onChange(null))}
           style={[
             styles.optionButton,
             { borderColor: colors.border, backgroundColor: colors.surfaceAlt, justifyContent: "center", marginTop: 10 },
           ]}
         >
           <Text style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>
-            {value ? "Skip — post without featuring" : "Add it back"}
+            Skip — post without featuring
           </Text>
         </Pressable>
       )}

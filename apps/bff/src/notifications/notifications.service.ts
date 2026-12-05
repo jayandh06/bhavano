@@ -873,10 +873,12 @@ export class NotificationsService {
     user: NotifiableUser & { name?: string | null },
     listingTitle: string,
     listingId: string,
+    // The seller saw the Preview step and never asked to post, so there is no payment to speak of failing.
+    previewOnly = false,
   ): Promise<Array<{ channel: 'push' | 'email' | 'whatsapp'; messageId?: string | null }>> {
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
-    const tpl = loadTemplate('email/pending-checkout-reminder');
+    const tpl = loadTemplate(previewOnly ? 'email/preview-saved-reminder' : 'email/pending-checkout-reminder');
     const vars = { name: user.name ?? 'there', title: listingTitle };
     const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
     const buttonLabel = tpl.buttonLabel
@@ -902,7 +904,7 @@ export class NotificationsService {
       select: { id: true },
     });
     if (hasPush) {
-      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId);
+      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly);
       channels.push({ channel: 'push' });
     }
 
@@ -913,7 +915,8 @@ export class NotificationsService {
       if (sent) channels.push({ channel: 'email' });
     }
 
-    if (user.phone) {
+    // The approved WhatsApp template says a payment was not received, which is not true of a preview.
+    if (user.phone && !previewOnly) {
       const result = await this.msg91.sendPendingCheckoutReminder(
         user.phone,
         { name: vars.name, title: vars.title },

@@ -388,13 +388,13 @@ export function EditListingForm({
           </span>
           {isPendingPublish && (
             <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-[#b3413a] text-[#b3413a]">
-              Not live — payment pending
+              {listing.previewOnly ? "Not posted yet" : "Not live — payment pending"}
             </span>
           )}
         </div>
         {isPendingPublish && (
           <p className="text-[13px] text-[#b3413a] m-0 mb-2">
-            This ad is not visible to buyers until you complete publish checkout on My listings.
+            This ad is not visible to buyers until you {listing.previewOnly ? "post it" : "complete publish checkout"} on My listings.
           </p>
         )}
         <ListingStatusPicker

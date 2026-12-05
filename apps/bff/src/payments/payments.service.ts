@@ -778,6 +778,7 @@ export class PaymentsService {
     if (listing.publishState !== 'pending_checkout') {
       throw new BadRequestException('This listing is not awaiting publish checkout');
     }
+    await this.listingsService.markSubmitted(listing);
 
     const [platformFeeSettings, boostPriceSettingsRow] = await Promise.all([
       this.prisma.platformFeeSetting.findUnique({ where: { id: PLATFORM_FEE_SETTINGS_ID } }),
@@ -918,6 +919,8 @@ export class PaymentsService {
     }
     // "Post without Featured" drops the boost, never the platform fee.
     await assertNoUnpaidFee(this.prisma, listing);
+    // Also how an app publishes an ad only saved at Preview that owes nothing.
+    await this.listingsService.markSubmitted(listing);
 
     await this.prisma.payment.updateMany({
       where: { listingId, purpose: 'listing_publish', status: 'created' },

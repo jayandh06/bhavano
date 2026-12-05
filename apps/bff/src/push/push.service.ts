@@ -314,9 +314,10 @@ export class PushService {
     recipientId: string,
     listingTitle: string,
     listingId: string,
+    previewOnly = false,
   ): Promise<void> {
     await this.sendToUser(recipientId, {
-      title: 'Complete payment to publish',
+      title: previewOnly ? 'Finish posting your ad' : 'Complete payment to publish',
       body: `"${listingTitle}" isn't live yet — finish posting it.`,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
       priority: 'default',

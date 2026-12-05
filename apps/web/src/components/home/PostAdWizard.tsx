@@ -51,7 +51,7 @@ import { MAX_VIDEO_BYTES } from "@bhavano/types/videoLimits";
 import { MAX_PHOTOS, MIN_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
 import { photoRejectMessage } from "@bhavano/types/photoFormats";
 import { POST_FOR_ME_PATH } from "@bhavano/types/support";
-import { audienceFor, reachLabelFor } from "@bhavano/types/audience";
+import { audienceFor } from "@bhavano/types/audience";
 import { reportPostAction } from "@/lib/postActionTrail";
 import { reportPostFieldEvent } from "@/lib/postFieldTrail";
 import { reuseAttributes, type LastListingDetailsDto } from "@bhavano/types/listingReuse";
@@ -67,6 +67,7 @@ import {
   createAssistedListingAction,
   releasePostedConfirmationAction,
   createListingAction,
+  savePreviewListingAction,
   fetchMyListingAction,
   updateListingAction,
   lastListingDetailsAction,
@@ -79,7 +80,7 @@ import {
   assistedSellerProblem,
   type AssistedSeller,
 } from "./AssistedSellerPanel";
-import { listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
+import { listingPublishCheckoutTotalRupees, listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
 import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { startListingPublishCheckout } from "@/lib/listingPublishCheckout";
@@ -217,6 +218,9 @@ const INTENT_OPTIONS: TransactionType[] = ["sell", "rent", "lease"];
  * the Step type only so the funnel trail and the admin's pageTrail decoder keep understanding old rows. */
 
 type Step = "category" | "transactionType" | "details" | "review" | "offer" | "success";
+
+/** The server's answer when this id's ad belongs to someone else (ListingsService.create). */
+const OTHER_OWNERS_AD_MESSAGE = "This listing could not be created";
 
 type SavedDraft = NonNullable<Awaited<ReturnType<typeof loadPostAdDraft>>>;
 
@@ -458,7 +462,7 @@ export function PostAdWizard({
 }) {
   const market = useMarket();
   const { requireLogin, requireVerifiedPhone } = useAuthGate();
-  const [listingId] = useState(() => crypto.randomUUID());
+  const [listingId, setListingId] = useState(() => crypto.randomUUID());
   // Which Details form this visitor sees (docs/plans/post-ad-simpler-form.md). Decided once, from a stable per-browser bucket, in
   // the initializer so the very first funnel event already carries it. On the server there is no storage, so it is "v1" there;
   // that is safe because the first steps look the same in both versions and the Details step only renders after a click.
@@ -480,6 +484,11 @@ export function PostAdWizard({
    * again. A different file, or the same file moved to another slot, is uploaded afresh. The
    * wizard's `listingId` is fixed for its lifetime, so a stored photo is still the right one. */
   const uploadedPhotosRef = useRef(new Map<File, { photoNo: number; hash: string; ext: string }>());
+  const uploadedVideosRef = useRef(new Map<File, Awaited<ReturnType<typeof uploadVideoDirect>>>());
+  // The save made on reaching Preview runs behind the screen; Post waits for it so the two never overlap.
+  const previewSaveRef = useRef<Promise<void>>(Promise.resolve());
+  const scenarioFilledRef = useRef(false);
+  const [savedAtPreview, setSavedAtPreview] = useState(false);
   const sellerTypeRef = useRef<HTMLDivElement | null>(null);
   const photoSectionRef = useRef<HTMLDivElement | null>(null);
   const [assistedSeller, setAssistedSeller] = useState<AssistedSeller>(EMPTY_ASSISTED_SELLER);
@@ -613,19 +622,14 @@ export function PostAdWizard({
   }, [publishCheckoutError]);
   // A boost/instant-alerts choice made ahead of time on the review step — null means the
   // advertiser explicitly skipped it (see selectCategory's pre-fill and BoostPlanSelector's own
-  // "Skip" affordance). Only ever read/acted on when previewBoostDisplay?.showSelectorOnPreview.
+  // "Skip" affordance). Read through `boostIntent` below.
   const [selectedBoostPlan, setSelectedBoostPlan] = useState<BoostPlanSelection | null>(null);
-  // See docs/plans/boost-recovery-dialog.md — state declared here, the idle timer that uses it is
-  // below, after showBoostOnReview exists.
+  // See docs/plans/boost-recovery-dialog.md.
   const [showBoostRecovery, setShowBoostRecovery] = useState(false);
-  const boostRecoveryShownRef = useRef(false);
-  // Which of the three trigger points opened the dialog currently showing — the idle timer and
-  // tapping Post ad both proceed straight to posting either way (onAddBoost/onSkip below), but
-  // clicking Skip itself defers the actual skip until this dialog resolves, so neither of its
-  // buttons should post anything — they only resolve the pending choice and return to the review
-  // screen. null whenever showBoostRecovery is false.
+  // Which trigger opened the dialog: "skip" defers removing Featured until it resolves, "cancelled" follows a closed
+  // payment window. null whenever showBoostRecovery is false.
   const [boostRecoveryTrigger, setBoostRecoveryTrigger] = useState<
-    "idle" | "submit" | "skip" | "cancelled" | null
+    "skip" | "cancelled" | null
   >(null);
   // null until a checkout attempt (auto-fired right after posting, or a manual retry) resolves —
   // drives the narrow "Finish boosting this listing" retry prompt on the success step.
@@ -671,7 +675,7 @@ export function PostAdWizard({
           : null;
     setCategory(presetCategory);
     setAttributes({ ...defaultAttributesFor(presetCategory, market.id), ...fromBrokerDefault(presetCategory, preset.sellerType) });
-    setSelectedBoostPlan({ duration: 15, includeInstantAlerts: true });
+    setSelectedBoostPlan(null);
     setTransactionType(presetType);
     setPriceQualifier(presetType ? (getPriceQualifierOptions(presetCategory, presetType, market.id)[0]?.value ?? "") : "");
     setStep(presetType ? "details" : "category");
@@ -695,7 +699,9 @@ export function PostAdWizard({
     setPin(draft.pin);
     setDescription(draft.description);
     setAttributes(draft.attributes);
-    setSelectedBoostPlan(draft.selectedBoostPlan);
+    // A draft with no id predates this form and carries a Featured default its seller may never have seen.
+    setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
+    if (draft.listingId) setListingId(draft.listingId);
     setPhotos(saved.photos.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })));
     if (saved.droppedPhotos > 0) {
       setPhotoNotice({
@@ -808,6 +814,7 @@ export function PostAdWizard({
       setAttributes(scenarioAttributes(scenario.category, scenario.transactionType, scenario.variant, price));
       // Skipped, so Post ad publishes straight away and the success screen shows the Featured offer (no payment starts).
       setSelectedBoostPlan(null);
+      scenarioFilledRef.current = true;
       setPhotos(files.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })));
       onPinChange(pin, suggestion);
       setStep("review");
@@ -846,6 +853,7 @@ export function PostAdWizard({
       if (!draftSavingRef.current) return;
       savePostAdDraftFields({
         step,
+        listingId,
         category,
         transactionType,
         price,
@@ -881,6 +889,7 @@ export function PostAdWizard({
     attributes,
     selectedBoostPlan,
     assistedMode,
+    listingId,
   ]);
 
   useEffect(() => {
@@ -888,8 +897,18 @@ export function PostAdWizard({
     void savePostAdDraftPhotos(photos.map((photo) => photo.file));
   }, [photos, assistedMode]);
 
+  /** A new ad needs a new id, or saving it would overwrite the one already saved. */
+  function forgetSavedAd() {
+    setListingId(crypto.randomUUID());
+    uploadedPhotosRef.current.clear();
+    uploadedVideosRef.current.clear();
+    setSavedAtPreview(false);
+    scenarioFilledRef.current = false;
+  }
+
   function startOver() {
     void clearPostAdDraft();
+    forgetSavedAd();
     photos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
     setPhotos([]);
     setCategory(null);
@@ -1047,65 +1066,29 @@ export function PostAdWizard({
     );
   }, [category, planPricingSettings, transactionType, price, market.paymentsEnabled]);
 
-  const showPublishPanelOnReview = !assistedMode && !!(
-    category &&
-    planPricingSettings &&
-    (platformFeeApplies(category, planPricingSettings.platformFee) || previewBoostDisplay?.showSelectorOnPreview)
-  );
+  // Preview is the only screen that asks for money: the platform fee where there is one, and Featured as an optional
+  // extra with nothing pre-selected. docs/plans/consolidate-fee-and-featured-placement.md
+  const showPublishPanelOnReview = !assistedMode && !!previewBoostDisplay;
+  const boostIntent = showPublishPanelOnReview ? selectedBoostPlan : null;
 
-  const showBoostOnReview =
-    !!previewBoostDisplay?.showSelectorOnPreview ||
-    !!(category && planPricingSettings && platformFeeApplies(category, planPricingSettings.platformFee));
-  const showFeaturedComparison = !!previewBoostDisplay?.showSelectorOnPreview;
-
-  // selectedBoostPlan carries its 15-day default (set in selectCategory) even while the preview
-  // selector itself is hidden (admin's showSelectorOnPreview off) — purely so the selector shows
-  // a sensible pre-filled choice the moment it *is* shown. Used raw, that default would make every
-  // ad require publish checkout for a boost the advertiser never saw or had any way to skip, since
-  // BoostPlanSelector (and its Skip link) never even mounts in that case. Gating on
-  // showSelectorOnPreview is what makes a hidden default count as "no boost chosen" everywhere a
-  // real purchase decision is made from it: needsCheckout below, the checkoutIntent sent to
-  // create(), and finishPublishCheckout's own boostSelection.
-  const boostIntent = previewBoostDisplay?.showSelectorOnPreview ? selectedBoostPlan : null;
-
-  // docs/plans/boost-recovery-dialog.md: at most once per wizard mount, whichever comes first of
-  // (a) 60s idle on the review step with Boost still skipped, or (b) tapping Post ad while still
-  // skipped (handlePostAdClick below). boostRecoveryShownRef (not state) so both checks see the
-  // same answer synchronously, without a stale-closure race between the timer and a click.
+  // Admin → Plans can require Featured; only then is a duration chosen for the seller.
   useEffect(() => {
-    if (!previewBoostDisplay?.showSelectorOnPreview || step !== "review" || selectedBoostPlan !== null) return;
-    if (boostRecoveryShownRef.current) return;
-    const timer = window.setTimeout(() => {
-      boostRecoveryShownRef.current = true;
-      setBoostRecoveryTrigger("idle");
-      setShowBoostRecovery(true);
-      pushDataLayerEvent("boost_recovery_shown", { trigger: "idle" });
-      reportBoostRecoveryEvent("shown", "idle");
-    }, 60_000);
-    return () => window.clearTimeout(timer);
-  }, [previewBoostDisplay?.showSelectorOnPreview, step, selectedBoostPlan]);
+    if (!previewBoostDisplay || previewBoostDisplay.allowSkippingBoost !== false || selectedBoostPlan) return;
+    const duration = defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) as BoostPlanSelection["duration"];
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedBoostPlan({ duration, includeInstantAlerts: true });
+  }, [previewBoostDisplay, selectedBoostPlan]);
+
+  const publishTotalRupees =
+    showPublishPanelOnReview && category && planPricingSettings && !planPricingSettings.platformFee.allowLivePublishWithPendingPayment
+      ? listingPublishCheckoutTotalRupees(category, planPricingSettings.platformFee, previewBoostDisplay, boostIntent)
+      : 0;
 
   // The required alert-channel answer on the review step (AlertChannelPicker); starts permissive so a failed load never blocks posting.
   const [alertChoice, setAlertChoice] = useState<AlertChannelChoice>({ ready: true, primary: null });
 
-  function handlePostAdClick() {
-    if (previewBoostDisplay?.showSelectorOnPreview && selectedBoostPlan === null && !boostRecoveryShownRef.current) {
-      boostRecoveryShownRef.current = true;
-      setBoostRecoveryTrigger("submit");
-      setShowBoostRecovery(true);
-      pushDataLayerEvent("boost_recovery_shown", { trigger: "submit" });
-      reportBoostRecoveryEvent("shown", "submit");
-      return;
-    }
-    void onSubmit();
-  }
-
   // Clicking "Skip — post without featuring" itself (BoostPlanSelector's onSkipAttempt) — makes
-  // the case before the skip is even committed, not after. Always shows (no boostRecoveryShownRef
-  // gate): it's a deliberate click each time, not a passive timer that could otherwise re-fire.
-  // Marks the ref anyway once resolved, so the idle/submit triggers above — which can now only
-  // ever see selectedBoostPlan === null as a result of this same flow already having run — never
-  // double up on the pitch.
+  // the case before the skip is even committed, not after. See docs/plans/boost-recovery-dialog.md.
   function handleBoostSkipAttempt() {
     setBoostRecoveryTrigger("skip");
     setShowBoostRecovery(true);
@@ -1130,20 +1113,13 @@ export function PostAdWizard({
     setShowBoostRecovery(false);
     pushDataLayerEvent("boost_recovery_accepted", {});
     reportBoostRecoveryEvent("accepted");
-    const skipTriggered = boostRecoveryTrigger === "skip";
     const cancelledTriggered = boostRecoveryTrigger === "cancelled";
-    boostRecoveryShownRef.current = true;
     setBoostRecoveryTrigger(null);
     if (cancelledTriggered) {
       if (createdListing) void finishPublishCheckout(createdListing).then((ok) => ok && setStep("success"));
       return;
     }
-    // Skip-click trigger: selectedBoostPlan was never cleared, so there's nothing to restore —
-    // just close the dialog and stay on the review screen with the existing choice intact.
-    if (skipTriggered) return;
-    const duration = previewBoostDisplay ? defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) : 15;
-    setSelectedBoostPlan({ duration: duration as BoostPlanSelection["duration"], includeInstantAlerts: true });
-    void onSubmit();
+    // Skip-click trigger: selectedBoostPlan was never cleared, so closing the dialog leaves the choice intact.
   }
 
   function handleBoostRecoverySkip() {
@@ -1152,7 +1128,6 @@ export function PostAdWizard({
     reportBoostRecoveryEvent("dismissed");
     const skipTriggered = boostRecoveryTrigger === "skip";
     const cancelledTriggered = boostRecoveryTrigger === "cancelled";
-    boostRecoveryShownRef.current = true;
     setBoostRecoveryTrigger(null);
     if (cancelledTriggered) {
       // Must clear this before createdListing flips to "live" below, or the legacy boost-checkout
@@ -1163,8 +1138,7 @@ export function PostAdWizard({
       if (createdListing) void handlePostWithoutFeatured(createdListing);
       return;
     }
-    // Skip-click trigger: this is the deferred commit — confirm the skip now, stay on the review
-    // screen. The idle/submit triggers instead proceed straight to posting without Feature.
+    // Skip-click trigger: this is the deferred commit — confirm the skip now, stay on the review screen.
     if (skipTriggered) {
       setSelectedBoostPlan(null);
       // A prior "Post ad" attempt can have left the listing in pending_checkout with a failed
@@ -1172,9 +1146,7 @@ export function PostAdWizard({
       // its "Retry payment" button would otherwise still offer to pay for a boost the advertiser
       // just said they don't want. Clearing it lets "Post ad" start a clean attempt instead.
       setPublishCheckoutError(null);
-      return;
     }
-    void onSubmit();
   }
 
   function owesFee(listing: ListingDetailDto): boolean {
@@ -1245,8 +1217,9 @@ export function PostAdWizard({
   // the lint rule below it exists to catch (react-hooks/set-state-in-effect).
   const boostCheckoutInFlight = !!(
     createdListing &&
-    selectedBoostPlan &&
-    previewBoostDisplay?.showSelectorOnPreview &&
+    // A held ad's Featured is paid together with publishing it, by finishPublishCheckout.
+    createdListing.publishState !== "pending_checkout" &&
+    boostIntent &&
     boostCheckoutOutcome === null
   );
 
@@ -1256,22 +1229,21 @@ export function PostAdWizard({
   // `finishPublishCheckout` in `onSubmit`, not this effect.
   useEffect(() => {
     if (boostAutoFiredRef.current) return;
-    if (!createdListing || !category || !selectedBoostPlan) return;
-    if (!previewBoostDisplay?.showSelectorOnPreview) return;
+    if (!createdListing || !category || !boostIntent) return;
     if (createdListing.publishState === "pending_checkout") return;
     boostAutoFiredRef.current = true;
 
     startBoostCheckout({
       listingId: createdListing.id,
       category,
-      duration: selectedBoostPlan.duration,
-      includeInstantAlerts: selectedBoostPlan.includeInstantAlerts,
+      duration: boostIntent.duration,
+      includeInstantAlerts: boostIntent.includeInstantAlerts,
     }).then((result) => {
       const succeeded = result.outcome === "activated" || result.outcome === "paid";
       setBoostCheckoutOutcome(succeeded ? "succeeded" : "failed");
       if (succeeded) setShowRegenerateBanner(true);
     });
-  }, [createdListing, category, selectedBoostPlan, previewBoostDisplay]);
+  }, [createdListing, category, boostIntent]);
 
   // Manual retry for the narrow success-step prompt — same call the auto-fire above makes,
   // re-run against the same pre-made selection (a fresh Razorpay order, same as re-clicking
@@ -1303,10 +1275,8 @@ export function PostAdWizard({
     // at all, or a different one) — reset to the plain default rather than risk submitting a
     // priceUnit that no longer matches anything.
     setPriceMode("total");
-    // Pre-filled default for the Preview-step selector (15-day boost + Instant Alerts) — set once,
-    // here, rather than in a useEffect keyed on `category`, since that can't tell "never chosen
-    // yet" apart from "explicitly skipped" (BoostPlanSelector's own Skip sets this back to null).
-    setSelectedBoostPlan({ duration: 15, includeInstantAlerts: true });
+    // Featured is never pre-selected, and a choice made for another category does not carry over.
+    setSelectedBoostPlan(null);
     const postable = postableTransactionTypes(next, market.id);
     // The intent may already be chosen (intent-first), or the category may only allow one thing (PG, plot,
     // interiors), in which case there is nothing left to ask. Otherwise stay on this screen and wait for the
@@ -2088,13 +2058,16 @@ export function PostAdWizard({
     if (!activeToken) {
       pushDataLayerEvent("post_login_required", { step });
       reportLoginRequired(step);
-      requireLogin({
-        onSuccess: () => {
-          setDraftRestored(false);
-          setStep("review");
-        },
-      });
+      requireLogin({ onSuccess: () => void onPreview() });
       return;
+    }
+    if (market.paymentsEnabled && market.publishRequiresVerifiedPhone && !assistedMode) {
+      // A failed lookup never blocks Preview: Post ad checks again.
+      const contact = await getUserContactAction().catch(() => null);
+      if (contact && !contact.phone) {
+        requireVerifiedPhone({ onSuccess: () => void onPreview() });
+        return;
+      }
     }
     // The restore notice has done its job once the seller has gone through the details.
     setDraftRestored(false);
@@ -2115,7 +2088,10 @@ export function PostAdWizard({
     if (!assistedMode && alertChoice.primary) void saveAlertPrimaryChannelAction(alertChoice.primary).catch(() => undefined);
 
     try {
-      await publish();
+      setPending(true);
+      await previewSaveRef.current;
+      setPending(false);
+      await publish("post");
     } catch (submitError) {
       // A server action rejects rather than returning `{ error }` when the request itself fails
       // (connection dropped, or a body Next.js can't parse). Without this the button stays on
@@ -2126,8 +2102,12 @@ export function PostAdWizard({
     }
   }
 
-  async function publish() {
+  /** "preview" saves the ad, hidden, behind the Preview screen: it asks for nothing and reports only what the seller
+   * has to change. "post" is the Post button, which saves over that same ad and publishes it. */
+  async function publish(mode: "preview" | "post") {
+    const posting = mode === "post";
     if (!category || !transactionType) return;
+    if (!posting && ((askSellerType && !postedAs) || photos.length < MIN_PHOTOS)) return;
     if (askSellerType && !postedAs) {
       backToDetails();
       setSellerTypeMissing(true);
@@ -2155,9 +2135,11 @@ export function PostAdWizard({
       return;
     }
 
-    setPending(true);
-    setError(null);
-    setUploadProgress(null);
+    if (posting) {
+      setPending(true);
+      setError(null);
+      setUploadProgress(null);
+    }
 
     // `loggedIn`/`token` are both server-rendered (the latter seeded from an `accessToken`
     // prop) — neither one updates just because a client-side login happened.
@@ -2174,6 +2156,7 @@ export function PostAdWizard({
       setToken(activeToken);
     }
     if (!activeToken) {
+      if (!posting) return;
       setPending(false);
       pushDataLayerEvent("post_login_required", { step });
       reportLoginRequired(step);
@@ -2253,15 +2236,18 @@ export function PostAdWizard({
     const videosToUpload = assistedMode ? [] : videos;
     let videosCompleted = 0;
     const videoResultsPromise = runWithConcurrency(videosToUpload, 2, async (video, i) => {
+      const alreadyStored = uploadedVideosRef.current.get(video.file);
+      if (alreadyStored) return alreadyStored;
       try {
         const result = await uploadVideoDirect(video.file, listingId, activeToken, (fraction) =>
           setUploadProgress({ phase: "video", current: i + 1, total: videosToUpload.length, fraction }),
         );
         videosCompleted++;
         setUploadProgress({ phase: "video", current: videosCompleted, total: videosToUpload.length });
+        uploadedVideosRef.current.set(video.file, result);
         return result;
       } catch (uploadError) {
-        setError(uploadError instanceof Error ? uploadError.message : "Failed to upload a video");
+        if (posting) setError(uploadError instanceof Error ? uploadError.message : "Failed to upload a video");
         return null;
       }
     });
@@ -2277,6 +2263,7 @@ export function PostAdWizard({
     ]);
 
     if (publisher && !publisher.phone) {
+      if (!posting) return;
       setPending(false);
       requireVerifiedPhone({ onSuccess: () => void onSubmit() });
       return;
@@ -2289,6 +2276,7 @@ export function PostAdWizard({
     // `.photoNo`/`.message` access below a false "does not exist on type 'never'" error.
     const failure = photoFailure as PhotoFailure | null;
     if (failure) {
+      if (!posting) return;
       setPending(false);
       // A session can lapse between onSubmit's own upfront check and this request (a slow
       // upload in between, a token that expired in the interim) — reopen the login dialog
@@ -2347,6 +2335,31 @@ export function PostAdWizard({
           }
         : {}),
     };
+    if (!posting) {
+      const saved = await savePreviewListingAction({ ...listingInput, checkoutIntent: undefined });
+      if (saved.success) {
+        // Paid for or published elsewhere since (My listings, another tab): show it as done, never post it twice.
+        if (saved.listing.publishState !== "pending_checkout") {
+          setCreatedListing(saved.listing);
+          draftSavingRef.current = false;
+          void clearPostAdDraft();
+          setStep("success");
+          return;
+        }
+        setSavedAtPreview(true);
+      } else if (saved.duplicatePhotoNos?.length) {
+        setDuplicatePhotoNos(saved.duplicatePhotoNos);
+        backToDetails();
+        setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+      } else if (saved.slotCap) {
+        setSlotCap(saved.slotCap);
+      } else if (saved.error?.includes(OTHER_OWNERS_AD_MESSAGE)) {
+        // This device's draft was saved by another account.
+        forgetSavedAd();
+      }
+      return;
+    }
+
     setUploadProgress({ phase: "creating", current: 1, total: 1 });
     const result =
       assistedMode && assistedSeller.sellerType
@@ -2384,6 +2397,7 @@ export function PostAdWizard({
         setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
         return;
       }
+      if (result.error?.includes(OTHER_OWNERS_AD_MESSAGE)) forgetSavedAd();
       setSlotCap(result.slotCap ?? null);
       setError(result.error ?? "Failed to create listing");
       return;
@@ -2418,10 +2432,16 @@ export function PostAdWizard({
         ...(phoneE164 ? { phone_number: phoneE164 } : {}),
       },
     });
-    // The ad is live and free at this point. With the Preview-step selector off, the optional
-    // Featured offer gets its own screen before the confirmation (docs/plans/post-first-featured-upsell.md).
-    setStep(!market.paymentsEnabled || previewBoostDisplay?.showSelectorOnPreview ? "success" : "offer");
+    setStep("success");
   }
+
+  // Reaching Preview stores the ad, so it is kept (hidden, for an admin to see) even if the seller leaves there.
+  useEffect(() => {
+    if (step !== "review" || !market.paymentsEnabled || assistedMode || !token || scenarioFilledRef.current) return;
+    previewSaveRef.current = previewSaveRef.current.then(() => publish("preview")).catch(() => undefined);
+    // Once per arrival on Preview, with that render's values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, token]);
 
   const currentStepIndex = STEP_TRACKER_ORDER.indexOf(step);
 
@@ -3095,8 +3115,8 @@ export function PostAdWizard({
           <div
             className={showPublishPanelOnReview ? "flex flex-col xl:flex-row gap-6 xl:items-start" : "flex flex-col gap-3"}
           >
-            <div className={`w-full min-w-0 ${showFeaturedComparison ? "xl:flex-1" : "xl:max-w-[340px] xl:shrink-0"}`}>
-              {showFeaturedComparison ? (
+            <div className={`w-full min-w-0 ${showPublishPanelOnReview ? "xl:flex-1" : "xl:max-w-[340px] xl:shrink-0"}`}>
+              {showPublishPanelOnReview ? (
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
                   <div className="min-w-0">
                     <ListingPreviewCard
@@ -3152,14 +3172,13 @@ export function PostAdWizard({
             </div>
 
             {showPublishPanelOnReview && previewBoostDisplay && category && planPricingSettings && (
-              <div className={`w-full ${showFeaturedComparison ? "xl:w-[380px] xl:shrink-0" : "xl:flex-1"}`}>
+              <div className="w-full xl:w-[380px] xl:shrink-0">
                 <BoostPlanSelector
                   pricing={previewBoostDisplay}
                   value={selectedBoostPlan}
                   onChange={setSelectedBoostPlan}
                   category={category}
                   platformFeeSettings={planPricingSettings.platformFee}
-                  showBoostOptions={showBoostOnReview}
                   showPriceSummary={false}
                   effectiveness={planPricingSettings.boostEffectiveness}
                   onSkipAttempt={handleBoostSkipAttempt}
@@ -3205,13 +3224,17 @@ export function PostAdWizard({
             </div>
           ) : null}
 
-          {!assistedMode && <AlertChannelPicker featured={!!boostIntent} featuredSelectable={!!previewBoostDisplay?.showSelectorOnPreview} onChange={setAlertChoice} />}
+          {!assistedMode && <AlertChannelPicker featured={!!boostIntent} featuredSelectable={showPublishPanelOnReview} onChange={setAlertChoice} />}
 
           <p className="m-0 text-[12px] text-muted">
             {assistedMode
               ? "Saved hidden. It goes live when the seller signs in with their phone and presses Publish."
               : "Your phone/email may be shown to users who unlock this listing\u2019s contact details."}
           </p>
+
+          {savedAtPreview && !assistedMode && !publishCheckoutError && (
+            <p className="m-0 text-[12px] text-muted">Your ad is saved. Nobody else can see it until you post it.</p>
+          )}
 
           <div className="flex gap-2.5">
             <button
@@ -3221,11 +3244,11 @@ export function PostAdWizard({
               ← Back
             </button>
             <button
-              onClick={handlePostAdClick}
+              onClick={() => void onSubmit()}
               disabled={pending || !!slotCap || (!assistedMode && !alertChoice.ready)}
               className={`ml-auto ${primaryButtonClass}`}
             >
-              {(pending ? postAdButtonProgressText(uploadProgress) : null) ?? (assistedMode ? "Save for seller" : reachLabelFor(category, transactionType))}
+              {(pending ? postAdButtonProgressText(uploadProgress) : null) ?? (assistedMode ? "Save for seller" : publishTotalRupees > 0 ? `Pay ${market.currencySymbol}${publishTotalRupees} and publish` : "Post ad")}
             </button>
           </div>
           </div>
@@ -3391,30 +3414,24 @@ export function PostAdWizard({
             </div>
           </div>
 
-          {previewBoostDisplay?.showSelectorOnPreview ? (
-            // The full picker stays hidden here — the choice was already made on the review step
-            // (BoostBundlePicker's own showSelectorOnPreview self-gate covers this too,
-            // redundantly safe). Only a narrow retry surfaces, and only while an actual attempt is
-            // in-flight/failed — a skipped or already-succeeded plan renders nothing, per
-            // docs/plans/boost-instant-alerts-preview-selector.md's mutual-exclusivity rule.
-            selectedBoostPlan && (boostCheckoutInFlight || boostCheckoutOutcome === "failed") && (
-              <div className="w-full max-w-[440px] rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5">
-                {boostCheckoutInFlight ? (
-                  <p className="text-sm font-bold text-green m-0">Finishing your Feature purchase…</p>
-                ) : (
-                  <>
-                    <p className="text-[13px] text-text-soft mt-0 mb-3">
-                      {`Payment for your ${selectedBoostPlan.duration}-day Feature didn’t go through.`}
-                    </p>
-                    <button onClick={retryBoostCheckout} className={primaryButtonClass}>
-                      Finish featuring this listing
-                    </button>
-                  </>
-                )}
-              </div>
-            )
+          {boostIntent && (boostCheckoutInFlight || boostCheckoutOutcome === "failed") ? (
+            // Only where an ad may go live before payment: Featured chosen on Preview is paid afterwards.
+            <div className="w-full max-w-[440px] rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5">
+              {boostCheckoutInFlight ? (
+                <p className="text-sm font-bold text-green m-0">Finishing your Feature purchase…</p>
+              ) : (
+                <>
+                  <p className="text-[13px] text-text-soft mt-0 mb-3">
+                    {`Payment for your ${boostIntent.duration}-day Feature didn’t go through.`}
+                  </p>
+                  <button onClick={retryBoostCheckout} className={primaryButtonClass}>
+                    Finish featuring this listing
+                  </button>
+                </>
+              )}
+            </div>
           ) : (
-            market.paymentsEnabled && !showRegenerateBanner && (
+            market.paymentsEnabled && !showRegenerateBanner && !boostIntent && !createdListing.isBoosted && (
               <button
                 type="button"
                 onClick={() => {

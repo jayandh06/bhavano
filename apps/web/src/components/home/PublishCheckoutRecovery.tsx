@@ -12,7 +12,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { BoostPlanSelection, BoostPricingPreviewDto, ListingDetailDto, ListingCategory } from "@bhavano/types";
-import { buildDisplayBoostPricing } from "@bhavano/types/boostPricing";
+import { buildDisplayBoostPricing, defaultBoostDuration, offeredBoostDurations } from "@bhavano/types/boostPricing";
 import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
 import { fetchMyListingAction } from "@/app/actions/listings";
 import { fetchPostAdPlanPricingAction } from "@/app/actions/payments";
@@ -87,7 +87,7 @@ export function CompletePublishPaymentButton({ listing }: { listing: ListingDeta
       onClick={() => openPublishCheckout(listing)}
       className="text-[12.5px] font-bold text-on-green bg-green rounded-lg px-3 py-2 cursor-pointer border-0"
     >
-      Complete payment to publish
+      {listing.previewOnly ? "Finish posting" : "Complete payment to publish"}
     </button>
   );
 }
@@ -103,10 +103,7 @@ function PublishCheckoutModal({
 }) {
   const category = listing.category as ListingCategory;
   const [planPricing, setPlanPricing] = useState<PlanPricingBundle | null>(null);
-  const [selectedBoostPlan, setSelectedBoostPlan] = useState<BoostPlanSelection | null>({
-    duration: 15,
-    includeInstantAlerts: true,
-  });
+  const [selectedBoostPlan, setSelectedBoostPlan] = useState<BoostPlanSelection | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -126,11 +123,16 @@ function PublishCheckoutModal({
     [category, planPricing],
   );
 
-  const showBoostOptions = !!(
-    planPricing &&
-    (previewBoostDisplay?.showSelectorOnPreview ||
-      platformFeeApplies(category, planPricing.platformFee))
-  );
+  const showBoostOptions = !!previewBoostDisplay;
+  // Admin → Plans can require Featured; only then is a duration chosen for the seller.
+  const boostSelection: BoostPlanSelection | null =
+    selectedBoostPlan ??
+    (previewBoostDisplay?.allowSkippingBoost === false
+      ? { duration: defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) as BoostPlanSelection["duration"], includeInstantAlerts: true }
+      : null);
+  const due =
+    !!boostSelection ||
+    !!(planPricing && !planPricing.platformFee.allowLivePublishWithPendingPayment && platformFeeApplies(category, planPricing.platformFee));
 
   async function waitForListingLive(listingId: string): Promise<boolean> {
     for (let i = 0; i < 20; i++) {
@@ -147,7 +149,7 @@ function PublishCheckoutModal({
     const checkout = await startListingPublishCheckout({
       listingId: listing.id,
       category: listing.category,
-      boostSelection: showBoostOptions ? selectedBoostPlan : null,
+      boostSelection,
     });
     if (checkout.outcome === "cancelled") {
       setError("Payment was cancelled — your ad is not live yet.");
@@ -180,9 +182,9 @@ function PublishCheckoutModal({
         className="bg-surface border border-border rounded-[14px] w-full max-w-[480px] max-h-[90vh] overflow-y-auto p-5 shadow-[0_12px_40px_rgba(0,0,0,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-lora text-xl font-semibold m-0 mb-1">Complete payment to publish</h2>
+        <h2 className="font-lora text-xl font-semibold m-0 mb-1">{listing.previewOnly ? "Publish your ad" : "Complete payment to publish"}</h2>
         <p className="text-[13px] text-muted m-0 mb-4">
-          <strong className="text-text">{listing.title}</strong> is not visible to buyers until checkout succeeds.
+          <strong className="text-text">{listing.title}</strong> is not visible to buyers until {due ? "checkout succeeds" : "you publish it"}.
         </p>
 
         {!planPricing || !previewBoostDisplay ? (
@@ -190,7 +192,7 @@ function PublishCheckoutModal({
         ) : (
           <BoostPlanSelector
             pricing={previewBoostDisplay}
-            value={selectedBoostPlan}
+            value={boostSelection}
             onChange={setSelectedBoostPlan}
             category={category}
             platformFeeSettings={planPricing.platformFee}
@@ -215,7 +217,7 @@ function PublishCheckoutModal({
             disabled={pending || !planPricing}
             className="flex-1 bg-green text-on-green border-0 rounded-lg py-3 text-sm font-bold cursor-pointer disabled:opacity-60"
           >
-            {pending ? "Processing…" : "Pay & publish"}
+            {pending ? "Processing…" : due ? "Pay & publish" : "Publish"}
           </button>
         </div>
       </div>

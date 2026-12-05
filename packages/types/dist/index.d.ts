@@ -253,6 +253,8 @@ export interface ListingDetailDto extends ListingCardDto {
     status: ListingStatus;
     /** `pending_checkout` and `scheduled` listings are owner-visible only until they go live. */
     publishState: ListingPublishState;
+    /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
+    previewOnly?: boolean;
     /** When the ad actually went live — null while `publishState` is `pending_checkout` or `scheduled`. */
     publishedAt: string | null;
     /** When a `scheduled` ad is due to go live (Posted confirmation time); null otherwise. */
@@ -810,6 +812,8 @@ export interface AdminListingRowDto {
     status: ListingStatus;
     /** Separate from `status` — `pending_checkout` means the ad is not buyer-visible yet. */
     publishState: ListingPublishState;
+    /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
+    previewOnly?: boolean;
     /** When a `scheduled` ad goes live (ISO); null for every other state. */
     publishAt?: string | null;
     moderationState: ModerationState;

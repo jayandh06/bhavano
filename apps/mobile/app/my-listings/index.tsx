@@ -121,7 +121,7 @@ export default function MyListingsScreen() {
                   {isPendingPublish && (
                     <View style={[styles.badge, { borderColor: "#b3413a" }]}>
                       <Text style={{ fontSize: 11, fontWeight: "700", color: "#b3413a" }}>
-                        Not live — payment pending
+                        {item.previewOnly ? "Not posted yet" : "Not live — payment pending"}
                       </Text>
                     </View>
                   )}
@@ -145,7 +145,11 @@ export default function MyListingsScreen() {
                 </Text>
                 {isPendingPublish && (
                   <Text style={{ fontSize: 12.5, color: "#b3413a", marginTop: 6 }}>
-                    {webPayment ? "Not visible to buyers until you complete payment on the website." : "Not visible to buyers until it is paid for."}
+                    {item.previewOnly
+                      ? "Not visible to buyers until you post it."
+                      : webPayment
+                        ? "Not visible to buyers until you complete payment on the website."
+                        : "Not visible to buyers until it is paid for."}
                   </Text>
                 )}
 
@@ -198,7 +202,9 @@ export default function MyListingsScreen() {
                         onPress={() => (webPayment ? openPublishCheckoutOnWeb(item.id) : router.push("/plans"))}
                         style={[styles.outlineButton, { borderColor: colors.green, backgroundColor: colors.green }]}
                       >
-                        <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 12.5 }}>Complete payment to publish</Text>
+                        <Text style={{ color: colors.onGreen, fontWeight: "700", fontSize: 12.5 }}>
+                          {item.previewOnly ? "Finish posting" : "Complete payment to publish"}
+                        </Text>
                       </Pressable>
                     )}
                     {!isPendingPublish && canRenew && (

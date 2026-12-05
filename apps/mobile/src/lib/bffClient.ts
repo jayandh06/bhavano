@@ -569,6 +569,16 @@ export function createListing(input: CreateListingInput, accessToken: string): P
   return authedBffFetch<ListingDetailDto>(accessToken, "/listings", { method: "POST", body: JSON.stringify(input) });
 }
 
+/** The seller reached the Preview step: save the ad, hidden, until they post it. A server without this route answers 404. */
+export function savePreviewListing(input: CreateListingInput, accessToken: string): Promise<ListingDetailDto> {
+  return authedBffFetch<ListingDetailDto>(accessToken, "/listings/preview", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** Publishes a held ad that owes nothing (refused by the server while a platform fee is unpaid). */
+export function publishWithoutPayment(accessToken: string, listingId: string): Promise<ListingDetailDto> {
+  return authedBffFetch<ListingDetailDto>(accessToken, `/payments/listing-publish-order/${listingId}/cancel`, { method: "POST" });
+}
+
 /** The wizard reached the live screen: send the held-back "your ad is posted" message now. */
 export function releasePostedConfirmation(accessToken: string, listingId: string): Promise<{ success: true }> {
   return authedBffFetch(accessToken, `/listings/${listingId}/posted-confirmation`, { method: "POST" });

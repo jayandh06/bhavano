@@ -707,6 +707,9 @@ model Listing {
   /// post-ad-funnel-step-tracking-and-entry-attribution.md's note on this gap. Null for
   /// outreach/admin-created listings, which have no browser/app session at all.
   createSessionId      String?
+  /// True while the ad has only been saved from the Preview step: publishState is pending_checkout, but the seller has
+  /// not asked to post it. Such an ad takes no listing slot. Cleared when they post, pay, or it goes live.
+  previewOnly          Boolean                  @default(false)
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   expiresAt            DateTime

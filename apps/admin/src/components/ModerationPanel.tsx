@@ -24,6 +24,7 @@ export function ModerationPanel({
   moderationState,
   adminReviewed,
   publishState,
+  previewOnly,
   messages,
   currentUserId,
   ownerId,
@@ -34,6 +35,8 @@ export function ModerationPanel({
   adminReviewed: boolean;
   /** When `pending_checkout`, show the force-publish override (waive payment / settle offline). */
   publishState: ListingPublishState;
+  /** The seller saw Preview and never asked to post this ad. */
+  previewOnly?: boolean;
   messages: MessageDto[];
   currentUserId: string;
   /** Messages from anyone other than the owner are staff messages and show whether the owner has
@@ -192,6 +195,11 @@ export function ModerationPanel({
                 This ad is <strong>scheduled</strong> — it is held off the site until the Posted
                 confirmation time passes. Publishing now puts it live straight away; the owner will see a
                 note in the moderation thread.
+              </>
+            ) : previewOnly ? (
+              <>
+                This ad is <strong>not live</strong> — the seller saw the preview but <strong>never posted it</strong>. Publish
+                it only if they have asked you to; they will see a note in the moderation thread.
               </>
             ) : (
               <>

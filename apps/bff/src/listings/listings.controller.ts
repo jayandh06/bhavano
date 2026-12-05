@@ -35,6 +35,7 @@ import { ListingPhotosService } from './listing-photos.service';
 import { LoginNudgeService } from './login-nudge.service';
 import { PostFormService, type PostFormSettingsDto } from './post-form.service';
 import { parseTrackingAuthorized } from '../ads/tracking-authorized';
+import { MARKET } from '../market/market-config';
 import { ListListingsDto } from './dto/list-listings.dto';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
@@ -123,6 +124,16 @@ export class ListingsController {
   ): Promise<ListingDetailDto> {
     await this.listingsService.assertOwnerPhoneVerified(user.id);
     return this.listingsService.create(dto, user.id, parseTrackingAuthorized(trackingAuthorizedHeader));
+  }
+
+  /** Saves the ad when its seller reaches the Preview step: hidden until they post it (and pay, if anything is due).
+   * A separate route, so a server that predates it answers 404 instead of publishing. */
+  @Post('preview')
+  @UseGuards(AuthGuard)
+  async savePreview(@Body() dto: CreateListingDto, @CurrentUser() user: RequestUser): Promise<ListingDetailDto> {
+    if (!MARKET.paymentsEnabled) throw new BadRequestException('Ads are not saved at Preview here');
+    await this.listingsService.assertOwnerPhoneVerified(user.id);
+    return this.listingsService.create(dto, user.id, undefined, undefined, undefined, true);
   }
 
   @Patch(':id')

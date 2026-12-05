@@ -15,6 +15,7 @@ describe('PendingCheckoutReminderJob', () => {
     return {
       id: 'listing1',
       title: 'Nice flat',
+      previewOnly: false,
       createdAt: new Date(now.getTime() - 5 * hour),
       owner: {
         id: 'owner1',
@@ -64,6 +65,7 @@ describe('PendingCheckoutReminderJob', () => {
       expect.objectContaining({ id: 'owner1' }),
       'Nice flat',
       'listing1',
+      false,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
       data: [

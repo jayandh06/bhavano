@@ -76,6 +76,7 @@ export class PendingCheckoutReminderJob {
           listing.owner,
           listing.title,
           listing.id,
+          listing.previewOnly,
         );
         if (channels.length === 0) continue;
         // One row per channel — an owner reached on push, email, AND WhatsApp gets three, same
