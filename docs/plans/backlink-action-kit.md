@@ -29,7 +29,7 @@ Checked 2026-12-05:
 | Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Now names India and the US. |
 | Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
 | AlternativeTo | **Submitted 2026-12-05** to the free queue (paid review declined); not reviewed. Alternatives: Craigslist, HotPads; the page also shows Zillow |
-| Product Hunt | Account `@bhavano` (profile saved 2026-12-05 under a person's name); email verified. **Launch draft saved, not scheduled:** https://www.producthunt.com/posts/new/K5WXFGCHIWI7SZSVPWH7JNNQ6BLT4OW2ID Launch draft below |
+| Product Hunt | Account `@bhavano` (profile saved 2026-12-05 under a person's name); email verified. **Scheduled for 2026-12-08** (seen on the pre-launch dashboard on 2026-12-05): https://www.producthunt.com/posts/new/K5WXFGCHIWI7SZSVPWH7JNNQ6BLT4OW2ID Launch draft below |
 | Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Description does not name the US. Claimed automatically for the signed-in account |
 
 Crunchbase **updated on 2026-12-05** (short description and "About the Company", both checked on the public
@@ -60,7 +60,7 @@ Product Hunt is a one-time launch with a date and images, so plan it rather than
 `SAME_AS`: the Crunchbase and Wellfound URLs are in pull request #160 (branch `seo-sameas-crunchbase`), live after it merges and the
 web apps are next deployed. Add other profile URLs the same way.
 
-### Product Hunt launch (draft, 2026-12-05; not posted)
+### Product Hunt launch (scheduled for 2026-12-08)
 Saved on Product Hunt with the text below, tag Home, pricing "Free Options", role maker, and 5 links filled from the
 site. The gallery images are the site's share banner, which lists India categories only; replace them before launching.
 - **Name:** Bhavano
@@ -81,6 +81,10 @@ site. The gallery images are the site's share banner, which lists India categori
   newsletter lifts the wait). See https://help.producthunt.com/en/articles/771527-personal-account-vs-company-account
 - **Before posting:** check US listings are worth showing, pick a day when someone can answer comments, and do not
   ask anyone for upvotes.
+
+### App directories (task 4)
+AppBrain (2026-12-05): `www.appbrain.com` timed out from the browser and from a direct request, and a web search found
+no page for `com.finfolia.bhavano`. Not checked; try again later. WebCatalog not checked.
 
 ## Order of work
 | # | Task | Time | Notes |
