@@ -25,11 +25,11 @@ plan's three starting cities.
 
 ## Campaign settings
 - One Search campaign, "US-Owners-Post", with one shared daily budget of **US$20** (owner, 2026-12-04). Created paused, since switched on.
-- Maximum cost per click **US$0.50** (owner, 2026-12-04; was a US$2.50 placeholder). No bid data was available (the API login has
+- Maximum cost per click **US$1.00** (owner, 2026-12-05; was US$0.50, and before that a US$2.50 placeholder). No bid data was available (the API login has
   explorer access only): if spend stays far below the budget, this cap is the first thing to check. Final URL suffix as India's (click ids).
 - Locations: the 15 cities below, **presence** only. No age, gender, parental, marital or ZIP targeting (US housing ad rules).
 - Search network only: no search partners, no Display. AI Max off. Language: English.
-- Bidding: **Maximise clicks with max cost per click US$0.50**, since 4 Dec 7:48 pm Eastern. Before that, from switch-on, it was
+- Bidding: **Maximise clicks** since 4 Dec 7:48 pm Eastern, with the click cap above (US$0.50 until 5 Dec). Before that, from switch-on, it was
   Target CPA US$1 with the same cap (portfolio strategy "US-Owners-Post tCPA"), with no conversion history.
 - 30 ad groups: each city by intent (Rent Out, Sell), so the ad matches the search. All share the campaign budget.
 - One shared budget across 15 metros is thinly spread: expect few clicks per city, and Google may favour the largest ones. Judge by
@@ -176,8 +176,8 @@ Descriptions:
 - Campaign "Eligible (Learning)"; the ads and general keywords seen showed Eligible. Several city keywords seen (Austin Sell,
   e.g. "sell my house by owner austin") show "Low search volume". Not every ad group or keyword was checked.
 - "Campaign #1" still paused.
-- Next: check again on the evening of 6 Dec India time. If impressions are still at or near zero, look at the US$0.50 cap first.
-  US$1.50-2.50 is a guess with no bid data behind it; changing it is the owner's decision.
+- Next: check again on the evening of 6 Dec India time. Cap raised to US$1.00 on 5 Dec (owner), saved in Google Ads.
+  If impressions are still at or near zero, look at the cap again; any further raise is the owner's decision.
 
 ## Before switching on (list as it stood; the campaign is now on)
 - Server: PR 149 merged and deployed to the US 2026-12-04 with the account and action ids. The three Google OAuth settings were copied
