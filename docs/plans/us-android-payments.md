@@ -1,6 +1,18 @@
 # US payments in the Android app: Razorpay under Google's alternative billing
 
-## Status: built 2026-11-30, switched off (`androidPaymentsEnabled: false` for the US); not tried against Google
+## Status: switch turned on in a pull request, NOT to be merged yet (2026-12-03)
+`androidPaymentsEnabled` is `true` for the US on branch `us-android-payments-on`. Built 2026-11-30; not yet tried against Google.
+
+**Merge only after all of these:**
+- Google accepts the server's key. On 2026-12-03 `externalTransactions` and `voidedpurchases` both still answered `401 insufficient permissions`;
+  selling now would miss the 24-hour reporting duty.
+- `refund.processed` is added to the US Razorpay webhook (owner).
+- Accountant confirms the reported amounts; the US privacy policy says sales are reported to Google (it does not yet).
+- A licence-tester purchase works and is reported. There is no US test deployment and the US server holds live Razorpay keys, so agree how first.
+
+**Merging and deploying also turns on, for US users:** Featured nudges, follow-ups, expiry reminders, the admin Boost message and the
+"Feature your ad" push (both apps then sell), before any Android release carries the offers. The US refund page then names the Android app
+(date moved to 3 December 2026; move it to the day it goes live).
 
 The owner wants US payments on the website **and the Android app**. Part of [us-stripe-payments.md](us-stripe-payments.md) (Razorpay
 chosen). The iPhone app stays without offers: Apple requires in-app "boosts" to use Apple's own purchases
@@ -41,6 +53,15 @@ From [the US programme page](https://support.google.com/googleplay/android-devel
 
 ## To switch on
 1. Enrol in alternative billing in Play Console for the US, and ask Google whether Featured ads, plans and credits qualify.
+   - **Enrolled 2026-12-03:** account setup finished, monthly invoicing approved, and Bhavano is on **Alternative billing only** for the **United States**
+     (owner accepted Google's terms). Subscription and order management addresses: `https://www.bhavano.com/us/purchases`. No other country is enrolled.
+     Whether Featured ads, plans and credits qualify has still not been asked. Play lists India only under *user choice billing*; the India app takes
+     Razorpay payments without that enrolment, which the owner should check.
+   - **Service account (2026-12-03):** Google Play Android Developer API enabled in project `bhavano`; `bhavano-play-orders@bhavano.iam.gserviceaccount.com`
+     created with no Cloud roles, invited in Play Console for Bhavano only (view app information, financial data, manage orders). Its key is
+     `GOOGLE_PLAY_SERVICE_ACCOUNT_KEY` on the US server (base64; previous `.env` is `.env.bak-before-play-key`); the downloaded file was deleted. From the US server
+     Google sign-in with the key works, but an `externalTransactions` request still answered `401 insufficient permissions` right after the invitation: check
+     again later before relying on it. Step 2 below is done.
 2. Create a service account with "Manage orders and subscriptions"; put its key file, base64 on one line, in
    `GOOGLE_PLAY_SERVICE_ACCOUNT_KEY` in the US server's `.env`.
 3. In the Razorpay dashboard, add the `refund.processed` event to the US webhook.

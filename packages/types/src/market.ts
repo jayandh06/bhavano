@@ -144,7 +144,7 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
     otpChannels: ["whatsapp"],
     paymentsEnabled: true,
     iosPaymentsEnabled: true,
-    androidPaymentsEnabled: false,
+    androidPaymentsEnabled: true,
     androidReportsToGoogle: true,
     phoneAlerts: false,
     assignedSchools: true,

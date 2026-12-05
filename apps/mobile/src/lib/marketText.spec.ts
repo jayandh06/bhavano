@@ -22,10 +22,10 @@ describe("India is exactly as before", () => {
 });
 
 describe("the US", () => {
-  it("sells in the iPhone app and not the Android one, and has no phone codes, India content or ticked consent box", () => {
+  it("sells in both apps, and has no phone codes, India content or ticked consent box", () => {
     // The website sells; each app reads `appMarket`, which goes by that app's own switch.
     expect(appMarket("us", "ios")).toMatchObject({ paymentsEnabled: true, phoneOtpAvailable: false, indiaContent: false, contactConsentPreTicked: false });
-    expect(appMarket("us", "android")).toMatchObject({ paymentsEnabled: false, phoneOtpAvailable: false, indiaContent: false, contactConsentPreTicked: false });
+    expect(appMarket("us", "android")).toMatchObject({ paymentsEnabled: true, phoneOtpAvailable: false, indiaContent: false, contactConsentPreTicked: false });
   });
 
   it("offers its own categories: no PG or coworking, with condo, townhouse, multi-family, land and room", () => {
