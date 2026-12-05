@@ -74,6 +74,9 @@ web apps are next deployed. Add other profile URLs the same way.
   > searched for a place recently.
 - **Not yet (checked 2026-12-05):** the US site shows no listings (`https://www.bhavano.com/us`, and the US API
   returns a total of 0). Product Hunt visitors are largely outside India, so hold the launch until the US has listings.
+- **Account rules (Product Hunt help, 2026-12-05):** company or brand accounts cannot post, vote or comment, so the
+  account needs a person's full name and photo. A new account waits a week before posting (subscribing to their
+  newsletter lifts the wait). See https://help.producthunt.com/en/articles/771527-personal-account-vs-company-account
 - **Before posting:** check US listings are worth showing, pick a day when someone can answer comments, and do not
   ask anyone for upvotes.
 
