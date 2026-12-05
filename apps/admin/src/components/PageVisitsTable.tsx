@@ -7,7 +7,8 @@ import { fetchSessionTrailAction } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { publicPath, trailEntry, trailEntryHref, trailPath, trailText } from "@/lib/pageTrail";
 import { useAdminMarketId } from "./MarketContext";
-import { HighlightBadge, HighlightLegend, rowHighlightStyle, type HighlightKey } from "@/components/RowHighlights";
+import { HighlightBadge, HighlightLegend, rowHighlightStyle, rowHighlightVars, type HighlightKey } from "@/components/RowHighlights";
+import type { PageVisitColumnKey } from "@/lib/pageVisitColumns";
 
 const dash = <span style={{ color: "var(--muted)" }}>—</span>;
 
@@ -57,11 +58,14 @@ export function PageVisitLegend() {
  * `expandedIds: Set<string>` in place of a single `expandedId`. */
 export function PageVisitsTable({
   items,
+  columns,
   traffic,
   unclassifiedHref,
   everythingHref,
 }: {
   items: PageVisitDto[];
+  /** The visible columns, in order (lib/pageVisitColumns.ts). */
+  columns: PageVisitColumnKey[];
   traffic: string;
   /** Hrefs for the empty state's "try Unclassified/Everything" links — built by the server
    * component via buildTrafficHref, which needs the full current `sp` this client component
@@ -96,6 +100,116 @@ export function PageVisitsTable({
     setTrails((prev) => ({ ...prev, [sessionId]: combined }));
   }
 
+  /** One cell of a row. The time cell is the sticky first column (globals.css `.pv-sticky-col`): it has to paint an
+   * opaque background, so it reads the row's highlight from the `--row-tint` / `--row-edge` variables. */
+  function cell(key: PageVisitColumnKey, v: PageVisitDto, marks: HighlightKey[]) {
+    switch (key) {
+      case "time":
+        return (
+          <td className="pv-sticky-col" style={{ ...tdStyle, whiteSpace: "nowrap" }}>
+            {formatDateTime(v.lastActivityAt ?? v.createdAt)}
+            {v.groupedSessionIds && (
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--green)" }} title="Sessions of this account, combined">
+                {v.groupedSessionIds.length} sessions{v.groupedDay ? ` on ${v.groupedDay}` : ""}
+              </div>
+            )}
+            {v.lastActivityAt && v.lastActivityAt.slice(0, 10) !== v.createdAt.slice(0, 10) && (
+              <div style={{ fontSize: 10.5, color: "var(--muted)" }}>started {formatDateTime(v.createdAt)}</div>
+            )}
+            {v.highlights && marks.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4, whiteSpace: "normal" }}>
+                {marks.map((m) => (
+                  <HighlightBadge key={m} highlight={m} text={badgeText(m, v.highlights!)} />
+                ))}
+              </div>
+            )}
+          </td>
+        );
+      case "user":
+        return (
+          <td style={tdStyle}>
+            <SessionUsers visit={v} />
+          </td>
+        );
+      case "email":
+        return (
+          <td style={tdStyle}>
+            <SessionContacts visit={v} field="email" />
+          </td>
+        );
+      case "phone":
+        return (
+          <td style={tdStyle}>
+            <SessionContacts visit={v} field="phone" />
+          </td>
+        );
+      case "pages":
+        return (
+          <td style={tdStyle}>
+            <button
+              type="button"
+              onClick={() => onToggle(v.sessionId, v.groupedSessionIds)}
+              style={{
+                background: "none",
+                border: "none",
+                padding: 0,
+                cursor: "pointer",
+                color: "var(--green)",
+                fontWeight: 700,
+                fontSize: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              {v.pageViewCount}
+            </button>
+          </td>
+        );
+      case "device":
+        return (
+          <td style={tdStyle}>
+            {v.deviceType ? DEVICE_TYPE_LABELS[v.deviceType] : dash}
+            {v.os && ` (${OS_LABELS[v.os]})`}
+          </td>
+        );
+      case "source":
+        return <td style={tdStyle}>{v.source ?? dash}</td>;
+      case "medium":
+        return <td style={tdStyle}>{v.medium ?? dash}</td>;
+      case "utmCampaign":
+        return <td style={tdStyle}>{v.campaign ?? dash}</td>;
+      case "campaign":
+        return <td style={tdStyle}>{v.campaignName ?? v.campaignId ?? dash}</td>;
+      case "adGroup":
+        return <td style={tdStyle}>{v.adGroupName ?? v.adGroupId ?? dash}</td>;
+      case "gclid":
+        return (
+          <td
+            style={{ ...tdStyle, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11 }}
+            title={v.gclid ?? undefined}
+          >
+            {v.gclid ?? dash}
+          </td>
+        );
+      case "landingPath":
+        return (
+          <td
+            style={{ ...tdStyle, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            title={v.landingPath ? publicPath(v.landingPath, marketId) : undefined}
+          >
+            {v.landingPath ? publicPath(v.landingPath, marketId) : dash}
+          </td>
+        );
+      case "ip":
+        return <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{v.ip ?? dash}</td>;
+      case "city":
+        return <td style={tdStyle}>{v.ipCity ?? dash}</td>;
+      case "region":
+        return <td style={tdStyle}>{v.ipRegion ?? dash}</td>;
+      case "country":
+        return <td style={tdStyle}>{v.ipCountry ?? dash}</td>;
+    }
+  }
+
   return (
     <tbody>
       {items.map((v) => {
@@ -103,81 +217,14 @@ export function PageVisitsTable({
         const marks = highlightKeys(v.highlights);
         return (
           <Fragment key={v.id}>
-            <tr style={{ borderTop: "1px solid var(--border)", ...rowHighlightStyle(marks) }}>
-              <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
-                {formatDateTime(v.lastActivityAt ?? v.createdAt)}
-                {v.groupedSessionIds && (
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--green)" }} title="Sessions of this account, combined">
-                    {v.groupedSessionIds.length} sessions{v.groupedDay ? ` on ${v.groupedDay}` : ""}
-                  </div>
-                )}
-                {v.lastActivityAt && v.lastActivityAt.slice(0, 10) !== v.createdAt.slice(0, 10) && (
-                  <div style={{ fontSize: 10.5, color: "var(--muted)" }}>started {formatDateTime(v.createdAt)}</div>
-                )}
-                {v.highlights && marks.length > 0 && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4, whiteSpace: "normal" }}>
-                    {marks.map((key) => (
-                      <HighlightBadge key={key} highlight={key} text={badgeText(key, v.highlights!)} />
-                    ))}
-                  </div>
-                )}
-              </td>
-              <td style={tdStyle}>
-                <SessionUsers visit={v} />
-              </td>
-              <td style={tdStyle}>
-                <SessionContacts visit={v} field="email" />
-              </td>
-              <td style={tdStyle}>
-                <SessionContacts visit={v} field="phone" />
-              </td>
-              <td style={tdStyle}>
-                <button
-                  type="button"
-                  onClick={() => onToggle(v.sessionId, v.groupedSessionIds)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    cursor: "pointer",
-                    color: "var(--green)",
-                    fontWeight: 700,
-                    fontSize: "inherit",
-                    textDecoration: "underline",
-                  }}
-                >
-                  {v.pageViewCount}
-                </button>
-              </td>
-              <td style={tdStyle}>
-                {v.deviceType ? DEVICE_TYPE_LABELS[v.deviceType] : dash}
-                {v.os && ` (${OS_LABELS[v.os]})`}
-              </td>
-              <td style={tdStyle}>{v.source ?? dash}</td>
-              <td style={tdStyle}>{v.medium ?? dash}</td>
-              <td style={tdStyle}>{v.campaign ?? dash}</td>
-              <td style={tdStyle}>{v.campaignName ?? v.campaignId ?? dash}</td>
-              <td style={tdStyle}>{v.adGroupName ?? v.adGroupId ?? dash}</td>
-              <td
-                style={{ ...tdStyle, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11 }}
-                title={v.gclid ?? undefined}
-              >
-                {v.gclid ?? dash}
-              </td>
-              <td
-                style={{ ...tdStyle, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                title={v.landingPath ? publicPath(v.landingPath, marketId) : undefined}
-              >
-                {v.landingPath ? publicPath(v.landingPath, marketId) : dash}
-              </td>
-              <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{v.ip ?? dash}</td>
-              <td style={tdStyle}>{v.ipCity ?? dash}</td>
-              <td style={tdStyle}>{v.ipRegion ?? dash}</td>
-              <td style={tdStyle}>{v.ipCountry ?? dash}</td>
+            <tr style={{ borderTop: "1px solid var(--border)", ...rowHighlightStyle(marks), ...rowHighlightVars(marks) }}>
+              {columns.map((key) => (
+                <Fragment key={key}>{cell(key, v, marks)}</Fragment>
+              ))}
             </tr>
             {isOpen && (
               <tr>
-                <td colSpan={17} style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+                <td colSpan={columns.length} style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
                   <SessionTrailPanel state={trails[v.sessionId]} sessionId={v.sessionId} sessionCount={v.groupedSessionIds?.length} />
                 </td>
               </tr>
@@ -190,7 +237,7 @@ export function PageVisitsTable({
           widen the filter that just emptied the page. */}
       {items.length === 0 && (
         <tr style={{ borderTop: "1px solid var(--border)" }}>
-          <td colSpan={17} style={{ ...tdStyle, color: "var(--muted)", textAlign: "center", padding: "20px 12px" }}>
+          <td colSpan={columns.length} style={{ ...tdStyle, color: "var(--muted)", textAlign: "center", padding: "20px 12px" }}>
             No visits match these filters.
             {/* Expected right after the crawler filter shipped, and confusing without saying
                 so: every session recorded before it has no stored User-Agent to judge, so none
@@ -280,7 +327,7 @@ function SessionTrailPanel({
                   <div style={{ fontSize: 11, color: "var(--muted)" }}>{formatDateTime(pv.createdAt)}</div>
                   {gapMs !== null && <div style={{ fontSize: 10.5, color: "var(--muted)" }}>{formatGap(gapMs)}</div>}
                 </div>
-                <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
+                <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11 }}>
                   {i + 1}.{" "}
                   {href ? (
                     <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--green)" }}>

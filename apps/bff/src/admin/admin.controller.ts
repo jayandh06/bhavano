@@ -30,6 +30,7 @@ import type {
   UserLoginSummariesPage,
   MessageDto,
   PageVisitsPage,
+  PageVisitSummaryDto,
   OutreachCampaignDto,
   OutreachCampaignsPage,
   OutreachContactDto,
@@ -411,6 +412,12 @@ export class AdminController {
   @Get('page-visits')
   listPageVisits(@Query() query: ListPageVisitsDto): Promise<PageVisitsPage> {
     return this.adminService.listPageVisits(query);
+  }
+
+  /** Before `page-visits/:sessionId/trail` so "summary" is never read as a session id. */
+  @Get('page-visits/summary')
+  pageVisitSummary(@Query() query: ListPageVisitsDto): Promise<PageVisitSummaryDto> {
+    return this.adminService.pageVisitSummary(query);
   }
 
   @Get('page-visits/ad-options')

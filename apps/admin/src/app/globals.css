@@ -422,3 +422,31 @@ select {
 .admin-nav-theme:hover {
   color: var(--text);
 }
+
+/* Page visits: the header rows and the time column stay in view while the table scrolls (inside .pv-table-scroll).
+   A sticky cell must paint an opaque background or the cells scrolling under it show through, so it layers the row's
+   highlight tint (--row-tint, set by rowHighlightVars) over the surface colour and draws the highlight edge itself. */
+.pv-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.pv-table thead th {
+  background: var(--surface-alt);
+}
+
+.pv-table td.pv-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--surface);
+  box-shadow: inset 4px 0 0 var(--row-edge, transparent), 1px 0 0 var(--border);
+}
+
+.pv-table thead th.pv-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  box-shadow: 1px 0 0 var(--border);
+}
