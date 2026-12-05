@@ -28,7 +28,7 @@ Checked 2026-12-05:
 |---|---|
 | Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Now names India and the US. |
 | Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
-| AlternativeTo | **Submitted 2026-12-05** to the free queue; not reviewed. No alternatives suggested yet |
+| AlternativeTo | **Submitted 2026-12-05** to the free queue (paid review declined); not reviewed. Alternatives: Craigslist, HotPads; the page also shows Zillow |
 | Product Hunt | No product found; not signed in |
 | Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Description does not name the US. Claimed automatically for the signed-in account |
 
@@ -51,6 +51,9 @@ address is not known yet, so it is not in `SAME_AS`; do not use the signed-in `p
 AlternativeTo (checked 2026-12-05): its FAQ declines services targeted at particular nations (exceptions: the whole US
 or whole Europe), so Bhavano is borderline. Its form says most of the free queue will not be looked at for a very long
 time; review within days needs a one-time fee.
+
+Until reviewed, `https://alternativeto.net/software/bhavano/` is visible only to the submitting account, so it is not in
+`SAME_AS`. Status: "My submissions" in the AlternativeTo profile menu.
 
 Product Hunt is a one-time launch with a date and images, so plan it rather than filing it as a profile.
 
