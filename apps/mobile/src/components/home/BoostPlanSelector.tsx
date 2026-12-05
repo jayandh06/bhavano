@@ -5,7 +5,7 @@ import { boostOptionFor, boostSavings, defaultBoostDuration, offeredBoostDuratio
 import { listingPublishCheckoutTotalRupees } from "@bhavano/types/listingPublishPricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { platformFeeFor } from "@bhavano/types/platformFeePricing";
-import { appleBoostTierFor, appleListingFeeProductId } from "@bhavano/types/appleProducts";
+import { appleBoostProductId, appleBoostTierFor, appleListingFeeProductId } from "@bhavano/types/appleProducts";
 import { iosPurchases } from "../../lib/iosPurchasesClient";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { discountPercentFor } from "@bhavano/types/promoCode";
@@ -65,24 +65,27 @@ export function BoostPlanSelector({
     platformFeeFor(category, platformFeeSettings) > 0
       ? platformFeeFor(category, platformFeeSettings)
       : 0;
-  // iPhone charges the App Store's price for the fee, not the admin's, so that is the one to show.
-  const feeTier = Platform.OS === "ios" && platformFeeRupees > 0 ? appleBoostTierFor(category) : null;
-  const feeProductId = feeTier ? appleListingFeeProductId(feeTier) : null;
-  const [appleFeePrice, setAppleFeePrice] = useState<string | null>(null);
+  // iPhone charges the App Store's prices, not the admin's, so those are what it shows: no admin discount or saving applies there.
+  const isIos = Platform.OS === "ios";
+  const tier = isIos ? appleBoostTierFor(category) : null;
+  const feeProductId = tier && platformFeeRupees > 0 ? appleListingFeeProductId(tier) : null;
+  const boostProductId = (days: BoostPlanSelection["duration"]) => (tier ? appleBoostProductId(tier, days) : null);
+  const productKey = [feeProductId, ...(showBoostOptions ? offered.map(boostProductId) : [])].filter(Boolean).join("|");
+  const [applePrices, setApplePrices] = useState<Record<string, string>>({});
   useEffect(() => {
-    if (!feeProductId) return;
+    if (!productKey) return;
     let cancelled = false;
-    setAppleFeePrice(null);
     iosPurchases
-      .prices([feeProductId])
+      .prices(productKey.split("|"))
       .then((prices) => {
-        if (!cancelled) setAppleFeePrice(prices[feeProductId] ?? null);
+        if (!cancelled) setApplePrices(prices);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [feeProductId]);
+  }, [productKey]);
+  const applePrice = (productId: string | null) => (productId && applePrices[productId]) || "…";
   const dueToday =
     platformFeeRupees > 0 || value
       ? listingPublishCheckoutTotalRupees(
@@ -104,7 +107,8 @@ export function BoostPlanSelector({
   // instead of an arrow (see BoostBundleCard's identical PriceText for the likely cause: this
   // app's custom fonts have no glyph for U+2192). Both places this renders here sit on a plain
   // surface, so colors.muted always reads fine — no need for BoostBundleCard's strikeColor prop.
-  function PriceText({ opt }: { opt: BoostPricingPreviewDto["boost7"] }) {
+  function PriceText({ opt, days }: { opt: BoostPricingPreviewDto["boost7"]; days: BoostPlanSelection["duration"] }) {
+    if (isIos) return <>{applePrice(boostProductId(days))}</>;
     if (opt.free) return <>Free</>;
     if (!opt.discountApplied) return <><Currency />{opt.amount}</>;
     return (
@@ -121,7 +125,7 @@ export function BoostPlanSelector({
         <View style={[styles.optionButton, { borderColor: colors.green, backgroundColor: `${colors.green}1a`, marginBottom: 12 }]}>
           <Text style={{ flex: 1, fontWeight: "700", fontSize: 14, color: colors.text }}>Platform fee (required)</Text>
           <Text style={{ fontWeight: "700", fontSize: 14, color: colors.green }}>
-            {Platform.OS === "ios" ? (appleFeePrice ?? "…") : <><Currency />{platformFeeRupees}</>}
+            {isIos ? applePrice(feeProductId) : <><Currency />{platformFeeRupees}</>}
           </Text>
         </View>
       )}
@@ -135,7 +139,7 @@ export function BoostPlanSelector({
           {/* Appended only while a discount is actually live on the option being shown, and
               computed from its own amount/originalAmount rather than a hardcoded "50" — the real
               percent lives on an admin-edited DiscountCode row, so this can't quietly go stale. */}
-          {option.discountApplied && (
+          {!isIos && option.discountApplied && (
             <Text style={{ color: colors.gold }}> — {discountPercentFor(option.amount, option.originalAmount)}% OFF</Text>
           )}
         </Text>
@@ -161,7 +165,7 @@ export function BoostPlanSelector({
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Text style={{ fontWeight: "700", fontSize: 14, color: colors.text }}>Feature for {days} days</Text>
-                  {days === 30 && saving && (
+                  {!isIos && days === 30 && saving && (
                     <Text
                       style={{
                         fontSize: 10.5,
@@ -178,7 +182,7 @@ export function BoostPlanSelector({
                     </Text>
                   )}
                 </View>
-                {saving ? (
+                {isIos ? null : saving ? (
                   <Text style={{ fontSize: 12, color: colors.green }}>
                     <Currency />{saving.perDay}/day · save <Currency />{saving.rupees} ({saving.percent}%) vs the 7-day price
                   </Text>
@@ -190,7 +194,7 @@ export function BoostPlanSelector({
                 )}
               </View>
               <Text style={{ fontWeight: "700", fontSize: 14, color: colors.green }}>
-                <PriceText opt={opt} />
+                <PriceText opt={opt} days={days} />
               </Text>
             </Pressable>
           );
@@ -208,7 +212,7 @@ export function BoostPlanSelector({
       <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>
         {value ? (
           <>
-            Total: <PriceText opt={option} />
+            Total: <PriceText opt={option} days={effective.duration} />
           </>
         ) : (
           "Not featuring this ad"
@@ -235,10 +239,24 @@ export function BoostPlanSelector({
         </>
       )}
 
-      {/* No total on iPhone with a fee: Apple charges it and Featured separately, at its own prices. */}
-      {(platformFeeRupees > 0 || value) && !(Platform.OS === "ios" && platformFeeRupees > 0) && (
-        <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>Due today: <Currency />{dueToday}</Text>
+      {(platformFeeRupees > 0 || value) && (
+        <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>
+          Due today:{" "}
+          {isIos ? (
+            // Two App Store payments, so the two prices are listed rather than added up.
+            [platformFeeRupees > 0 ? applePrice(feeProductId) : null, value ? applePrice(boostProductId(effective.duration)) : null]
+              .filter(Boolean)
+              .join(" + ")
+          ) : (
+            <><Currency />{dueToday}</>
+          )}
+        </Text>
       )}
+      {isIos && platformFeeRupees > 0 && value ? (
+        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
+          Paid as two App Store purchases: the platform fee first, then Featured.
+        </Text>
+      ) : null}
     </View>
   );
 }
