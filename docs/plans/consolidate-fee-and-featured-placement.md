@@ -1,6 +1,6 @@
 # One screen for the platform fee and Featured, and ads saved at Preview
 
-## Status: built (2026-12-05); not merged or deployed. Automated browser tests only; not clicked through by hand or on a phone.
+## Status: merged (PR 183) and deployed to India 2026-12-05. Automated browser tests only; not clicked through by hand or on a phone.
 
 Request: the platform fee and the Featured price showed on two screens (Preview, and "Show your ad to more …"). Show
 them on one screen on desktop, mobile browser and both apps. An ad whose seller does not pay is still saved, stays off
@@ -22,7 +22,7 @@ options, but the choice was thrown away and only the fee charged.
 | After | confirmation | confirmation |
 
 - iPhone's button reads "Pay and publish" (App Store prices are listed above it) and takes two purchases: fee, then
-  Featured. Featured is hidden for a category with no App Store product.
+  Featured, until the [combined App Store products](ios-in-app-purchase.md) exist; then one. Featured is hidden for a category with no App Store product.
 - The offer screen no longer opens by itself. It remains behind "Make it Featured" on the confirmation.
 - Nothing is pre-selected, because a pre-selected 15-day boost led to hesitation and unpaid ads
   ([post-first offer](post-first-featured-upsell.md)). With `allowSkippingBoost` off, the default duration is

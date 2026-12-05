@@ -5,6 +5,7 @@ exports.appleSubscriptionsFor = appleSubscriptionsFor;
 exports.appleBoostTierFor = appleBoostTierFor;
 exports.appleBoostProductId = appleBoostProductId;
 exports.appleListingFeeProductId = appleListingFeeProductId;
+exports.appleFeeAndBoostProductId = appleFeeAndBoostProductId;
 exports.isAppleConsumableProductId = isAppleConsumableProductId;
 exports.isAppleProductId = isAppleProductId;
 /** The product ids for In-App Purchase on the iOS app — the contract between the app, the server
@@ -47,6 +48,11 @@ function appleBoostProductId(tier, boostDays) {
 function appleListingFeeProductId(tier) {
     return id(`listingfee.${tier}`);
 }
+/** The platform fee and Featured in one purchase, because Apple sells one product per payment. Priced in App Store Connect like the others;
+ * the app falls back to the two separate purchases while the store does not return one of these. */
+function appleFeeAndBoostProductId(tier, boostDays) {
+    return id(`publishfeature.${tier}.${boostDays}d`);
+}
 exports.APPLE_CREDITS_PRODUCT_ID = id("credits.pack");
 /** Every product id, subscriptions first. */
 exports.ALL_APPLE_PRODUCT_IDS = [
@@ -54,11 +60,12 @@ exports.ALL_APPLE_PRODUCT_IDS = [
     ...["property", "other"].flatMap((tier) => exports.APPLE_BOOST_DAYS.map((days) => appleBoostProductId(tier, days))),
     exports.APPLE_CREDITS_PRODUCT_ID,
     ...["property", "other"].map(appleListingFeeProductId),
+    ...["property", "other"].flatMap((tier) => exports.APPLE_BOOST_DAYS.map((days) => appleFeeAndBoostProductId(tier, days))),
 ];
 /** Boosts, listing fees and credit packs are consumables (they can be bought again); plans are subscriptions.
  * Matters when finishing a transaction. */
 function isAppleConsumableProductId(productId) {
-    return productId.startsWith(id("boost.")) || productId.startsWith(id("listingfee.")) || productId === exports.APPLE_CREDITS_PRODUCT_ID;
+    return productId.startsWith(id("boost.")) || productId.startsWith(id("listingfee.")) || productId.startsWith(id("publishfeature.")) || productId === exports.APPLE_CREDITS_PRODUCT_ID;
 }
 function isAppleProductId(productId) {
     return !!productId && exports.ALL_APPLE_PRODUCT_IDS.includes(productId);

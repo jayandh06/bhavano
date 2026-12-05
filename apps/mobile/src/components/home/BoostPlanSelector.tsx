@@ -5,7 +5,7 @@ import { boostOptionFor, boostSavings, defaultBoostDuration, offeredBoostDuratio
 import { listingPublishCheckoutTotalRupees } from "@bhavano/types/listingPublishPricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { platformFeeFor } from "@bhavano/types/platformFeePricing";
-import { appleBoostProductId, appleBoostTierFor, appleListingFeeProductId } from "@bhavano/types/appleProducts";
+import { appleBoostProductId, appleBoostTierFor, appleFeeAndBoostProductId, appleListingFeeProductId } from "@bhavano/types/appleProducts";
 import { iosPurchases } from "../../lib/iosPurchasesClient";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { discountPercentFor } from "@bhavano/types/promoCode";
@@ -66,7 +66,11 @@ export function BoostPlanSelector({
   const tier = isIos ? appleBoostTierFor(category) : null;
   const feeProductId = tier && platformFeeRupees > 0 ? appleListingFeeProductId(tier) : null;
   const boostProductId = (days: BoostPlanSelection["duration"]) => (tier ? appleBoostProductId(tier, days) : null);
-  const productKey = [feeProductId, ...(showBoostOptions ? offered.map(boostProductId) : [])].filter(Boolean).join("|");
+  // The fee and Featured sold as one product, so one payment; absent until the App Store returns it.
+  const togetherProductId = (days: BoostPlanSelection["duration"]) => (tier && feeProductId ? appleFeeAndBoostProductId(tier, days) : null);
+  const productKey = [feeProductId, ...(showBoostOptions ? offered.flatMap((days) => [boostProductId(days), togetherProductId(days)]) : [])]
+    .filter(Boolean)
+    .join("|");
   const [applePrices, setApplePrices] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!productKey) return;
@@ -98,6 +102,7 @@ export function BoostPlanSelector({
       : platformFeeRupees;
 
   const option = boostOptionFor(pricing, effective.duration);
+  const togetherPrice = value ? applePrices[togetherProductId(effective.duration) ?? ""] : undefined;
 
   // Was a single string with a "→" glyph — reported on Android as rendering as a stray "'n"
   // instead of an arrow (see BoostBundleCard's identical PriceText for the likely cause: this
@@ -240,7 +245,8 @@ export function BoostPlanSelector({
         <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>
           Due today:{" "}
           {isIos ? (
-            // Two App Store payments, so the two prices are listed rather than added up.
+            // One product's price, or the two prices listed rather than added up while they are two payments.
+            togetherPrice ??
             [platformFeeRupees > 0 ? applePrice(feeProductId) : null, value ? applePrice(boostProductId(effective.duration)) : null]
               .filter(Boolean)
               .join(" + ")
@@ -251,7 +257,9 @@ export function BoostPlanSelector({
       )}
       {isIos && platformFeeRupees > 0 && value ? (
         <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
-          Paid as two App Store purchases: the platform fee first, then Featured.
+          {togetherPrice
+            ? "Platform fee and Featured, paid in one App Store purchase."
+            : "Paid as two App Store purchases: the platform fee first, then Featured."}
         </Text>
       ) : null}
     </View>

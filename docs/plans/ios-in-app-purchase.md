@@ -71,6 +71,22 @@ only in TestFlight, so people on the released 1.6.0 cannot pay it and their held
 **One notification address for every market (2026-11-30):** see [US iPhone payments](us-ios-payments.md) for how notices for
 US purchases are passed to the US server.
 
+## One payment for the fee and Featured (2026-12-05): built, products not yet created
+
+Apple sells one product per purchase, so the two together are their own consumables,
+`com.finfolia.bhavano.publishfeature.{property|other}.{7d|15d|30d}` (six).
+
+- **Intent:** `{type: "listing_fee_boost", listingId, boostDays}`. A separate type, so an older server rejects it instead
+  of selling the fee alone. Same checks as `listing_fee`. One `listing_publish` payment carries the Featured days and
+  Instant Alerts; fulfilment is the Razorpay combined checkout's.
+- An iPhone purchase does not use up an Agent Pro Feature credit: the App Store charges its full price.
+- **App:** posting wizard and Plans → Pending payments. While the App Store returns no price for a combined product, the
+  app keeps the two purchases (fee, then Featured), so a build can ship before the products are approved.
+- **Prices:** set per product in App Store Connect; nothing adds the two up. Each should be the fee plus that Featured
+  price, because the Featured rows on the posting screen still show the Featured-only price.
+- **To do:** create the six products (India and United States) with review screenshots, submit them with the build, and
+  deploy the server before testing. Not tested against Apple.
+
 ## Original plan
 
 **Trigger.** 2026-10-15, App Review rejected build 1.0.1 (21) under **Guideline 3.1.1**: "the

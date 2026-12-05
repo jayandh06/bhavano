@@ -7,6 +7,7 @@ import {
   APPLE_SUBSCRIPTIONS,
   appleBoostProductId,
   appleBoostTierFor,
+  appleFeeAndBoostProductId,
   appleListingFeeProductId,
   type AppleBoostTier,
 } from '@bhavano/types/appleProducts';
@@ -26,7 +27,7 @@ export type AppleProduct =
   | { productId: string; kind: 'subscription'; purpose: 'agent_pro'; months: 1; units: 1 }
   | { productId: string; kind: 'consumable'; purpose: 'listing_boost'; boostDays: BoostDurationDays; tier: BoostTier }
   | { productId: string; kind: 'consumable'; purpose: 'contact_reveal_credits' }
-  | { productId: string; kind: 'consumable'; purpose: 'listing_publish'; tier: BoostTier };
+  | { productId: string; kind: 'consumable'; purpose: 'listing_publish'; tier: BoostTier; boostDays?: BoostDurationDays };
 
 function subscriptionProduct(p: (typeof APPLE_SUBSCRIPTIONS)[number]): AppleProduct {
   if (p.tier === 'buyerPremium') return { productId: p.productId, kind: 'subscription', purpose: 'buyer_premium', months: p.months };
@@ -51,6 +52,18 @@ export const APPLE_PRODUCTS: readonly AppleProduct[] = [
   ...(['property', 'other'] as const).map(
     (tier): AppleProduct => ({ productId: appleListingFeeProductId(tier), kind: 'consumable', purpose: 'listing_publish', tier }),
   ),
+  // The fee and Featured in one purchase.
+  ...(['property', 'other'] as const).flatMap((tier) =>
+    APPLE_BOOST_DAYS.map(
+      (boostDays): AppleProduct => ({
+        productId: appleFeeAndBoostProductId(tier, boostDays),
+        kind: 'consumable',
+        purpose: 'listing_publish',
+        tier,
+        boostDays,
+      }),
+    ),
+  ),
 ];
 
 const BY_ID = new Map(APPLE_PRODUCTS.map((p) => [p.productId, p]));
@@ -66,6 +79,10 @@ export function boostTierFor(category: ListingCategory): BoostTier | null {
 
 export function listingFeeProductId(tier: BoostTier): string {
   return appleListingFeeProductId(tier);
+}
+
+export function feeAndBoostProductId(tier: BoostTier, boostDays: BoostDurationDays): string {
+  return appleFeeAndBoostProductId(tier, boostDays);
 }
 
 export function boostProductId(tier: BoostTier, boostDays: BoostDurationDays): string {

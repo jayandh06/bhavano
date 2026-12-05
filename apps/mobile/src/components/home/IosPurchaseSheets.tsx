@@ -6,6 +6,7 @@ import {
   APPLE_CREDITS_PRODUCT_ID,
   appleBoostProductId,
   appleBoostTierFor,
+  appleFeeAndBoostProductId,
   appleListingFeeProductId,
   appleSubscriptionsFor,
 } from "@bhavano/types/appleProducts";
@@ -23,6 +24,8 @@ export interface IosPurchaseOption {
   productId: string;
   label: string;
   request: IosPurchaseRequest;
+  /** Listed only once the App Store returns a price for it. */
+  hideWithoutPrice?: boolean;
 }
 
 const AUTO_RENEW_NOTICE =
@@ -125,7 +128,7 @@ function IosPurchaseSheet({
             <Text style={{ fontSize: 13, color: colors.muted }}>{emptyMessage ?? "Nothing is available to buy here right now."}</Text>
           ) : (
             <View style={{ gap: 10 }}>
-              {options.map((option) => {
+              {options.filter((option) => !option.hideWithoutPrice || prices[option.productId]).map((option) => {
                 const price = prices[option.productId];
                 const unavailable = pricesLoaded && !price;
                 return (
@@ -288,13 +291,23 @@ export function IosListingFeeSheet({
 }) {
   const tier = appleBoostTierFor(category);
   const options: IosPurchaseOption[] = tier
-    ? [{ productId: appleListingFeeProductId(tier), label: "Platform fee", request: { type: "listing_fee", listingId } }]
+    ? [
+        { productId: appleListingFeeProductId(tier), label: "Platform fee", request: { type: "listing_fee", listingId } },
+        ...APPLE_BOOST_DAYS.map(
+          (days): IosPurchaseOption => ({
+            productId: appleFeeAndBoostProductId(tier, days),
+            label: `Platform fee + Featured ${days} days`,
+            request: { type: "listing_fee_boost", listingId, boostDays: days },
+            hideWithoutPrice: true,
+          }),
+        ),
+      ]
     : [];
   return (
     <IosPurchaseSheet
       visible={visible}
       title="Publish this ad"
-      blurb="A one-time platform fee for this ad. It goes live once paid."
+      blurb="A one-time platform fee for this ad, alone or with Featured. It goes live once paid."
       options={options}
       emptyMessage="This type of ad can't be paid for in the iPhone app yet."
       onClose={onClose}
