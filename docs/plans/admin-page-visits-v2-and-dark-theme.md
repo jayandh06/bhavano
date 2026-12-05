@@ -32,8 +32,10 @@ Related docs this builds on (read before changing these areas): `admin-page-visi
 - **Defaults chosen** (the open question wasn't answered): follow the system. Contrast values weren't measured with a
   tool; they were picked by eye.
 - **Checked**: tests, typecheck and lint pass. In the browser: the login page in light and dark, the server-sent
-  attribute for each cookie value, and Light overriding a dark device. **Not checked visually:** the signed-in screens
-  (Page visits highlights, tables, forms, the toggle itself), because the local browser had no admin sign-in.
+  attribute for each cookie value, Light overriding a dark device, and (signed in, dark) Page visits with an expanded
+  trail, all six highlight colours (previewed on real rows, since local data had none), Listings, Users, a settings
+  form, and the toggle cycling live. The dark "Purchased" tint was raised from 0.08 to 0.12 after that pass, because it
+  barely stood out from a plain row.
 
 ### Plan as proposed
 
