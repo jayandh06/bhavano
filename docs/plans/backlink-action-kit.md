@@ -76,8 +76,9 @@ last known; the form shows the current one.
   still lists India categories.
 - **Play Store, left unchanged:** the main listing's India terms help India search. Add a separate US listing instead
   of using the Play rows in the table above.
-- **App Store, not edited:** needs a sign-in to App Store Connect. Its description says "no listing charges" while the
-  Play description says a platform fee applies to publish; resolve which is true.
+- **App Store, not edited:** needs a sign-in to App Store Connect. The posting fee is currently 0, so the Play
+  description's "a platform fee applies" is the wrong one. Corrected text for both stores:
+  [`app-store-listing-text.md`](app-store-listing-text.md).
 - **Also open:** Facebook "Bhavano App" is a personal profile, not a Page; the LinkedIn banner and Facebook cover
   still say India.
 

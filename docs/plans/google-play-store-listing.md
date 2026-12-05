@@ -80,8 +80,10 @@ Store listing language: en-IN only, no AI translations while the app itself is E
   `make_feature_graphic.py` from `assets/icon.png` plus the web palette (green `#0b3d2e`, cream
   `#efe9dc`, gold `#c9a15a`) and fonts (Lora wordmark, Manrope text). Fonts aren't committed;
   the script's docstring says where to get them. Re-run after an icon or palette change.
-- **Full description:** below. Don't claim free posting — a platform fee is required to publish
-  (`BoostPlanSelector`). No "best"/"#1"/emoji per Play's metadata policy.
+- **Full description:** below. No "best"/"#1"/emoji per Play's metadata policy.
+- **Posting fee (2026-12-05):** the "A platform fee applies" line below is out of date; every platform fee is
+  currently 0 in India and the US. The replacement line is in [`app-store-listing-text.md`](app-store-listing-text.md)
+  (not yet entered in Play Console). The fee is an admin setting, so check it before editing either listing.
 
 ```text
 Bhavano is a property classifieds app for buying, renting and leasing across India: houses, apartments, villas, plots, PG accommodation, coworking desks, storage and commercial spaces, plus furniture and interiors. Browse freely, with no login needed to look around.
