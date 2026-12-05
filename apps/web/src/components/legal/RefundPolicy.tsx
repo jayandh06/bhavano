@@ -17,7 +17,7 @@ const contact = (
 );
 
 /**
- * Refunds and cancellation, as the owner approved it on 2026-11-29 (docs/plans/refund-and-delivery-policy-draft.md). One
+ * Refunds and cancellation, as the owner approved it on 2026-11-29, with India's platform fee added on 2026-12-05 (docs/plans/refund-and-delivery-policy-draft.md). One
  * wording for both markets, except that a market whose apps sell also names the apps, and Apple's subscriptions.
  */
 export function RefundPolicy({ marketId }: { marketId: MarketId }) {
