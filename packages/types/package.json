@@ -293,6 +293,10 @@
       "types": "./dist/postDetailsIssues.d.ts",
       "default": "./dist/postDetailsIssues.js"
     },
+    "./listingTitleSuggestion": {
+      "types": "./dist/listingTitleSuggestion.d.ts",
+      "default": "./dist/listingTitleSuggestion.js"
+    },
     "./postFieldEvents": {
       "types": "./dist/postFieldEvents.d.ts",
       "default": "./dist/postFieldEvents.js"

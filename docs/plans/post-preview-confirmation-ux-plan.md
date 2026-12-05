@@ -1,7 +1,7 @@
 # Better Post an ad, Preview and confirmation pages (website and apps)
 
-Status: proposal (2026-12-05). Location measurement and two small location fixes built 2026-12-05 (section 7); the
-rest is not built. `/post` is disallowed in `robots.txt`, so none of this affects SEO.
+Status: proposal (2026-12-05). Built so far: location measurement and two small location fixes (section 7), and the
+photo counter and the suggested title (section 8). The rest is not built. `/post` is disallowed in `robots.txt`, so none of this affects SEO.
 
 Builds on what is already live, and does not repeat it: the "N left / Next" chip and jump-to-first-problem
 ([post-details-step-experience.md](post-details-step-experience.md)), form v2 at 50% with location first and one photos
@@ -41,14 +41,15 @@ autosave, and one money screen with ads saved at Preview ([consolidate-fee-and-f
    not answer it, because the measurement was too coarse, so that was fixed first.
 
 **B. Photos (the most common blocker)**
-1. Say "3 photos needed" on the card before any tap, with a counter (1 of 3).
+1. Say "3 photos needed" on the card before any tap, with a counter (1 of 3). **Built, section 8.**
 2. Multi-select from the gallery, upload in the background while the seller fills the rest, and show per-photo
    progress and retry.
 3. Option to decide: allow posting with fewer photos (for example rentals) and send a reminder to add them. Higher
    completion, weaker ads.
 
 **C. Title and description**
-1. Pre-fill a title from the answers ("2 BHK apartment for rent in Whitefield"); the seller only edits it.
+1. Pre-fill a title from the answers ("2 BHK apartment for rent in Whitefield"); the seller only edits it. **Built,
+   section 8.**
 2. Make "Write it for me" the main action for the description, using the existing AI copy assist, with a short
    template as a fallback.
 
@@ -147,3 +148,35 @@ Editing a listing and the profile keep their current map (both new props are opt
 map is the problem: build A1 to A3 (search first with the city set, "right spot" check). Mostly with a pin means sellers
 get past location and leave at the long form after it: work on photos, title and layout (B, C, F) instead. Compare
 "Median left" for the same purpose.
+
+## 8. Photos and title, first step (built 2026-12-05)
+
+Website only (form v1 and v2). No server change; the title rules and the 3-photo minimum are unchanged.
+
+**Photos (B1, part of B2):**
+- The label reads "Photos (at least 3, up to 6)" and the pill counts "0 of 3 added", "1 of 3 added", then "N added".
+- The photos still needed show as empty "Photo 2", "Photo 3" slots after the thumbnails; each opens the picker
+  (several at a time), so the target is visible before the first tap and on a phone each slot is a large tap target.
+- The upload box says "Add 3 or more photos" and "Pick several at once from your gallery" until the first is added.
+- Picking several shows "Preparing photo 2 of 5…" instead of one long "Preparing photos…".
+- Gallery multi-select was already on.
+
+**Not built from B2:** upload in the background while the seller fills the rest. Uploads need a signed-in seller and
+happen at Preview, three at a time, alongside the phone check; a photo's stored number follows its place in the list, so
+reordering after an early upload would upload it again. Revisit if Preview shows a slow-upload drop-off. Decision 1
+(fewer than 3 photos) is still open.
+
+**Title (C1):** `suggestListingTitle` (`packages/types/src/listingTitleSuggestion.ts`) writes the title from the answers
+and fills the box until the seller types their own, with "Written from your answers. Change it if you like." under it:
+- Homes: furnishing, bedrooms, type, deal, place: "Semi-Furnished 2 BHK Apartment for Rent in Whitefield, Bengaluru"
+  ("Bed" instead of "BHK" in the US).
+- PG: "PG for Women in Whitefield, Bengaluru". Others: "Commercial Space for Lease in …", "Plot for Sale in …"
+  ("Land" in the US). Plot size is left out because the area field can hold other units.
+- It follows the answers as they change. Once the seller types, even to clear the box, the title is theirs. A draft
+  stores only the seller's own title, so a restored draft gets a fresh suggestion. The AI helper no longer asks before
+  replacing a suggested title.
+- None for a requirement ("buy"), interiors, or when it would be under 20 characters. It drops the city, then the
+  place, rather than go over 150.
+
+**Measure:** the title and photos rows of "What blocked Preview taps" in the admin Post-ad funnel, and Details to
+Preview, from two weeks after deploy. The app keeps its current photo and title fields until a store release.

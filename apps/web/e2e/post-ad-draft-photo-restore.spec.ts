@@ -1,6 +1,6 @@
 import { test, expect } from "./support/fixtures";
 import type { Page } from "@playwright/test";
-import { DRAFT_TITLE, PHOTOS, fieldInput, seedPostAdDraft } from "./support/postAd";
+import { DRAFT_TITLE, PHOTOS, fieldInput, seedPostAdDraft, photoInput } from "./support/postAd";
 
 /** A post-ad draft restored after a reload still publishes, photo included. Photos are kept in
  * IndexedDB as bytes, and each one is read into memory before upload; on 29 Sept 2026 an iPhone
@@ -16,7 +16,7 @@ async function restoreDraftWithPhotos(page: Page) {
   await page.goto("/post");
   await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
 
-  await page.locator('input[type="file"][accept^="image/"]').setInputFiles(PHOTOS);
+  await photoInput(page).setInputFiles(PHOTOS);
   const owner = page.getByRole("button", { name: "Owner", exact: true });
   if (await owner.isVisible()) await owner.click();
   await expect(page.getByRole("button", { name: "Preview Ad" })).toBeEnabled({ timeout: 20_000 });
