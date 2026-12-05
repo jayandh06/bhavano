@@ -47,7 +47,7 @@ export function AdLandingCard({
       className="mb-6 rounded-2xl border border-border bg-surface-alt p-4 sm:p-5 sm:flex sm:items-center sm:gap-8"
     >
       <div className="flex-1 min-w-0">
-        <p className="m-0 text-[11px] font-bold uppercase tracking-[0.08em] text-gold">For property owners</p>
+        <p className="m-0 text-[11px] font-bold uppercase tracking-[0.08em] text-gold-ink">For property owners</p>
         <h2 className="font-lora text-[20px] sm:text-[22px] leading-snug font-semibold m-0 mt-1 text-text">
           {card.headline}
         </h2>

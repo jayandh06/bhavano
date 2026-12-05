@@ -683,4 +683,4 @@ const inputClass =
 
 const backButtonClass = "bg-transparent border-0 text-muted text-[13px] font-bold cursor-pointer mt-1";
 
-const errorClass = "text-[#b3413a] text-[13px] mb-2.5";
+const errorClass = "text-danger text-[13px] mb-2.5";

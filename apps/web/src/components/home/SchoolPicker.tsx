@@ -96,7 +96,7 @@ export function SchoolPicker({
           role="listbox"
           aria-label={`${label} list`}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute top-[calc(100%+6px)] left-0 right-0 z-50 max-h-[240px] overflow-y-auto rounded-[10px] border border-border bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+          className="absolute top-[calc(100%+6px)] left-0 right-0 z-50 max-h-[240px] overflow-y-auto rounded-[10px] border border-border bg-surface p-1.5 shadow-raised"
         >
           {matches.map((name, index) => (
             <button

@@ -54,7 +54,7 @@ function attributesToStrings(
 function RequiredLabel({ text }: { text: string }) {
   return (
     <label className={labelClass}>
-      {text} <span className="text-[#b3413a]">*</span>
+      {text} <span className="text-danger">*</span>
     </label>
   );
 }
@@ -241,7 +241,7 @@ export function EditListingForm({
             className={`${fieldClass} flex-1`}
           />
           <span
-            className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-[#b3413a]" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
+            className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-danger" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
           >
             {title.length}/{TITLE_MAX_LENGTH}
           </span>
@@ -379,21 +379,21 @@ export function EditListingForm({
             className="text-[11px] font-bold rounded-md px-2 py-0.5 border"
             style={{
               color:
-                status === "active" ? "var(--green)" : status === "deactivated" ? "#b3413a" : "var(--muted)",
+                status === "active" ? "var(--green)" : status === "deactivated" ? "var(--danger)" : "var(--muted)",
               borderColor:
-                status === "active" ? "var(--green)" : status === "deactivated" ? "#b3413a" : "var(--muted)",
+                status === "active" ? "var(--green)" : status === "deactivated" ? "var(--danger)" : "var(--muted)",
             }}
           >
             {ownerStatusLabel(listing.status)}
           </span>
           {isPendingPublish && (
-            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-[#b3413a] text-[#b3413a]">
+            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-danger text-danger">
               {listing.previewOnly ? "Not posted yet" : "Not live — payment pending"}
             </span>
           )}
         </div>
         {isPendingPublish && (
-          <p className="text-[13px] text-[#b3413a] m-0 mb-2">
+          <p className="text-[13px] text-danger m-0 mb-2">
             This ad is not visible to buyers until you {listing.previewOnly ? "post it" : "complete publish checkout"} on My listings.
           </p>
         )}
@@ -408,7 +408,7 @@ export function EditListingForm({
 
       {message && (
         <p
-          className={`text-[13px] m-0 ${message.type === "success" ? "text-green" : "text-[#b3413a]"}`}
+          className={`text-[13px] m-0 ${message.type === "success" ? "text-green" : "text-danger"}`}
         >
           {message.text}
         </p>

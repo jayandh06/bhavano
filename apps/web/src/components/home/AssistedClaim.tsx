@@ -102,7 +102,7 @@ export function AssistedClaim({ preview }: { preview: ListingClaimPreviewDto }) 
           </div>
         </div>
 
-        {error && <p className="text-[13px] text-[#b3413a] m-0">{error}</p>}
+        {error && <p className="text-[13px] text-danger m-0">{error}</p>}
 
         <button
           type="button"

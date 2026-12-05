@@ -40,7 +40,7 @@ export function MegaMenu({
     // opens/closes this on hover and any gap becomes a dead zone where the pointer briefly hovers
     // neither element, firing mouseleave and slamming the menu shut before the user can reach it.
     <div
-      className={`z-50 flex bg-surface border border-border rounded-[10px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] w-[min(480px,calc(100vw-2rem))] sm:w-auto max-h-[360px] ${hasColumn2 ? "sm:min-w-[480px]" : "sm:min-w-[220px]"}`}
+      className={`z-50 flex bg-surface border border-border rounded-[10px] shadow-raised w-[min(480px,calc(100vw-2rem))] sm:w-auto max-h-[360px] ${hasColumn2 ? "sm:min-w-[480px]" : "sm:min-w-[220px]"}`}
     >
       <div
         className={`shrink-0 overflow-y-auto p-1.5 ${hasColumn2 ? "w-[42%] sm:w-[200px] border-r border-border" : "w-full"}`}

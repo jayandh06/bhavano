@@ -203,13 +203,13 @@ export function ListingCard({
     // A faint resting shadow (border alone read flat against the page's own near-white bg) plus
     // a lighter border, since the two together at full strength double up on the same job.
     <div
-      className={`bg-surface rounded-2xl overflow-hidden flex flex-col ${imageLoading ? "" : "animate-[fadein_0.4s_ease_both]"} transition-[box-shadow,border-color] duration-200 sm:hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${fixedHeight ? "h-full" : ""} ${
+      className={`bg-surface rounded-2xl overflow-hidden flex flex-col ${imageLoading ? "" : "animate-[fadein_0.4s_ease_both]"} transition-[box-shadow,border-color] duration-200 sm:hover:shadow-raised ${fixedHeight ? "h-full" : ""} ${
         // Featured cards win attention at rest, not only on hover like every other card —
         // the gold badge alone is easy to miss in a dense grid; a matching border/glow carries
         // the same signal across the whole card. See docs/plans/homepage-category-mix-and-boost-page-cap.md.
         item.isBoosted
-          ? "border-[1.5px] border-gold/70 shadow-[0_2px_10px_rgba(201,161,90,0.22)] sm:hover:border-gold"
-          : "border border-border/70 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_rgba(0,0,0,0.04)] sm:hover:border-green/40"
+          ? "border-[1.5px] border-gold/70 shadow-featured sm:hover:border-gold"
+          : "border border-border/70 shadow-card sm:hover:border-green/40"
       }`}
       // On the whole card, not just the photo — a visitor's mouse is just as often over the
       // price/title/buttons below as over the photo itself, and all of that still reads as
@@ -277,7 +277,7 @@ export function ListingCard({
         <div className="absolute top-3 left-3 flex gap-1.5 pointer-events-none">
           <span className="bg-green text-on-green text-[11px] font-bold px-2.5 py-1 rounded-md">{item.tag}</span>
           {item.isBoosted && (
-            <span className="bg-gold text-[#3a2e0f] text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1"><Icon name="featured" filled /> Featured</span>
+            <span className="bg-gold text-on-gold text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1"><Icon name="featured" filled /> Featured</span>
           )}
           {item.isBoosted && item.quickResponder && (
             <span className="bg-surface text-green text-[11px] font-bold px-2.5 py-1 rounded-md" title="This owner usually replies within an hour">Quick responder</span>
@@ -403,7 +403,7 @@ export function ListingCard({
             </div>
           )}
         </div>
-        {contactError && <p className="text-[#b3413a] text-[12px] mt-1.5">{contactError}</p>}
+        {contactError && <p className="text-danger text-[12px] mt-1.5">{contactError}</p>}
       </div>
     </div>
   );

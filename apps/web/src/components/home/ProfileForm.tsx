@@ -335,7 +335,7 @@ export function ProfileForm({ profile }: { profile: UserProfileDto }) {
 
       <div>
         <label className={labelClass}>
-          Email {!savedEmail && <span className="text-[#b3413a]">*</span>}
+          Email {!savedEmail && <span className="text-danger">*</span>}
         </label>
         {savedEmail ? (
           <>
@@ -456,7 +456,7 @@ export function ProfileForm({ profile }: { profile: UserProfileDto }) {
 
       <div>
         <label className={labelClass}>
-          Phone {!currentPhone && <span className="text-[#b3413a]">*</span>}
+          Phone {!currentPhone && <span className="text-danger">*</span>}
         </label>
         {currentPhone ? (
           <div className={readOnlyClass}>{currentPhone}</div>
@@ -597,7 +597,7 @@ export function ProfileForm({ profile }: { profile: UserProfileDto }) {
 
         {newCityNote && <p className="text-[12.5px] text-green font-bold m-0 mt-1.5">{newCityNote}</p>}
         {showCityResults && cityResults.length > 0 && (
-          <div className="absolute top-[calc(100%+4px)] left-0 right-0 bg-surface border border-border rounded-[10px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-20 max-h-[220px] overflow-y-auto">
+          <div className="absolute top-[calc(100%+4px)] left-0 right-0 bg-surface border border-border rounded-[10px] shadow-raised z-20 max-h-[220px] overflow-y-auto">
             {cityResults.map((city) => (
               <button
                 key={city.id}
@@ -666,7 +666,7 @@ export function ProfileForm({ profile }: { profile: UserProfileDto }) {
       )}
 
       {message && (
-        <p className={`text-[13px] m-0 ${message.type === "success" ? "text-green" : "text-[#b3413a]"}`}>{message.text}</p>
+        <p className={`text-[13px] m-0 ${message.type === "success" ? "text-green" : "text-danger"}`}>{message.text}</p>
       )}
 
       {/* App Store guideline 5.1.1(v) requires deletion to be startable in-app, and the DPDP Act
@@ -677,7 +677,7 @@ export function ProfileForm({ profile }: { profile: UserProfileDto }) {
           <button
             type="button"
             onClick={() => setDeleteOpen(true)}
-            className="bg-transparent border-0 p-0 text-[13px] text-[#b3413a] font-bold cursor-pointer"
+            className="bg-transparent border-0 p-0 text-[13px] text-danger font-bold cursor-pointer"
           >
             Delete my account
           </button>
@@ -695,7 +695,7 @@ export function ProfileForm({ profile }: { profile: UserProfileDto }) {
                   type="button"
                   onClick={sendDeleteCode}
                   disabled={deletePending}
-                  className="bg-[#b3413a] text-white border-0 rounded-lg px-4 py-2 text-[13px] font-bold cursor-pointer disabled:opacity-60"
+                  className="bg-danger text-on-danger border-0 rounded-lg px-4 py-2 text-[13px] font-bold cursor-pointer disabled:opacity-60"
                 >
                   {deletePending ? "Sending…" : `Send confirmation code to ${currentPhone ? "my phone" : "my email"}`}
                 </button>
@@ -721,7 +721,7 @@ export function ProfileForm({ profile }: { profile: UserProfileDto }) {
                   type="button"
                   onClick={confirmDelete}
                   disabled={deletePending || deleteCode.length !== 6}
-                  className="bg-[#b3413a] text-white border-0 rounded-lg px-4 py-2 text-[13px] font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                  className="bg-danger text-on-danger border-0 rounded-lg px-4 py-2 text-[13px] font-bold cursor-pointer disabled:opacity-60 whitespace-nowrap"
                 >
                   {deletePending ? "Deleting…" : "Delete permanently"}
                 </button>
@@ -765,6 +765,6 @@ const secondaryButtonClass = "bg-surface text-green border-[1.5px] border-green 
 
 const backButtonClass = "bg-transparent border-0 text-muted text-[13px] font-bold cursor-pointer";
 
-const errorClass = "text-[#b3413a] text-[13px] mt-2 mb-0";
+const errorClass = "text-danger text-[13px] mt-2 mb-0";
 
 const countryChipClass = "bg-surface-alt border border-border rounded-[9px] px-3.5 py-3 font-bold text-sm";
