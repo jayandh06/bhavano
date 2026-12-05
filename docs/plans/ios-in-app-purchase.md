@@ -50,6 +50,11 @@ boosts ignore the web's per-listing-value price bands (flat tiers only).
   charge, and so is the "publish without Featured" cancel call. The website button now pays the fee alone.
 - **Older iPhone builds** cannot pay the fee; they are refused a boost on a held ad rather than charged.
 
+**App Store Connect (2026-12-05):** both products created, India and United States, ₹49 (India base; other prices
+set by Apple), English name and description. Status "Prepare for Submission": each still needs a review screenshot,
+and they go to review with the new build. Apple IDs: property 6843277682, other 6843277861. The server and website
+were deployed to India the same day (not the US).
+
 **Release order (the fee must be set last):**
 1. Create both products in App Store Connect with a price point, and submit them with the build.
 2. Deploy the server and website.
