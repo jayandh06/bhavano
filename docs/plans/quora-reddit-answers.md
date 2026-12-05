@@ -17,6 +17,8 @@ be small.
 | 1 | [Avoiding deposit disputes](https://www.quora.com/unanswered/How-can-landlords-and-tenants-avoid-disputes-over-rent-shared-expenses-and-security-deposits-in-India) | Security deposit guide | [Posted 2026-12-05](https://www.quora.com/How-can-landlords-and-tenants-avoid-disputes-over-rent-shared-expenses-and-security-deposits-in-India/answer/Jayandhan-Rajasundaram-1) |
 | 2 | [EMI compared with rent in Bangalore](https://www.quora.com/unanswered/How-do-EMIs-for-a-flat-in-Bangalore-compare-to-renting-and-why-might-renting-be-a-better-option) | Rent vs buy calculator | Draft |
 | 3 | [PG compared with an apartment](https://www.quora.com/unanswered/How-do-PG-accommodations-in-Bangalore-compare-to-renting-a-regular-apartment-in-terms-of-cost-and-convenience) | Moving checklist | Draft |
+| 4 | [Checking a landlord owns the flat](https://www.quora.com/unanswered/How-can-tenants-in-India-check-that-someone-asking-for-a-rental-advance-really-owns-the-flat) | Owner verification guide | Draft |
+| 5 | [Questions for a PG owner](https://www.quora.com/unanswered/What-questions-should-I-ask-a-PG-owner-before-paying-the-deposit) | None | Draft |
 
 ### 1. Avoiding deposit disputes
 
@@ -93,6 +95,50 @@ If you are new to the city, a common approach is to start in a PG for a few mont
 
 There is a short moving checklist here: https://www.bhavano.com/moving-to-a-new-city
 Disclosure: I work at Bhavano, which publishes it.
+```
+
+### 4. Checking that the person asking for an advance owns the flat
+
+```text
+Check ownership before any money moves, even a small token.
+
+1. Ask for a government photo ID, and ownership papers in the same name: the sale deed or allotment letter and the latest property tax receipt. A recent electricity or water bill also helps.
+2. Meet at the property and see inside it. Someone who cannot open the door may have no right to let it.
+3. If a broker, relative or caretaker is dealing for the owner, ask for written authorisation and speak to the owner yourself.
+4. Ask the security guard, the society office or a neighbour who owns the flat.
+5. Pay by bank transfer or UPI to an account in the owner's name, not cash and not to a third person. Get a signed receipt with the amount, date, address, purpose and whether it is refundable.
+
+Walk away if the rent is far below similar homes, if you are asked to pay to "hold" the flat the same day or before seeing it, if the owner is "abroad" or "in the army" and wants money before handing over keys, or if they will not put anything in writing.
+
+An ID and a bill can be faked or out of date, so use more than one check. If you have already paid and suspect fraud, report it quickly to your bank and to the police or cybercrime portal (cybercrime.gov.in, helpline 1930).
+
+A fuller guide is here: https://www.bhavano.com/blog/verify-property-owner-before-paying-token
+Disclosure: I work at Bhavano, which publishes it.
+```
+
+### 5. Questions for a PG owner before paying the deposit
+
+No link, so that not every answer from the account promotes the site.
+
+```text
+Ask these before you pay, and get the answers in writing, even as a short message.
+
+Money
+• What does the monthly amount include: food, electricity, Wi-Fi, laundry, cleaning?
+• How much is the deposit, when is it returned and what is deducted from it?
+• Is there a lock-in period? How much notice must I give, and what happens if I leave early?
+• When can the rent go up?
+
+The room
+• Which bed is mine, and how many share the room and the bathroom?
+• Is there water all day, hot water and power backup?
+
+Rules
+• What is the closing time? Are guests allowed?
+• Can I cook? What happens to meals I skip?
+• Who can enter my room, and is there a locker or a lockable cupboard?
+
+Then check for yourself: see the exact bed, not a sample room, look at the kitchen or eat a meal, ask a current resident what they would change, and do the commute at the hour you will travel. Pay by a traceable method, keep the receipt, and do not pay for a room you have not seen.
 ```
 
 ## Posting notes
