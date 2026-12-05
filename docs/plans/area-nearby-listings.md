@@ -1,6 +1,6 @@
 # Listings near an area
 
-Status: built 2026-12-05, not yet deployed. Builds on [`area-page-indexing-and-name-cleanup.md`](area-page-indexing-and-name-cleanup.md)
+Status: deployed to India 2026-12-05 (PR 163, backend and web). Builds on [`area-page-indexing-and-name-cleanup.md`](area-page-indexing-and-name-cleanup.md)
 and [`seo-locality-landing-content.md`](seo-locality-landing-content.md).
 
 ## Why
@@ -39,7 +39,8 @@ Deploy the BFF and web together. Web alone is safe (the block just does not appe
 
 - Unit tests for the rules and for `findNearby` against a fake database; web wording tests.
 - Run locally on real Pune listings read from the public API: 73 of 77 areas had something nearby.
-- **Not run against a real Postgres** (none on the build machine). Check the endpoint after deploy.
+- After deploy: the endpoint answered on the production database in under 0.2 s (a Pune area and Koramangala). The Ambegaon Khurd page
+  shows the block and is `noindex, follow`; Koramangala does not show it. The US server was not deployed.
 
 ## Not done
 
