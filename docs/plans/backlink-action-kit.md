@@ -29,7 +29,7 @@ Checked 2026-12-05:
 | Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Now names India and the US. |
 | Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
 | AlternativeTo | **Submitted 2026-12-05** to the free queue (paid review declined); not reviewed. Alternatives: Craigslist, HotPads; the page also shows Zillow |
-| Product Hunt | No product found; not signed in |
+| Product Hunt | No product found; not signed in. Launch draft below |
 | Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Description does not name the US. Claimed automatically for the signed-in account |
 
 Crunchbase **updated on 2026-12-05** (short description and "About the Company", both checked on the public
@@ -59,6 +59,21 @@ Product Hunt is a one-time launch with a date and images, so plan it rather than
 
 `SAME_AS`: the Crunchbase and Wellfound URLs are in pull request #160 (branch `seo-sameas-crunchbase`), live after it merges and the
 web apps are next deployed. Add other profile URLs the same way.
+
+### Product Hunt launch (draft, 2026-12-05; not posted)
+- **Name:** Bhavano
+- **Tagline (60):** Rent, buy and sell property in India and the US
+- **Description:** Browse homes, land and commercial space in India and the US without logging in. Message the owners and agents who post them, or add your own listing.
+- **Links:** `https://www.bhavano.com`, Google Play, App Store
+- **Topics:** Real estate, Marketplace (pick the closest the form offers)
+- **Images:** app icon, and the public Play screenshots; US screenshots would be better for a US-heavy audience
+- **First comment:**
+  > Hi, I work on Bhavano. It is a property classifieds marketplace for India and the United States. You can browse
+  > without logging in and message whoever posted a listing. There is currently no fee to publish; free accounts have
+  > a limit on active listings. I would like to hear what is missing or confusing, especially from anyone who has
+  > searched for a place recently.
+- **Before posting:** check US listings are worth showing, pick a day when someone can answer comments, and do not
+  ask anyone for upvotes.
 
 ## Order of work
 | # | Task | Time | Notes |
