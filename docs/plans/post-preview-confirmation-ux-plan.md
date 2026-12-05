@@ -116,6 +116,9 @@ autosave, and one money screen with ads saved at Preview ([consolidate-fee-and-f
 
 ## 7. Location, first step (built 2026-12-05)
 
+Deployed to India 2026-12-05 (PR 185, release 20261205123811_3b1c31b7: bff, web, admin). Read the pin data from
+about 19 December.
+
 **What the location-exit sessions showed** (69 sessions, India, 20 Nov to 5 Dec, last field "location", never reached
 Preview): about 81% on a phone browser; median 39 s on Details (a quarter under 22 s); 59 had location as their first
 touch; almost none came back to Preview later; nobody answered the exit question. On a phone at /post?form=v2 the
