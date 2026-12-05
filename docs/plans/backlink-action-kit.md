@@ -29,7 +29,7 @@ Checked 2026-12-05:
 | Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Now names India and the US. |
 | Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
 | AlternativeTo | **Submitted 2026-12-05** to the free queue (paid review declined); not reviewed. Alternatives: Craigslist, HotPads; the page also shows Zillow |
-| Product Hunt | Account `@bhavano` (profile saved 2026-12-05 under a person's name); email verified, so the submit form opens; no product posted. Launch draft below |
+| Product Hunt | Account `@bhavano` (profile saved 2026-12-05 under a person's name); email verified. **Launch draft saved, not scheduled:** https://www.producthunt.com/posts/new/K5WXFGCHIWI7SZSVPWH7JNNQ6BLT4OW2ID Launch draft below |
 | Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Description does not name the US. Claimed automatically for the signed-in account |
 
 Crunchbase **updated on 2026-12-05** (short description and "About the Company", both checked on the public
@@ -61,6 +61,8 @@ Product Hunt is a one-time launch with a date and images, so plan it rather than
 web apps are next deployed. Add other profile URLs the same way.
 
 ### Product Hunt launch (draft, 2026-12-05; not posted)
+Saved on Product Hunt with the text below, tag Home, pricing "Free Options", role maker, and 5 links filled from the
+site. The gallery images are the site's share banner, which lists India categories only; replace them before launching.
 - **Name:** Bhavano
 - **Tagline (60):** Rent, buy and sell property in India and the US
 - **Description:** Browse homes, land and commercial space in India and the US without logging in. Message the owners and agents who post them, or add your own listing.
