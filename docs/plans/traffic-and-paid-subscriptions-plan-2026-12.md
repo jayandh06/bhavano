@@ -80,8 +80,7 @@ Progress is real: less spend, more revenue. Almost all of it is one-off Featured
 | 1 | **Fix renewal.** First check that reminder and promo messages are opened and that their button reaches checkout with its tag (including in the app). Then send them by WhatsApp and push, with that ad's own numbers (views, interests while Featured). | 1 of 108 renew | Renewal rate; target 15% |
 | 2 | **Proof in the post-ad offer and My listings:** "Featured ads got more enquiries", with honest wording, and per-ad numbers ("9 views, 0 enquiries"). | Findings 2, 7 | Featured share of property ads, 7.5% to 12% |
 | 3 | **Second-chance offer** on day 2 to 3 for ads with views but no enquiry, with a time-limited code for that owner only. | Only 7 of 108 buy after the first hour | Purchases outside `post_success` |
-| 4 | **Follow up unfinished checkouts** for Feature (the existing reminder covers ads held at checkout only). | 41 started, unpaid orders in 60 days | Checkout completion, about 61% now |
-| 5 | **Ads:** pause Metro-Seeker and Metro-Generic; move about ₹3 to 5K toward Lease and Other-Metro Rent Out in steps of 15 to 20%. | Finding 13 | Return, 29% to 45% |
+| 4 | **Ads:** pause Metro-Seeker and Metro-Generic; move about ₹3 to 5K toward Lease and Other-Metro Rent Out in steps of 15 to 20%. | Finding 13 | Return, 29% to 45% |
 
 ### Phase 2: weeks 3 to 8, recurring revenue
 6. **"Featured Monthly" auto-renewing subscription** (Razorpay Subscriptions; Apple already supports renewal), priced below a one-off
@@ -106,7 +105,7 @@ Progress is real: less spend, more revenue. Almost all of it is one-off Featured
 | Measure | Now | Target |
 |---|---|---|
 | Revenue per month | ₹18.5K | ₹40K |
-| of which recurring | about ₹1K | ₹12K (about 25 subscribers) |
+| of which recurring | under ₹1K | ₹12K (about 25 subscribers) |
 | Ad spend per month | ₹51K | ₹45 to 50K |
 | Featured renewal | 1% | 15% |
 | Featured share of new property ads | 7.5% | 12% |
@@ -120,3 +119,4 @@ source.
 ## 6. Noticed on the way
 - The site footer and meta copy still say **"Verified listings"** (`apps/web/src/lib/marketCopy.ts`), although "verified" was removed from
   the ads. Changing it affects SEO copy, so decide before editing.
+- Unfinished Feature checkouts look like a small leak: in 30 days only 5 users started one and never paid for anything.
