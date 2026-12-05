@@ -12,7 +12,7 @@ import type {
   SellerType,
   TransactionType,
 } from "@bhavano/types";
-import { buildDisplayBoostPricing, defaultBoostDuration, offeredBoostDurations } from "@bhavano/types/boostPricing";
+import { boostOptionFor, buildDisplayBoostPricing, defaultBoostDuration, offeredBoostDurations } from "@bhavano/types/boostPricing";
 import type { BoostPriceSettings } from "@bhavano/types/boostPricing";
 import type { BoostEffectivenessDto } from "@bhavano/types/boostEffectiveness";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
@@ -83,7 +83,8 @@ import {
   type AssistedSeller,
 } from "./AssistedSellerPanel";
 import { listingPublishCheckoutTotalRupees, listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
-import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
+import { platformFeeApplies, platformFeeFor } from "@bhavano/types/platformFeePricing";
+import { PreviewEditLinks, PreviewPayBox, PreviewPayTrust, type PreviewEditTarget } from "./PreviewPayBox";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { startListingPublishCheckout } from "@/lib/listingPublishCheckout";
 import { NEEDS_LOGIN_ERROR, PHONE_VERIFICATION_REQUIRED_MESSAGE } from "@/lib/postAdErrors";
@@ -1012,6 +1013,27 @@ export function PostAdWizard({
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
+  /** Where to land on Details after an Edit link on Preview, read once Details is showing. */
+  const editTargetRef = useRef<PreviewEditTarget | null>(null);
+  function editFromPreview(target: PreviewEditTarget) {
+    editTargetRef.current = target;
+    backToDetails();
+  }
+  useEffect(() => {
+    if (step !== "details" || !editTargetRef.current) return;
+    const target = editTargetRef.current;
+    editTargetRef.current = null;
+    // After the step's own scroll to the top has started, so this one wins.
+    const timer = window.setTimeout(() => {
+      const el =
+        target === "details"
+          ? document.querySelector<HTMLElement>('[id^="post-field-attr:"]')
+          : document.getElementById(`post-field-${target}`);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [step]);
+
   function backToDetails() {
     setError(null);
     setSellerTypeMissing(false);
@@ -1114,6 +1136,10 @@ export function PostAdWizard({
     showPublishPanelOnReview && category && planPricingSettings && !planPricingSettings.platformFee.allowLivePublishWithPendingPayment
       ? listingPublishCheckoutTotalRupees(category, planPricingSettings.platformFee, previewBoostDisplay, boostIntent)
       : 0;
+  // What the total is made of, for the box beside the Pay button.
+  const publishFeeRupees = publishTotalRupees > 0 && category && planPricingSettings ? platformFeeFor(category, planPricingSettings.platformFee) : 0;
+  const publishFeaturedRupees =
+    publishTotalRupees > 0 && boostIntent && previewBoostDisplay ? boostOptionFor(previewBoostDisplay, boostIntent.duration).amount : 0;
 
   // The required alert-channel answer on the review step (AlertChannelPicker); starts permissive so a failed load never blocks posting.
   const [alertChoice, setAlertChoice] = useState<AlertChannelChoice>({ ready: true, primary: null });
@@ -3225,8 +3251,9 @@ export function PostAdWizard({
       )}
 
       {step === "review" && category && transactionType && (
-        <div className={`w-full mx-auto ${showPublishPanelOnReview ? "max-w-6xl" : "max-w-[340px]"}`}>
-          <h2 className="font-lora text-xl font-semibold text-text m-0 mb-4 text-center">Does your ad look right?</h2>
+        <div className={`w-full mx-auto pb-24 sm:pb-0 ${showPublishPanelOnReview ? "max-w-6xl" : "max-w-[340px]"}`}>
+          <h2 className="font-lora text-xl font-semibold text-text m-0 mb-2 text-center">Does your ad look right?</h2>
+          <PreviewEditLinks onEdit={editFromPreview} />
           <div
             className={showPublishPanelOnReview ? "flex flex-col xl:flex-row gap-6 xl:items-start" : "flex flex-col gap-3"}
           >
@@ -3287,7 +3314,7 @@ export function PostAdWizard({
             </div>
 
             {showPublishPanelOnReview && previewBoostDisplay && category && planPricingSettings && (
-              <div className="w-full xl:w-[380px] xl:shrink-0">
+              <div className="w-full xl:w-[380px] xl:shrink-0 xl:sticky xl:top-24">
                 <BoostPlanSelector
                   pricing={previewBoostDisplay}
                   value={selectedBoostPlan}
@@ -3351,7 +3378,23 @@ export function PostAdWizard({
             <p className="m-0 text-[12px] text-muted">Your ad is saved. Nobody else can see it until you post it.</p>
           )}
 
-          <div className="flex gap-2.5">
+          {!assistedMode && publishTotalRupees > 0 && (
+            <PreviewPayBox
+              currencySymbol={market.currencySymbol}
+              marketId={market.id}
+              feeRupees={publishFeeRupees}
+              featuredRupees={publishFeaturedRupees}
+              featuredDays={boostIntent?.duration ?? null}
+              totalRupees={publishTotalRupees}
+            />
+          )}
+
+          {/* Fixed to the bottom of the screen on phones, where the button otherwise sits below a long page of cards; the
+            * padding under the review step keeps the last lines clear of it. */}
+          <div
+            data-preview-actions
+            className="flex gap-2.5 fixed inset-x-0 bottom-0 z-30 px-4 py-3 bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] sm:static sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent sm:shadow-none"
+          >
             <button
               onClick={backToDetails}
               className={secondaryButtonClass}
@@ -3366,6 +3409,7 @@ export function PostAdWizard({
               {(pending ? postAdButtonProgressText(uploadProgress) : null) ?? (assistedMode ? "Save for seller" : publishTotalRupees > 0 ? `Pay ${market.currencySymbol}${publishTotalRupees} and publish` : "Post ad")}
             </button>
           </div>
+          {!assistedMode && publishTotalRupees > 0 && <PreviewPayTrust marketId={market.id} />}
           </div>
         </div>
       )}
