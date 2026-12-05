@@ -72,6 +72,8 @@ web apps are next deployed. Add other profile URLs the same way.
   > without logging in and message whoever posted a listing. There is currently no fee to publish; free accounts have
   > a limit on active listings. I would like to hear what is missing or confusing, especially from anyone who has
   > searched for a place recently.
+- **Not yet (checked 2026-12-05):** the US site shows no listings (`https://www.bhavano.com/us`, and the US API
+  returns a total of 0). Product Hunt visitors are largely outside India, so hold the launch until the US has listings.
 - **Before posting:** check US listings are worth showing, pick a day when someone can answer comments, and do not
   ask anyone for upvotes.
 
