@@ -49,6 +49,7 @@ import type {
   ListingDetailDto,
   ListingMetaDto,
   ListingSitemapEntry,
+  NearbyListingsDto,
   ListingsPage,
   MessageDto,
   MyReferralsDto,
@@ -252,6 +253,18 @@ export function fetchListings(query: ListingsQuery, accessToken?: string): Promi
   return accessToken
     ? authedBffFetch(accessToken, path, { cache: "no-store" })
     : bffFetch<ListingsPage>(path, { cache: "no-store" });
+}
+
+/** Listings around an area. A failure (an older BFF included) just means no nearby block, never a broken page. */
+export async function fetchNearbyListings(areaId: string, accessToken?: string): Promise<NearbyListingsDto | null> {
+  const path = `/listings/nearby?areaId=${encodeURIComponent(areaId)}`;
+  try {
+    return await (accessToken
+      ? authedBffFetch<NearbyListingsDto>(accessToken, path, { cache: "no-store" })
+      : bffFetch<NearbyListingsDto>(path, { next: { revalidate: 600 } }));
+  } catch {
+    return null;
+  }
 }
 
 export function fetchListingsSitemap(): Promise<ListingSitemapEntry[]> {

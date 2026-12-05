@@ -15,8 +15,10 @@ import {
   fetchListingById,
   fetchListingMeta,
   fetchListings,
+  fetchNearbyListings,
 } from "@/lib/bff";
 import { rankAreasForLinks } from "@/lib/areaRanking";
+import { areasNearestFirst } from "@/lib/nearbyCopy";
 import { sessionAccessToken, sessionHeaderName } from "@/lib/session";
 import { CATEGORY_LABELS, isListingCategory, isTransactionType, resolveArea, resolveCity, formerCityRedirectPath } from "@/lib/browseRoute";
 import { buildBrowsePath, buildListingPath } from "@/lib/listingPath";
@@ -764,6 +766,11 @@ export default async function CityBrowsePage({
   // The footer and "Explore nearby" link to the areas with the most listings, not the first few
   // alphabetically. The area filter keeps the full alphabetical `cityAreas`.
   const linkAreas = rankAreasForLinks(cityAreas, areaCounts);
+  // On any area page: orders "Explore nearby" by distance, and fills a thin plain area page with what is around it.
+  const nearby = areaRow ? await fetchNearbyListings(areaRow.id, sessionAccessToken(session)) : null;
+  // By the area's own total, not the grid's: a filter that hides everything must not make a busy area look thin. No counts, no block.
+  const isThinArea =
+    !!areaRow && !parsed.transactionGroup && !parsed.category && !parsed.facetValue && Object.keys(areaCounts).length > 0 && isThinAreaPage(areaCounts[areaRow.id] ?? 0);
 
   const filteredHeading = headingFor(parsed, cityRow.name, areaRow?.name, {
     // Only counted when several are chosen and no single area names the path — one area is
@@ -809,6 +816,8 @@ export default async function CityBrowsePage({
         areaName={areaRow?.name ?? cityAreas[0]?.name}
         cityAreas={cityAreas}
         linkAreas={linkAreas}
+        exploreAreas={areasNearestFirst(nearby, linkAreas)}
+        nearby={isThinArea ? nearby : null}
         allCities={allCities}
         noAreaSelected={noAreaSelected}
         filteredHeading={

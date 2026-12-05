@@ -186,6 +186,35 @@ export interface ListingsPage {
      * requested at all"). */
     featuredRail?: ListingCardDto[];
 }
+/** Listings around an area, for an area page with too few of its own. Distances are from the middle of the area, to the nearest half
+ * kilometre. See docs/plans/area-nearby-listings.md. */
+export interface NearbyListingsDto {
+    radiusKm: number;
+    /** Listings in other areas within `radiusKm`; the counts below are of these. */
+    total: number;
+    forSale: number;
+    forRent: number;
+    categories: {
+        category: ListingCategory;
+        count: number;
+    }[];
+    bedrooms: {
+        bedrooms: number;
+        count: number;
+    }[];
+    /** The closest few, nearest first. */
+    items: {
+        listing: ListingCardDto;
+        distanceKm: number;
+    }[];
+    /** Other areas with listings, nearest first. `listings` is everything live in that area. */
+    areas: {
+        areaId: string;
+        name: string;
+        distanceKm: number;
+        listings: number;
+    }[];
+}
 /** Minimal shape for sitemap.xml generation — every active, non-expired listing. */
 export interface ListingSitemapEntry {
     id: string;
