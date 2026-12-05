@@ -17,8 +17,8 @@ be small.
 | 1 | [Avoiding deposit disputes](https://www.quora.com/unanswered/How-can-landlords-and-tenants-avoid-disputes-over-rent-shared-expenses-and-security-deposits-in-India) | Security deposit guide | [Posted 2026-12-05](https://www.quora.com/How-can-landlords-and-tenants-avoid-disputes-over-rent-shared-expenses-and-security-deposits-in-India/answer/Jayandhan-Rajasundaram-1) |
 | 2 | [EMI compared with rent in Bangalore](https://www.quora.com/unanswered/How-do-EMIs-for-a-flat-in-Bangalore-compare-to-renting-and-why-might-renting-be-a-better-option) | Rent vs buy calculator | Draft |
 | 3 | [PG compared with an apartment](https://www.quora.com/unanswered/How-do-PG-accommodations-in-Bangalore-compare-to-renting-a-regular-apartment-in-terms-of-cost-and-convenience) | Moving checklist | Draft |
-| 4 | [Checking a landlord owns the flat](https://www.quora.com/unanswered/How-can-tenants-in-India-check-that-someone-asking-for-a-rental-advance-really-owns-the-flat) | Owner verification guide | Draft |
-| 5 | [Questions for a PG owner](https://www.quora.com/unanswered/What-questions-should-I-ask-a-PG-owner-before-paying-the-deposit) | None | Draft |
+| 4 | [Checking a landlord owns the flat](https://www.quora.com/unanswered/How-can-tenants-in-India-check-that-someone-asking-for-a-rental-advance-really-owns-the-flat) | Owner verification guide | [Posted 2026-12-05](https://www.quora.com/How-can-tenants-in-India-check-that-someone-asking-for-a-rental-advance-really-owns-the-flat/answer/Jayandhan-Rajasundaram-1) |
+| 5 | [Questions for a PG owner](https://www.quora.com/unanswered/What-questions-should-I-ask-a-PG-owner-before-paying-the-deposit) | None | [Posted 2026-12-05](https://www.quora.com/What-questions-should-I-ask-a-PG-owner-before-paying-the-deposit/answer/Jayandhan-Rajasundaram-1) |
 
 ### 1. Avoiding deposit disputes
 
