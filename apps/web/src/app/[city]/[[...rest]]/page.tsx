@@ -13,6 +13,7 @@ import {
   fetchCities,
   fetchCitySlugRedirect,
   fetchListingById,
+  fetchListingInventory,
   fetchListingMeta,
   fetchListings,
   fetchNearbyListings,
@@ -53,6 +54,7 @@ import { SERVER_MARKET } from "@/lib/serverMarket";
 import { buildMarket } from "@/lib/marketRobots";
 import { parseSearchFacts, type SearchFacts } from "@bhavano/types/searchFacts";
 import { marketCopy } from "@/lib/marketCopy";
+import { areaMetaTitle, listingMetaDescription, listingMetaTitle, truncateForMeta } from "@/lib/seoTitles";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 
@@ -289,16 +291,6 @@ function listingSummary(listing: Pick<ListingDetailDto, "description" | "specs" 
   return own || listing.specs.join(", ") || listing.title;
 }
 
-/** Search engines truncate a meta description around 160 characters, and a description can now be
- * 4000. Cuts at a word boundary rather than mid-word, and only when there is something to gain —
- * a string already inside the limit is returned untouched. */
-function truncateForMeta(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
-}
-
 function listingJsonLd(listing: ListingDetailDto) {
   // priceOnRequest listings ("Contact for price") have no real amount to report — emitting
   // `price: "0"` would be actively misleading to crawlers/rich results, so the whole Offer is
@@ -523,17 +515,21 @@ export async function generateMetadata({
     // listing in an area got the identical meta description (flagged as duplicates by a site audit, 2026-10-20:
     // PGs in Marathahalli, Dum Dum and Aundh). The title leads in that case so each page's text is its own.
     // A seller's own description already differs per listing and is used as before.
-    const hasOwnDescription = !!plainListingDescription(listing.description ?? "");
-    const description = truncateForMeta(
-      hasOwnDescription
-        ? `${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`
-        : `${listing.title}: ${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`,
-    );
+    const ownDescription = plainListingDescription(listing.description ?? "");
+    // India names the type and the place in both (see lib/seoTitles.ts); other markets keep their wording.
+    const india = buildMarket().id === "in";
+    const description = india
+      ? listingMetaDescription({ ...listing, ownDescription })
+      : truncateForMeta(
+          ownDescription
+            ? `${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`
+            : `${listing.title}: ${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`,
+        );
     // Sellers write titles of any length — up to a whole sentence — and the layout appends
     // " — Bhavano" to the <title>, which pushed many past what a results page shows (about 60
     // characters) and was flagged by the SEO audit. The shortened form is only for <title>; the
     // page's heading, the share cards and the structured data keep the seller's full text.
-    const metaTitle = truncateForMeta(listing.title, 50);
+    const metaTitle = india ? listingMetaTitle(listing) : truncateForMeta(listing.title, 50);
     return {
       title: metaTitle,
       description,
@@ -562,9 +558,15 @@ export async function generateMetadata({
   const { total } = await fetchListings({ ...baseQuery, cityId: cityRow.id, areaId: areaRow?.id, limit: 1 }).catch(
     () => ({ total: 0, items: [], nextCursor: null }),
   );
+  // "All Listings in Ghatlodiya" matches nothing anyone types; the plain locality page's <title> and description name what is
+  // there instead. The H1 is unchanged.
+  const metaHeading =
+    isPlainAreaPage && total > 0 && buildMarket().id === "in"
+      ? areaMetaTitle(await fetchListingInventory().catch(() => []), areaRow!.name, cityRow.name)
+      : heading;
   const baseDescription =
     total > 0
-      ? `${heading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"} posted by owners and agents.`
+      ? `${metaHeading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"} posted by owners and agents.`
       : `Browse ${heading} on Bhavano.`;
 
   // Distinct-window pagination (docs/plans/seo-distinct-window-pagination.md): page 1 is the
@@ -575,7 +577,7 @@ export async function generateMetadata({
   const page = parsePage(sp.page);
   const canonicalBase = resolvedCanonicalPath(cityRow.name, parsed, areaRow?.name);
   const canonicalPath = page > 1 ? `${canonicalBase}?page=${page}` : canonicalBase;
-  const title = page > 1 ? `${heading} — Page ${page}` : heading;
+  const title = page > 1 ? `${metaHeading} — Page ${page}` : metaHeading;
   // Each page is its own indexable URL, so each needs its own description — every page past the
   // first used to repeat page 1's word for word, which Search Console flags as duplicates. The
   // window of results it holds makes it distinct without inventing copy.
