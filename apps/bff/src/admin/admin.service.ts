@@ -87,6 +87,7 @@ import {
 import { groupVisitsByUser, groupVisitsByUserDay, istDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
 import { dailyVisitCounts, PAGE_VISIT_DAILY_SCAN_CAP } from './page-visit-daily';
 import { previousPeriod } from './page-visit-period';
+import { csvLine, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, PAGE_VISIT_EXPORT_CHUNK, pageVisitCsvRow } from './page-visit-csv';
 
 type VisitWithUser = Prisma.VisitGetPayload<{ include: { user: { select: { name: true; phone: true; email: true; deletedAt: true } } } }>;
 import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
@@ -1112,6 +1113,40 @@ export class AdminService {
       total,
       avgPageViewsPerSession: avgRow && avgRow.sessions > 0 ? avgRow.views / avgRow.sessions : null,
     };
+  }
+
+  /**
+   * The Page visits rows for these filters as CSV (B7 in docs/plans/admin-page-visits-v2-and-dark-theme.md): one line per
+   * session in the chosen sort, whatever the screen's grouping, up to PAGE_VISIT_EXPORT_CAP. Lines are produced a chunk at a
+   * time so a large export never sits in memory whole. The columns hold no email, phone, IP or name (page-visit-csv.ts).
+   */
+  async pageVisitExport(query: ListPageVisitsDto): Promise<{ filename: string; lines: AsyncGenerator<string> }> {
+    const where = await this.pageVisitWhere(query, { withHighlight: true });
+    const total = await this.prisma.visit.count({ where });
+    const capped = total > PAGE_VISIT_EXPORT_CAP;
+    const day = (iso: string | undefined) => (iso ? iso.slice(0, 10) : 'all');
+    const filename = `page-visits-${MARKET.id}-${day(query.from)}-to-${day(query.to)}${capped ? `-newest-${PAGE_VISIT_EXPORT_CAP}` : ''}.csv`;
+    const orderBy = PAGE_VISIT_ORDER_BY[query.sort ?? 'lastActivity_desc'];
+    const wanted = Math.min(total, PAGE_VISIT_EXPORT_CAP);
+    const build = (rows: VisitWithUser[]) => this.buildPageVisitItems(rows);
+    const prisma = this.prisma;
+
+    async function* lines(): AsyncGenerator<string> {
+      // A byte-order mark, so Excel opens the file as UTF-8 (city names, paths in other scripts).
+      yield `\uFEFF${csvLine([...PAGE_VISIT_CSV_HEADER])}`;
+      for (let offset = 0; offset < wanted; offset += PAGE_VISIT_EXPORT_CHUNK) {
+        const rows = await prisma.visit.findMany({
+          where,
+          include: { user: { select: { name: true, phone: true, email: true, deletedAt: true } } },
+          orderBy,
+          skip: offset,
+          take: Math.min(PAGE_VISIT_EXPORT_CHUNK, wanted - offset),
+        });
+        if (rows.length === 0) return;
+        yield (await build(rows)).map((v) => pageVisitCsvRow(v, MARKET_TIME_ZONE)).join('');
+      }
+    }
+    return { filename, lines: lines() };
   }
 
   /** The figures above the Page visits table (B1 in docs/plans/admin-page-visits-v2-and-dark-theme.md), for the same filters
