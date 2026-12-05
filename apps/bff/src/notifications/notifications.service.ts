@@ -112,6 +112,19 @@ export class NotificationsService {
     return this.emailProvider.send(user.email, subject, text, { html });
   }
 
+  /** The email copy of the Featured "ending" and "ended" messages (admin/boost-message.ts builds the wording). In addition to the
+   * in-app message, not instead of it. Returns whether the mail went out; false for an owner with no email. */
+  async sendFeaturedReminderEmail(
+    user: NotifiableUser,
+    email: { subject: string; heading: string; preheader: string; paragraphs: string[]; buttonLabel: string; link: string },
+  ): Promise<boolean> {
+    if (!user.email) return false;
+    const { subject, heading, preheader, paragraphs, buttonLabel, link } = email;
+    const html = renderEmail({ heading, preheader, paragraphs, button: { label: buttonLabel, url: link } });
+    const text = `${paragraphs.join('\n\n')}\n\n${buttonLabel}: ${link}`;
+    return this.emailProvider.send(user.email, subject, text, { html });
+  }
+
   /** Boost purchase confirmation — see PaymentsService.handleWebhook's `listing_boost` branch.
    * No WhatsApp template exists yet — see `notifyListingFlagged`'s comment; a phone-only owner
    * gets nothing until one is built. Branded HTML (see emailLayout.ts) rather than a plain-text

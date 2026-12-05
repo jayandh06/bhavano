@@ -106,18 +106,44 @@ export interface ExpiryReminderInput {
   /** What the seller will be charged for a renewal (plain price; checkout applies any code). */
   renewPrice: number;
   renewLink: string;
+  /** What the ad got while Featured. Omitted when unknown (a period an admin set by hand). */
+  results?: FeaturedResults;
 }
 
 function endsPhrase(daysLeft: number): string {
   return daysLeft <= 1 ? 'tomorrow' : `in ${daysLeft} days`;
 }
 
-function expiryParagraphs({ renewDays, renewPrice }: ExpiryReminderInput): string[] {
-  return [
+/** Distinct people, the owner excluded, since the current Feature period was bought. */
+export interface FeaturedResults {
+  views: number;
+  interests: number;
+  reveals: number;
+}
+
+/** Only the figures that are above zero, and no sentence at all when none is: "0 people showed interest" argues against renewing. */
+export function featuredResultsLine(results: FeaturedResults | undefined): string | null {
+  if (!results) return null;
+  const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
+  const parts = [
+    results.views > 0 ? `${people(results.views)} viewed it` : null,
+    results.interests > 0 ? `${people(results.interests)} showed interest` : null,
+    results.reveals > 0 ? `${people(results.reveals)} unlocked your contact details` : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length > 0 ? `In this Featured period: ${parts.join(', ')}.` : null;
+}
+
+function withResults(results: FeaturedResults | undefined, paragraphs: string[]): string[] {
+  const line = featuredResultsLine(results);
+  return line ? [line, ...paragraphs] : paragraphs;
+}
+
+function expiryParagraphs({ renewDays, renewPrice, results }: ExpiryReminderInput): string[] {
+  return withResults(results, [
     `After that it goes back to the normal order and loses the Featured badge. Your ad stays live and free either way.`,
     `Renew for ${renewDays} days at ${CURRENCY}${renewPrice}. The days you have left are kept: the new period starts when this one ends.`,
     `One-time payment, no subscription.`,
-  ];
+  ]);
 }
 
 export function buildExpiryReminderBody(input: ExpiryReminderInput): string {
@@ -145,6 +171,89 @@ export function buildExpiryReminderCard(
 }
 
 /** Where the reminder's Renew link goes: the Feature dialog for this ad, counted as coming from the reminder. */
-export function expiryReminderPath(listingId: string): string {
-  return boostMessagePath(listingId, FEATURED_EXPIRY_SOURCE);
+export function expiryReminderPath(listingId: string, source: PurchaseSource = FEATURED_EXPIRY_SOURCE): string {
+  return boostMessagePath(listingId, source);
+}
+
+/** `ListingNotificationLog.kind` of the follow-up sent the day after a Featured period ends. */
+export const FEATURED_ENDED_KIND = 'featured_ended_1d';
+
+/** The message sent the day after a Featured period ends. Same card shape as the reminder. */
+export interface FeaturedEndedInput {
+  title: string;
+  /** "Area, City". */
+  location: string;
+  /** "3 December", in IST. */
+  endedOn: string;
+  renewDays: number;
+  renewPrice: number;
+  renewLink: string;
+  results?: FeaturedResults;
+}
+
+function endedParagraphs({ renewDays, renewPrice, results }: FeaturedEndedInput): string[] {
+  return withResults(results, [
+    `Your ad stays live and free. It is now in the normal order, without the Featured badge.`,
+    `Feature it again for ${renewDays} days at ${CURRENCY}${renewPrice}. One-time payment, no subscription.`,
+  ]);
+}
+
+function endedOpening({ title, endedOn }: FeaturedEndedInput): string {
+  return `The Featured period for "${title}" ended on ${endedOn}. Feature it again to put it back above other listings.`;
+}
+
+export function buildFeaturedEndedBody(input: FeaturedEndedInput): string {
+  return [endedOpening(input), ...endedParagraphs(input), `Feature it again: ${input.renewLink}`].join('\n\n');
+}
+
+export function buildFeaturedEndedCard(
+  input: FeaturedEndedInput,
+  listing: { id: string; category: ListingCategory; imageUrl: string | null },
+): BoostOfferMessageCardDto {
+  return {
+    kind: 'boost_offer',
+    listingId: listing.id,
+    category: listing.category,
+    title: input.title,
+    location: input.location,
+    imageUrl: listing.imageUrl,
+    headline: 'Your Featured period has ended',
+    offerNote: `Ended ${input.endedOn}`,
+    paragraphs: endedParagraphs(input),
+    ctaLabel: `Feature again · ${CURRENCY}${input.renewPrice}`,
+    ctaPath: boostMessagePath(listing.id, FEATURED_EXPIRY_SOURCE),
+  };
+}
+
+/** The email copies. Built here, not from template files, because which sentences appear depends on the figures. */
+export interface FeaturedReminderEmail {
+  subject: string;
+  heading: string;
+  preheader: string;
+  paragraphs: string[];
+  buttonLabel: string;
+  link: string;
+}
+
+export function buildExpiryReminderEmail(input: ExpiryReminderInput): FeaturedReminderEmail {
+  const heading = `Your Featured ad ends ${endsPhrase(input.daysLeft)}`;
+  return {
+    subject: `${heading}: ${input.title}`,
+    heading,
+    preheader: featuredResultsLine(input.results) ?? `Ends ${input.endsOn}. Renewing adds to the days you have left.`,
+    paragraphs: [`"${input.title}" in ${input.location} is Featured until ${input.endsOn}.`, ...expiryParagraphs(input)],
+    buttonLabel: `Renew Feature · ${CURRENCY}${input.renewPrice}`,
+    link: input.renewLink,
+  };
+}
+
+export function buildFeaturedEndedEmail(input: FeaturedEndedInput): FeaturedReminderEmail {
+  return {
+    subject: `Your Featured period has ended: ${input.title}`,
+    heading: 'Your Featured period has ended',
+    preheader: featuredResultsLine(input.results) ?? 'Your ad is still live and free.',
+    paragraphs: [`"${input.title}" in ${input.location} was Featured until ${input.endedOn}.`, ...endedParagraphs(input)],
+    buttonLabel: `Feature again · ${CURRENCY}${input.renewPrice}`,
+    link: input.renewLink,
+  };
 }

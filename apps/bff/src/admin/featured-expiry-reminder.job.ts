@@ -3,13 +3,14 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminService } from './admin.service';
 import { getReminderSettings } from './reminder-settings';
+import { FEATURED_ENDED_KIND } from './boost-message';
 import { bothAppsSell } from '@bhavano/types/market';
 import { MARKET, MARKET_TIME_ZONE } from '../market/market-config';
 
-/** Tells a seller their Featured period is ending, by default 3 days and 1 day before (Admin → Settings → Reminders sets the days and
- * switches it off) — see docs/plans/featured-expiry-reminder.md.
+/** Tells a seller their Featured period is ending, by default 3 days and 1 day before, and once more the day after it has ended (Admin →
+ * Settings → Reminders sets the days and switches it all off) — see docs/plans/featured-expiry-reminder.md.
  *
- * Sent as the same in-app "Bhavano Admin" message (and push) the Boost offer uses, with a Renew button. Unlike the quiet-ad nudge this
+ * Sent as the same in-app "Bhavano Admin" message (and push) the Boost offer uses, with a Renew button, plus an email copy. Unlike the quiet-ad nudge this
  * is about something the seller already paid for, so it is **on unless `FEATURED_EXPIRY_REMINDER_ENABLED=false`**. Runs once a day at
  * 10:00 IST (a push at night reads as spam). Each reminder goes out at most once per Feature period: the log row is compared with the
  * start of the latest period, so a seller who renews is reminded again next time. */
@@ -112,6 +113,39 @@ export class FeaturedExpiryReminderJob {
             `Featured expiry reminder failed for listing ${listing.id}: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
+      }
+    }
+    return sent + (await this.sendEndedMessages(now, senderId, PER_RUN_CAP - sent));
+  }
+
+  /** Ads whose Featured period ended 1 to 2 days ago, told once. Under the same admin switch as the reminders before the end. */
+  private async sendEndedMessages(now: Date, senderId: string, cap: number): Promise<number> {
+    if (cap <= 0) return 0;
+    const candidates = await this.prisma.listing.findMany({
+      where: {
+        status: 'active',
+        publishState: 'live',
+        moderationState: 'approved',
+        boostedUntil: { gt: new Date(now.getTime() - 2 * DAY_MS), lte: new Date(now.getTime() - DAY_MS) },
+        owner: { role: 'user' },
+      },
+      select: {
+        id: true,
+        listingBoosts: { orderBy: { boostedFrom: 'desc' }, take: 1, select: { boostedFrom: true } },
+        notificationLogs: { where: { kind: FEATURED_ENDED_KIND, channel: 'in_app' }, orderBy: { sentAt: 'desc' }, take: 1, select: { sentAt: true } },
+      },
+      take: cap,
+    });
+
+    let sent = 0;
+    for (const listing of candidates) {
+      const periodStart = listing.listingBoosts[0]?.boostedFrom ?? null;
+      const lastSent = listing.notificationLogs[0]?.sentAt ?? null;
+      if (lastSent && (periodStart ? lastSent >= periodStart : now.getTime() - lastSent.getTime() < 5 * DAY_MS)) continue;
+      try {
+        if (await this.adminService.sendFeaturedEndedMessage(listing.id, senderId)) sent += 1;
+      } catch (error) {
+        this.logger.warn(`Featured-ended message failed for listing ${listing.id}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     return sent;

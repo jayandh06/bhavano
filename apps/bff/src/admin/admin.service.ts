@@ -43,6 +43,7 @@ import type {
   UserLoginSummariesPage,
   UserLoginSummaryDto,
   WelcomeChannel,
+  BoostOfferMessageCardDto,
 } from '@bhavano/types';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -132,7 +133,14 @@ import {
   buildBoostMessageCard,
   buildExpiryReminderBody,
   buildExpiryReminderCard,
+  buildExpiryReminderEmail,
+  buildFeaturedEndedBody,
+  buildFeaturedEndedCard,
+  buildFeaturedEndedEmail,
   expiryReminderPath,
+  FEATURED_ENDED_KIND,
+  type FeaturedReminderEmail,
+  type FeaturedResults,
   type BoostMessageInput,
 } from './boost-message';
 import {
@@ -2478,44 +2486,120 @@ export class AdminService {
     });
   }
 
-  /** The "your Featured ad is ending" in-app message (docs/plans/featured-expiry-reminder.md): same announcement thread, push and
-   * unread update as the Boost message, with a Renew button. Returns false when the ad is gone or not worth messaging. The caller
-   * (FeaturedExpiryReminderJob) owns the once-per-period rule; this writes the log row it reads. */
+  /** The "your Featured ad is ending" message (docs/plans/featured-expiry-reminder.md): the in-app announcement with a Renew button
+   * (same push and unread update as the Boost message), and an email copy when the owner has an address. Returns false when the ad is
+   * gone or not worth messaging. The caller (FeaturedExpiryReminderJob) owns the once-per-period rule; this writes the log rows. */
   async sendFeaturedExpiryReminder(listingId: string, daysLeft: number, adminId: string): Promise<boolean> {
     if (!bothAppsSell(MARKET)) return false;
+    const context = await this.featuredReminderContext(listingId);
+    if (!context) return false;
+    const { listing, base, boostedUntil } = context;
+    const input = { ...base, daysLeft, endsOn: formatOfferEnd(boostedUntil) };
+    const inApp = { ...input, renewLink: context.link(expiryReminderPath(listing.id)) };
+    await this.deliverFeaturedReminder({
+      listing,
+      adminId,
+      kind: `featured_expiry_${daysLeft}d`,
+      body: buildExpiryReminderBody(inApp),
+      card: (imageUrl) => buildExpiryReminderCard(inApp, { id: listing.id, category: listing.category, imageUrl }),
+      email: buildExpiryReminderEmail({ ...input, renewLink: context.link(expiryReminderPath(listing.id, 'featured_expiry_email')) }),
+    });
+    return true;
+  }
+
+  /** The follow-up the day after a Featured period ends, in-app and by email. Same contract as `sendFeaturedExpiryReminder`. */
+  async sendFeaturedEndedMessage(listingId: string, adminId: string): Promise<boolean> {
+    if (!bothAppsSell(MARKET)) return false;
+    const context = await this.featuredReminderContext(listingId);
+    if (!context) return false;
+    const { listing, base, boostedUntil } = context;
+    const input = { ...base, endedOn: formatOfferEnd(boostedUntil) };
+    const inApp = { ...input, renewLink: context.link(expiryReminderPath(listing.id)) };
+    await this.deliverFeaturedReminder({
+      listing,
+      adminId,
+      kind: FEATURED_ENDED_KIND,
+      body: buildFeaturedEndedBody(inApp),
+      card: (imageUrl) => buildFeaturedEndedCard(inApp, { id: listing.id, category: listing.category, imageUrl }),
+      email: buildFeaturedEndedEmail({ ...input, renewLink: context.link(expiryReminderPath(listing.id, 'featured_expiry_email')) }),
+    });
+    return true;
+  }
+
+  /** What both Featured messages need: the ad, the renewal price and what the ad got while Featured. Null when there is nothing to send. */
+  private async featuredReminderContext(listingId: string) {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
-      include: { city: true, area: true, owner: { select: { phone: true } } },
+      include: {
+        city: true,
+        area: true,
+        owner: { select: { phone: true, email: true, name: true } },
+        listingBoosts: { orderBy: { boostedFrom: 'desc' }, take: 1, select: { boostedFrom: true } },
+      },
     });
-    if (!listing || !listing.boostedUntil || listing.owner.phone === BULK_IMPORT_OWNER_PHONE) return false;
+    if (!listing || !listing.boostedUntil || listing.owner.phone === BULK_IMPORT_OWNER_PHONE) return null;
     const boostPrices = await this.boostPricingSettingsService.getSettings();
     const renewDays = promoBoostDays(boostPrices);
-    const input = {
-      title: listing.title,
-      location: `${listing.area.name}, ${listing.city.name}`,
-      daysLeft,
-      endsOn: formatOfferEnd(listing.boostedUntil),
-      renewDays,
-      renewPrice: boostPriceFor(listing.category, renewDays, boostPrices),
-      renewLink: `${process.env.PUBLIC_SITE_URL ?? 'https://www.bhavano.com'}${expiryReminderPath(listing.id)}`,
+    const since = listing.listingBoosts?.[0]?.boostedFrom;
+    const site = process.env.PUBLIC_SITE_URL ?? 'https://www.bhavano.com';
+    return {
+      listing,
+      boostedUntil: listing.boostedUntil,
+      link: (path: string) => `${site}${path}`,
+      base: {
+        title: listing.title,
+        location: `${listing.area.name}, ${listing.city.name}`,
+        renewDays,
+        renewPrice: boostPriceFor(listing.category, renewDays, boostPrices),
+        results: since ? await this.featuredResults(listing.id, listing.ownerId, since, listing.boostedUntil) : undefined,
+      },
     };
+  }
+
+  /** Distinct people other than the owner within the period. A failed count drops the figures, never the message. */
+  private async featuredResults(listingId: string, ownerId: string, from: Date, to: Date): Promise<FeaturedResults | undefined> {
+    const createdAt = { gte: from, lte: to };
+    try {
+      const [viewers, interests, reveals] = await Promise.all([
+        this.prisma.listingView.groupBy({ by: ['viewerKey'], where: { listingId, createdAt, viewerKey: { not: `user:${ownerId}` } } }),
+        this.prisma.listingInterest.count({ where: { listingId, createdAt, userId: { not: ownerId } } }),
+        this.prisma.contactReveal.count({ where: { listingId, createdAt, userId: { not: ownerId } } }),
+      ]);
+      return { views: viewers.length, interests, reveals };
+    } catch (error) {
+      this.logger.warn(`Featured results unavailable for listing ${listingId}: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  }
+
+  /** The in-app announcement first (it is what the job's once-per-period rule reads), then the email, best-effort. */
+  private async deliverFeaturedReminder(params: {
+    listing: { id: string; owner: { email: string | null; name: string | null; phone: string | null } };
+    adminId: string;
+    kind: string;
+    body: string;
+    card: (imageUrl: string | null) => BoostOfferMessageCardDto;
+    email: FeaturedReminderEmail;
+  }): Promise<void> {
+    const { listing, adminId, kind, body, card, email } = params;
     const imageUrl = await this.messagingService.getListingPushImageUrl(listing.id).catch(() => undefined);
     const { conversationId, message, recipientId, listingTitle } = await this.messagingService.sendAnnouncement(
       listing.id,
       adminId,
-      buildExpiryReminderBody(input),
-      buildExpiryReminderCard(input, { id: listing.id, category: listing.category, imageUrl: imageUrl ?? null }),
+      body,
+      card(imageUrl ?? null),
     );
     this.deliverStaffMessage({ conversationId, message, recipientId, listingId: listing.id, listingTitle, imageUrl });
     await this.prisma.listingNotificationLog.create({
-      data: {
-        listingId: listing.id,
-        kind: `featured_expiry_${daysLeft}d`,
-        channel: IN_APP_CHANNEL,
-        providerMessageId: message.id,
-      },
+      data: { listingId: listing.id, kind, channel: IN_APP_CHANNEL, providerMessageId: message.id },
     });
-    return true;
+    try {
+      if (await this.notificationsService.sendFeaturedReminderEmail(listing.owner, email)) {
+        await this.prisma.listingNotificationLog.create({ data: { listingId: listing.id, kind, channel: 'email' } });
+      }
+    } catch (error) {
+      this.logger.warn(`Featured reminder email failed for listing ${listing.id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /** "How was posting this ad?" (docs/plans/post-ad-experience-feedback.md): the same announcement thread, push and unread update as

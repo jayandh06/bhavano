@@ -1,7 +1,15 @@
 import { BoostFollowupJob, followupStages } from './boost-followup.job';
 import { expiryStages, FeaturedExpiryReminderJob } from './featured-expiry-reminder.job';
 import { cleanList, getReminderSettings } from './reminder-settings';
-import { buildExpiryReminderBody, buildExpiryReminderCard, expiryReminderPath } from './boost-message';
+import {
+  buildExpiryReminderBody,
+  buildExpiryReminderCard,
+  buildExpiryReminderEmail,
+  buildFeaturedEndedBody,
+  buildFeaturedEndedCard,
+  expiryReminderPath,
+  featuredResultsLine,
+} from './boost-message';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AdminService } from './admin.service';
 
@@ -39,6 +47,40 @@ describe('expiry reminder wording', () => {
   });
 });
 
+describe('results and follow-up wording', () => {
+  const base = { title: '2 BHK in Adyar', location: 'Adyar, Chennai', renewDays: 7, renewPrice: 99, renewLink: 'https://x.test/r' };
+
+  it('quotes only the figures above zero, and nothing when there are none', () => {
+    expect(featuredResultsLine({ views: 14, interests: 1, reveals: 0 })).toBe('In this Featured period: 14 people viewed it, 1 person showed interest.');
+    expect(featuredResultsLine({ views: 0, interests: 0, reveals: 0 })).toBeNull();
+    expect(featuredResultsLine(undefined)).toBeNull();
+  });
+
+  it('keeps the pitch as the first sentence and puts the figures right after it', () => {
+    const body = buildExpiryReminderBody({ ...base, daysLeft: 3, endsOn: '29 October', results: { views: 5, interests: 0, reveals: 2 } });
+    expect(body.split('\n\n')[0]).toContain('ends in 3 days');
+    expect(body.split('\n\n')[1]).toBe('In this Featured period: 5 people viewed it, 2 people unlocked your contact details.');
+  });
+
+  it('says the period has ended and links to the Feature dialog', () => {
+    const input = { ...base, endedOn: '29 October' };
+    expect(buildFeaturedEndedBody(input)).toContain('ended on 29 October');
+    const card = buildFeaturedEndedCard(input, { id: 'l1', category: 'apartment', imageUrl: null });
+    expect(card.headline).toBe('Your Featured period has ended');
+    expect(card.ctaLabel).toBe('Feature again · ₹99');
+    expect(card.ctaPath).toBe('/my-listings?openBoost=l1&src=featured_expiry_message');
+  });
+
+  it('tags the email link separately from the in-app one', () => {
+    const renewLink = expiryReminderPath('l1', 'featured_expiry_email');
+    expect(renewLink).toBe('/my-listings?openBoost=l1&src=featured_expiry_email');
+    expect(buildExpiryReminderEmail({ ...base, renewLink, daysLeft: 1, endsOn: '29 October' })).toMatchObject({
+      subject: 'Your Featured ad ends tomorrow: 2 BHK in Adyar',
+      link: renewLink,
+    });
+  });
+});
+
 function makeExpiryJob(
   candidates: Array<{
     id: string;
@@ -58,7 +100,10 @@ function makeExpiryJob(
     listing: { findMany },
     user: { findFirst: jest.fn().mockResolvedValue({ id: 'admin1' }) },
   } as unknown as PrismaService;
-  const adminService = { sendFeaturedExpiryReminder: jest.fn().mockResolvedValue(true) } as unknown as AdminService;
+  const adminService = {
+    sendFeaturedExpiryReminder: jest.fn().mockResolvedValue(true),
+    sendFeaturedEndedMessage: jest.fn().mockResolvedValue(true),
+  } as unknown as AdminService;
   return { job: new FeaturedExpiryReminderJob(prisma, adminService), adminService };
 }
 
@@ -105,6 +150,26 @@ describe('FeaturedExpiryReminderJob', () => {
       { id: 'short', boostedUntil: new Date(NOW.getTime() + 2.5 * DAY), listingBoosts: [{ boostedFrom: new Date(NOW.getTime() - 0.4 * DAY) }] },
     ]);
     expect(await job.sendReminders(NOW)).toBe(0);
+    expect(adminService.sendFeaturedExpiryReminder).not.toHaveBeenCalled();
+  });
+
+  it('follows up once, 1 to 2 days after the period ended', async () => {
+    const periodStart = new Date(NOW.getTime() - 9 * DAY);
+    const ended = (id: string, daysAgo: number, notificationLogs: Array<{ sentAt: Date }> = []) => ({
+      id,
+      boostedUntil: new Date(NOW.getTime() - daysAgo * DAY),
+      listingBoosts: [{ boostedFrom: periodStart }],
+      notificationLogs,
+    });
+    const { job, adminService } = makeExpiryJob([
+      ended('due', 1.5),
+      ended('today', 0.5),
+      ended('old', 3),
+      ended('told', 1.5, [{ sentAt: new Date(NOW.getTime() - 0.4 * DAY) }]),
+    ]);
+    expect(await job.sendReminders(NOW)).toBe(1);
+    expect(adminService.sendFeaturedEndedMessage).toHaveBeenCalledTimes(1);
+    expect(adminService.sendFeaturedEndedMessage).toHaveBeenCalledWith('due', 'admin1');
     expect(adminService.sendFeaturedExpiryReminder).not.toHaveBeenCalled();
   });
 

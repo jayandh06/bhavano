@@ -88,7 +88,7 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsDto
       </div>
 
       <div style={cardStyle}>
-        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Warn before a Featured period ends</div>
+        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Featured period ending and ended</div>
         <label style={{ display: "flex", gap: 10, alignItems: "center", cursor: "pointer", marginBottom: 14 }}>
           <input type="checkbox" checked={expiryEnabled} onChange={(e) => setExpiryEnabled(e.target.checked)} />
           <span style={{ fontSize: 13.5, fontWeight: 700 }}>Send these automatically</span>
@@ -101,7 +101,8 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsDto
         </label>
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "12px 0 0", maxWidth: 600 }}>
           Default <strong>3, 1</strong>: 3 days and 1 day before. Checked once a day at 10 am IST; each reminder goes out once per Feature period, and a Feature
-          period no longer than the number of days skips that reminder. The message has a Renew Feature button, and renewing adds to the days still left.
+          period no longer than the number of days skips that reminder. The message has a Renew Feature button, and renewing adds to the days still left. One more message goes out the day after a period ends.
+          Owners with an email address get each of these by email too.
         </p>
       </div>
 
