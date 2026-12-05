@@ -41,6 +41,15 @@ survive all of these.
   - If the seller picks a category before the restore resolves, the restore is skipped.
   - A draft saved on the preview step resumes on the details step, because the preview is only
     shown after the account check in `onPreview`.
+  - A reload in the same tab on the preview step goes on to the preview by itself (2026-12-05). Once the
+    draft is back on Details with nothing left to fix, the wizard runs the same `onPreview` a tap uses
+    (it asks for sign-in only if the session has gone). Before, the seller landed at the top of the form
+    under the "We restored the ad" banner, with the ad already saved at Preview and only the fee left; an
+    iPhone seller on 5 Dec reloaded on Preview and left four seconds later. If something did not come back
+    (a photo the browser lost, an empty field), the seller stays on Details, where the problem shows.
+    The owner/agent answer (`postedAs`, asked for categories without a "Posted by" field) is now saved in
+    the draft, or that question would keep every such seller on Details. Test:
+    `apps/web/e2e/post-ad-preview-reload.spec.ts`.
   - Restores are no longer silent (2026-09-30). Sellers who came back later were confused to land
     straight on the details step. Now a returning seller stays on the category step, above a card
     reading "You have an unfinished ad on this device". The card sums up the draft (category,
@@ -93,7 +102,8 @@ visitor is the home page.
   - If the preview is left without popping (posted, or started over), the next Back skips the
     now-duplicate entry.
   - A Back press during an upload keeps the preview open.
-  - After a reload on the preview, the surviving entry is re-adopted on mount.
+  - After a reload on the preview, the surviving entry is re-adopted on mount, and the preview reopens
+    (see the restore notes above).
 - **Scope:** only the preview gets an entry. The category and transaction-type steps have their
   own resets on their in-page Back buttons.
 - **Tests:** `apps/web/e2e/post-ad-preview-back.spec.ts` covers this, and fails without the fix.
