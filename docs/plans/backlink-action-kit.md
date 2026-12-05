@@ -32,6 +32,10 @@ Checked 2026-12-05:
 | Product Hunt | No product found; not signed in |
 | Tracxn | Signed in; the search did not finish, so unknown (a web search showed no Bhavano profile) |
 
+Crunchbase is **not yet updated**: editing needs a Google or LinkedIn account connected to the Crunchbase login, then
+Crunchbase's review (up to one business day). Approved change: short description to the shared one line, "About the
+Company" to the shared longer paragraph, and capitalise "Technologies" in the legal name if the owner agrees.
+
 Text to use (US and India):
 - **Short, up to 60 characters:** Rent, buy and sell property in India and the US
 - **One line:** the shared one line under "Profile copy"
