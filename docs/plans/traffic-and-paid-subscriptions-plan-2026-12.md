@@ -77,7 +77,7 @@ Progress is real: less spend, more revenue. Almost all of it is one-off Featured
 ### Phase 1: weeks 1 to 3, sell more to people already here
 | # | Action | Why | Measure |
 |---|---|---|---|
-| 1 | **Fix renewal.** First check that reminder and promo messages are opened and that their button reaches checkout with its tag (including in the app). Then send them by WhatsApp and push, with that ad's own numbers (views, interests while Featured). | 1 of 108 renew | Renewal rate; target 15% |
+| 1 | **Fix renewal.** Checked 2026-12-05: reminders are in-app only and 90% go unread ([measured result](featured-expiry-reminder.md)). Add email and WhatsApp, show the ad's results, and message once after it ends. | 1 of 109 renew; 0 of 72 reminded ads started checkout | Renewal rate; target 15% (ambitious) |
 | 2 | **Proof in the post-ad offer and My listings:** "Featured ads got more enquiries", with honest wording, and per-ad numbers ("9 views, 0 enquiries"). | Findings 2, 7 | Featured share of property ads, 7.5% to 12% |
 | 3 | **Second-chance offer** on day 2 to 3 for ads with views but no enquiry, with a time-limited code for that owner only. | Only 7 of 108 buy after the first hour | Purchases outside `post_success` |
 | 4 | **Ads:** pause Metro-Seeker and Metro-Generic; move about ₹3 to 5K toward Lease and Other-Metro Rent Out in steps of 15 to 20%. | Finding 13 | Return, 29% to 45% |
