@@ -202,8 +202,12 @@ export function ListingCard({
     // close together, and a card that grows or shifts on hover jostles its neighbours' edges.
     // A faint resting shadow (border alone read flat against the page's own near-white bg) plus
     // a lighter border, since the two together at full strength double up on the same job.
+    // `group` drives the photo zoom below. The focus ring is on the card, not on each link: the
+    // photo link is an overlay clipped by the card's overflow-hidden, so its own outline was cut
+    // off, and a keyboard user tabbing through a grid needs to see which card they are on.
+    // `has-[:focus-visible]` rather than focus-within, so a mouse click does not leave a ring.
     <div
-      className={`bg-surface rounded-2xl overflow-hidden flex flex-col ${imageLoading ? "" : "animate-[fadein_0.4s_ease_both]"} transition-[box-shadow,border-color] duration-200 sm:hover:shadow-raised ${fixedHeight ? "h-full" : ""} ${
+      className={`group bg-surface rounded-2xl overflow-hidden flex flex-col ${imageLoading ? "" : "animate-[fadein_0.4s_ease_both]"} transition-[box-shadow,border-color] duration-200 sm:hover:shadow-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-bg ${fixedHeight ? "h-full" : ""} ${
         // Featured cards win attention at rest, not only on hover like every other card —
         // the gold badge alone is easy to miss in a dense grid; a matching border/glow carries
         // the same signal across the whole card. See docs/plans/homepage-category-mix-and-boost-page-cap.md.
@@ -220,7 +224,10 @@ export function ListingCard({
     >
       <div
         ref={cardPhotoRef}
-        className="relative h-[200px]"
+        // One shape everywhere (grid, rail, favourites): the box's height comes from its width, so
+        // it is reserved before the photo loads and nothing below it moves. Was a fixed 200px,
+        // which cropped a full-width phone card to a letterbox and a 250px rail card to nearly square.
+        className="relative aspect-[4/3] overflow-hidden"
         // Dynamic per-listing placeholder gradient stays inline — it's data, not a static style.
         style={
           item.photos[0]
@@ -237,7 +244,10 @@ export function ListingCard({
             fill
             sizes={imageSizes}
             quality={60}
-            className="object-cover"
+            // A slight zoom on hover, transform only (no layout change, so the neighbouring cards
+            // stay put, which is why the card itself does not lift). `hover:` only applies on a
+            // device that can hover, and reduced-motion users get none.
+            className="object-cover transition-transform duration-300 ease-out motion-safe:sm:group-hover:scale-[1.03]"
             preload={imageLoading === "preload"}
             fetchPriority={imageLoading === "preload" ? "high" : undefined}
             loading={imageLoading === "eager" ? "eager" : undefined}
@@ -275,12 +285,12 @@ export function ListingCard({
           <span className="sr-only">{item.title}</span>
         </Link>
         <div className="absolute top-3 left-3 flex gap-1.5 pointer-events-none">
-          <span className="bg-green text-on-green text-[11px] font-bold px-2.5 py-1 rounded-md">{item.tag}</span>
+          <span className="bg-green text-on-green text-2xs font-bold px-2.5 py-1 rounded-full">{item.tag}</span>
           {item.isBoosted && (
-            <span className="bg-gold text-on-gold text-[11px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1"><Icon name="featured" filled /> Featured</span>
+            <span className="bg-gold text-on-gold text-2xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1"><Icon name="featured" filled /> Featured</span>
           )}
           {item.isBoosted && item.quickResponder && (
-            <span className="bg-surface text-green text-[11px] font-bold px-2.5 py-1 rounded-md" title="This owner usually replies within an hour">Quick responder</span>
+            <span className="bg-surface text-green text-2xs font-bold px-2.5 py-1 rounded-full" title="This owner usually replies within an hour">Quick responder</span>
           )}
         </div>
         {/* Share sits here rather than in the bottom action row so it's visible on your own
@@ -319,7 +329,7 @@ export function ListingCard({
               <ListingPrice item={item} compact />
             </div>
             {item.priceQualifier && (
-              <div className="text-xs font-bold text-muted bg-surface-alt px-2.5 py-1 rounded-md whitespace-nowrap">
+              <div className="text-xs font-bold text-muted bg-surface-alt px-2.5 py-1 rounded-full whitespace-nowrap">
                 {item.priceQualifier}
               </div>
             )}

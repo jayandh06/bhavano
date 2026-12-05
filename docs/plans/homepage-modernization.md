@@ -5,7 +5,8 @@ scripts load after page load), INP reporter, rail image sizes, no fade on first-
 (ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay fixed
 (3.44 s → 20 ms; see "PageSpeed after Phases 1–2"). Desktop lab TBT 550 ms from GTM/Pixel open.
 Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results. Phase 3 (hero band: H1,
-phone search, popular-city links) built 2026-12-05: see Phase 3 results.
+phone search, popular-city links) shipped 2026-12-05 (PR #207; `/us` checked live, 15 city links). Phase 4
+(4:3 card photos, pill badges, hover zoom, focus ring, empty states) built 2026-12-05: see Phase 4 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
@@ -337,8 +338,8 @@ only (`isPlainRoot`); filtered views keep the old H1 + intro unchanged.
   - `/?city=bengaluru`, `/?category=rentLease`: unchanged apart from the shared CSS/JS.
   - Hero search on a phone: "2bhk in bengaluru" → `/bengaluru/buy/apartment/2bhk`.
   - Light and dark checked at 375 px and 1280 px. Typecheck clean, 396 unit tests pass.
-- Not checked locally: `/us` (the local build is the India market). Its copy comes from the same
-  `COPY` strings; if the US has no `isPopular` cities the chip row simply isn't rendered.
+- `/us` could not be checked locally (the local build is the India market); checked live after the
+  deploy: US heading and phone search, 15 city links (`/us/atlanta-ga` … `/us/washington-dc`), CLS 0.
 
 ## Phase 4 — cards and grid polish
 
@@ -350,6 +351,42 @@ only (`isPlainRoot`); filtered views keep the old H1 + intro unchanged.
 - Skeletons only for client-side transitions (e.g. `loading.tsx` on filter navigations) — the
   first load is server-rendered and never shows a skeleton.
 - Empty and "pick an area" states restyled with the same tokens.
+
+### Phase 4 results (2026-12-05)
+
+Most of the card list was already true before this phase: price is the first line (Lora, green),
+location and posted-by share a row, specs (BHK, area, furnishing) are a compact row, and
+favourite/share sit on the photo's corner. What changed, all in `ListingCard`, `ListingGrid` and
+`PickAnAreaNotice` (so favourites, agent pages and nearby listings get it too):
+
+- **Photo box `aspect-[4/3]`** instead of a fixed 200 px. The height is reserved from the width
+  before the photo arrives, so no shift. Phone grid card 341 × 256 (was 341 × 200, a letterbox);
+  desktop grid ~382 × 286; rail card 247 × 186 (was 250 × 200). `sizes` is width-based and
+  unchanged, so the same photo file is downloaded. The rail's first photo is still the LCP element,
+  preloaded, at the same position (481 px on 375 × 812).
+- **Badges as pills** (`rounded-full`, `text-2xs`): category tag, Featured, Quick responder, and the
+  price qualifier.
+- **Hover:** photo zooms 3 % inside its clipped box (`transform` only, `motion-safe`, `sm` and up,
+  hover-capable devices only). The card itself still does not lift or scale: the existing decision
+  in `ListingCard` stands (a moving card jostles its neighbours in a tight grid).
+- **Keyboard focus:** `has-[:focus-visible]:ring-2 ring-green ring-offset-2` on the card. Needed
+  because the photo link is an overlay clipped by `overflow-hidden`, so its own outline was cut
+  off. `:focus-visible` rather than `focus-within`, so mouse clicks leave no ring. Checked with a
+  real Tab key press.
+- **Empty and pick-an-area states:** same card treatment (rounded-2xl, `shadow-card`, `text-title`
+  heading, `text-text-soft` body). The plain "no listings" line is now a heading plus a hint. The
+  requirement prompt (the usual zero-results state on the home page) is unchanged.
+- **Skeletons: not added.** The home page is the root segment, so a `loading.tsx` would sit at
+  `app/loading.tsx`, wrap every route, and be streamed as the first paint of a normal page load
+  (Next sends the fallback in the shell before the dynamic page resolves). That breaks the "first
+  load never shows a skeleton" rule above and risks LCP/CLS. A pending state for filter
+  navigations would need `useTransition` threaded through `FilterProvider`; left for later if
+  filter changes feel slow in field data.
+- **Measured** (production build vs production, `/`, `/?city=bengaluru`, `/?category=rentLease`):
+  titles, descriptions, headings, JSON-LD, links, images and image preloads identical; CSS +230 B
+  gzip, first-party JS +250 B gzip (class strings), HTML gzip not larger. CLS 0 on a phone
+  including after scrolling the whole grid. Light and dark checked at 375 px and 1280 px.
+  396 unit tests pass.
 
 ## Phase 5 — below-the-fold SEO sections, restyled not removed
 
