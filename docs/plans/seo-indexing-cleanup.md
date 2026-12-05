@@ -31,3 +31,32 @@ Search Console > page indexing: "Excluded by noindex" and "Discovered, currently
 ## Addendum (2026-10-29): two crawl errors from the site audit
 - **"2 links couldn't be crawled (incorrect URL formats)"**: both were commercial ads by one owner who typed their whole description into the plain-text *Website (optional)* field. The listing page linked whatever was there (`<a href="https://Kalyani express Highway ...">`, spaces and a phone number included), and the same string sits in the page's data payload. Fixed with `websiteUrl()` in `@bhavano/types/websiteUrl`: only a real http / https address (or a bare "yourbusiness.com", which gets https://) becomes a link; anything else shows as plain text, and `javascript:` / `data:` / `mailto:` / `tel:` values are never linked. The server now also rejects a non-address website when a person posts or edits an ad ("Website must be a web address like www.example.com"); bulk imports are not checked. The two existing listings keep their text but are no longer links. Mobile uses the same helper (needs an app update).
 - **"1 internal image is broken" (HTTP 504)**: one of 32,202 images, `_next/image` for a listing photo. Fetched afterwards: the CDN returns it (189 KB) and the image optimiser answers in 0.1 to 0.6 s, so it was a one-off timeout while the audit crawled thousands of images at once. No change; if it recurs on the same image, look at image-optimiser load during crawls.
+
+## Search Console check, 2026-12-05
+
+Indexed 8,502, not indexed 10,134 (report dated 30/11). Web search clicks are rising (524 in about three months).
+
+| Reason | Pages | What the examples showed |
+|---|---|---|
+| Excluded by noindex | 6,963 (2,459 on 23/10) | Empty or thin area and bedroom pages. By design; still do not validate. The growth is large, so watch it. |
+| Blocked by robots.txt | 861 | `/post`, `/favourites`, `/messages` with query strings. By design. |
+| Page with redirect | 738 | City roots, `http://`. By design. |
+| Crawled / discovered, not indexed | 411 / 383 | Live listing and area pages. Google's choice. |
+| Soft 404 | 315 | Examples last crawled early October. Validation running. |
+| Not found | 191 (81) | Removed listings, and areas that no longer exist (for example `/meerut/meerut`). Left as 404. |
+| Alternative page with canonical | 143 | `/premium?city=` and filter variants. Working as intended. |
+| Duplicate, no canonical | 78 | Old `/premium?city=` crawls; the canonical was added 2026-10-15. Validation running. |
+| Duplicate, Google chose another | 51 | Mostly thin area pages. Not changed. |
+| Indexed, though blocked | 6 | Account pages. Not changed. |
+
+Also: manual actions and security none; HTTPS and breadcrumbs clean; product snippets and merchant listings have no invalid
+items (the merchant warnings ask for shipping and returns, which do not apply to property); no Core Web Vitals field data.
+Only the India sitemap was submitted; `/us/sitemap.xml` was not.
+
+Live check: 147 of 148 sampled sitemap URLs were fine. Of 142 `/buy` and `/rent-lease` city pages in the sitemap, one was
+`noindex` (`/indore/rent-lease`): its only rental was a PG, which that page does not show. **Fixed:** the sitemap and the
+"Explore nearby" links now count only the categories the group page shows (`isOnGroupPage` in `lib/linkInventory.ts`, a copy
+of the BFF's `PROPERTY_TYPES_BY_TAB`; keep the two together).
+
+Noticed, not changed: the footer links thin area pages when a city has fewer than four indexable areas (deliberate, see
+`lib/areaRanking.ts`); `bhujbal-vasti` appears under both Pune and Pimpri-Chinchwad.
