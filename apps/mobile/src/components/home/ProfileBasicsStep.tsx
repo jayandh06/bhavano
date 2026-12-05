@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextInput } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import type { AccountMergeSummary, City, LinkIdentifierResult } from "@bhavano/types";
 import {
@@ -25,8 +25,10 @@ const MIN_CITY_QUERY = 2;
  * middle of that animation, so the sheet's own keyboard handling and the sheet's movement kept
  * re-adjusting each other and the whole screen jumped up and down on Android. Module-level so the
  * callback ref's identity is stable — an inline one would re-run (and refocus) on every render. */
-const focusAfterSheetSettles = (node: TextInput | null | undefined) => {
-  if (node) setTimeout(() => node.focus(), 450);
+// `unknown`: the bottom sheet still types its input's ref as the component, not the instance React Native 0.88 hands over.
+const focusAfterSheetSettles = (node: unknown) => {
+  const input = node as TextInputInstance | null | undefined;
+  if (input) setTimeout(() => input.focus(), 450);
 };
 
 export type SecondaryNeed = "phone" | "email" | null;

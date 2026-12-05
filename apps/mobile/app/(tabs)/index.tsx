@@ -9,7 +9,7 @@ import {
   Text,
   useWindowDimensions,
   View,
-  type ViewToken,
+  type ListViewToken,
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
@@ -69,7 +69,7 @@ export default function HomeScreen() {
   // stable across renders (useRef, not useState+inline) — FlatList warns/misbehaves otherwise.
   const [visibleIds, setVisibleIds] = useState<ReadonlySet<string>>(new Set());
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 400 }).current;
-  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
     setVisibleIds(new Set(viewableItems.map((v) => v.item.id as string)));
   }).current;
 
@@ -180,7 +180,7 @@ export default function HomeScreen() {
         ref={listRef}
         refreshControl={<RefreshControl
             refreshing={isRefetching}
-            onRefresh={refetch}
+            onRefresh={() => void refetch()}
             // tintColor is iOS-only and `colors` is the Android equivalent — set both, or the
             // Android spinner falls back to its stock blue. progressBackgroundColor keeps the
             // circle it sits in from staying light against a dark theme.
@@ -217,13 +217,13 @@ export default function HomeScreen() {
             <ActivityIndicator style={{ marginVertical: 20 }} color={colors.green} />
           ) : !hasNextPage && items.length > 0 ? (
             <HomeExploreFooter />
-          ) : null
+          ) : undefined
         }
         // Only once the first page has actually resolved — otherwise this would flash the
         // "nothing found" card for every category/filter change while the new query is still
         // loading, which reads as a real (and wrong) answer instead of a loading state.
         ListEmptyComponent={
-          isLoading ? null : <RequirementPrompt criteria={requirementCriteria} label={requirementLabel} cityName={city?.name} />
+          isLoading ? undefined : <RequirementPrompt criteria={requirementCriteria} label={requirementLabel} cityName={city?.name} />
         }
         renderItem={({ item }) => (
           <View style={numColumns > 1 ? styles.gridItem : styles.singleItem}>

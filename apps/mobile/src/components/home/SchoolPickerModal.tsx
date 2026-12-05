@@ -77,7 +77,7 @@ export function SchoolPickerModal({
               <Pressable onPress={() => onChoose(typed)} accessibilityRole="button" style={[styles.row, { borderBottomColor: colors.border }]}>
                 <Text style={{ color: colors.green, fontSize: 15, fontWeight: "700", flex: 1 }}>Not listed: use “{typed}”</Text>
               </Pressable>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable

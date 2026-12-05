@@ -188,7 +188,7 @@ function ReferralsContent() {
           accessToken ? (
             <RefreshControl
               refreshing={isRefetching}
-              onRefresh={refetch}
+              onRefresh={() => void refetch()}
               tintColor={colors.green}
               colors={[colors.green]}
               progressBackgroundColor={colors.surface}
