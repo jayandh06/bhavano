@@ -1,0 +1,5 @@
+Hi {{name}},
+
+Your ad "{{title}}" is saved but not published yet.
+
+Ad status: Saved, not published

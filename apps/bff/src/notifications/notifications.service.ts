@@ -927,6 +927,19 @@ export class NotificationsService {
       }
     }
 
+    // A preview has its own status-only template, sent only when nothing else reached the seller: most sellers who
+    // sign in by WhatsApp have no email and no app, and before this got no reminder at all.
+    if (user.phone && previewOnly && channels.length === 0) {
+      const result = await this.msg91.sendPreviewSavedReminder(
+        user.phone,
+        { name: vars.name, title: vars.title },
+        listingId,
+      );
+      if (result.sent) {
+        channels.push({ channel: 'whatsapp', messageId: result.messageId });
+      }
+    }
+
     return channels;
   }
 
