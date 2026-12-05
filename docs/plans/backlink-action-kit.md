@@ -61,10 +61,11 @@ Product Hunt is a one-time launch with a date and images, so plan it rather than
 web apps are next deployed. Add other profile URLs the same way.
 
 ### Product Hunt launch (scheduled for 2026-12-08)
-Decided 2026-12-05: keep the date, with the US still empty. Before the day: replace the gallery images and the logo
+Decided 2026-12-05: keep the date, with the US still empty. Before the day: replace the logo
 avatar; on the day, someone answers comments; ask for feedback, never upvotes.
 Saved on Product Hunt with the text below, tag Home, pricing "Free Options", role maker, and 5 links filled from the
-site. The gallery images are the site's share banner, which lists India categories only; replace them before launching.
+site. Launch time 2026-12-08 12:01 AM PST (1:31 PM IST). The gallery now holds three Play screenshots (Bengaluru listings)
+in place of the India-only share banner.
 - **Name:** Bhavano
 - **Tagline (60):** Rent, buy and sell property in India and the US
 - **Description:** Browse homes, land and commercial space in India and the US without logging in. Message the owners and agents who post them, or add your own listing.
@@ -86,7 +87,8 @@ site. The gallery images are the site's share banner, which lists India categori
 
 ### App directories (task 4)
 AppBrain (2026-12-05): `www.appbrain.com` timed out from the browser and from a direct request, and a web search found
-no page for `com.finfolia.bhavano`. Not checked; try again later. WebCatalog not checked.
+no page for `com.finfolia.bhavano`. Not checked; try again later. WebCatalog: not listed; submission is free, needs a sign-in, then the app's name and URL,
+and is reviewed (https://webcatalog.io/en/developers/app-listing).
 
 ## Order of work
 | # | Task | Time | Notes |
