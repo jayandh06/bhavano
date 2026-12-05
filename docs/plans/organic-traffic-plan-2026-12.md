@@ -1,6 +1,6 @@
 # Organic traffic: what Analytics shows and what to do (2026-12-05)
 
-## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); action 1 done (key events and the `gtm.dom` tag); duplicate sending found, see section 7; the rest is proposal. Search Console unchanged
+## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); action 1 done (key events and the `gtm.dom` tag); duplicate sending to Analytics fixed, see section 7; the rest is proposal. Search Console unchanged
 
 What was built is in section 5.
 
@@ -96,24 +96,29 @@ goal, and they had only ever counted in "All conversions". Confirmed afterwards 
 - **Not retroactive.** Compare engagement rate and key events only from 6 Dec 2026; both will read much lower, which is expected.
 - Still open: the unused `Bhavano-GA4-Tag` key event.
 
-## 7. Done: `gtm.dom` stopped (2026-12-05), and a duplicate-sending problem left open
+## 7. Done: `gtm.dom` and duplicate sending to Analytics stopped (2026-12-05)
 
 GTM version 14 removed the DOM Ready trigger from `FB_CONVERSIONS_API-1112805525054100-Web-Tag-GA4_Event`, which sent the event
 name `{{Event}}` to Analytics. Checked on the live site: `gtm.dom` is gone, a custom event still arrives, and the Meta Pixel
 sends the same events as before. Roll back with `python gtm_publish.py --rollback-to 13`. The check sent a test event,
 `zz_gtm_check`, a few times; ignore it.
 
-**Open, not changed.** The Meta setup tags (GTM, from version 13) also:
+**Duplicates, fixed in GTM version 15.** The same tag forwarded every custom event to Analytics, including:
 
-- Forward **every** custom event to Analytics. Events that already have their own GA4 tag are therefore counted twice
-  (`signup_complete` is an even number on every one of the last 35 days). Events without their own tag, such as
-  `post_step_view`, `post_page_view`, `ad_card_click` and `featured_upsell_shown`, reach Analytics **only** this way, so the tag
-  cannot simply be paused. Fix: exclude the names that have their own GA4 tag from its trigger.
-- Add a second Google tag for the same property (`...GA4_Config`), and page views are sent more than once per load. Its
-  server address (`transport_url`) is empty, so it does not reach Meta.
-- Send a browser `PageView` and every custom event to Meta from GTM, besides the pixel in `layout.tsx` and the server-side
-  events. [`meta-facebook-instagram-ads-test.md`](meta-facebook-instagram-ads-test.md) intends page views only from the
-  browser, so check this against the privacy page.
+- Google's own `gtag.config` messages, which arrived as `page_view`: **four page views per page load**, one of them real.
+- Events that already have their own GA4 tag, so these were counted twice (`signup_complete` was an even number on every one
+  of the previous 35 days).
 
-Until then, halve Analytics counts of events that have their own tag, and do not trust page-view totals.
+The tag now has an exception trigger, `Exception - already sent to GA4`: `gtag.*` and the 18 events with their own GA4 tag.
+Checked on the live site: one `page_view` per load, a dedicated event once, an event with no tag of its own (such as
+`post_step_view`, `ad_card_click`) still once, Meta receiving the same events as before. Roll back with
+`python gtm_publish.py --rollback-to 14`. The check sent `zz_gtm_check` and one `open_in_app_dismiss`.
 
+- **Not retroactive.** Before 2026-12-05 page views are inflated up to four times per full page load and the 18 events are about
+  double. Do not compare across that date.
+- **A new event that gets its own GA4 tag must be added to the exception trigger**, or it is counted twice again.
+
+**Open, not changed (Meta).** GTM still sends the Meta Pixel a browser `PageView`, every custom event and the `gtag.config`
+messages (three per page load), besides the pixel in `layout.tsx` and the server-side events.
+[`meta-facebook-instagram-ads-test.md`](meta-facebook-instagram-ads-test.md) intends page views only from the browser, so check
+this against the privacy page. The second Google tag (`...GA4_Config`) is also still there; it was not seen to add hits.
