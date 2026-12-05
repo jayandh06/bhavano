@@ -48,6 +48,10 @@ Tracxn applies edits after its team's review (Claim Profile → "View Data / Req
 with the India and US wording **submitted on 2026-12-05**; Tracxn replies by email. Its public page
 address is not known yet, so it is not in `SAME_AS`; do not use the signed-in `platform.tracxn.com` address.
 
+Emails in info@bhavano.com (read 2026-12-05): Tracxn **approved the profile claim** and acknowledged the edit request
+(#1158796), still under its review. AlternativeTo sent "Confirm your e-mail": the account is not fully active until that
+link is clicked, which is left to the account owner.
+
 AlternativeTo (checked 2026-12-05): its FAQ declines services targeted at particular nations (exceptions: the whole US
 or whole Europe), so Bhavano is borderline. Its form says most of the free queue will not be looked at for a very long
 time; review within days needs a one-time fee.
