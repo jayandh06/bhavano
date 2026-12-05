@@ -196,6 +196,13 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
     if (e.event === "photo_rejected") {
       return { text: `Photo refused (${e.field ?? "unknown"})`, isError: true };
     }
+    if (e.event === "pin_set") {
+      const how = { search: "from search", tap: "by tapping the map", drag: "by dragging the pin", gps: "from current location" }[e.field ?? ""];
+      return {
+        text: `Details \u2014 set the map pin${how ? ` ${how}` : ""}${e.ms !== null ? ` (after ${Math.round(e.ms / 1000)}s)` : ""}`,
+        isError: false,
+      };
+    }
     const text =
       e.event === "first_touch"
         ? `Details \u2014 started filling in (${where}${e.ms !== null ? `, after ${Math.round(e.ms / 1000)}s` : ""})`
@@ -203,7 +210,9 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
           ? `Details \u2014 tapped Preview, blocked by ${where}${e.left !== null ? ` (${e.left} left)` : ""}`
           : e.event === "chip_tapped"
             ? `Details \u2014 tapped the "left" chip (${where})`
-            : `Details \u2014 left without previewing, last touched ${where}${e.ms !== null ? ` after ${Math.round(e.ms / 1000)}s` : ""}`;
+            : `Details \u2014 left without previewing, last touched ${where}${e.ms !== null ? ` after ${Math.round(e.ms / 1000)}s` : ""}${
+                e.left !== null ? ` (${e.left} left)` : ""
+              }`;
     return { text, isError: e.event === "preview_blocked" };
   }
   if (path.startsWith("/post/boost-recovery")) {

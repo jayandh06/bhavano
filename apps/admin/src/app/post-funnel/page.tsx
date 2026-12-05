@@ -228,6 +228,12 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
                 label="Median time to first field"
                 value={details.medianSecondsToFirstTouch === null ? "—" : `${details.medianSecondsToFirstTouch}s`}
               />
+              <Stat
+                label="Set the map pin"
+                value={`${(details.sessionsPinSet ?? 0).toLocaleString()}${
+                  details.pinMethods?.length ? ` (${details.pinMethods.map((m) => `${m.method} ${m.sessions}`).join(", ")})` : ""
+                }`}
+              />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
@@ -239,8 +245,14 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
               />
               <SimpleTable
                 title="Where people stopped (left without previewing)"
-                headers={["Last field touched", "Sessions", "Median time"]}
-                rows={details.exits.map((x) => [postFieldTargetLabel(x.field), x.sessions, x.medianSeconds === null ? "—" : `${x.medianSeconds}s`])}
+                headers={["Last field touched", "Sessions", "Median time", "Had set the pin", "Median left"]}
+                rows={details.exits.map((x) => [
+                  postFieldTargetLabel(x.field),
+                  x.sessions,
+                  x.medianSeconds === null ? "—" : `${x.medianSeconds}s`,
+                  x.withPin ?? 0,
+                  x.medianLeft ?? "—",
+                ])}
                 empty="No exits recorded yet."
               />
             </div>

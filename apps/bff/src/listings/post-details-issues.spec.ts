@@ -169,7 +169,31 @@ describe('summarizePostFieldEvents', () => {
     expect(summary.sessionsBlocked).toBe(2);
     expect(summary.medianSecondsToFirstTouch).toBe(6);
     expect(summary.blockers[0]).toEqual({ field: 'photos', category: 'apartment', sessions: 2, taps: 3 });
-    expect(summary.exits).toEqual([{ field: 'price', sessions: 1, medianSeconds: 30 }]);
+    expect(summary.exits).toEqual([{ field: 'price', sessions: 1, medianSeconds: 30, withPin: 0, medianLeft: null }]);
+    expect(summary.sessionsPinSet).toBe(0);
+    expect(summary.pinMethods).toEqual([]);
+  });
+
+  it('tells location exits stuck on the map from those past it, with how much was left', () => {
+    const summary = summarizePostFieldEvents(
+      [
+        ev('a', 'pin_set', { field: 'search', ms: 20000 }),
+        ev('a', 'pin_set', { field: 'drag', ms: 25000 }),
+        ev('b', 'pin_set', { field: 'search', ms: 9000 }),
+        ev('c', 'pin_set', { field: 'tap', ms: 15000 }),
+        ev('a', 'details_exit', { field: 'location', ms: 40000, left: 6 }),
+        ev('d', 'details_exit', { field: 'location', ms: 30000, left: 10 }),
+        ev('e', 'details_exit', { field: 'location', ms: 50000 }),
+        ev('c', 'details_exit', { field: 'location', ms: 60000, left: 2 }),
+      ],
+      parsePostFieldEventPath,
+      new Set(['c']),
+    );
+    expect(summary.sessionsPinSet).toBe(3);
+    expect(summary.pinMethods[0]).toEqual({ method: 'search', sessions: 2 });
+    expect(summary.pinMethods).toHaveLength(3);
+    // c reached Preview, so only a, d and e count as exits; a had set the pin; e is from before `left` was sent.
+    expect(summary.exits).toEqual([{ field: 'location', sessions: 3, medianSeconds: 40, withPin: 1, medianLeft: 8 }]);
   });
 });
 
