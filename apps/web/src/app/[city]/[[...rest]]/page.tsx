@@ -20,6 +20,8 @@ import {
 } from "@/lib/bff";
 import { rankAreasForLinks } from "@/lib/areaRanking";
 import { areasNearestFirst } from "@/lib/nearbyCopy";
+import { areaMetaTitle } from "@/lib/areaMetaTitle";
+import { listingMetaDescription, listingMetaTitle } from "@/lib/listingMetaText";
 import { sessionAccessToken, sessionHeaderName } from "@/lib/session";
 import { CATEGORY_LABELS, isListingCategory, isTransactionType, resolveArea, resolveCity, formerCityRedirectPath } from "@/lib/browseRoute";
 import { buildBrowsePath, buildListingPath } from "@/lib/listingPath";
@@ -54,7 +56,6 @@ import { SERVER_MARKET } from "@/lib/serverMarket";
 import { buildMarket } from "@/lib/marketRobots";
 import { parseSearchFacts, type SearchFacts } from "@bhavano/types/searchFacts";
 import { marketCopy } from "@/lib/marketCopy";
-import { areaMetaTitle, listingMetaDescription, listingMetaTitle, truncateForMeta } from "@/lib/seoTitles";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 
@@ -510,28 +511,15 @@ export async function generateMetadata({
     const listing = await fetchListingMeta(extractListingId(parsed.listingSlugId)).catch(() => null);
     if (!listing) return {};
     const canonicalPath = buildListingPath(listing);
-    const priceText = [listing.price, listing.priceQualifier].filter(Boolean).join(" ");
-    // With no seller-written description the summary is only the specs ("Single, Men"), so every similar
-    // listing in an area got the identical meta description (flagged as duplicates by a site audit, 2026-10-20:
-    // PGs in Marathahalli, Dum Dum and Aundh). The title leads in that case so each page's text is its own.
-    // A seller's own description already differs per listing and is used as before.
-    const ownDescription = plainListingDescription(listing.description ?? "");
-    // India names the type and the place in both (see lib/seoTitles.ts); other markets keep their wording.
-    const india = buildMarket().id === "in";
-    const description = india
-      ? listingMetaDescription({ ...listing, ownDescription })
-      : truncateForMeta(
-          ownDescription
-            ? `${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`
-            : `${listing.title}: ${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`,
-        );
-    // Sellers write titles of any length — up to a whole sentence — and the layout appends
-    // " — Bhavano" to the <title>, which pushed many past what a results page shows (about 60
-    // characters) and was flagged by the SEO audit. The shortened form is only for <title>; the
-    // page's heading, the share cards and the structured data keep the seller's full text.
-    const metaTitle = india ? listingMetaTitle(listing) : truncateForMeta(listing.title, 50);
+    // What and where, added to the seller's own words — lib/listingMetaText.ts. Only the <title> and
+    // the description: the page's heading, the share card titles and the structured data keep the
+    // seller's full text.
+    const marketId = buildMarket().id;
+    const description = listingMetaDescription(listing, plainListingDescription(listing.description ?? ""), marketId);
+    const metaTitle = listingMetaTitle(listing, marketId);
     return {
-      title: metaTitle,
+      // `absolute` leaves off the layout's " — Bhavano" when there is no room for it.
+      title: metaTitle.branded ? metaTitle.text : { absolute: metaTitle.text },
       description,
       alternates: { canonical: canonicalPath },
       // No `images` key at all (rather than an explicit `[]`) when the listing has no photo —

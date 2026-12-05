@@ -69,16 +69,16 @@ rather than a forecast: 292 clicks per 28 days to 600 or more within 90 days.
 
 ## 5. Built: ad and locality page titles (actions 2 and 3)
 
-Wording is in `apps/web/src/lib/seoTitles.ts` (tests beside it). **India only**; other markets keep the old wording.
+**Ad pages (action 2)** were built in a separate change, merged first (PR 167): see
+[`listing-meta-title-location.md`](listing-meta-title-location.md).
 
-- **Ad page `<title>`:** the seller's title, then only what it leaves unsaid: type, rent or sale, locality, city.
-  "Mithra mens hostel – PG in Sri, Chennai". A long seller title is shortened so the place survives.
-- **Ad page description:** type and place first, then price, then the seller's text. "Contact for price" is left out.
-- **Plain locality page (`/{city}/{area}`) `<title>` and description:** up to three types the locality actually has, commonest
-  first, and rent, sale or both: "Flats, PG & Plots for Rent and Sale in Ghatlodiya, Ahmedabad". The count of ads stays in the
-  description, not the title, so the title does not change with every new ad. Inventory is the sitemap list, cached 10 minutes.
-- **Unchanged:** URLs, canonicals, robots rules, H1s, share-card titles on ad pages, structured data, city and category pages.
+**Plain locality pages (action 3)**, `/{city}/{area}`: wording in `apps/web/src/lib/areaMetaTitle.ts` (tests beside it).
+India only.
 
-Open: the locality H1 still reads "All Listings in …". Google may show the H1 instead of the title; check Search Console in a few
-weeks and consider matching it.
+- `<title>` and description name up to three types the locality actually has, commonest first, and rent, sale or both:
+  "Flats, PG & Plots for Rent and Sale in Ghatlodiya, Ahmedabad". The count of ads stays in the description, not the title,
+  so the title does not change with every new ad. Inventory is the sitemap list, cached 10 minutes.
+- Unchanged: URLs, canonicals, robots rules, H1, structured data, city and category pages.
 
+Open: the locality H1 still reads "All Listings in …". Google may show the H1 instead of the title; check Search Console in a
+few weeks and consider matching it.
