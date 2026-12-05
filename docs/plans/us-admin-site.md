@@ -162,8 +162,9 @@ GeoIP database, so city and country stay blank.
 - City, region and country now fill in on US visits recorded from the deploy onward. Older US visits stay blank.
   - `docker-compose.us.yml` gives the US bff `GEOIP_DB_PATH` and the `./data/geoip` mount, as India's has.
   - The GeoLite2-City file was copied from India's server to `~/bhavano/data/geoip/` on the US server (same checksum).
-  - It is the 2026-08-28 build: India's copy has no refresh cron, and the US `.env` has no `MAXMIND_LICENSE_KEY`.
-    Refreshing either needs `scripts/update-geolite.sh` with that key, then a bff restart.
+  - That copy was the 2026-08-28 build. Later the same day both servers were refreshed to the 2026-12-04 build: the US
+    `.env` now has India's `MAXMIND_LICENSE_KEY`, and both hosts run `scripts/update-geolite.sh` from a monthly cron,
+    then restart the bff. The cron lines are in the script's header.
 - The US Google Ads campaigns and ad groups (account 936-837-8142) are in `apps/bff/src/ads/campaign-names.ts`, so
   US Page visits show names, not numbers.
   - `US_ACCOUNT_AD_IDS` / `isMarketAdId()` keep each admin's Campaign and Ad group dropdowns to its own market's
