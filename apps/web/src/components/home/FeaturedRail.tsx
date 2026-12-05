@@ -17,6 +17,9 @@ import { FeaturedRailScroller } from "./FeaturedRailScroller";
  * only the scroll chrome around it is client-side. See FeaturedRailScroller's own doc comment for
  * why desktop needed that chrome at all (people weren't noticing the row scrolls).
  */
+/** Matches the card widths below: 250px on a phone, 290px from the `sm` breakpoint (640px). */
+const RAIL_IMAGE_SIZES = "(max-width: 639px) 250px, 290px";
+
 export function FeaturedRail({ items }: { items: ListingCardDto[] }) {
   if (items.length === 0) return null;
 
@@ -36,7 +39,7 @@ export function FeaturedRail({ items }: { items: ListingCardDto[] }) {
           * on a wide one. Everything past them stays lazy. */}
         {items.map((item, index) => (
           <div key={item.id} className="shrink-0 snap-start w-[250px] sm:w-[290px]">
-            <ListingCard item={item} fixedHeight imageLoading={index === 0 ? "preload" : index < 3 ? "eager" : undefined} />
+            <ListingCard item={item} fixedHeight imageSizes={RAIL_IMAGE_SIZES} imageLoading={index === 0 ? "preload" : index < 3 ? "eager" : undefined} />
           </div>
         ))}
       </FeaturedRailScroller>
