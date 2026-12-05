@@ -116,6 +116,28 @@ test.describe("required-field borders (v2)", () => {
   });
 });
 
+test.describe("Details layout on phones and laptops (docs/plans/post-preview-confirmation-ux-plan.md, F)", () => {
+  test("on a phone Back and Preview sit at the bottom of the screen, and step aside while typing", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBlankApartment(page);
+    const bar = page.locator("[data-details-actions]");
+    await expect(bar).toBeInViewport();
+    await expect(bar.getByRole("button", { name: /Preview Ad|more\)$/ })).toBeVisible();
+
+    await page.locator("#post-field-title input").focus();
+    await expect(bar).toBeHidden();
+    await page.locator("#post-field-title input").blur();
+    await expect(bar).toBeVisible();
+  });
+
+  test("a laptop-width screen gets the live preview and checklist beside the form", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await openBlankApartment(page);
+    await expect(page.getByRole("complementary", { name: "Live preview and checklist" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "See all" })).toBeHidden();
+  });
+});
+
 test.describe("the original form (v1) is unchanged", () => {
   test("has no required-field state anywhere", async ({ page }) => {
     await openBlankApartment(page, "v1");

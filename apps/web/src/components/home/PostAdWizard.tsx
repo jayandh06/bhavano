@@ -1976,6 +1976,17 @@ export function PostAdWizard({
     event.preventDefault();
     next.focus();
   }
+  /** A text box on Details has focus, so on a phone the keyboard is probably open. */
+  const [typingInDetails, setTypingInDetails] = useState(false);
+  function isTextEntry(target: EventTarget | null): boolean {
+    if (target instanceof HTMLTextAreaElement) return true;
+    if (!(target instanceof HTMLInputElement)) return false;
+    return !["checkbox", "radio", "file", "button", "submit", "range", "color"].includes(target.type);
+  }
+  function onDetailsBlur(event: { target: EventTarget | null }) {
+    if (isTextEntry(event.target)) setTypingInDetails(false);
+  }
+
   function onPinMethod(method: PinSetMethod) {
     lastTouchedRef.current = "location";
     if (pinMethodsSentRef.current.has(method)) return;
@@ -1984,7 +1995,8 @@ export function PostAdWizard({
   }
   /** Taps count as touching a field too: chips, toggles, the map and buttons do not take keyboard focus on every phone (Safari
    * never focuses a tapped button), so with focus alone the last field touched stayed on the first text box. */
-  function onDetailsFocus(event: { target: EventTarget | null }) {
+  function onDetailsFocus(event: { target: EventTarget | null; type?: string }) {
+    if (event.type === "focus" && isTextEntry(event.target)) setTypingInDetails(true);
     const holder = (event.target as HTMLElement).closest<HTMLElement>('[id^="post-field-"]');
     const target = holder ? holder.id.slice("post-field-".length) : null;
     if (target) lastTouchedRef.current = target;
@@ -2752,29 +2764,37 @@ export function PostAdWizard({
       )}
 
       {step === "details" && category && transactionType && (
-        <div className="xl:grid xl:grid-cols-[minmax(0,820px)_340px] xl:gap-10 xl:items-start">
-        <div className="flex flex-col gap-4 min-w-0" onFocusCapture={onDetailsFocus} onPointerDownCapture={onDetailsFocus} onKeyDown={onDetailsKeyDown}>
+        // Two columns from 1024px (most laptops), not only from 1280px: the live preview and checklist beside the form
+        // (docs/plans/post-preview-confirmation-ux-plan.md, F).
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 lg:items-start xl:grid-cols-[minmax(0,820px)_340px] xl:gap-10">
+        <div
+          className="flex flex-col gap-4 min-w-0"
+          onFocusCapture={onDetailsFocus}
+          onBlurCapture={onDetailsBlur}
+          onPointerDownCapture={onDetailsFocus}
+          onKeyDown={onDetailsKeyDown}
+        >
           {issues.length > 0 && (
             <div className="sticky top-[68px] z-30 max-w-[720px]">
               <button
                 type="button"
                 onClick={onChipTap}
-                className="max-w-full inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-[13px] text-text shadow-sm cursor-pointer"
+                className="max-w-full min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-[13px] text-text shadow-sm cursor-pointer"
               >
                 <span className="font-bold text-[#b3413a] shrink-0">{issues.length} left</span>
                 <span className="truncate text-muted">Next: {issues[0].text}</span>
               </button>
-              {/* Below xl there is no side checklist, so the list opens here: every missing item, each one jumps to its field. */}
+              {/* Below lg there is no side checklist, so the list opens here: every missing item, each one jumps to its field. */}
               <button
                 type="button"
                 onClick={() => setChecklistOpen((open) => !open)}
                 aria-expanded={checklistOpen}
-                className="xl:hidden ml-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-bold text-green shadow-sm cursor-pointer"
+                className="lg:hidden ml-2 min-h-[44px] sm:min-h-0 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-bold text-green shadow-sm cursor-pointer"
               >
                 {checklistOpen ? "Hide list" : "See all"}
               </button>
               {checklistOpen && (
-                <ul className="xl:hidden m-0 mt-2 p-3 list-none flex flex-col gap-2 rounded-xl border border-border bg-surface shadow-md max-h-[50vh] overflow-y-auto">
+                <ul className="lg:hidden m-0 mt-2 p-3 list-none flex flex-col gap-2 rounded-xl border border-border bg-surface shadow-md max-h-[50vh] overflow-y-auto">
                   {issues.map((issue) => (
                     <li key={issue.target + issue.text}>
                       <button
@@ -3154,7 +3174,14 @@ export function PostAdWizard({
             </div>
           )}
 
-          <div className="flex gap-2.5 max-w-[720px]">
+          {/* On phones Back and Preview are fixed to the bottom of the screen, instead of at the end of a long form; hidden
+            * while a text box has the keyboard open, where a bar would sit on top of the field being typed in. */}
+          <div
+            data-details-actions
+            className={`flex gap-2.5 max-w-[720px] fixed inset-x-0 bottom-0 z-30 px-4 py-3 bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] sm:static sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent sm:shadow-none ${
+              typingInDetails ? "hidden sm:flex" : ""
+            }`}
+          >
             <button
               onClick={() => setStep("category")}
               className={secondaryButtonClass}
@@ -3199,7 +3226,7 @@ export function PostAdWizard({
         </div>
         <aside
           aria-label="Live preview and checklist"
-          className="hidden xl:flex flex-col gap-4 sticky top-[88px] self-start"
+          className="hidden lg:flex flex-col gap-4 sticky top-[88px] self-start"
         >
           <div>
             <p className="m-0 mb-2 text-[13px] font-bold text-muted">How your ad will look</p>
