@@ -1,6 +1,6 @@
 # Organic traffic: what Analytics shows and what to do (2026-12-05)
 
-## Status: actions 2 and 3 built (2026-12-05); the rest is proposal. Analytics and Search Console unchanged
+## Status: actions 2 and 3 deployed to India 2026-12-05 (not US); the rest is proposal. Analytics and Search Console unchanged
 
 What was built is in section 5.
 
@@ -82,3 +82,8 @@ India only.
 
 Open: the locality H1 still reads "All Listings in …". Google may show the H1 instead of the title; check Search Console in a
 few weeks and consider matching it.
+
+Checked live after deploy (`sha-ecdbbe91`): Ghatlodiya, HSR Layout, Whitefield and New Town show the new titles; canonicals
+and H1s are as before; ITI layout (one ad) is still noindex; the city page is unchanged. Compare locality-page CTR in Search
+Console from early January 2027.
+
