@@ -67,3 +67,6 @@ data/geoip/
 # case one ever lands here by accident, not the actual storage location.
 *.p8
 
+
+# Local image archives from the old tar deploy; EAS would otherwise upload them with a build.
+bhavano-images-*.tar.gz
