@@ -27,6 +27,7 @@ import type {
   PageVisitHighlights,
   PageVisitSessionLogin,
   PageVisitsPage,
+  PageVisitPeriodCounts,
   PageVisitSummaryDto,
   RateLimitSettingsDto,
   SendPostedNotificationResponseDto,
@@ -78,12 +79,14 @@ import { ListPageVisitsDto, PageVisitHighlightFilter, PageVisitSort } from './dt
 import {
   REQUIREMENT_SESSION_LEAD_MS,
   REQUIREMENT_SESSION_SLACK_MS,
+  sessionWindow,
   visitHighlights,
   type SessionListingFacts,
   type SessionRequirementFacts,
 } from './page-visit-highlights';
 import { groupVisitsByUser, groupVisitsByUserDay, istDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
 import { dailyVisitCounts, PAGE_VISIT_DAILY_SCAN_CAP } from './page-visit-daily';
+import { previousPeriod } from './page-visit-period';
 
 type VisitWithUser = Prisma.VisitGetPayload<{ include: { user: { select: { name: true; phone: true; email: true; deletedAt: true } } } }>;
 import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
@@ -1114,22 +1117,41 @@ export class AdminService {
   /** The figures above the Page visits table (B1 in docs/plans/admin-page-visits-v2-and-dark-theme.md), for the same filters
    * as the list. Highlight counts leave out an applied Highlights filter, so picking "Ad posted" still shows how many were
    * featured, purchased and so on. Separate from the list endpoint so paging through the table stays cheap. */
-  async pageVisitSummary(query: ListPageVisitsDto): Promise<PageVisitSummaryDto> {
+  /** The summary's headline numbers for one set of filters: run for the range and again for the period before it. */
+  private async pageVisitCounts(query: ListPageVisitsDto, now: Date): Promise<PageVisitPeriodCounts> {
     const [where, base] = await Promise.all([
       this.pageVisitWhere(query, { withHighlight: true }),
       this.pageVisitWhere(query, { withHighlight: false }),
     ]);
     const and = (...clauses: Prisma.VisitWhereInput[]): Prisma.VisitWhereInput => ({ AND: clauses });
-    const now = new Date();
-    const highlightKeys = ['ad', 'featured', 'requirement', 'purchased', 'active'] as const;
-
-    const [sessions, loggedInSessions, users, highlightCounts, sources, landings, campaigns, dailyRows] = await Promise.all([
+    const highlightKeys = ['ad', 'featured', 'requirement', 'purchased', 'purchased_here', 'active'] as const;
+    const [sessions, loggedInSessions, users, highlightCounts] = await Promise.all([
       this.prisma.visit.count({ where }),
       this.prisma.visit.count({ where: and(where, { userId: { not: null } }) }),
       this.prisma.visit.groupBy({ by: ['userId'], where: and(where, { userId: { not: null } }) }),
       Promise.all(
         highlightKeys.map(async (key) => this.prisma.visit.count({ where: and(base, await this.highlightWhere(key, now)) })),
       ),
+    ]);
+    const [ad, featured, requirement, purchased, purchasedHere, active] = highlightCounts;
+    return {
+      sessions,
+      loggedInSessions,
+      uniqueUsers: users.length,
+      highlights: { ad, featured, requirement, purchased, purchasedHere, active },
+    };
+  }
+
+  async pageVisitSummary(query: ListPageVisitsDto): Promise<PageVisitSummaryDto> {
+    const where = await this.pageVisitWhere(query, { withHighlight: true });
+    const and = (...clauses: Prisma.VisitWhereInput[]): Prisma.VisitWhereInput => ({ AND: clauses });
+    const now = new Date();
+    // B8: the same figures for the same-length window just before, with every other filter unchanged.
+    const before = previousPeriod(query.from, query.to);
+
+    const [counts, previous, sources, landings, campaigns, dailyRows] = await Promise.all([
+      this.pageVisitCounts(query, now),
+      before ? this.pageVisitCounts({ ...query, ...before }, now) : Promise.resolve(null),
       this.prisma.visit.groupBy({
         by: ['source', 'medium'],
         where,
@@ -1167,12 +1189,9 @@ export class AdminService {
       { from: query.from, to: query.to, timeZone: MARKET_TIME_ZONE, capped: dailyCapped },
     );
 
-    const [ad, featured, requirement, purchased, active] = highlightCounts;
     return {
-      sessions,
-      loggedInSessions,
-      uniqueUsers: users.length,
-      highlights: { ad, featured, requirement, purchased, active },
+      ...counts,
+      previous: previous && before ? { ...previous, from: before.from, to: before.to } : null,
       topSources: sources.map((r) => ({
         value: r.source ?? '',
         label: r.source ? (r.medium ? `${r.source} / ${r.medium}` : r.source) : '(none)',
@@ -1375,10 +1394,25 @@ export class AdminService {
         return { sessionId: { in: rows.map((r) => r.sessionId) } };
       },
       purchased: async () => byUsers(await this.usersWithPurchase()),
+      purchased_here: async () => {
+        // A session in which one of its accounts opened a checkout that was paid (the same window as sessionWindow()).
+        const rows = await this.prisma.$queryRaw<{ sessionId: string }[]>`
+          SELECT DISTINCT v."sessionId"
+          FROM "Payment" p
+          JOIN "Visit" v
+            ON p."createdAt" >= v."createdAt" - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
+           AND p."createdAt" <= COALESCE(v."lastActivityAt", v."createdAt") + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')
+           AND (v."userId" = p."userId"
+                OR EXISTS (SELECT 1 FROM "LoginEvent" le WHERE le."sessionId" = v."sessionId" AND le."userId" = p."userId"))
+          WHERE p."status" = 'paid' AND p."amount" > 0`;
+        return { sessionId: { in: rows.map((r) => r.sessionId) } };
+      },
       active: async () => byUsers(await this.usersWithActivePurchase(now)),
     };
     if (highlight !== 'any') return clauses[highlight]();
-    return { OR: await Promise.all(Object.values(clauses).map((build) => build())) };
+    // `purchased_here` is a subset of `purchased`, so "any highlight" doesn't need it (or its query).
+    const anyOf = Object.entries(clauses).filter(([key]) => key !== 'purchased_here');
+    return { OR: await Promise.all(anyOf.map(([, build]) => build())) };
   }
 
   /** Highlights for the page of visits on screen, in five small queries scoped to those sessions and accounts:
@@ -1400,7 +1434,8 @@ export class AdminService {
     }
     const allUserIds = [...new Set([...userIdsBySession.values()].flat())];
 
-    const [listings, requirements, paidUserIds, activeUserIds] = await Promise.all([
+    const earliest = new Date(Math.min(...visits.map((v) => v.createdAt.getTime())) - REQUIREMENT_SESSION_LEAD_MS);
+    const [listings, requirements, paidUserIds, activeUserIds, payments] = await Promise.all([
       this.prisma.listing.findMany({
         where: { createSessionId: { in: visits.map((v) => v.sessionId) } },
         select: {
@@ -1423,6 +1458,12 @@ export class AdminService {
         : Promise.resolve([] as { seekerId: string; createdAt: Date; status: string; expiresAt: Date }[]),
       allUserIds.length ? this.usersWithPurchase(allUserIds) : new Set<string>(),
       allUserIds.length ? this.usersWithActivePurchase(now, allUserIds) : new Set<string>(),
+      allUserIds.length
+        ? this.prisma.payment.findMany({
+            where: { userId: { in: allUserIds }, status: 'paid', amount: { gt: 0 }, createdAt: { gte: earliest } },
+            select: { userId: true, createdAt: true },
+          })
+        : Promise.resolve([] as { userId: string; createdAt: Date }[]),
     ]);
 
     const listingsBySession = new Map<string, SessionListingFacts[]>();
@@ -1441,9 +1482,13 @@ export class AdminService {
     // A requirement counts for the session its seeker was in when it was saved: created between the visit's start and its last
     // activity (with a little slack either side).
     const requirementsFor = (v: (typeof visits)[number], userIds: string[]): SessionRequirementFacts[] => {
-      const from = v.createdAt.getTime() - REQUIREMENT_SESSION_LEAD_MS;
-      const to = (v.lastActivityAt ?? v.createdAt).getTime() + REQUIREMENT_SESSION_SLACK_MS;
+      const { from, to } = sessionWindow(v);
       return requirements.filter((r) => userIds.includes(r.seekerId) && r.createdAt.getTime() >= from && r.createdAt.getTime() <= to);
+    };
+    // Same matching for a purchase: a paid checkout one of the session's accounts opened while the session was running.
+    const paidIn = (v: (typeof visits)[number], userIds: string[]): boolean => {
+      const { from, to } = sessionWindow(v);
+      return payments.some((p) => userIds.includes(p.userId) && p.createdAt.getTime() >= from && p.createdAt.getTime() <= to);
     };
     for (const v of visits) {
       result.set(
@@ -1453,6 +1498,7 @@ export class AdminService {
           requirements: requirementsFor(v, userIdsBySession.get(v.sessionId) ?? []),
           userIds: userIdsBySession.get(v.sessionId) ?? [],
           paidUserIds,
+          paidInSession: paidIn(v, userIdsBySession.get(v.sessionId) ?? []),
           activeUserIds,
           now,
         }),

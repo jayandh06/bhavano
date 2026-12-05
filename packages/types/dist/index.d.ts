@@ -1117,8 +1117,12 @@ export interface PageVisitHighlights {
     ad: "live" | "pipeline" | null;
     /** A listing from this session that was featured: `active` while the boost runs, `past` once it has lapsed. */
     featured: "active" | "past" | null;
-    /** The account has made at least one paid purchase, ever. */
+    /** The account has made at least one paid purchase, ever (before, during or after this session). */
     purchased: boolean;
+    /** One of the session's accounts started a checkout during this session that was paid: the purchase happened in this
+     * visit, not in another one. Payments carry no session id, so this matches by account and time, like requirements.
+     * Absent from a BFF older than the admin. */
+    purchasedInSession?: boolean;
     /** The account holds something paid right now: a running boost, instant alerts or an unexpired plan. */
     activePurchase: boolean;
     /** A requirement ("looking for ...") posted by an account in this session: `open` while it is still live (open or being
@@ -1158,7 +1162,29 @@ export interface PageVisitTopEntry {
 }
 /** The figures above the admin Page visits table, for exactly the filters the table uses (`GET /admin/page-visits/summary`
  * takes the same query). See docs/plans/admin-page-visits-v2-and-dark-theme.md, B1. */
+/** The headline figures of the Page visits summary, for one window. */
+export interface PageVisitPeriodCounts {
+    sessions: number;
+    loggedInSessions: number;
+    uniqueUsers: number;
+    highlights: PageVisitHighlightCounts;
+}
+/** `purchasedHere` is absent from a BFF older than the admin. */
+export interface PageVisitHighlightCounts {
+    ad: number;
+    featured: number;
+    requirement: number;
+    purchased: number;
+    purchasedHere?: number;
+    active: number;
+}
 export interface PageVisitSummaryDto {
+    /** The same figures for the same-length window just before the range (every other filter unchanged), with that
+     * window's bounds; null when the range is open-ended. A BFF older than the admin omits it. */
+    previous?: (PageVisitPeriodCounts & {
+        from: string;
+        to: string;
+    }) | null;
     sessions: number;
     /** Sessions with an account linked (Visit.userId). */
     loggedInSessions: number;
@@ -1166,13 +1192,7 @@ export interface PageVisitSummaryDto {
     uniqueUsers: number;
     /** Sessions matching each highlight rule (the same rules as the row colours), within the current filters. When a
      * Highlights filter is already applied these are counted without it, so the other numbers stay visible. */
-    highlights: {
-        ad: number;
-        featured: number;
-        requirement: number;
-        purchased: number;
-        active: number;
-    };
+    highlights: PageVisitHighlightCounts;
     /** Top 5 each, most sessions first. Medium is joined to source ("google / cpc"); `value` is the source alone. */
     topSources: PageVisitTopEntry[];
     topLandingPaths: PageVisitTopEntry[];

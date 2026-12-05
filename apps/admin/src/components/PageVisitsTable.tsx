@@ -43,7 +43,9 @@ function badgeText(key: HighlightKey, h: PageVisitHighlights): string {
   if (key === "featured") return h.featured === "active" ? "Featured now" : "Featured (ended)";
   if (key === "ad") return h.ad === "live" ? "Ad live" : "Ad in pipeline";
   if (key === "requirement") return h.requirement === "open" ? "Requirement open" : "Requirement (ended)";
-  return key === "activePurchase" ? "Active purchase" : "Purchased";
+  if (key === "activePurchase") return "Active purchase";
+  // `purchased` is about the account (it has paid, ever), so say whether the paying happened in this visit or another one.
+  return h.purchasedInSession ? "Paid in this visit" : "Paid in another visit";
 }
 
 /** The colour key above the table. */
