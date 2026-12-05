@@ -1,6 +1,6 @@
 import { test, expect } from "./support/fixtures";
 import type { Locator, Page } from "@playwright/test";
-import { DRAFT_TITLE, PHOTOS, seedPostAdDraft } from "./support/postAd";
+import { DRAFT_TITLE, PHOTOS, seedPostAdDraft, photoInput } from "./support/postAd";
 
 /** Required fields on the redesigned form (`/post?form=v2`, docs/plans/post-ad-simpler-form.md): a soft red border while empty, solid red once the
  * field has a problem on screen, green once it is filled; optional fields stay neutral; the original form (v1) has none of it. Started from a
@@ -79,7 +79,7 @@ test.describe("required-field borders (v2)", () => {
 
   test("photos, title and description go from empty to ok as they are filled", async ({ page }) => {
     await openBlankApartment(page);
-    await page.locator('#post-field-photos [data-upload-zone] input[type="file"]').setInputFiles(PHOTOS);
+    await photoInput(page).setInputFiles(PHOTOS);
     await expect(page.locator("#post-field-photos")).toHaveAttribute("data-req", "ok");
     await expect(page.locator("#post-field-photos [data-photo-slot]")).toHaveCount(0);
     const zone = await borderOf(page.locator("#post-field-photos [data-upload-zone]"));

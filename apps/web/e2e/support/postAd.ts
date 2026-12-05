@@ -11,6 +11,10 @@ export const PHOTOS = ["generic-phone-at-window.png", "generic-couple-photograph
 
 export const DRAFT_TITLE = "Dry storage room near metro";
 
+/** The photo picker on the post form. The photos still needed also show as empty slots with pickers of their own, so a bare file-input
+ * selector matches several; tests use the main upload box. */
+export const photoInput = (page: Page) => page.locator('#post-field-photos [data-upload-zone] input[type="file"]');
+
 interface CityRow {
   id: string;
   name: string;

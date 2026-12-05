@@ -1,5 +1,5 @@
 import { test, expect } from "./support/fixtures";
-import { DRAFT_TITLE, PHOTOS, fieldInput, seedPostAdDraft } from "./support/postAd";
+import { DRAFT_TITLE, PHOTOS, fieldInput, seedPostAdDraft, photoInput } from "./support/postAd";
 
 /** A reload on the post-ad Preview comes back to Preview, not to the top of the form.
  *
@@ -15,7 +15,7 @@ test.describe("post-ad preview reload", () => {
     await page.goto("/post");
     await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
 
-    await page.locator('input[type="file"][accept^="image/"]').setInputFiles(PHOTOS);
+    await photoInput(page).setInputFiles(PHOTOS);
     const owner = page.getByRole("button", { name: "Owner", exact: true });
     if (await owner.isVisible()) await owner.click();
     await expect(page.getByRole("button", { name: "Preview Ad" })).toBeEnabled({ timeout: 20_000 });
@@ -39,7 +39,7 @@ test.describe("post-ad preview reload", () => {
     await seedPostAdDraft(page, { resumeInThisTab: true });
     await page.goto("/post");
     await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
-    await page.locator('input[type="file"][accept^="image/"]').setInputFiles(PHOTOS);
+    await photoInput(page).setInputFiles(PHOTOS);
     const owner = page.getByRole("button", { name: "Owner", exact: true });
     if (await owner.isVisible()) await owner.click();
     await expect(page.getByRole("button", { name: "Preview Ad" })).toBeEnabled({ timeout: 20_000 });
