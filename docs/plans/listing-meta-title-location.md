@@ -1,6 +1,6 @@
 # Type and place in listing page titles
 
-## Status: deployed 2026-12-05 (web, sha-f22a1185, India); US not deployed. Checked on three live listing pages.
+## Status: deployed 2026-12-05 (web, sha-f22a1185) to India and the US. Checked on three India listing pages; the US had no listings yet.
 
 ## Problem
 
