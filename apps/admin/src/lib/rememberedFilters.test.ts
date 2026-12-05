@@ -16,6 +16,11 @@ describe("isExcludedPath", () => {
     expect(isExcludedPath("/listings")).toBe(false);
     expect(isExcludedPath("/")).toBe(false);
   });
+
+  it("excludes file downloads, whose query is the clicked screen's filters", () => {
+    expect(isExcludedPath("/page-visits/export")).toBe(true);
+    expect(isExcludedPath("/page-visits")).toBe(false);
+  });
 });
 
 describe("parseSavedFilters", () => {

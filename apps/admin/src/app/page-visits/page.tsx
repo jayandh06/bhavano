@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DEVICE_FILTER_OPTIONS, resolveDeviceFilter } from "@/lib/pageVisitDeviceFilter";
+import { DEVICE_FILTER_OPTIONS } from "@/lib/pageVisitDeviceFilter";
 import { requireAdmin } from "@/lib/requireAdmin";
 import {
   AdminPageVisitIdentity,
@@ -22,7 +22,7 @@ import {
   type SearchParams,
 } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { daysAgoIST, todayIST } from "@/lib/dateRangeDefaults";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
 import { SelectField } from "@/components/SelectField";
@@ -33,6 +33,7 @@ import { AdFilterPicker } from "@/components/AdFilterPicker";
 
 import { FullPageLink } from "@/components/FullPageLink";
 import { adminMarket } from "@/lib/market";
+import { DEFAULT_TRAFFIC, HIGHLIGHT_OPTIONS, pageVisitsExportHref, pageVisitsFilters } from "@/lib/pageVisitsQuery";
 import {
   PAGE_VISIT_COLUMNS,
   activeFilterChips,
@@ -67,20 +68,6 @@ const TRAFFIC_OPTIONS: { value: AdminPageVisitTraffic; label: string }[] = [
  * the screen. Reach for it when a number has to be defensible — it requires that a JS engine
  * actually ran, which a scraper cannot fake by changing its User-Agent the way it can fake
  * `humans`. Revisit this default once there's a full window of confirmed history. */
-const DEFAULT_TRAFFIC: AdminPageVisitTraffic = "humans";
-
-/** `all` sends nothing; the rest are the BFF's `highlight` values, the same four rules as the row colours. */
-const HIGHLIGHT_OPTIONS: { value: string; label: string }[] = [
-  { value: "all", label: "All visits" },
-  { value: "any", label: "Highlighted only" },
-  { value: "ad", label: "Ad posted (live or pending)" },
-  { value: "featured", label: "Featured listing" },
-  { value: "requirement", label: "Requirement posted" },
-  { value: "purchased", label: "Has purchased (any visit)" },
-  { value: "purchased_here", label: "Paid in this visit" },
-  { value: "active", label: "Active purchase now" },
-];
-
 export default async function PageVisitsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { accessToken } = await requireAdmin();
   const sp = await searchParams;
@@ -96,9 +83,6 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
   const highlight = HIGHLIGHT_OPTIONS.some((o) => o.value === highlightRaw && o.value !== "all") ? highlightRaw : undefined;
   const groupMode = str(sp.group) === "user_day" ? "user_day" : str(sp.group) === "user" ? "user" : "session";
   const groupByUser = groupMode !== "session";
-  const osRaw = str(sp.os);
-  // One Device dropdown holds the OS splits too ("Mobile (iOS)"); `os` in the URL is still honoured for old links.
-  const { deviceType, os } = resolveDeviceFilter(deviceTypeRaw, osRaw);
   // Same silent-default pattern as DEFAULT_TRAFFIC above: absent from/to defaults to a 1-day
   // window rather than unbounded history, but doesn't redirect the URL to show it — the URL only
   // gains ?from=&to= once the visitor actually picks a range (a preset or Custom).
@@ -119,32 +103,8 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
   const sort = str(sp.sort) as AdminPageVisitSort | undefined;
 
   const adOptions = await fetchPageVisitAdOptions(accessToken).catch(() => ({ campaigns: [], adGroups: [] }));
-  const visitsQuery: PageVisitsQuery = {
-    offset: (currentPage - 1) * limit,
-    from: istDayStart(from),
-    to: istDayEnd(to),
-    userId,
-    identity,
-    traffic,
-    highlight,
-    groupBy: groupByUser ? groupMode : undefined,
-    deviceType,
-    os,
-    source,
-    medium,
-    ip,
-    campaignId,
-    adGroupId,
-    landingPath,
-    pagePath,
-    city,
-    region,
-    country,
-    email,
-    phone,
-    sort,
-    limit,
-  };
+  // The filters come from the same builder the CSV export uses, so the two can't disagree about what's shown.
+  const visitsQuery: PageVisitsQuery = { ...pageVisitsFilters(sp), offset: (currentPage - 1) * limit, limit };
   // The summary is a nicety: if it fails the table still renders, with no figures above it.
   const [result, summary] = await Promise.all([
     fetchPageVisits(accessToken, visitsQuery),
@@ -412,7 +372,28 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
           )}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 12, justifyContent: "space-between" }}>
             <PageVisitLegend />
-            <ColumnChooser sp={sp} visible={visibleCols} />
+            <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+              {/* A plain link, not next/link: it's a file download, and prefetching it would build the file on hover. */}
+              <a
+                href={pageVisitsExportHref(sp)}
+                download
+                title="Every row for these filters as a spreadsheet file (up to 50,000, one row per session). No email, phone, IP or names."
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: "var(--text-soft)",
+                  padding: "6px 12px",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  background: "var(--surface)",
+                  textDecoration: "none",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Export CSV
+              </a>
+              <ColumnChooser sp={sp} visible={visibleCols} />
+            </div>
           </div>
           {/* Its own scroll box (both ways) so the header and the time column can stick: a sticky element only sticks
               inside its nearest scrolling ancestor. The height leaves room for the sticky admin nav. */}

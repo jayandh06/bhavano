@@ -102,8 +102,7 @@ What's missing is **the summary**: you can only read it row by row. The proposed
 
 ### As built (2026-12-05): B4, B3, B5, B1
 
-Built in the suggested order. B2 and B6 followed in a second batch, B8 in a third (below); B7 is **not built** yet. B7 still waits on the open question about
-exporting email, phone and IP.
+Built in the suggested order. B2 and B6 followed in a second batch, B8 in a third and B7 in a fourth (below).
 
 - **B3 column chooser:** this uses `?cols=` in the URL, the same shape as the Listings table, **not**
   localStorage or CSS as proposed below. That way the choice is shareable, is remembered with the other filters,
@@ -182,6 +181,38 @@ B7 and B8 are still **not built**.
     - The row shows the filters they *ended* on, with "+N filter changes" (or "+N repeat views" when the query never
       changed).
     - The row number is the run's first position in the raw trail, so the numbers still match the page count.
+
+### As built (2026-12-05, fourth batch): B7
+
+Every Part B item is now built.
+
+- **Owner's decision, 2026-12-05:** the export has **no email, phone or IP**. Names are left out too, by the same
+  reasoning: the file leaves the system, so it identifies an account only by its opaque id (`account_id`). To change
+  that, edit `PAGE_VISIT_CSV_HEADER` and `pageVisitCsvRow` in `apps/bff/src/admin/page-visit-csv.ts` together; the
+  spec asserts none of those values reach the file.
+- **Columns:** session id; started and last active, in the market's time zone (`YYYY-MM-DD HH:MM:SS`); logged in;
+  account id; accounts in session; pages; device; OS; source; medium; UTM campaign; campaign; ad group; gclid; landing
+  path; the IP's city, region and country (not the address); JS confirmed; and highlights as words ("paid in this visit;
+  ad live").
+- **BFF:** `GET /admin/page-visits/export` takes the same `ListPageVisitsDto` and `pageVisitWhere()` as the list, behind
+  the same admin guard.
+  - It streams the rows (`StreamableFile` over an async generator), reading 1,000 sessions per query in the chosen sort,
+    and stops at **50,000**.
+  - The file is named `page-visits-<market>-<from>-to-<to>.csv`, with `-newest-50000` added when the cap cut it short.
+  - It is always one row per session, whatever the screen's grouping.
+  - A UTF-8 byte-order mark goes first, so Excel reads non-ASCII text.
+  - A cell starting with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`. Paths and UTM values come from
+    visitors' URLs, and would otherwise run as spreadsheet formulas.
+- **Admin:**
+  - An **Export CSV** link next to Columns goes to `/page-visits/export` (a route handler). That handler rebuilds the
+    query with `pageVisitsFilters()` in `lib/pageVisitsQuery.ts`, the builder `page.tsx` now uses too, so the file
+    always matches the screen's filters.
+  - It proxies the BFF stream and its file name, without buffering.
+  - It is a plain `<a download>`, so hovering doesn't prefetch it.
+  - `isExcludedPath()` in `rememberedFilters.ts` now skips any path ending in `/export`, so the remembered-filters
+    middleware never rewrites or redirects a download.
+- **Not checked end to end:** the local database was down. Paging, the cap, the file name and the absence of personal
+  data are covered by `page-visit-export.spec.ts`, which stubs the database.
 
 ### As built (2026-12-05, third batch): B8
 
@@ -264,4 +295,5 @@ Show each summary figure with a ▲/▼ against the same-length window just befo
 ## Open questions
 - Which B items to build.
 - Theme default: follow the system (proposed) or always light unless changed?
-- CSV export (B7): OK for it to include email, phone and IP?
+- CSV export (B7): OK for it to include email, phone and IP? **Answered 2026-12-05: no.** It is built without them (and
+  without names).

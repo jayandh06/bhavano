@@ -706,6 +706,21 @@ export function fetchPageVisits(accessToken: string, query: PageVisitsQuery = {}
   return authedBffFetch(accessToken, `/admin/page-visits?${params.toString()}`, { cache: "no-store" });
 }
 
+/** The Page visits CSV export (B7) for these filters, as the BFF's raw streaming response: the admin route passes the
+ * body and its file name straight through rather than reading 50k rows into memory. Paging is ignored; sort is kept. */
+export async function openPageVisitExport(accessToken: string, query: Omit<PageVisitsQuery, "offset" | "limit">): Promise<Response> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (key === "groupBy") continue; // the export is always one row per session
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const ip = await clientIp();
+  return fetch(`${BFF_URL}/admin/page-visits/export?${params.toString()}`, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${accessToken}`, ...(ip ? { "X-Forwarded-For": ip } : undefined) },
+  });
+}
+
 /** The figures above the Page visits table, for the same filters as `fetchPageVisits` (paging and sort are ignored). */
 export function fetchPageVisitSummary(accessToken: string, query: PageVisitsQuery = {}): Promise<PageVisitSummaryDto> {
   const params = new URLSearchParams();
