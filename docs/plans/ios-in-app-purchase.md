@@ -53,8 +53,7 @@ boosts ignore the web's per-listing-value price bands (flat tiers only).
 - **Older iPhone builds** cannot pay the fee; they are refused a boost on a held ad rather than charged.
 
 **App Store Connect (2026-12-05):** both products created, India and United States, ₹49 (India base; other prices
-set by Apple), English name and description. Status "Prepare for Submission": each still needs a review screenshot,
-and they go to review with the new build. Apple IDs: property 6843277682, other 6843277861. The server and website
+set by Apple), English name and description. Review screenshots added and submitted with 1.6.1 (33) on 2026-12-05 (see below). Apple IDs: property 6843277682, other 6843277861. The server and website
 were deployed to India the same day (not the US).
 
 **Fee switched on in India (2026-12-05):** ₹50 for homes, plots and commercial and for coworking, PG and storage
@@ -71,7 +70,7 @@ only in TestFlight, so people on the released 1.6.0 cannot pay it and their held
 **One notification address for every market (2026-11-30):** see [US iPhone payments](us-ios-payments.md) for how notices for
 US purchases are passed to the US server.
 
-## One payment for the fee and Featured (2026-12-05): built, products created, not yet submitted
+## One payment for the fee and Featured (2026-12-05): built, submitted to App Review with 1.6.1 (33)
 
 Apple sells one product per purchase, so the two together are their own consumables,
 `com.finfolia.bhavano.publishfeature.{property|other}.{7d|15d|30d}` (six).
@@ -92,8 +91,13 @@ Apple sells one product per purchase, so the two together are their own consumab
   | `property` | ₹249 (for ₹248) | ₹399 (for ₹398) | ₹649 (for ₹648) |
   | `other` | ₹149 (for ₹148) | ₹249 (for ₹248) | ₹389 |
 
-- **To do:** add review screenshots (needs a device), deploy the server, build the app, and submit the six products with
-  that build. Not tested against Apple.
+- **Submitted 2026-12-05:** iPhone 1.6.1 (33) went to App Review in one submission with all eight new products (the
+  six above and the two `listingfee.*`). Each product's review screenshot is the posting Preview at the iPhone 6.7"
+  size (1290×2796): the property one on the four property products, a PG ad on the four `other` ones. They were
+  **not taken on a device**: the app's own Preview components were rendered with react-native-web in a throwaway
+  copy (iPhone layout forced on, Apple prices filled in from the tables above), because no iPhone was at hand. If
+  Apple questions them, replace them with device screenshots from TestFlight build 33. The server and website were
+  already live. Still not tested against Apple's sandbox. Android 1.6.1 (19) went to Google review the same day.
 
 ## Original plan
 
