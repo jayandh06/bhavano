@@ -1,7 +1,7 @@
 # Better Post an ad, Preview and confirmation pages (website and apps)
 
-Status: proposal (2026-12-05). Built so far: location measurement and two small location fixes (section 7), and the
-photo counter and the suggested title (section 8). The rest is not built. `/post` is disallowed in `robots.txt`, so none of this affects SEO.
+Status: proposal (2026-12-05). Built so far: location measurement and two small location fixes (section 7), the
+photo counter and the suggested title (section 8), and the Preview page (section 9). The rest is not built.
 
 Builds on what is already live, and does not repeat it: the "N left / Next" chip and jump-to-first-problem
 ([post-details-step-experience.md](post-details-step-experience.md)), form v2 at 50% with location first and one photos
@@ -69,17 +69,21 @@ autosave, and one money screen with ads saved at Preview ([consolidate-fee-and-f
 ## 3. Preview
 
 1. **Edit in place:** an Edit link on each part (photos, price, details, description) that jumps to that field and
-   comes back to Preview, instead of the Back button.
+   comes back to Preview, instead of the Back button. **Built, section 9.**
 2. **A clear total:** platform fee, Featured if chosen, and the total in one box. One button that names the total
-   ("Pay ₹449 and publish").
+   ("Pay ₹449 and publish"). **Built, section 9** (the button already named the total).
 3. **Say what happens next:** "Live in a few minutes after a quick check. Enquiries come to your phone and email."
+   **Built for paid ads, section 9**, with different words: there is no check before a paid ad goes live.
 4. **Trust near the button:** secure payment through UPI, cards and netbanking, a refund policy link, and help
-   ("Questions? Chat with us").
+   ("Questions? Chat with us"). **Built, section 9.**
 5. **Layout:** desktop puts the ad on the left and the money box on the right (sticky). Mobile pins the total and the
-   Pay button to the bottom.
+   Pay button to the bottom. **Built, section 9.**
 6. **Unpaid ads:** they are saved and reminded after 3 hours by email and push. Add a WhatsApp reminder; that needs a
-   new approved template, because the current one says the payment failed.
+   new approved template, because the current one says the payment failed. **Built (PR 189) for sellers with no push and
+   no email,** with a status-only template, `preview_saved_reminder_v1`; it sends once the template's env vars are set.
 7. **A failed or cancelled payment:** stay on Preview, say what happened in one line, and offer another method.
+   Already so: the error shows on Preview with "Retry payment" (the payment sheet offers every method) and "Pay the
+   platform fee only" or "Post without Featured".
 
 ## 4. Confirmation
 
@@ -180,3 +184,22 @@ and fills the box until the seller types their own, with "Written from your answ
 
 **Measure:** the title and photos rows of "What blocked Preview taps" in the admin Post-ad funnel, and Details to
 Preview, from two weeks after deploy. The app keeps its current photo and title fields until a store release.
+
+## 9. Preview page (built 2026-12-05)
+
+Website only (form v1 and v2). No server change.
+
+- **Change links** under "Does your ad look right?": Photos, Location, Price, Details, Title, Description. Each goes back
+  to Details and scrolls to that part; the Preview button there returns (`PreviewEditLinks`).
+- **The money box** beside the Pay button, when something is due: the platform fee and "Featured, N days" with a
+  total, or one line when only one applies, plus "Your ad goes live as soon as the payment goes through. You can edit
+  it, or mark it rented or sold, any time from My listings." Free ads get no box: an admin setting can hold a free ad
+  back for a while, so no promise of timing is made there (`PreviewPayBox`).
+- **Trust line** under the button when paying: "Secure payment by UPI, card or netbanking" (India; "Secure card
+  payment" in the US), the refund policy and "Questions? Contact us", both in a new tab so Preview stays
+  (`PreviewPayTrust`).
+- **Layout:** on phones the Back and Pay row is fixed to the bottom of the screen (with room left under the page); on
+  wide screens the Featured picker column stays in view while the ads scroll.
+
+**Measure:** Preview to posted in the admin Post-ad funnel, two weeks after deploy, against 77% (web, 5 Nov to 5 Dec,
+before the fee and the one money screen) and the figure for the two weeks before this deploy.
