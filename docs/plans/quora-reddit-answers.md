@@ -7,7 +7,7 @@ Access, 2026-12-05: Quora is readable in the user's Chrome. Reddit is blocked fo
 restrictions, so Reddit threads are for the user to pick and post.
 
 Expectations: Quora and Reddit generally mark outbound links `nofollow`, so these are for visitors more than for
-ranking. The three questions below had no answers on 2026-12-05. Their wording looks auto-generated, so readership may
+ranking. The questions below had no answers on 2026-12-05. Their wording looks auto-generated, so readership may
 be small.
 
 ## Week of 2026-12-05
