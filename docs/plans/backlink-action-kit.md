@@ -1,0 +1,110 @@
+# Backlink action kit (2026-12-05)
+
+Follows [`blog-outreach-list.md`](blog-outreach-list.md) (baseline and gap list) and
+[`ai-visibility-backlinks-and-articles.md`](ai-visibility-backlinks-and-articles.md) (channels). This is the
+copy-and-send material. The order of work, pitches and target are for India; the profile copy covers India and the US.
+
+## Where things stand
+- **Latest data is 2026-10-25:** Authority Score 9, 115 referring domains, almost all junk. The Semrush account had no
+  API units on 2026-12-05, so nothing newer was pulled. Free substitute: Search Console → Links → "Top linking sites".
+- **Built already:** blog guides, six calculators at `/tools`, `llms.txt`, IndexNow, and `sameAs` links in the
+  Organization data (Facebook, Instagram, LinkedIn, Play Store, App Store).
+- **Not known:** whether any of the outreach in the earlier docs was sent. Nothing in the repo records it.
+
+## Order of work
+| # | Task | Time | Notes |
+|---|---|---|---|
+| 1 | Website field and description on Facebook, Instagram, LinkedIn, Play Store, App Store | 30 min | Same wording everywhere (below) |
+| 2 | Bing Webmaster Tools: add the site (can import from Search Console) | 15 min | Also shows inbound links, free |
+| 3 | Company profiles: Crunchbase, Wellfound, Tracxn, AlternativeTo, Product Hunt | half a day | Add each new profile URL to `SAME_AS` in `apps/web/src/app/layout.tsx` |
+| 4 | App and web-app directories: AppBrain, WebCatalog | 1 hour | |
+| 5 | Ten outreach messages a week | 2 hours a week | Pitches below |
+| 6 | Two or three Reddit or Quora answers a week | 1 hour a week | Answer first, disclose |
+| 7 | One new guest article a month | 1 day | New text, not a copy of a blog post |
+| 8 | Data story, then a news pitch | 2-3 days | See the caution below |
+
+Target (unchanged): 30 genuine referring domains within six months of 2026-10-25, so by late April 2027.
+
+## Profile copy
+Bhavano serves India and the United States. Pages shared by both countries name both; anything aimed at one country
+uses that country's words and link.
+
+**Shared one line (company profiles, LinkedIn tagline):**
+> Bhavano: property listings to rent, buy and sell in India and the United States.
+
+**Shared longer (LinkedIn About, Facebook, Crunchbase):**
+> Bhavano is a property classifieds marketplace in India and the United States, operated by Finfolia Technologies LLP.
+> People browse listings without logging in, and message the owners and agents who post them. In India it covers homes,
+> plots, PG accommodation, coworking desks, storage and commercial space. In the United States it covers homes, condos,
+> townhouses, manufactured homes, multi-family buildings, land, rooms, storage and commercial space.
+
+**Instagram bio:**
+> Rent, buy and sell property in India and the US. Browse without login.
+
+**India only:**
+> Bhavano is a property marketplace for buying, renting and leasing homes, plots, PG rooms, coworking desks, storage
+> and commercial space across India.
+
+**United States only (US spelling, no "PG", "plot" or "lease" wording):**
+> Bhavano is a marketplace for renting, buying and selling homes, condos, townhouses, land, rooms, storage and
+> commercial space across the United States, listed by owners and agents.
+
+**Links:** shared and India pages use `https://www.bhavano.com`; US pages use `https://www.bhavano.com/us`.
+
+**Pitches below are for India.** For US readers, do not send the India calculators or moving checklist; offer a US
+blog article instead.
+
+## Pitches
+Replace the parts in `<>`. Send from a real person's address, one at a time.
+
+**Relocation, HR, college and alumni pages**
+> Subject: A moving checklist for <their audience>
+>
+> Hi <name>, your page on <topic> helps people moving to <city>. We wrote a free checklist for the same move:
+> https://www.bhavano.com/moving-to-a-new-city. It needs no sign-up. If it is useful to your readers, a link would be
+> welcome. I work at Bhavano, which publishes it. <your name>
+
+**Personal finance and home loan blogs**
+> Subject: Free rent vs buy calculator for your readers
+>
+> Hi <name>, I read your article on <topic>. We have a free rent vs buy calculator your readers can use to test their
+> own numbers: https://www.bhavano.com/tools/rent-vs-buy-calculator. No sign-up. If it fits the article, feel free to
+> link it. I work at Bhavano. <your name>
+
+**Resident associations and tenant communities**
+> Hi, we put together a free guide on rental security deposits and how to get them back:
+> https://www.bhavano.com/blog/security-deposit-for-rent-in-india. Please share it if it helps your members. I work at
+> Bhavano, which publishes it. <your name>
+
+**Guest article**
+> Subject: Article idea: <title>
+>
+> Hi <editor>, I would like to write an original article for <publication>: <title>. It covers <three points>. I work
+> at Bhavano, an Indian property marketplace. May I send a draft? <your name>
+
+- iPleaders: its contributor post (about four years old, so confirm first) asks for 1200 to 2000 words and an
+  exclusive licence. Do not send an existing blog post there.
+- LawBhoomi has a "Write for Us, Real Estate" page. Guidelines not checked.
+
+**Reddit or Quora**
+> <Answer the question completely, in your own words.>
+> If it helps, there is a longer checklist here: <one guide URL>. Disclosure: I work at Bhavano, which publishes it.
+
+Read each community's rules first; many ban company links.
+
+## Data story: caution
+A story on listing counts by city and category is the best chance of a news link, but some listings are bulk imports
+(see `outreach-direct-listing-creation.md` and `admin-hide-bulk-imports-filter.md`). Do not describe the totals as
+owner-posted or owner-direct. Count listings posted by users separately, and publish only if that set is large enough
+to mean something.
+
+## Not worth doing
+- Buying links, bulk directory submission, link swaps: Google treats these as spam.
+- An embeddable calculator widget as a link scheme: Google counts widely distributed widget links as link spam unless
+  they are qualified (`rel="nofollow"`), so build one only for reach.
+- Disavowing the junk domains: Google generally ignores such links; consider it only after a manual action.
+
+## Log
+| Date | Site or person | Page offered | Result | Link URL |
+|---|---|---|---|---|
+|  |  |  |  |  |
