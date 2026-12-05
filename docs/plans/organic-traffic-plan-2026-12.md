@@ -118,7 +118,15 @@ Checked on the live site: one `page_view` per load, a dedicated event once, an e
   double. Do not compare across that date.
 - **A new event that gets its own GA4 tag must be added to the exception trigger**, or it is counted twice again.
 
-**Open, not changed (Meta).** GTM still sends the Meta Pixel a browser `PageView`, every custom event and the `gtag.config`
-messages (three per page load), besides the pixel in `layout.tsx` and the server-side events.
-[`meta-facebook-instagram-ads-test.md`](meta-facebook-instagram-ads-test.md) intends page views only from the browser, so check
-this against the privacy page. The second Google tag (`...GA4_Config`) is also still there; it was not seen to add hits.
+**Meta: `gtag.config` messages stopped, GTM version 16.** The Meta Pixel tag now has the exception
+`Exception - Google gtag messages` (`gtag.*` only). Checked on the live site: one `PageView` per load, a custom event still
+arrives, no `gtag.config`. Roll back with `python gtm_publish.py --rollback-to 15`.
+
+**Open: the privacy page does not mention the Meta Pixel, but it is running.** `NEXT_PUBLIC_META_PIXEL_ID` is not set in the
+India production build (no `fbq` in the page HTML), so the pixel in `layout.tsx` is off and the Meta paragraph on
+`/privacy`, which depends on the same setting, is hidden. The only browser pixel is the one in Tag Manager: a `PageView` on
+every load plus every custom event, for all visitors, not only those from a Meta ad. This corrects an earlier note here that
+GTM ran besides the site's own pixel. [`meta-facebook-instagram-ads-test.md`](meta-facebook-instagram-ads-test.md) intends
+page views only. Setting the variable while GTM's pixel stays on would send two page views, so decide both together.
+
+The second Google tag (`...GA4_Config`) is also still there; it was not seen to add hits.
