@@ -110,8 +110,10 @@ exporting email, phone and IP.
   and needs no client JS.
   - The registry lives in `apps/admin/src/lib/pageVisitColumns.ts` (`PAGE_VISIT_COLUMNS`). Its keys are a public
     URL shape: renaming one drops it from saved links.
-  - **Shown by default:** Last active (locked), User, Pages, Device, Source, Medium, Campaign, Landing path and City.
-  - **Hidden by default:** Email, Mobile, UTM campaign, Ad group, gclid, IP, Region and Country.
+  - **Shown by default:** Last active (locked), User, Email, Mobile, Pages, Device, Source, Medium, Campaign, Ad group,
+    Landing path and City. Email, Mobile and Ad group were hidden at first and made default on 2026-12-05 at the owner's
+    request: hidden, they read as "the US admin doesn't show email or phone".
+  - **Hidden by default:** UTM campaign, gclid, IP, Region and Country.
   - An unknown or empty `cols` falls back to the defaults. No `cols` param is written when the choice equals the
     defaults.
   - A hidden column's filter still applies. It is carried as a hidden input so Apply keeps it, and it appears as a chip.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activeFilterChips, columnResetHref, columnToggleHref, visiblePageVisitColumns } from "./pageVisitColumns";
 import { CLEAR_FILTERS_PARAM } from "./rememberedFilters";
 
-const DEFAULTS = ["time", "user", "pages", "device", "source", "medium", "campaign", "landingPath", "city"];
+const DEFAULTS = ["time", "user", "email", "phone", "pages", "device", "source", "medium", "campaign", "adGroup", "landingPath", "city"];
 
 const labels = {
   identity: { logged_in: "Logged in only" },
@@ -30,16 +30,16 @@ describe("visiblePageVisitColumns", () => {
 describe("column links", () => {
   it("adds a column in registry order and keeps other params, dropping page", () => {
     const visible = visiblePageVisitColumns(undefined);
-    const href = columnToggleHref({ source: "google", page: "3" }, visible, "email");
+    const href = columnToggleHref({ source: "google", page: "3" }, visible, "ip");
     const params = new URL(href, "http://x").searchParams;
     expect(params.get("source")).toBe("google");
     expect(params.get("page")).toBeNull();
-    expect(params.get("cols")).toBe("time,user,email,pages,device,source,medium,campaign,landingPath,city");
+    expect(params.get("cols")).toBe("time,user,email,phone,pages,device,source,medium,campaign,adGroup,landingPath,ip,city");
   });
 
   it("writes no ?cols= when the result is the default set", () => {
-    const visible = visiblePageVisitColumns("time,user,email,pages,device,source,medium,campaign,landingPath,city");
-    const href = columnToggleHref({ source: "google" }, visible, "email");
+    const visible = visiblePageVisitColumns("time,user,email,phone,pages,device,source,medium,campaign,adGroup,landingPath,ip,city");
+    const href = columnToggleHref({ source: "google" }, visible, "ip");
     expect(new URL(href, "http://x").searchParams.get("cols")).toBeNull();
   });
 

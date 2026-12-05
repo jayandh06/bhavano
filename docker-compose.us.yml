@@ -73,10 +73,14 @@ services:
       WHATSAPP_OTP_TEMPLATE_NAME: ${WHATSAPP_OTP_TEMPLATE_NAME:-}
       # Unused codes asked for in 24 hours before further ones are refused (the number's allowance of new recipients is shared with India's messages).
       OTP_UNVERIFIED_DAILY_CAP: ${OTP_UNVERIFIED_DAILY_CAP:-100}
+      # MaxMind GeoLite2, for the city/region/country on each Visit row (admin Page visits), as India's. A file that isn't
+      # there just leaves those blank. Put it in ./data/geoip on the host (copied from India's, or scripts/update-geolite.sh).
+      GEOIP_DB_PATH: /app/data/geoip/GeoLite2-City.mmdb
     volumes:
       - bff_logs:/app/apps/bff/logs
       - bff_video_tmp:/app/apps/bff/uploads
       - ./apps/bff/notification-templates:/app/apps/bff/notification-templates:ro
+      - ./data/geoip:/app/data/geoip:ro
     expose:
       - "4000"
     healthcheck:
