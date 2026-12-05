@@ -13,6 +13,7 @@ import { UnfinishedAdPrompt } from "@/components/home/UnfinishedAdPrompt";
 import { ProfileCompletionDialog } from "@/components/home/ProfileCompletionDialog";
 import { JsConfirmation } from "@/components/home/JsConfirmation";
 import { LayoutShiftReporter } from "@/components/home/LayoutShiftReporter";
+import { InteractionReporter } from "@/components/home/InteractionReporter";
 import { SessionUserLink } from "@/components/home/SessionUserLink";
 import { SoftNavPageViews } from "@/components/home/SoftNavPageViews";
 import { SignupConversionTracker } from "@/components/home/SignupConversionTracker";
@@ -112,12 +113,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Script id="android-flag" strategy="beforeInteractive">
           {`var u=navigator.userAgent,d=document.documentElement.dataset;d.android=/Android/i.test(u)&&!/; wv\\)/.test(u)?'1':'0';d.ios=/iPhone|iPad|iPod/i.test(u)||(/Macintosh/i.test(u)&&navigator.maxTouchPoints>1)?'1':'0';`}
         </Script>
-        {/* Runs a function once, on the visitor's first interaction or after 3.5s, whichever is first. The Meta Pixel and
-          * GTM tags (about 780 KiB of script, ~1.4s of main-thread work in PageSpeed) load through it so they no longer
-          * compete with hydration. Their queues (fbq stub, dataLayer) fill straight away and replay once the scripts load,
-          * so no event is lost. See docs/plans/defer-tracking-scripts.md. */}
+        {/* Runs a function once, after the page has loaded and the browser is next idle (at most 2s after load). The Meta
+          * Pixel and GTM tags (about 780 KiB of script, ~1.4s of main-thread work in PageSpeed) load through it so they do
+          * not compete with hydration. Their queues (fbq stub, dataLayer) fill straight away and replay once the scripts
+          * load, so no event is lost. It used to fire on the visitor's first tap/scroll/key (or 3.5s), which put all that
+          * work right on top of their first interactions: field INP went from 159 ms to 242 ms after that shipped. See
+          * docs/plans/defer-tracking-scripts.md. */}
         <Script id="after-idle" strategy="beforeInteractive">
-          {`window.__bhavanoAfterIdle=function(fn){var done=false,evs=['pointerdown','keydown','scroll','touchstart'];function run(){if(done)return;done=true;evs.forEach(function(e){removeEventListener(e,run)});fn()}evs.forEach(function(e){addEventListener(e,run,{once:true,passive:true})});setTimeout(run,3500)};`}
+          {`window.__bhavanoAfterIdle=function(fn){function idle(){if(window.requestIdleCallback)requestIdleCallback(function(){fn()},{timeout:2000});else setTimeout(fn,1000)}if(document.readyState==='complete')idle();else addEventListener('load',idle,{once:true})};`}
         </Script>
         {META_PIXEL_ID && (
           <Script id="meta-pixel" strategy="afterInteractive">
@@ -147,6 +150,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <BoostProvider>
                 <JsConfirmation />
                 <LayoutShiftReporter />
+                <InteractionReporter />
                 <SessionUserLink />
                 <VisitEntryRecorder />
                 {/* useSearchParams inside needs a Suspense boundary; it renders nothing either way. */}

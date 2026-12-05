@@ -1,0 +1,257 @@
+# Homepage modernization (SEO- and performance-safe)
+
+Status: **in progress.** Phase 0 (baseline) done 2026-12-05. Phase 1 started: INP fix (tracking scripts load after
+page load) and INP reporter shipped 2026-12-05; LCP render delay and the rest of Phase 1 still to do. No UI change yet.
+
+Builds on, and must not contradict:
+- [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
+- [homepage-category-mix-and-boost-page-cap.md](homepage-category-mix-and-boost-page-cap.md): one `fetchListings` call returns grid + `featuredRail`; the two are disjoint by construction.
+- [web-vitals-psi-2026-10-25.md](web-vitals-psi-2026-10-25.md): LCP element is the first Featured-rail photo, preloaded.
+- [mobile-cls-header-streaming.md](mobile-cls-header-streaming.md) / [mobile-cls-collapsing-header.md](mobile-cls-collapsing-header.md): reserved-size Suspense fallbacks in `Header.tsx`; any size change must update those numbers.
+- [css-performance-strategy.md](css-performance-strategy.md): Tailwind v4 + tokens in `globals.css`, Preflight on, no CSS-in-JS.
+
+## Goal
+
+Make `/` look and feel current (clearer hierarchy, search-first, richer browse entry points,
+polished cards, better mobile) **without** losing rankings or Core Web Vitals. Every phase ships
+behind a measured before/after; any regression against the budget below blocks the phase.
+
+## Guardrails (non-negotiable)
+
+### SEO
+| Must stay | Where |
+|---|---|
+| `metadata` with `alternates.canonical: "/"`, title/description from `layout.tsx` | `app/page.tsx`, `app/layout.tsx` |
+| `page.tsx` stays a Server Component; `"use client"` only on leaf islands | everywhere |
+| One H1 (`COPY.homeHeading` on plain `/`, `buildHeading` otherwise) as the first heading | `page.tsx` |
+| Grid, Featured rail, `HomeSeoSections` rendered in the initial HTML (no `useEffect` fetch) | — |
+| `WebSite`/`SearchAction`, `FAQPage`, `Organization` JSON-LD, FAQ text identical to visible FAQ | `HomeSeoSections`, `packages/types/src/homeContent.ts` |
+| Every existing query param still resolves (`?city=<slug>` and legacy `?city=<id>`, `?category`, `?areas`, `?page`, …); no new URLs except real crawlable `<a href>` links to existing routes | `page.tsx` |
+| Pagination past last page still 404s | `page.tsx` |
+| `robots.ts`, `sitemap.ts` untouched | — |
+| India and US copy via `marketCopy()`; nothing market-specific hardcoded | `lib/marketCopy.ts` |
+
+Any new browse entry point (category tiles, city chips) must be a plain `<Link>` to an existing
+`/{city}/…` path built by `buildBrowsePath` / `toCitySlug` — never a `?city=<id>` and never a
+JS-only click handler, so they also add internal links to the pages that are meant to rank.
+
+### Performance budget (mobile, measured on `https://www.bhavano.com/`, not the apex redirect)
+| Metric | Baseline (2026-12-05, see Phase 0) | Budget |
+|---|---|---|
+| LCP field / lab | 1.9 s / 4.0 s | field ≤ 1.9 s; lab target ≤ 2.5 s |
+| CLS field / lab | 0.01 / 0.001 | ≤ 0.02 lab, < 0.1 field |
+| INP field | **242 ms (fails CWV)** | must get back under 200 ms; never worse |
+| First-party JS on `/` | 16 scripts, 301 KB gzip (998 KB raw) | no increase; target −20 % |
+| HTML of plain `/` | 370 KB raw, 48.8 KB gzip | ≤ +5 % |
+| CSS | 1 file, 15.3 KB gzip | ≤ 18 KB gzip |
+
+No new runtime dependencies (no animation libraries, carousel libraries, icon packs, or
+web fonts beyond the self-hosted Lora + Manrope). Motion is CSS only and respects
+`prefers-reduced-motion`.
+
+## Phase 0 — baseline (half a day, no UI change)
+
+1. Production build locally: record `next build` route table for `/` (first-load JS), HTML bytes of
+   plain `/`, `/?city=bengaluru`, `/?category=rentLease`.
+2. Lighthouse mobile ×3 on a local production server and PSI on `www` (lab + field) — save numbers here.
+3. Snapshot what crawlers get: `curl` plain `/` with a Googlebot UA, save the H1/H2/H3 outline, link
+   count, JSON-LD blocks. Re-run after every phase and diff — the diff must be intentional.
+4. Search Console: export homepage impressions/clicks/avg position (last 28 days) as the SEO baseline.
+5. Run `LayoutShiftReporter` / `layout-shift` entries on a phone viewport (Android UA) to confirm 0.
+
+### Phase 0 results (2026-12-05, production `https://www.bhavano.com`)
+
+Measured against production, not a local build: local `/` reads a local BFF/DB, so its HTML and
+content would not match what users and Google get. JS bundles are identical either way. The script
+(`apps/web/scripts/homepage-baseline.mjs`, Node, no dependencies) fetches each URL with a phone UA and a Googlebot UA and records HTML size,
+the H1–H3 outline, canonical, robots, JSON-LD types, link counts and the size of every first-party
+script and stylesheet. Re-run the same script after each phase.
+
+**Core Web Vitals, mobile, PageSpeed Insights (Lighthouse 13.6, Moto G Power, slow 4G):**
+
+| | LCP | INP | CLS | FCP | TTFB |
+|---|---|---|---|---|---|
+| Field (CrUX, 28 days) | 1.9 s | **242 ms — fails CWV** | 0.01 | 1.6 s | 0.9 s |
+| Lab (1 run) | 4.0 s | TBT 40 ms | 0.001 | 1.1 s | — |
+
+Lab scores: Performance 87, Accessibility 96 (colour contrast failures), Best Practices 100, SEO 100.
+Only one lab run: the keyless PageSpeed API was out of daily quota, so the run went through the
+pagespeed.web.dev UI. Do three runs per phase from here on.
+
+- **INP regressed from 159 ms (Oct) to 242 ms**, which is why the page now fails Core Web Vitals.
+  The modernization must not add interaction cost, and Phase 1 should fix this before anything visual ships.
+- **LCP render delay: 3.44 s of the lab's 4.0 s.** The LCP element is still the first Featured-rail
+  photo (`fetchpriority="high"`, preloaded): TTFB 290 ms, load delay 580 ms, download 150 ms, then
+  3.44 s before it paints. No fade-in or post-hydration reveal in `ListingCard`/`FeaturedRail*`, and
+  fonts use `display: swap`, so the cause needs a DevTools performance trace (likely main-thread
+  work from the 300 KB of JS). Phase 1 item.
+- PageSpeed insights: unused JS ~370 KiB (mostly GTM/gtag, per the Oct notes), image delivery
+  ~64 KiB, render-blocking CSS ~80 ms, legacy JS 14 KiB (Next polyfills), 2 long tasks.
+- Own check on a 375×812 Android-UA view (`data-android="1"` set): CLS 0, no layout-shift entries,
+  FCP 1.5 s, 1,804 DOM nodes, 529 KB transferred. Third-party hosts at load: GTM, doubleclick,
+  google.co.in, Facebook pixel, Ahrefs analytics, jsdelivr, and a `*.a.run.app` host.
+
+**HTML and assets** (phone UA and Googlebot get identical bytes):
+
+| URL | Status | HTML raw / gzip | H1 | Canonical | JSON-LD | Internal links (unique) | `<img>` | Preloaded images |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 200 | 370 KB / 48.8 KB | 1 | `https://www.bhavano.com` | Organization, WebSite, FAQPage | 151 (95) | 32 | 6 |
+| `/?city=bengaluru` | 200 | 375 KB / 56.2 KB | 1 | `https://www.bhavano.com` | Organization | 142 (81) | 28 | 6 |
+| `/?category=rentLease` | 200 | 336 KB / 42.7 KB | 1 | `https://www.bhavano.com` | Organization | 104 (62) | 32 | 6 |
+| `/us` (after the fix below) | 200 | 172 KB / 27.5 KB | 1 | `https://www.bhavano.com/us/` | Organization, WebSite, FAQPage | 105 (65) | 10 | 2 |
+
+US: title "Bhavano — Homes for Rent and Sale", H1 "Rent, buy and list homes across the United
+States", `robots: index, follow`, same 16 scripts / 301 KB gzip and 15.1 KB gzip CSS as India.
+
+Same on all India variants: 16 first-party scripts, 301 KB gzip (998 KB raw); 1 stylesheet
+15.3 KB gzip; 21–25 remaining inline `style=` attributes; `robots: index, follow`. Largest chunks
+(gzip): 72, 40, 39, 37, 32 KB, then three of ~13 KB.
+
+**Crawler outline of plain `/`** (title, description, H1 must not change; H2s may move but not disappear):
+- Title: "Bhavano — Buy, Rent, Plots, Coworking, PG & More"
+- Description: "India's home for Buy, Rent, Villas, Plots, Commercial Spaces, Coworking and PG listings —
+  browse without login. Every listing is checked before it goes live."
+- H1 "Buy, rent and list property across India"; H2 Browse properties by category (H3 Buy, Rent and
+  lease) · Browse listings by city · Popular areas · How Bhavano works · Own or manage a property? ·
+  Free tools and guides · Frequently asked questions.
+
+**Found along the way:**
+- **`https://www.bhavano.com/us` returned HTTP 500 every time — fixed 2026-12-05.** The US API answered
+  the homepage's `GET /listings` with 503 "Database schema is out of date" (Prisma P2021/P2022) while
+  every other call was 200, so only the homepage broke (`/us/about` was fine). The US `bff` image
+  `20261205143336_2ccd383f` had been deployed about 30 minutes earlier without its migration, and
+  `20261205090000_add_listing_preview_only` (adds `Listing.previewOnly BOOLEAN NOT NULL DEFAULT
+  false`) was pending. Ran `prisma migrate deploy` in the US `bff` container (the same step
+  `scripts/deploy-from-registry.ps1` runs unless `-SkipMigrate`); `/us` and `/us?category=rentLease`
+  are 200 since. The 500 page carried `noindex`, but the working page is `index, follow`, so the
+  outage was on an indexable URL. Lesson: when a deploy includes a new migration, don't pass
+  `-SkipMigrate`, and check `/us` (not only `/us/about`) after a US deploy.
+- **Category tabs (All, Buy, Rent & Lease, PG, Coworking) are `<button>`s, not links**, so crawlers
+  don't follow them. The homepage SEO sections already link the browse pages, so this is not a loss,
+  but Phase 3 can turn them into `<Link>`s to the `/{transaction}` browse pages for extra internal
+  links (check with the `city-first-seo-url-hierarchy` decisions first).
+- **Not done:** Search Console baseline (homepage impressions, clicks, position for the last 28
+  days) needs the account owner's export; add it here before Phase 3 ships.
+
+## Phase 1 — performance headroom first (pays for the visual work)
+
+Do this before adding anything visible, so the redesign spends budget it has earned.
+
+0. **First, the two baseline problems:** find out why field INP rose to 242 ms (DevTools
+   performance trace of tapping a tab, Filters, a card's favourite and Search on a throttled phone
+   profile, plus GTM's own handlers) and why the LCP image waits 3.4 s to paint after it has loaded.
+   Both block Core Web Vitals today, independent of any redesign.
+
+   **Done 2026-12-05 (INP):** the likely cause is the 1 Nov tracking deferral, which loaded GTM + Meta
+   Pixel (~780 KiB) on the visitor's first tap/scroll, so that work landed on their first
+   interactions; the INP rise covers exactly the window after it. GTM/Pixel now load after the
+   page's `load` event when the browser is idle (see `defer-tracking-scripts.md`, 2026-12-05
+   update). `InteractionReporter` + `/api/web-vitals/inp` log the slowest real interaction and the
+   scripts running during it, to confirm (see `layout-shift-reporter.md`). A desktop browser can't
+   reproduce it (16 cores, no slow frames), so field data is the only proof: re-check PageSpeed field
+   INP about 28 days after deploy, and the `[inp]` log lines within days.
+
+   **LCP render delay: still open.** Not reproducible in the browser pane (it doesn't report LCP while
+   hidden). The lab LCP (4.0 s) sits next to the old 3.5 s GTM timer, so re-run PageSpeed after the
+   tracking change ships before tracing further.
+1. **Split `ListingCard` into a server shell + client islands.** Today the whole card is
+   `"use client"` (401 lines: image, title, price, badges, links all hydrate). Make the card a Server
+   Component; keep only `FavouriteButton`, `RevealContactButton`, `ShareButton` as small client
+   islands that receive the listing id/state as props. Biggest single cut to hydration cost and INP
+   on the grid (12 cards + up to 10 rail cards). Same treatment for `FeaturedRail` (scroller stays the
+   only client piece — `FeaturedRailScroller`).
+2. **`content-visibility: auto`** with a measured `contain-intrinsic-size` on `HomeSeoSections` and
+   `Footer` (below the fold, long). Content stays in the DOM, so crawlers and Ctrl-F still see it.
+3. **Image sizing:** check `sizes` on card images matches the real grid tracks (`min(340px,100%)`),
+   so phones don't download desktop widths; keep the first rail image `preload`, next two `eager`.
+4. **Parallelize server fetches** in `page.tsx`: `resolvePopularSearches`,
+   `fetchPublishedAreaOverviewLinks`, `fetchPlanPricing` currently run after `fetchListings`
+   sequentially; start them in the same `Promise.all` where inputs allow (TTFB is 1.0 s).
+5. Optionally try `experimental.inlineCss` only if FCP is still the weak metric after the above
+   (trade-off already noted in the PSI doc).
+
+Exit: first-load JS down, LCP/INP no worse, crawler snapshot identical.
+
+## Phase 2 — design foundation (tokens, not components)
+
+- Refresh tokens in `globals.css` (light + `data-theme="dark"`): a slightly larger type scale,
+  spacing scale, radius (cards 12–16 px), elevation (2–3 shadow levels), one accent for CTAs, and
+  surface tints for section bands. Map through `@theme inline` so existing utilities pick them up.
+- Keep Lora for headings and Manrope for body — no new font files (font changes shift layout and
+  cost LCP).
+- Check contrast (WCAG AA) for every token pair in both themes.
+- Ship as its own PR: it restyles the whole app at once, so review `/`, a browse page, a listing
+  detail and `/post` in both themes before merging.
+
+## Phase 3 — above-the-fold redesign (highest risk, smallest scope)
+
+Target layout on plain `/` (filtered views keep today's compact layout and their own H1):
+
+```
+[Header (unchanged height) + CategoryTabs]
+[Hero band: H1 · one-line intro · prominent search (existing SearchBar) · city chips]
+[Featured rail]            ← stays the LCP element
+[Filters button] [Grid]
+```
+
+- **Hero band** is server-rendered text plus the existing `SearchBar` island; it must have a fixed
+  height at each breakpoint so the rail below it never moves. No background image or video (it
+  would become the LCP element and add bytes); use a CSS gradient/tint from the new tokens.
+- **City chips:** the popular cities as `<Link href="/{citySlug}">` — real links, server-rendered,
+  horizontally scrollable on phones with CSS scroll-snap.
+- Do not push the Featured rail's first image below the fold on a 375×812 phone; verify LCP element
+  and its preload are unchanged.
+- If `Header` or `CategoryTabs` sizes change at all, update the reserved fallback sizes in
+  `Header.tsx` (see the CLS doc) in the same PR.
+- The ad-landing card (`AdLandingCard`) and Diwali banner keep their positions and behaviour.
+
+## Phase 4 — cards and grid polish
+
+- Card: larger image with consistent aspect ratio (fixed `aspect-[4/3]` box so images never shift),
+  price as the primary line, location + key facts (BHK, area, furnishing) as a compact row,
+  "Featured"/"Owner" badges as pills, favourite on the image corner.
+- Hover/focus: CSS transforms only (`transform`, `box-shadow`), no layout properties; focus-visible
+  rings for keyboard users.
+- Skeletons only for client-side transitions (e.g. `loading.tsx` on filter navigations) — the
+  first load is server-rendered and never shows a skeleton.
+- Empty and "pick an area" states restyled with the same tokens.
+
+## Phase 5 — below-the-fold SEO sections, restyled not removed
+
+- `HomeSeoSections` gets a modern layout: category tiles with icons (inline SVG via existing `Icon`,
+  no icon library), city grid, "How it works" as numbered cards, tools/guides as cards.
+- FAQ becomes a native `<details>/<summary>` accordion: no JS, answers stay in the HTML, and the
+  text stays identical to the `FAQPage` JSON-LD (both read `homeFaqs`).
+- Heading levels kept (H2 per section, H3 per item); no section dropped; links stay `<a href>`.
+- Any trust/stat strip uses only numbers computed from live data (existing rule).
+
+## Phase 6 — motion and finish
+
+- Subtle entrance on below-fold sections via CSS scroll-driven animation or `@starting-style`,
+  disabled under `prefers-reduced-motion`; nothing animates above the fold on first paint.
+- Consider React/Next view transitions between `/` and `/{city}` only if it adds no JS to the
+  first load; otherwise skip.
+
+## Verification per phase (definition of done)
+
+1. Lighthouse mobile ×3 + PSI lab within budget; `next build` first-load JS for `/` within budget.
+2. CLS 0 on phone viewport with Android UA (layout-shift entries), light and dark theme.
+3. Crawler snapshot diff: same H1, canonical, JSON-LD blocks, FAQ text; heading outline and internal
+   links only changed where the phase says so.
+4. Rich Results Test passes for `FAQPage` and `WebSite` on the deployed page.
+5. Both markets render (India and US copy), plain `/` and a filtered view, logged in and logged out.
+6. After deploy: watch Search Console homepage clicks/position and CrUX for 28 days (field data
+   lags); keep each phase in its own PR so a regression can be reverted alone.
+
+## Rollout
+
+One PR per phase, in order 0 → 1 → 2 → 3 → 4 → 5 → 6. Phases 4 and 5 are independent of each other
+and can run in parallel once Phase 2 lands. Phase 3 is the only one that changes the first screen
+and goes last among the visible changes if the team wants lower risk first (2 → 4 → 5 → 3).
+
+## Open questions
+
+- Hero band on filtered views too, or plain `/` only? (Proposed: plain `/` only — filtered views are
+  task-focused and their H1 already describes the result.)
+- Does the mobile app's home (`HomeExploreFooter`) adopt the same tokens/visual language now or later?
+- Is there a design reference (Figma, competitor screenshots) the visual direction should follow?
