@@ -18,9 +18,9 @@ copy-and-send material. The order of work, pitches and target are for India; the
 - **Crunchbase already links to the site,** so check for an existing profile before creating one.
 - **Bing Webmaster Tools:** `https://www.bhavano.com/` imported from Search Console, which gave Bing view-only
   access to Search Console (remove it from the Google account's connected apps). Reports take up to 48 hours; the
-  Sitemaps page was empty after the import. `https://www.bhavano.com/us/sitemap.xml` was then submitted by hand
-  (status Processing). The India sitemap (`https://www.bhavano.com/sitemap.xml`) was **not yet listed**. Check
-  Backlinks and Sitemaps again after 2026-12-07.
+  Sitemaps page was empty after the import, so both `https://www.bhavano.com/sitemap.xml` and
+  `https://www.bhavano.com/us/sitemap.xml` were submitted by hand (both Processing). Check Backlinks and Sitemaps
+  again after 2026-12-07.
 
 ## Order of work
 | # | Task | Time | Notes |
