@@ -71,7 +71,7 @@ only in TestFlight, so people on the released 1.6.0 cannot pay it and their held
 **One notification address for every market (2026-11-30):** see [US iPhone payments](us-ios-payments.md) for how notices for
 US purchases are passed to the US server.
 
-## One payment for the fee and Featured (2026-12-05): built, products not yet created
+## One payment for the fee and Featured (2026-12-05): built, products created, not yet submitted
 
 Apple sells one product per purchase, so the two together are their own consumables,
 `com.finfolia.bhavano.publishfeature.{property|other}.{7d|15d|30d}` (six).
@@ -84,8 +84,16 @@ Apple sells one product per purchase, so the two together are their own consumab
   app keeps the two purchases (fee, then Featured), so a build can ship before the products are approved.
 - **Prices:** set per product in App Store Connect; nothing adds the two up. Each should be the fee plus that Featured
   price, because the Featured rows on the posting screen still show the Featured-only price.
-- **To do:** create the six products (India and United States) with review screenshots, submit them with the build, and
-  deploy the server before testing. Not tested against Apple.
+- **Created 2026-12-05** in App Store Connect, India storefront only (the US has no platform fee), each with an
+  English (U.S.) name and description. Where Apple has no exact price, the next one up was used:
+
+  | `publishfeature.*` | 7d | 15d | 30d |
+  | --- | --- | --- | --- |
+  | `property` | ₹249 (for ₹248) | ₹399 (for ₹398) | ₹649 (for ₹648) |
+  | `other` | ₹149 (for ₹148) | ₹249 (for ₹248) | ₹389 |
+
+- **To do:** add review screenshots (needs a device), deploy the server, build the app, and submit the six products with
+  that build. Not tested against Apple.
 
 ## Original plan
 

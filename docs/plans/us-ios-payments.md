@@ -29,8 +29,8 @@
 
 Instant Alerts on its own has no Apple product.
 
-**2026-12-05:** 30 days was doubled where it cost the same as 15 days. The US website prices were changed that day; the two
-App Store products (`boost.property.30d`, `boost.other.30d`) still have to be repriced in App Store Connect.
+**2026-12-05:** 30 days was doubled where it cost the same as 15 days. The US website prices and the two App Store
+products (`boost.property.30d` to $20, `boost.other.30d` to $10) were changed that day.
 
 ## To switch on
 1. **Done 2026-11-30:** all 12 products are available in the United States as well as India, at the US prices above. India stays
