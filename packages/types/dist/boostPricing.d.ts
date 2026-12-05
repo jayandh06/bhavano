@@ -76,7 +76,8 @@ export declare const DEFAULT_VALUE_BAND_RULES: BoostPricingRule[];
  * settings have ever been saved) reuses this exact same constant rather than redefining it. */
 export declare const DEFAULT_BOOST_PRICE_SETTINGS: BoostPriceSettings;
 /** The US market's Feature prices (US dollars, in the same fields): `usdTierFromInr` applied to the India flat prices, except that where
- * that made 15 and 30 days cost the same (property and storage), 30 days is double (the owner, 2026-12-05). A test keeps both true.
+ * that made 15 and 30 days cost the same (storage), 30 days is double, and property is $10 / $20 / $30 (the owner, 2026-12-05).
+ * A test keeps this true.
  * No price-by-value bands: India's cut-offs are rupee amounts, and dollar ones have not been chosen. */
 export declare const US_BOOST_PRICE_SETTINGS: BoostPriceSettings;
 /** The default Feature prices for a market (India unless another is named): what the BFF writes to a fresh database. */

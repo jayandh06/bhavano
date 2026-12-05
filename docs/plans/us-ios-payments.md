@@ -20,7 +20,7 @@
 ## US prices to set in App Store Connect (website prices read 2026-11-30)
 | Product id (after `com.finfolia.bhavano.`) | US price |
 |---|---|
-| `boost.property.7d` / `15d` / `30d` | $5 / $10 / $20 |
+| `boost.property.7d` / `15d` / `30d` | $10 / $20 / $30 |
 | `boost.other.7d` / `15d` / `30d` (storage) | $5 / $5 / $10 |
 | `plus.1m` / `6m` / `12m` | $5 / $10 / $15 |
 | `sellerslots.1m` | $5 |
@@ -31,6 +31,8 @@ Instant Alerts on its own has no Apple product.
 
 **2026-12-05:** 30 days was doubled where it cost the same as 15 days. The US website prices and the two App Store
 products (`boost.property.30d` to $20, `boost.other.30d` to $10) were changed that day.
+
+**Later on 2026-12-05:** property Featured was raised to $10 / $20 / $30, website and App Store (see `pricing-review-2026-12.md`).
 
 ## To switch on
 1. **Done 2026-11-30:** all 12 products are available in the United States as well as India, at the US prices above. India stays

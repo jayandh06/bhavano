@@ -56,8 +56,8 @@ describe('boostPriceFor — value bands (docs/plans/boost-proof-stat-and-value-b
     const settings = { ...LIVE, valueBandRules: DEFAULT_VALUE_BAND_RULES };
     // Property, sell: <50L, 50L-2Cr, >2Cr.
     expect(boostPriceFor('apartment', 7, settings, { transactionType: 'sell', value: 30_00_000 })).toBe(149);
-    expect(boostPriceFor('apartment', 7, settings, { transactionType: 'sell', value: 80_00_000 })).toBe(199);
-    expect(boostPriceFor('apartment', 7, settings, { transactionType: 'sell', value: 5_00_00_000 })).toBe(349);
+    expect(boostPriceFor('apartment', 7, settings, { transactionType: 'sell', value: 80_00_000 })).toBe(249);
+    expect(boostPriceFor('apartment', 7, settings, { transactionType: 'sell', value: 5_00_00_000 })).toBe(399);
   });
 
   it('uses a different cutoff/price set for rent than for sell, even on the same category', () => {
@@ -66,12 +66,12 @@ describe('boostPriceFor — value bands (docs/plans/boost-proof-stat-and-value-b
     // also top-band — the point is the two rules have independent cutoffs/prices, not that this
     // particular number lands differently; confirm with a realistic monthly rent instead.
     expect(boostPriceFor('house', 15, settings, { transactionType: 'rent', value: 12_000 })).toBe(179);
-    expect(boostPriceFor('house', 15, settings, { transactionType: 'rent', value: 80_000 })).toBe(499);
+    expect(boostPriceFor('house', 15, settings, { transactionType: 'rent', value: 80_000 })).toBe(599);
   });
 
   it('PG and coworking have their own rent-based bands, not the generic property-rent ones', () => {
     const settings = { ...LIVE, valueBandRules: DEFAULT_VALUE_BAND_RULES };
-    expect(boostPriceFor('pg', 30, settings, { transactionType: 'rent', value: 8_000 })).toBe(299);
+    expect(boostPriceFor('pg', 30, settings, { transactionType: 'rent', value: 8_000 })).toBe(379);
     expect(boostPriceFor('coworking', 30, settings, { transactionType: 'rent', value: 1_500 })).toBe(149);
   });
 
