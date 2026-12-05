@@ -1,6 +1,6 @@
 # US Google Ads: draft owner campaign keywords and ad text (all 15 cities)
 
-## Status: campaign created PAUSED on 2026-12-04, awaiting the owner's review. Do not enable before the items under "Before switching on".
+## Status: campaign enabled by the owner 2026-12-04; bidding changed 2026-12-05 after no impressions
 
 Companion to `us-google-ads.md` (the plan). Audience: owners posting a property.
 Search volumes and click costs have **not** been checked.
@@ -29,9 +29,9 @@ plan's three starting cities.
   explorer access only): if spend stays far below the budget, this cap is the first thing to check. Final URL suffix as India's (click ids).
 - Locations: the 15 cities below, **presence** only. No age, gender, parental, marital or ZIP targeting (US housing ad rules).
 - Search network only: no search partners, no Display. AI Max off. Language: English.
-- Bidding: **Target CPA US$1 with max cost per click US$0.50** (owner, 2026-12-04), as the portfolio strategy
-  "US-Owners-Post tCPA" (only a portfolio strategy takes a click cap). Replaces maximise clicks. Set with no conversion history:
-  if the campaign barely serves, go back to maximise clicks. A sign-up counts toward the target as well as a posted ad.
+- Bidding: **maximise clicks, max cost per click US$0.50** (owner, 2026-12-05). Target CPA US$1 (2026-12-04) got no impressions in
+  its first day, losing about 90% or more of auctions on ad rank; the unused portfolio strategy "US-Owners-Post tCPA" remains in the
+  account. If still quiet after a day, raise the cap. Return to Target CPA only with enough posted ads to set a target.
 - 30 ad groups: each city by intent (Rent Out, Sell), so the ad matches the search. All share the campaign budget.
 - One shared budget across 15 metros is thinly spread: expect few clicks per city, and Google may favour the largest ones. Judge by
   campaign totals first, and check spend by city weekly.
