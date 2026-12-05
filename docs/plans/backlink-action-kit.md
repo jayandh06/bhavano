@@ -199,6 +199,8 @@ Replace the parts in `<>`. Send from a real person's address, one at a time.
 - LawBhoomi has a "Write for Us, Real Estate" page. Guidelines not checked.
 
 **Reddit or Quora**
+
+Drafts and their status: [`quora-reddit-answers.md`](quora-reddit-answers.md).
 > <Answer the question completely, in your own words.>
 > If it helps, there is a longer checklist here: <one guide URL>. Disclosure: I work at Bhavano, which publishes it.
 
