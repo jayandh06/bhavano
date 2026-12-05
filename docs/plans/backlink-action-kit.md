@@ -28,7 +28,7 @@ Checked 2026-12-05:
 |---|---|
 | Crunchbase | **Exists:** `https://www.crunchbase.com/organization/bhavano`. Now names India and the US. |
 | Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
-| AlternativeTo | Not listed; signed in. Not submitted (see below) |
+| AlternativeTo | **Submitted 2026-12-05** to the free queue; not reviewed. No alternatives suggested yet |
 | Product Hunt | No product found; not signed in |
 | Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Description does not name the US. Claimed automatically for the signed-in account |
 
