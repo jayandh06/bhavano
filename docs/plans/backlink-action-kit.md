@@ -43,7 +43,8 @@ Text to use (US and India):
 
 Product Hunt is a one-time launch with a date and images, so plan it rather than filing it as a profile.
 
-`SAME_AS` is not changed yet. Add the Crunchbase URL and any new ones in one web change on its own branch.
+`SAME_AS`: the Crunchbase URL is in pull request #160 (branch `seo-sameas-crunchbase`), live after it merges and the
+web apps are next deployed. Add other profile URLs the same way.
 
 ## Order of work
 | # | Task | Time | Notes |
