@@ -45,7 +45,7 @@ The Wellfound page came with a recruiter (hiring) account; no job was posted. No
 empty there: image, social links, company type, funding.
 
 Tracxn applies edits after its team's review (Claim Profile → "View Data / Request Edits"). Both descriptions are
-filled with the India and US wording but **not submitted yet**. Its public page
+with the India and US wording **submitted on 2026-12-05**; Tracxn replies by email. Its public page
 address is not known yet, so it is not in `SAME_AS`; do not use the signed-in `platform.tracxn.com` address.
 
 Product Hunt is a one-time launch with a date and images, so plan it rather than filing it as a profile.
