@@ -40,6 +40,8 @@ const SAME_AS = [
   "https://www.facebook.com/bhavano.facebook",
   "https://www.instagram.com/bhavano.app/",
   "https://www.linkedin.com/company/bhavano",
+  "https://www.crunchbase.com/organization/bhavano",
+  "https://wellfound.com/company/bhavano",
   "https://play.google.com/store/apps/details?id=com.finfolia.bhavano",
   // The India storefront link; the US listing is not confirmed, so the US markup leaves it out.
   ...(COPY.indiaOrganization ? ["https://apps.apple.com/in/app/bhavano/id6811878602"] : []),
