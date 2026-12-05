@@ -10,15 +10,15 @@ Contact routes were read from each site on 2026-12-05. Open each page before sen
 
 | # | Site | Their page | Offer | Send to | Status |
 |---|---|---|---|---|---|
-| 1 | BackToIndia | [Return to India guide](https://backtoindia.com/how-to-plan-your-move-back-to-india-a-guide) | Security deposit guide | mk@backtoindia.com | Draft |
-| 2 | 66mgroad | [NRI property checklist](https://66mgroad.com/guides/moving-back-to-india-property-checklist) | Owner verification guide | sg@c4e.in | Draft |
-| 3 | FinSim | [Why renting is better than buying](https://www.finsim.in/why-renting-a-house-is-better-than-buying-one/) | Rent vs buy calculator | support@finsim.in | Draft |
+| 1 | BackToIndia | [Return to India guide](https://backtoindia.com/how-to-plan-your-move-back-to-india-a-guide) | Security deposit guide | mk@backtoindia.com | Saved in info@bhavano.com drafts, not sent |
+| 2 | 66mgroad | [NRI property checklist](https://66mgroad.com/guides/moving-back-to-india-property-checklist) | Owner verification guide | sg@c4e.in | Saved in info@bhavano.com drafts, not sent |
+| 3 | FinSim | [Why renting is better than buying](https://www.finsim.in/why-renting-a-house-is-better-than-buying-one/) | Rent vs buy calculator | support@finsim.in | Saved in info@bhavano.com drafts, not sent |
 | 4 | Pratik Chandak | [Renting vs buying](https://pratikchandak.substack.com/p/bangalore-blog-4-all-about-buying) | Rent vs buy calculator | Substack message or comment | Draft |
 | 5 | Think Out Loud | [Rent vs buy in 2026](https://thinkoutloud.in/rent-vs-buy-house-in-india-what-makes-financial-sense-in-2026/) | Rent vs buy calculator | https://thinkoutloud.in/contact/ | Draft |
-| 6 | Expat Focus | [Finding property to rent](https://www.expatfocus.com/india/guide/india-finding-property-to-rent) | Security deposit guide | contact@expatfocus.com | Draft |
+| 6 | Expat Focus | [Finding property to rent](https://www.expatfocus.com/india/guide/india-finding-property-to-rent) | Security deposit guide | contact@expatfocus.com | Saved in info@bhavano.com drafts, not sent |
 | 7 | Expat Arrivals | [Accommodation in India](https://www.expatarrivals.com/asia-pacific/india/accommodation-india) | Security deposit guide | https://www.expatarrivals.com/contact-us | Draft |
-| 8 | Study Abroad Guide | [Student housing in India](https://www.study-abroad.org/blog/in-accommodation-guide/) | PG checklist | hello@arrimundo.com | Draft |
-| 9 | Bangalore Orbit | [Guide for new residents](https://www.bangaloreorbit.com/blog/complete-bangalore-city-guide-for-new-residents/) | Moving checklist | contact@BangaloreOrbit.com | Draft |
+| 8 | Study Abroad Guide | [Student housing in India](https://www.study-abroad.org/blog/in-accommodation-guide/) | PG checklist | hello@arrimundo.com | Saved in info@bhavano.com drafts, not sent |
+| 9 | Bangalore Orbit | [Guide for new residents](https://www.bangaloreorbit.com/blog/complete-bangalore-city-guide-for-new-residents/) | Moving checklist | contact@BangaloreOrbit.com | Saved in info@bhavano.com drafts, not sent |
 | 10 | LawBhoomi | [Write for us, real estate](https://lawbhoomi.com/write-for-us-real-estate/) | Guest article | https://lawbhoomi.com/contact-us/ | Draft |
 
 Left out: IndiaEstateGuide (its contact address is on a link-selling domain), Mumbaiker (publishes unrelated content),
@@ -112,6 +112,12 @@ Hi, I would like to write an original article for your real estate section: "Wha
 
 Jayandhan Rajasundaram
 ```
+
+## Where the drafts are
+
+Send the six email messages from info@bhavano.com (Zoho Mail drafts, checked 2026-12-05). Unsent copies of the same six
+also exist in a personal Gmail account; do not send those, so no site is written to twice. Rows 4, 5, 7 and 10 go through
+Substack or a contact form and have no draft.
 
 ## After sending
 
