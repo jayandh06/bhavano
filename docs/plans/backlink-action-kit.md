@@ -87,8 +87,10 @@ in place of the India-only share banner.
 
 ### App directories (task 4)
 AppBrain (2026-12-05): `www.appbrain.com` timed out from the browser and from a direct request, and a web search found
-no page for `com.finfolia.bhavano`. Not checked; try again later. WebCatalog: not listed; submission is free, needs a sign-in, then the app's name and URL,
+no page for `com.finfolia.bhavano`. Not checked; try again later. WebCatalog: was not listed; submission is free, needs a sign-in, then the app's name and URL,
 and is reviewed (https://webcatalog.io/en/developers/app-listing).
+**Submitted 2026-12-05** (organization Finfolia Technologies LLP, developer Bhavano, app URL `https://www.bhavano.com`);
+waiting for their review, with updates by email.
 
 ## Order of work
 | # | Task | Time | Notes |
