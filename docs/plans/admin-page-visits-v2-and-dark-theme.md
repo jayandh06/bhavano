@@ -100,6 +100,49 @@ per-column header filters, highlights, grouping modes, an expandable trail and p
 What's missing is **the summary**: you can only read it row by row. The proposed items are ordered by value per effort.
 **Pick which ones to build.**
 
+### As built (2026-12-05): B4, B3, B5, B1
+
+Built in the suggested order. B2, B6, B7 and B8 are **not built** yet. B7 still waits on the open question about
+exporting email, phone and IP.
+
+- **B3 column chooser:** this uses `?cols=` in the URL, the same shape as the Listings table, **not**
+  localStorage or CSS as proposed below. That way the choice is shareable, is remembered with the other filters,
+  and needs no client JS.
+  - The registry lives in `apps/admin/src/lib/pageVisitColumns.ts` (`PAGE_VISIT_COLUMNS`). Its keys are a public
+    URL shape: renaming one drops it from saved links.
+  - **Shown by default:** Last active (locked), User, Pages, Device, Source, Medium, Campaign, Landing path and City.
+  - **Hidden by default:** Email, Mobile, UTM campaign, Ad group, gclid, IP, Region and Country.
+  - An unknown or empty `cols` falls back to the defaults. No `cols` param is written when the choice equals the
+    defaults.
+  - A hidden column's filter still applies. It is carried as a hidden input so Apply keeps it, and it appears as a chip.
+  - The UI is `ColumnChooser` in `PageVisitsControls.tsx`: a `<details>` dropdown of links.
+- **B4 sticky header and column:** the table sits in a scroll box (`.pv-table-scroll`, `max-height: calc(100vh - 90px)`).
+  - The whole `thead` is sticky, so both header rows stick, including the filter row.
+  - The "Last active" column is sticky on the left (`.pv-sticky-col`, in `globals.css`).
+  - The sticky cell paints `--row-tint` over `--surface`, so highlighted rows keep their tint, and the highlight edge
+    is drawn with an inset shadow. `RowHighlights.tsx` gains `rowHighlightVars()` for this.
+  - `border-collapse` stays `collapse`, because the row dividers are drawn on the `tr`.
+- **B5 filter chips:** `activeFilterChips()` builds one chip per filter that is on, each with a remove link.
+  - Removing a chip also drops the params that depend on it: Campaign drops `adGroupId`, Device drops `os`, and User
+    drops `userLabel`.
+  - Traffic shows as a chip only when it differs from the screen's default. The date range and the sort are never chips.
+  - A link left with no params at all gets `__clearFilters=1`. A bare `/page-visits` would otherwise restore the
+    remembered filters.
+- **B1 summary strip:** `GET /admin/page-visits/summary` (`AdminService.pageVisitSummary`) takes the same
+  `ListPageVisitsDto` filters as the list.
+  - The where-building was extracted from `listPageVisits` into `pageVisitWhere(query, { withHighlight })`, so the
+    list and the summary can't drift apart.
+  - The highlight counts use the filters *without* the `highlight` param, so all five stay visible while one of them
+    is applied.
+  - These are exact `count` and `groupBy` queries rather than a row scan, so no scan cap or "capped" note is needed.
+  - Avg pages/session was dropped: it would need a PageView join over the whole range.
+  - Admin fetches the list and the summary with `Promise.all`. A summary failure hides the strip but leaves the table up.
+  - Each figure that can narrow the table links to that narrowing:
+    - a highlight count sets `highlight=`;
+    - a top source or landing page sets an exact `{value}` text filter, so `/pune` doesn't also match `/pune-east`;
+    - a top campaign sets `campaignId=`.
+  - The types are `PageVisitSummaryDto` and `PageVisitTopEntry` in `@bhavano/types`.
+
 ### B1. Summary strip above the table *(high value, ~1 day)*
 A row of figures for the current filters and date range:
 sessions · unique logged-in users · anonymous share · avg pages/session (already computed) ·

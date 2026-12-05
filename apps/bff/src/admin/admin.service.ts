@@ -27,6 +27,7 @@ import type {
   PageVisitHighlights,
   PageVisitSessionLogin,
   PageVisitsPage,
+  PageVisitSummaryDto,
   RateLimitSettingsDto,
   SendPostedNotificationResponseDto,
   SendPostedNotificationResultDto,
@@ -959,8 +960,11 @@ export class AdminService {
     };
   }
 
-  async listPageVisits(query: ListPageVisitsDto): Promise<PageVisitsPage> {
-    const { offset, from, to, userId, identity, deviceType, os, traffic, sort, limit } = query;
+  /** The Visit filter for the Page visits screen: shared by the list and the summary, so the figures above the table always
+   * count the same rows the table shows. `withHighlight: false` leaves out the Highlights filter (the summary counts each
+   * highlight on its own). */
+  private async pageVisitWhere(query: ListPageVisitsDto, opts: { withHighlight: boolean }): Promise<Prisma.VisitWhereInput> {
+    const { from, to, userId, identity, deviceType, os, traffic } = query;
 
     // Resolved up front, not a relation `some` filter: PageView.sessionId is deliberately not a
     // Prisma relation to Visit (see PageView's own schema comment), so "any page view in this
@@ -1042,7 +1046,7 @@ export class AdminService {
       where.AND = [...existing, ...adClauses];
     }
 
-    if (query.highlight) {
+    if (query.highlight && opts.withHighlight) {
       const existing = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
       where.AND = [...existing, await this.highlightWhere(query.highlight, new Date())];
     }
@@ -1057,6 +1061,13 @@ export class AdminService {
         ...(phoneClause ? { phone: phoneClause } : {}),
       };
     }
+
+    return where;
+  }
+
+  async listPageVisits(query: ListPageVisitsDto): Promise<PageVisitsPage> {
+    const { offset, from, to, traffic, sort, limit } = query;
+    const where = await this.pageVisitWhere(query, { withHighlight: true });
 
     // The average below honours the date range and the crawler filter, and nothing else — see
     // `PageVisitsPage.avgPageViewsPerSession`'s doc comment. Joining Visit to PageView is what
@@ -1096,6 +1107,68 @@ export class AdminService {
       items: await this.buildPageVisitItems(rows),
       total,
       avgPageViewsPerSession: avgRow && avgRow.sessions > 0 ? avgRow.views / avgRow.sessions : null,
+    };
+  }
+
+  /** The figures above the Page visits table (B1 in docs/plans/admin-page-visits-v2-and-dark-theme.md), for the same filters
+   * as the list. Highlight counts leave out an applied Highlights filter, so picking "Ad posted" still shows how many were
+   * featured, purchased and so on. Separate from the list endpoint so paging through the table stays cheap. */
+  async pageVisitSummary(query: ListPageVisitsDto): Promise<PageVisitSummaryDto> {
+    const [where, base] = await Promise.all([
+      this.pageVisitWhere(query, { withHighlight: true }),
+      this.pageVisitWhere(query, { withHighlight: false }),
+    ]);
+    const and = (...clauses: Prisma.VisitWhereInput[]): Prisma.VisitWhereInput => ({ AND: clauses });
+    const now = new Date();
+    const highlightKeys = ['ad', 'featured', 'requirement', 'purchased', 'active'] as const;
+
+    const [sessions, loggedInSessions, users, highlightCounts, sources, landings, campaigns] = await Promise.all([
+      this.prisma.visit.count({ where }),
+      this.prisma.visit.count({ where: and(where, { userId: { not: null } }) }),
+      this.prisma.visit.groupBy({ by: ['userId'], where: and(where, { userId: { not: null } }) }),
+      Promise.all(
+        highlightKeys.map(async (key) => this.prisma.visit.count({ where: and(base, await this.highlightWhere(key, now)) })),
+      ),
+      this.prisma.visit.groupBy({
+        by: ['source', 'medium'],
+        where,
+        _count: { _all: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 5,
+      }),
+      this.prisma.visit.groupBy({
+        by: ['landingPath'],
+        where: and(where, { landingPath: { not: null } }),
+        _count: { _all: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 5,
+      }),
+      this.prisma.visit.groupBy({
+        by: ['campaignId'],
+        where: and(where, { campaignId: { not: null } }),
+        _count: { _all: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 5,
+      }),
+    ]);
+
+    const [ad, featured, requirement, purchased, active] = highlightCounts;
+    return {
+      sessions,
+      loggedInSessions,
+      uniqueUsers: users.length,
+      highlights: { ad, featured, requirement, purchased, active },
+      topSources: sources.map((r) => ({
+        value: r.source ?? '',
+        label: r.source ? (r.medium ? `${r.source} / ${r.medium}` : r.source) : '(none)',
+        sessions: r._count._all,
+      })),
+      topLandingPaths: landings.map((r) => ({ value: r.landingPath!, label: r.landingPath!, sessions: r._count._all })),
+      topCampaigns: campaigns.map((r) => ({
+        value: r.campaignId!,
+        label: CAMPAIGN_NAMES[r.campaignId!] ?? r.campaignId!,
+        sessions: r._count._all,
+      })),
     };
   }
 

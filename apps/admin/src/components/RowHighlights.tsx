@@ -22,6 +22,14 @@ export function rowHighlightStyle(keys: HighlightKey[]): CSSProperties {
   return { background: top.tint, boxShadow: `inset 4px 0 0 ${top.edge}` };
 }
 
+/** The same highlight as CSS variables, for a cell that must paint its own opaque background (a sticky column would
+ * otherwise show the cells scrolling underneath it): `--row-tint` and `--row-edge`. */
+export function rowHighlightVars(keys: HighlightKey[]): CSSProperties {
+  if (keys.length === 0) return {};
+  const top = HIGHLIGHT_STYLES[keys[0]];
+  return { "--row-tint": top.tint, "--row-edge": top.edge } as CSSProperties;
+}
+
 /** One pill. `text` overrides the default label ("Featured now", "Ad in pipeline"). */
 export function HighlightBadge({ highlight, text }: { highlight: HighlightKey; text?: string }) {
   const style = HIGHLIGHT_STYLES[highlight];

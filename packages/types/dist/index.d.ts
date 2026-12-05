@@ -1149,6 +1149,35 @@ export interface PageVisitsPage {
     /** "Group by user" only: true when there were more matching visits than it looks at, so the oldest were left out. */
     groupedScanCapped?: boolean;
 }
+/** One value in a Page visits "top" list (source/medium, landing page, campaign) and how many matching sessions had it. */
+export interface PageVisitTopEntry {
+    /** What to put back in the filter to narrow to this entry (e.g. the campaign id, the landing path). */
+    value: string;
+    label: string;
+    sessions: number;
+}
+/** The figures above the admin Page visits table, for exactly the filters the table uses (`GET /admin/page-visits/summary`
+ * takes the same query). See docs/plans/admin-page-visits-v2-and-dark-theme.md, B1. */
+export interface PageVisitSummaryDto {
+    sessions: number;
+    /** Sessions with an account linked (Visit.userId). */
+    loggedInSessions: number;
+    /** Distinct accounts among those sessions. */
+    uniqueUsers: number;
+    /** Sessions matching each highlight rule (the same rules as the row colours), within the current filters. When a
+     * Highlights filter is already applied these are counted without it, so the other numbers stay visible. */
+    highlights: {
+        ad: number;
+        featured: number;
+        requirement: number;
+        purchased: number;
+        active: number;
+    };
+    /** Top 5 each, most sessions first. Medium is joined to source ("google / cpc"); `value` is the source alone. */
+    topSources: PageVisitTopEntry[];
+    topLandingPaths: PageVisitTopEntry[];
+    topCampaigns: PageVisitTopEntry[];
+}
 /** One page view within a session's trail — see the BFF's `PageView` model. */
 export interface PageViewDto {
     path: string;

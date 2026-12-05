@@ -64,6 +64,7 @@ import type {
   MessageDto,
   OsFamily,
   PageVisitsPage,
+  PageVisitSummaryDto,
   PaymentPurpose,
   PaymentStatus,
   ModerationState,
@@ -703,6 +704,16 @@ export function fetchPageVisits(accessToken: string, query: PageVisitsQuery = {}
     if (value !== undefined && value !== "") params.set(key, String(value));
   }
   return authedBffFetch(accessToken, `/admin/page-visits?${params.toString()}`, { cache: "no-store" });
+}
+
+/** The figures above the Page visits table, for the same filters as `fetchPageVisits` (paging and sort are ignored). */
+export function fetchPageVisitSummary(accessToken: string, query: PageVisitsQuery = {}): Promise<PageVisitSummaryDto> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (key === "offset" || key === "limit" || key === "sort") continue;
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  return authedBffFetch(accessToken, `/admin/page-visits/summary?${params.toString()}`, { cache: "no-store" });
 }
 
 /** docs/plans/admin-listing-performance-screen.md. `createdFrom`/`createdTo` are full ISO
