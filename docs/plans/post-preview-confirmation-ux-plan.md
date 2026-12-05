@@ -239,7 +239,9 @@ Website only (form v1 and v2). No server change.
   "See all" list under the sticky chip does the checklist's job, as before.
 - **Phones:** Back and the Preview button are fixed to the bottom of the screen instead of sitting after the whole
   form. The bar hides while a text box has focus, since the keyboard is up then and the bar would cover the field. The
-  exit question, also fixed to the bottom on phones, now sits above the bar.
+  exit question, also fixed to the bottom on phones, now sits above the bar. The "Add your email/phone to your profile"
+  pill is no longer shown on `/post`: it sat on top of this bar and of the Preview page's Pay bar (live since section
+  9) for anyone with an incomplete profile; the form asks for the phone itself when publishing needs it.
 - **Number keypad:** every whole-number field (deposit, maintenance, area and the like) asks for the numeric keypad.
   Price, counts and decimals already did.
 - **Tap targets:** on phones, the "N left" chip, "See all", the option buttons and chips, and the rows of multi-select
