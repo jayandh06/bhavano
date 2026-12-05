@@ -6,7 +6,8 @@ scripts load after page load), INP reporter, rail image sizes, no fade on first-
 (3.44 s → 20 ms; see "PageSpeed after Phases 1–2"). Desktop lab TBT 550 ms from GTM/Pixel open.
 Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results. Phase 3 (hero band: H1,
 phone search, popular-city links) shipped 2026-12-05 (PR #207; `/us` checked live, 15 city links). Phase 4
-(4:3 card photos, pill badges, hover zoom, focus ring, empty states) built 2026-12-05: see Phase 4 results.
+(4:3 card photos, pill badges, hover zoom, focus ring, empty states) shipped 2026-12-05 (PR #209). Phase 5
+(below-the-fold sections restyled, FAQ as `<details>`) built 2026-12-05: see Phase 5 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
@@ -396,6 +397,40 @@ favourite/share sit on the photo's corner. What changed, all in `ListingCard`, `
   text stays identical to the `FAQPage` JSON-LD (both read `homeFaqs`).
 - Heading levels kept (H2 per section, H3 per item); no section dropped; links stay `<a href>`.
 - Any trust/stat strip uses only numbers computed from live data (existing rule).
+
+### Phase 5 results (2026-12-05)
+
+`HomeSeoSections` restyled in place; nothing added, dropped or reordered. Same H2s and the two H3s,
+the same 47 links in the same order with the same anchor text, the same visible text.
+
+- **Categories:** each link is a tile (48 px tap target) with a category icon from the existing
+  set (`catApartment`, `catHouse`, … ; US-only categories map to the nearest shape). One column
+  below 420 px, two, then three from `lg`.
+- **Cities:** a grid of tiles, no icon (eleven identical pins would only add bytes). "See all
+  cities" is a dashed tile at the end.
+- **How it works:** numbered cards. The digit in the green circle is CSS generated content
+  (`before:content-[attr(data-n)]`), so the page text stays "STEP 1 …" rather than "1STEP 1".
+- **Owner call to action:** a tinted band (same token treatment as the hero), bigger button.
+- **Tools** as tiles, **guides** as a stacked list card (long titles read better as rows).
+- **FAQ:** native `<details>`/`<summary>`, first item open, no JS. Answers stay in the HTML, and
+  the visible questions and answers were checked string-for-string against the `FAQPage` JSON-LD
+  (both from `homeFaqs`). The open/closed arrow is a CSS border chevron, not an SVG per row.
+- No trust/stat strip added (none existed; nothing to compute it from yet).
+- **Bytes, and what it took to stay in budget.** As first written with utility classes and an
+  icon on every tile, the plain `/` HTML grew 4 KB gzip (+8 %, over the +5 % budget): the markup
+  ships twice (HTML and RSC payload) and long class strings repeated ~45 times. Fixes: the repeated
+  styles became named classes in `globals.css` (`.home-tile`, `.home-tile-icon`, `.home-row`,
+  `.home-faq`), icons kept only on the category tiles (the plan's ask), the icon badge styled on
+  the `<svg>` itself instead of a wrapper. Result, measured side by side with production:
+  HTML gzip 49.7 → 51.4 KB (+1.64 KB, +3.3 %), CSS 15.7 → 16.6 KB gzip (budget ≤ 18), first-party
+  JS +0.16 KB gzip. Note for the budget table: production's own HTML has drifted from the 48.8 KB
+  baseline to 49.7 KB with listing data, so 51.4 KB is 0.15 KB above "48.8 + 5 %" in absolute
+  terms; the code-attributable growth across Phases 1–5 is about +3.5 % (Phase 1 +0.2 %, Phases
+  3–4 none measurable, Phase 5 +3.3 %). Re-baseline before Phase 6 adds anything.
+- **Checked:** headings, JSON-LD, links and visible text identical to production as Googlebot;
+  FAQ text equals the JSON-LD; CLS 0 and no horizontal overflow on a 375 px phone after scrolling
+  to the bottom; light and dark at 375 and 1280 px; filtered views (`/?city=…`, `/?category=…`)
+  unaffected since the sections render on plain `/` only. 396 unit tests pass.
 
 ## Phase 6 — motion and finish
 

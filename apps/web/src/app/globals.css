@@ -294,6 +294,68 @@ html:root {
   display: none;
 }
 
+/* Homepage SEO sections (HomeSeoSections, homepage modernization Phase 5). Named classes rather than
+   inline utilities because each is repeated 10-45 times on `/`, and the markup ships twice (HTML and
+   the RSC payload): as utility strings they added ~4 KB gzip / 55 KB raw to the page, over the
+   +5 % HTML budget. Colour, shadow and focus only on hover/focus, no layout change. */
+@layer components {
+  .home-tile {
+    @apply flex items-center gap-3 min-h-12 px-3.5 py-2.5 rounded-xl border border-border bg-surface text-meta font-semibold text-text no-underline shadow-card transition-[border-color,box-shadow] duration-200 sm:text-[14px];
+  }
+  .home-tile:hover {
+    @apply border-green/40 shadow-raised;
+  }
+  .home-tile:focus-visible {
+    @apply outline-2 outline-offset-2 outline-green;
+  }
+  /* Rows inside a clipped (overflow-hidden) card: the ring goes inside, or it is cut off. */
+  .home-faq > summary:focus-visible,
+  .home-row:focus-visible {
+    @apply outline-2 -outline-offset-2 outline-green;
+  }
+  /* On the icon's own <svg>: padding shrinks the drawing inside the 36px badge. */
+  .ic.home-tile-icon {
+    @apply shrink-0 block w-9 h-9 p-[9px] rounded-lg bg-surface-alt text-green;
+  }
+  .home-row {
+    @apply flex items-start gap-3 px-4 py-3 text-[14px] text-text no-underline leading-snug transition-colors;
+  }
+  .home-row:hover {
+    @apply bg-surface-alt;
+  }
+  .home-faq {
+    @apply border-b border-border;
+  }
+  .home-faq:last-child {
+    @apply border-b-0;
+  }
+  .home-faq > summary {
+    @apply flex items-center justify-between gap-4 cursor-pointer list-none px-5 py-4 text-[15px] font-bold text-text transition-colors;
+  }
+  .home-faq > summary::-webkit-details-marker {
+    display: none;
+  }
+  .home-faq > summary:hover {
+    @apply bg-surface-alt;
+  }
+  /* A chevron from two borders: no SVG per row (inline icons were most of this section's bytes). */
+  .home-faq > summary::after {
+    content: "";
+    @apply shrink-0 w-2 h-2 mr-1 border-r-2 border-b-2 border-muted rotate-45 -translate-y-0.5 transition-transform duration-200;
+  }
+  .home-faq[open] > summary::after {
+    @apply -rotate-135 translate-y-0.5;
+  }
+  .home-faq > p {
+    @apply m-0 px-5 pb-5 -mt-1 text-[14px] text-text-soft leading-relaxed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-faq > summary::after {
+      transition: none;
+    }
+  }
+}
+
 /* Required fields on the redesigned post-ad form (docs/plans/post-ad-simpler-form.md). The wizard puts data-req="empty|error|ok" on a field's wrapper
  * (src/lib/requiredFieldState.ts) and the controls inside take the colour: a soft red border while the field is empty, solid red once its problem is
  * showing, green once it is filled. A frame that draws its own border (the map, the counter, the photo drop zone) is marked data-req-self,
