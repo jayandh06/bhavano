@@ -158,6 +158,18 @@ The US admin reads only the US database, so it holds no visits to the India site
 Not changed: rows recorded before the fix keep India's address (the real one was never stored), and the US server has no
 GeoIP database, so city and country stay blank.
 
+**2026-12-05: GeoIP and campaign names on US.**
+- City, region and country now fill in on US visits recorded from the deploy onward. Older US visits stay blank.
+  - `docker-compose.us.yml` gives the US bff `GEOIP_DB_PATH` and the `./data/geoip` mount, as India's has.
+  - The GeoLite2-City file was copied from India's server to `~/bhavano/data/geoip/` on the US server (same checksum).
+  - It is the 2026-08-28 build: India's copy has no refresh cron, and the US `.env` has no `MAXMIND_LICENSE_KEY`.
+    Refreshing either needs `scripts/update-geolite.sh` with that key, then a bff restart.
+- The US Google Ads campaigns and ad groups (account 936-837-8142) are in `apps/bff/src/ads/campaign-names.ts`, so
+  US Page visits show names, not numbers.
+  - `US_ACCOUNT_AD_IDS` / `isMarketAdId()` keep each admin's Campaign and Ad group dropdowns to its own market's
+    known ids.
+  - New US campaigns or ad groups need adding there; the file says how.
+
 Deployed 2026-11-28 07:32 UTC (pull request 120, image `sha-76307221`: US `web` and `admin`). A test visit through
 `www.bhavano.com/us` straight after recorded the caller's own address, not India's server. The US admin screens were not
 viewed.

@@ -127,7 +127,7 @@ import { UpdateInstantAlertsPricingDto } from './dto/update-instant-alerts-prici
 import { UpdateSubscriptionPlanDto } from './dto/update-subscription-plan.dto';
 import type { AgentProGrantReason } from './dto/grant-agent-pro.dto';
 import { utcMonthKey } from '../payments/payments.service';
-import { CAMPAIGN_NAMES, AD_GROUP_NAMES } from '../ads/campaign-names';
+import { CAMPAIGN_NAMES, AD_GROUP_NAMES, isMarketAdId } from '../ads/campaign-names';
 import { adIdClause } from './ad-id-filter';
 import type { PageVisitAdOptionsDto } from '@bhavano/types/pageVisitAdOptions';
 import { PushService } from '../push/push.service';
@@ -948,8 +948,11 @@ export class AdminService {
         adGroups.set(row.adGroupId, { campaignId: seen?.campaignId ?? row.campaignId, visits: (seen?.visits ?? 0) + row._count._all });
       }
     }
-    for (const id of Object.keys(CAMPAIGN_NAMES)) if (!campaignVisits.has(id)) campaignVisits.set(id, 0);
-    for (const id of Object.keys(AD_GROUP_NAMES)) if (!adGroups.has(id)) adGroups.set(id, { campaignId: null, visits: 0 });
+    // Known ids with no visits yet are listed too, but only this market's: India's admin shouldn't offer US campaigns.
+    for (const id of Object.keys(CAMPAIGN_NAMES)) if (!campaignVisits.has(id) && isMarketAdId(id, MARKET.id)) campaignVisits.set(id, 0);
+    for (const id of Object.keys(AD_GROUP_NAMES)) {
+      if (!adGroups.has(id) && isMarketAdId(id, MARKET.id)) adGroups.set(id, { campaignId: null, visits: 0 });
+    }
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
     return {
       campaigns: [...campaignVisits].map(([id, visits]) => ({ id, name: CAMPAIGN_NAMES[id] ?? `Campaign ${id}`, visits })).sort(byName),
