@@ -14,6 +14,8 @@ export type IosPurchaseRequest =
   | { type: "boost"; listingId: string; boostDays: 7 | 15 | 30 }
   /** The platform fee that publishes a held ad. */
   | { type: "listing_fee"; listingId: string }
+  /** The platform fee and Featured in one purchase. */
+  | { type: "listing_fee_boost"; listingId: string; boostDays: 7 | 15 | 30 }
   | { type: "credits" };
 
 export type IosPurchaseOutcome =

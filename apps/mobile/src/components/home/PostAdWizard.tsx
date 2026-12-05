@@ -99,7 +99,7 @@ import {
 import { startBoostCheckout } from "../../lib/boostCheckout";
 import { startListingPublishCheckout } from "../../lib/listingPublishCheckout";
 import { listingPublishCheckoutTotalRupees, listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
-import { appleBoostTierFor } from "@bhavano/types/appleProducts";
+import { appleBoostTierFor, appleFeeAndBoostProductId } from "@bhavano/types/appleProducts";
 import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { fetchListingById, fetchMyListing, releasePostedConfirmation } from "../../lib/bffClient";
@@ -528,6 +528,8 @@ export function PostAdWizard({
   // block's own comment for why this can't just reuse BoostBundleCard's `bundleActivating`.
   const [boostCheckoutOutcome, setBoostCheckoutOutcome] = useState<"succeeded" | "failed" | null>(null);
   const boostAutoFiredRef = useRef(false);
+  /** The ad whose fee and Featured were bought together here, so a retry never charges for either again. */
+  const paidTogetherRef = useRef<string | null>(null);
   // Draft autosave (lib/postAdDraft.ts): nothing is saved until the restore attempt has run, so
   // an empty first render can't overwrite a saved draft; and nothing after the listing exists.
   const draftSavingRef = useRef(false);
@@ -837,7 +839,12 @@ export function PostAdWizard({
   }
 
   /** One App Store purchase that should publish the held ad: true once it is live. */
-  async function buyToPublishOnIos(request: IosPurchaseRequest, listingId: string, token: string): Promise<boolean> {
+  async function buyToPublishOnIos(
+    request: IosPurchaseRequest,
+    listingId: string,
+    token: string,
+    onPaid?: () => void,
+  ): Promise<boolean> {
     const result = await iosPurchases.purchase(request);
     if (result.outcome === "cancelled") {
       setPublishCheckoutError("Payment was cancelled — your ad is not live yet. Try again.");
@@ -851,6 +858,7 @@ export function PostAdWizard({
       setPublishCheckoutError(`Payment failed — ${result.message} Try again.`);
       return false;
     }
+    onPaid?.();
     if (!(await waitForListingLive(listingId, token))) {
       setPublishCheckoutError("Payment received — still confirming publish. Please retry in a moment.");
       return false;
@@ -858,12 +866,21 @@ export function PostAdWizard({
     return true;
   }
 
+  /** Whether the App Store sells the fee and these Featured days as one product. */
+  async function soldTogether(days: BoostPlanSelection["duration"]): Promise<boolean> {
+    const tier = category ? appleBoostTierFor(category) : null;
+    if (!tier) return false;
+    const productId = appleFeeAndBoostProductId(tier, days);
+    const prices: Record<string, string> = await iosPurchases.prices([productId]).catch(() => ({}));
+    return !!prices[productId];
+  }
+
   async function finishPublishCheckout(listing: ListingDetailDto, token: string): Promise<boolean> {
     setPublishCheckoutError(null);
     if (Platform.OS === "ios") {
       // The ad is held in pending_checkout until paid, same as Android/web. iOS pays through In-App Purchase only (linking to
-      // the website isn't allowed — Guideline 3.1.1), and Apple sells one product per purchase: the platform fee first, which
-      // publishes the ad, then Featured. See docs/plans/ios-in-app-purchase.md.
+      // the website isn't allowed — Guideline 3.1.1), and Apple sells one product per purchase, so the fee with Featured is its
+      // own product. Without it: the platform fee first, which publishes the ad, then Featured. See docs/plans/ios-in-app-purchase.md.
       const feeSettings = planPricingSettings?.platformFee;
       const feeApplies = !!(
         category && feeSettings && !feeSettings.allowLivePublishWithPendingPayment && platformFeeApplies(category, feeSettings)
@@ -874,6 +891,22 @@ export function PostAdWizard({
       if (feeApplies) {
         // A retry after the fee went through must not charge it again.
         const alreadyLive = (await fetchListingById(listing.id, token)).publishState === "live";
+        if (boost && paidTogetherRef.current === listing.id) {
+          if (!alreadyLive && !(await waitForListingLive(listing.id, token))) {
+            setPublishCheckoutError("Payment received — still confirming publish. Please retry in a moment.");
+            return false;
+          }
+          setIosBoostDone(true);
+          setShowRegenerateBanner(true);
+          return true;
+        }
+        if (!alreadyLive && boost && (await soldTogether(boost.boostDays))) {
+          const request = { type: "listing_fee_boost", listingId: listing.id, boostDays: boost.boostDays } as const;
+          if (!(await buyToPublishOnIos(request, listing.id, token, () => (paidTogetherRef.current = listing.id)))) return false;
+          setIosBoostDone(true);
+          setShowRegenerateBanner(true);
+          return true;
+        }
         if (!alreadyLive && !(await buyToPublishOnIos({ type: "listing_fee", listingId: listing.id }, listing.id, token))) return false;
         // The ad is live now, so a Featured purchase that doesn't go through leaves it posted; Featured stays on offer.
         if (boost && (await iosPurchases.purchase(boost)).outcome === "purchased") {

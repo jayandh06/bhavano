@@ -113,9 +113,15 @@ describe('US Feature and Instant Alerts prices', () => {
     'propertyBoostPrice7d'
   >;
 
-  it("are the rule applied to India's flat prices", () => {
+  it("are the rule applied to India's flat prices, except property and storage's 30 days (the owner's own figures)", () => {
     expect(flat).toHaveLength(9);
-    for (const key of flat) expect(US_BOOST_PRICE_SETTINGS[key]).toBe(usdTierFromInr(DEFAULT_BOOST_PRICE_SETTINGS[key]));
+    const doubled = {
+      propertyBoostPrice7d: 10,
+      propertyBoostPrice15d: 20,
+      propertyBoostPrice30d: 30,
+      coworkingPgStorageBoostPrice30d: 10,
+    } as Partial<Record<(typeof flat)[number], number>>;
+    for (const key of flat) expect(US_BOOST_PRICE_SETTINGS[key]).toBe(doubled[key] ?? usdTierFromInr(DEFAULT_BOOST_PRICE_SETTINGS[key]));
     expect(US_INSTANT_ALERTS_PRICE_SETTINGS.instantAlertsPrice).toBe(
       usdTierFromInr(DEFAULT_INSTANT_ALERTS_PRICE_SETTINGS.instantAlertsPrice),
     );
@@ -124,7 +130,7 @@ describe('US Feature and Instant Alerts prices', () => {
   it('have no price-by-value bands, so a home sold for $400,000 pays the flat price', () => {
     expect(US_BOOST_PRICE_SETTINGS.valueBandRules).toEqual([]);
     const sale = { transactionType: 'sell' as const, value: 400_000 };
-    expect(boostPriceFor('house', 7, US_BOOST_PRICE_SETTINGS, sale)).toBe(5);
+    expect(boostPriceFor('house', 7, US_BOOST_PRICE_SETTINGS, sale)).toBe(10);
   });
 
   it.each(['house', 'apartment', 'villa', 'condo', 'townhouse', 'room', 'commercial'] as const)('price a %s as property', (category) => {
@@ -140,7 +146,7 @@ describe('US Feature and Instant Alerts prices', () => {
   });
 
   it('price storage in its own tier', () => {
-    expect(boostPriceFor('storage', 30, US_BOOST_PRICE_SETTINGS)).toBe(5);
+    expect(boostPriceFor('storage', 30, US_BOOST_PRICE_SETTINGS)).toBe(10);
   });
 
   it("leave India's prices and bands as they were", () => {

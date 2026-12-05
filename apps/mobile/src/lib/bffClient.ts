@@ -1136,6 +1136,7 @@ export function createAppleIntent(
     | { type: "subscription"; productId: string }
     | { type: "boost"; listingId: string; boostDays: number }
     | { type: "listing_fee"; listingId: string }
+    | { type: "listing_fee_boost"; listingId: string; boostDays: number }
     | { type: "credits" },
 ): Promise<{ intentId: string; productId: string }> {
   return authedBffFetch(accessToken, "/payments/apple/intent", { method: "POST", body: JSON.stringify(request) });

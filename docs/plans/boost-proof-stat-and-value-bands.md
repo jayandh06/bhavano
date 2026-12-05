@@ -218,3 +218,6 @@ gets a price shock on rollout — only genuinely cheap or genuinely expensive li
 - Confirm Phase 1's proof stat still renders correctly once Phase 2 ships (shared screen,
   shouldn't interact, but worth checking both platforms since mobile's isn't built at all yet
   pre-Phase-1).
+
+**2026-12-05:** the property (middle and top sale bands, and rent above ₹15k) and PG band prices were raised. Current
+figures and the reasoning are in `pricing-review-2026-12.md`.

@@ -956,6 +956,7 @@ export class PaymentsService {
     boostDays: number | null;
     boostIncludesInstantAlerts: boolean;
     adsTrackingAuthorized: boolean | null;
+    provider?: Payment['provider'];
   }): Promise<void> {
     if (!payment.listingId) return;
     await this.listingsService.completePendingPublish(
@@ -963,7 +964,8 @@ export class PaymentsService {
       payment.adsTrackingAuthorized ?? undefined,
     );
     if (payment.boostDays) {
-      if (payment.boostDays === 7) {
+      // The App Store charges its full price, so an iPhone purchase never uses up an Agent Pro Feature credit.
+      if (payment.boostDays === 7 && payment.provider !== 'apple') {
         await this.tryRedeemProBoostCreditForListing(payment.userId, payment.listingId);
       }
       const boostedUntil = await this.activateListingBoost(payment.listingId, payment.boostDays, payment.id);
