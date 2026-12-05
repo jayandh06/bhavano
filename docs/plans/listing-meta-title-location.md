@@ -1,6 +1,6 @@
 # Type and place in listing page titles
 
-## Status: built (2026-12-05); not yet deployed
+## Status: deployed 2026-12-05 (web, sha-f22a1185, India); US not deployed. Checked on three live listing pages.
 
 ## Problem
 
