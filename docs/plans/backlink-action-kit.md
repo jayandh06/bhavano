@@ -70,6 +70,17 @@ last known; the form shows the current one.
 - App Store text is set per language, not per country, so keep it neutral. Description and URL changes go out with
   an app version; promotional text can change at any time.
 
+### Task 1: status (2026-12-05)
+- **Saved and checked:** Facebook bio, Instagram bio, LinkedIn tagline, and the first paragraph of the LinkedIn
+  overview (now "in India and the United States"). The three already had a website link. The rest of the overview
+  still lists India categories.
+- **Play Store, left unchanged:** the main listing's India terms help India search. Add a separate US listing instead
+  of using the Play rows in the table above.
+- **App Store, not edited:** needs a sign-in to App Store Connect. Its description says "no listing charges" while the
+  Play description says a platform fee applies to publish; resolve which is true.
+- **Also open:** Facebook "Bhavano App" is a personal profile, not a Page; the LinkedIn banner and Facebook cover
+  still say India.
+
 **Pitches below are for India.** For US readers, do not send the India calculators or moving checklist; offer a US
 blog article instead.
 
