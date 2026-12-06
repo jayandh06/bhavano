@@ -121,16 +121,16 @@ contact route. Open each page before sending. Send from info@bhavano.com, one at
 
 | # | Site | Their page | Offer | Send to | Status |
 |---|---|---|---|---|---|
-| 11 | Freefincal | [Rent vs buy: why spreadsheets fail](https://freefincal.com/the-rent-vs-buy-debate-why-excel-sheets-fail-in-real-life/) | Rent vs buy calculator | https://freefincal.com/contact-us/ (behind a Cloudflare check) | Draft |
-| 12 | AssureShift | [Moving to Pune for a new job](https://www.assureshift.in/blog/moving-to-pune-for-new-job-relocation-guide) (also Hyderabad, and a college packing list) | Moving checklist | support@assureshift.in | Draft |
-| 13 | Immihelp | [Should NRIs rent properties in India?](https://www.immihelp.com/should-nris-rent-properties-in-india/) | Owner verification guide | info@immihelp.com | Draft |
-| 14 | CollegePune | [Student life in Pune 2026](https://collegepune.com/blog/student-life-in-pune-2026) | PG checklist | Support@collegepune.com | Draft |
-| 15 | Citizen Matters | [Finding a home in Bengaluru as an expat student](https://citizenmatters.in/finding-house-for-foreigners-help-bangalore/) | Guest article idea | edit@citizenmatters.in | Draft |
-| 16 | Nyaaya | [Rent](https://nyaaya.org/themes/rent/) | Security deposit guide | contact@nyaaya.in | Draft |
-| 17 | Cityfurnish | [Write for us](https://cityfurnish.com/blog/write-for-us) (and [Shifting to Pune](https://cityfurnish.com/blog/?p=6997)) | Guest article idea | alpana@cityfurnish.com (the address on its write-for-us page) | Draft |
-| 18 | Careers360 | [Moving to Hyderabad](https://www.careers360.com/articles/moving-to-hyderabad-here-all-you-need-to-know) | PG checklist | https://www.careers360.com/contact-us | Draft |
-| 19 | Expat.com | [Living in Hyderabad](https://www.expat.com/en/guide/asia/india/hyderabad/) | Security deposit guide | https://www.expat.com/en/contact.html | Draft |
-| 20 | Belong | [Renting vs owning for returning NRIs](https://getbelong.com/blog/nri-retirement/renting-vs-owning/) | Rent vs buy calculator | "Write to us" on https://getbelong.com/contact-us/ (no general address found) | Draft |
+| 11 | Freefincal | [Rent vs buy: why spreadsheets fail](https://freefincal.com/the-rent-vs-buy-debate-why-excel-sheets-fail-in-real-life/) | Rent vs buy calculator | https://freefincal.com/contact-us/ | Not sent: its contact page says not to send link, guest-post or sponsored requests. Do not contact |
+| 12 | AssureShift | [Moving to Pune for a new job](https://www.assureshift.in/blog/moving-to-pune-for-new-job-relocation-guide) (also Hyderabad, and a college packing list) | Moving checklist | support@assureshift.in | Sent 2026-12-06 from info@bhavano.com |
+| 13 | Immihelp | [Should NRIs rent properties in India?](https://www.immihelp.com/should-nris-rent-properties-in-india/) | Owner verification guide | info@immihelp.com | Sent 2026-12-06 from info@bhavano.com |
+| 14 | CollegePune | [Student life in Pune 2026](https://collegepune.com/blog/student-life-in-pune-2026) | PG checklist | Support@collegepune.com | Sent 2026-12-06 from info@bhavano.com |
+| 15 | Citizen Matters | [Finding a home in Bengaluru as an expat student](https://citizenmatters.in/finding-house-for-foreigners-help-bangalore/) | Guest article idea | edit@citizenmatters.in | Sent 2026-12-06 from info@bhavano.com |
+| 16 | Nyaaya | [Rent](https://nyaaya.org/themes/rent/) | Security deposit guide | contact@nyaaya.in | Sent 2026-12-06 from info@bhavano.com |
+| 17 | Cityfurnish | [Write for us](https://cityfurnish.com/blog/write-for-us) (and [Shifting to Pune](https://cityfurnish.com/blog/?p=6997)) | Guest article idea | alpana@cityfurnish.com (the address on its write-for-us page) | Sent 2026-12-06 from info@bhavano.com |
+| 18 | Careers360 | [Moving to Hyderabad](https://www.careers360.com/articles/moving-to-hyderabad-here-all-you-need-to-know) | PG checklist | info@careers360.com (the page has no form) | Sent 2026-12-06 from info@bhavano.com, with the article URL added |
+| 19 | Expat.com | [Living in Hyderabad](https://www.expat.com/en/guide/asia/india/hyderabad/) | Security deposit guide | https://www.expat.com/en/contact.html | Sent 2026-12-06 through the contact form |
+| 20 | Belong | [Renting vs owning for returning NRIs](https://getbelong.com/blog/nri-retirement/renting-vs-owning/) | Rent vs buy calculator | support@getbelong.com (its "Write to us" address) | Sent 2026-12-06 from info@bhavano.com, with the guide URL added |
 
 Likely low yield: Nyaaya writes its own explainers, and Careers360 and Expat.com are large sites with general contact
 forms. Citizen Matters and Cityfurnish need an original article (not a copy of a blog post) if they say yes.
@@ -229,7 +229,7 @@ Jayandhan Rajasundaram
 
 The two held messages remain as Zoho drafts. Unsent copies of all six also exist in a personal Gmail account: do not send
 those, so no site is written to twice. Rows 4, 5, 7 and 10 go through Substack or a contact form and have not been sent.
-Follow up the four messages sent on 2026-12-05 once, no earlier than 2026-12-12, and the two sent on 2026-12-06 no earlier than 2026-12-13.
+Follow up the four messages sent on 2026-12-05 once, no earlier than 2026-12-12, and the eleven sent on 2026-12-06 no earlier than 2026-12-13.
 
 ## After sending
 

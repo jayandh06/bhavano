@@ -96,6 +96,18 @@ and is reviewed (https://webcatalog.io/en/developers/app-listing).
 **Submitted 2026-12-05** (organization Finfolia Technologies LLP, developer Bhavano, app URL `https://www.bhavano.com`);
 waiting for their review, with updates by email.
 
+### More profiles (2026-12-06)
+- **SaaSHub:** not listed yet. Its submit page asks that a person submit, not an automated agent, so the owner submits at
+  https://www.saashub.com/services/submit (register first). Needs: website `https://www.bhavano.com`, categories (Real
+  Estate, Property Management or Classifieds, whatever the form offers) and competitors (99acres, MagicBricks, NoBroker,
+  Housing.com, Zillow). Text: the shared one line and longer paragraph under "Profile copy". A listing is reviewed first.
+- **BetaList:** its submission flow ends with choosing a plan and paying before anything is published, so it is the
+  owner's call. Its criteria accept launched products that have had little exposure.
+- **F6S:** needs an account (Google or email sign-in) before a company profile can be made. Not created yet.
+- **Startup India:** sign-in now goes through a government registration portal. Lowest priority.
+- **Medium:** the deposit guide is republished through Medium's import, which sets the canonical link to the original.
+  The Medium account is `@bhavano`. Its "Originally published" date shows October 2026.
+
 ## Order of work
 | # | Task | Time | Notes |
 |---|---|---|---|
@@ -236,4 +248,14 @@ to mean something.
 | 2026-12-05 | Quora (answer) | /blog/security-deposit-for-rent-in-india | Posted; link is `nofollow` | https://www.quora.com/How-can-landlords-and-tenants-avoid-disputes-over-rent-shared-expenses-and-security-deposits-in-India/answer/Jayandhan-Rajasundaram-1 |
 | 2026-12-06 | Think Out Loud (contact form) | /tools/rent-vs-buy-calculator | Sent; waiting |  |
 | 2026-12-06 | Expat Arrivals (contact form) | /blog/security-deposit-for-rent-in-india | Sent; waiting |  |
+| 2026-12-06 | AssureShift (email) | /moving-to-a-new-city | Sent; waiting |  |
+| 2026-12-06 | Immihelp (email) | /blog/verify-property-owner-before-paying-token | Sent; waiting |  |
+| 2026-12-06 | CollegePune (email) | /blog/pg-hunting-checklist | Sent; waiting |  |
+| 2026-12-06 | Nyaaya (email) | /blog/security-deposit-for-rent-in-india | Sent; waiting |  |
+| 2026-12-06 | Citizen Matters (email) | guest article idea | Sent; waiting |  |
+| 2026-12-06 | Cityfurnish (email) | guest article idea | Sent; waiting |  |
+| 2026-12-06 | Careers360 (email) | /blog/pg-hunting-checklist | Sent; waiting |  |
+| 2026-12-06 | Expat.com (contact form) | /blog/security-deposit-for-rent-in-india | Sent; waiting |  |
+| 2026-12-06 | Belong (email) | /tools/rent-vs-buy-calculator | Sent; waiting |  |
+| 2026-12-06 | Medium (import, account @bhavano) | /blog/security-deposit-for-rent-in-india | Published; canonical points to bhavano.com, links are `nofollow` | https://medium.com/@bhavano/security-deposit-for-rent-in-india-how-it-works-and-how-to-get-it-back-5e022443c28b |
 |  |  |  |  |  |
