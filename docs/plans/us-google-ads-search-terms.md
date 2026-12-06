@@ -1,0 +1,41 @@
+# US Google Ads: first search terms review (read 2026-12-06)
+
+## Status: findings and proposal only; nothing changed in the account
+
+Companion to [`us-google-ads-copy.md`](us-google-ads-copy.md). Campaign `US-Owners-Post`, account 936-837-8142, read through the
+Google Ads API. Only one day has traffic (5 Dec, account time), so every number is a small sample.
+
+## What happened
+
+- 592 impressions, 36 clicks, US$29.47, average click US$0.82. Almost all on mobile. Impression share about 10% or less
+  (lost: 55% to rank, 40% to budget).
+- 2 `New registration` conversions (Charlotte Sell, Washington DC Rent Out), 0 `Post ad success`. Not checked that the two
+  accounts are real owners.
+- The click cap is now US$2.00 (the copy doc says US$1.00; changed in the account on 5 Dec).
+
+## Problems
+
+1. **The searchers are renters and buyers, not owners.** None of the 312 search term rows shows a clear owner search. Of 20
+   clicks with a visible term, 10 were people looking to rent ("houses for rent", "rooms for rent in farmingdale ny") and 10
+   looking at homes for sale by owner ("alamosa homes for sale by owner"). Terms for the other 16 clicks are not shown.
+2. **Three keyword patterns bring nearly everything:** `rental listing sites`, `for sale by owner listing sites` and
+   `list a room for rent`, mostly through phrase match. The clearly owner-worded keywords (`rent out my house`,
+   `list my house for rent` and so on) had almost no impressions.
+3. **Ads name the wrong city.** The same generic keywords sit in all 15 cities' ad groups and locations are set on the campaign,
+   so any ad group can serve anywhere. 31 of 36 clicks came from outside the ad group's city (Charlotte ads shown in New
+   York, Dallas, Los Angeles), and landed on that city's posting form.
+
+## Proposed changes (not applied)
+
+1. Pause the **phrase** versions of `rental listing sites`, `for sale by owner listing sites`, `for sale by owner listing`
+   (with and without city) and `list a room for rent`. Keep the exact versions. Both sign-ups came from phrase versions, so
+   this can remove them too.
+2. Add campaign negatives (phrase): `near me`, `cheap`, `homes for rent`, `houses for rent`, `apartments for rent`,
+   `rooms for rent`, `rentals`, `homes for sale`, `houses for sale`. Do **not** add `house for rent`, `for rent` or
+   `for sale by owner`: they would block our own owner keywords.
+3. Move the generic keywords into two ad groups (Rent Out, Sell) with no city in the ad, landing on `/us/post`. Keep city ad
+   groups only for keywords that name the city.
+4. Leave the budget and click cap alone until a week of cleaner traffic. Expect far fewer impressions after 1 and 2.
+5. Before any bidding on conversions: make the unused web-page `Sign-up` action secondary (still primary).
+
+Also seen: 6 of 30 ads rate Poor strength, the rest Average.
