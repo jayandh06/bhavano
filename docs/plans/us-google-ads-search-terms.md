@@ -49,7 +49,7 @@ To undo, enable the paused keywords and remove those negatives. Review search te
 **Restructure (proposal 3), same day.** New ad groups `All Cities Rent Out` (202706172717, 20 keywords) and `All Cities Sell`
 (202706173117, 12 keywords), each with one city-free ad to `/us/post`. The same keywords (480) are paused in the 30 city
 groups, which keep only keywords that name their city (135). Both new ads were in review when applied. Their names for admin
-are in `apps/bff/src/ads/campaign-names.ts` (shows after the next US server deploy). To undo: pause the two groups and enable
+are in `apps/bff/src/ads/campaign-names.ts` (deployed to the US server 2026-12-06, `sha-34656ae4`, backend only). To undo: pause the two groups and enable
 the paused keywords other than the 75 phrase ones above.
 
 **Owners only (2026-12-06, owner's request: ignore seekers for now).** Paused the keywords seekers also type (`rental listing sites`,
