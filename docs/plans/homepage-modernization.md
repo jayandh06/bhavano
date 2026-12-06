@@ -7,7 +7,7 @@ scripts load after page load), INP reporter, rail image sizes, no fade on first-
 Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results. Phase 3 (hero band: H1,
 phone search, popular-city links) shipped 2026-12-05 (PR #207; `/us` checked live, 15 city links). Phase 4
 (4:3 card photos, pill badges, hover zoom, focus ring, empty states) shipped 2026-12-05 (PR #209). Phase 5
-(below-the-fold sections restyled, FAQ as `<details>`) built 2026-12-05: see Phase 5 results.
+(below-the-fold sections restyled, FAQ as `<details>`) shipped 2026-12-06 (PR #210, live on India and US): see Phase 5 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
