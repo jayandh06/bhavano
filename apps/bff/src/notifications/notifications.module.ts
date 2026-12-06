@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PushModule } from '../push/push.module';
 import { NotificationsService } from './notifications.service';
 import { EmailProvider } from './providers/email.provider';
+import { EmailBounceJob } from './email-bounce.job';
 import { Msg91Provider } from './providers/msg91.provider';
 import { WhatsappProvider } from './providers/whatsapp.provider';
 import { FacebookProvider } from './providers/facebook.provider';
@@ -13,6 +14,7 @@ import { WhatsappWebhookController } from './whatsapp-webhook.controller';
   providers: [
     NotificationsService,
     EmailProvider,
+    EmailBounceJob,
     Msg91Provider,
     WhatsappProvider,
     FacebookProvider,

@@ -51,6 +51,11 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASS: ${SMTP_PASS}
       SMTP_FROM: ${SMTP_FROM}
+      IMAP_HOST: ${IMAP_HOST:-}
+      IMAP_PORT: ${IMAP_PORT:-}
+      IMAP_USER: ${IMAP_USER:-}
+      IMAP_PASS: ${IMAP_PASS:-}
+      EMAIL_BOUNCE_SCAN_ENABLED: ${EMAIL_BOUNCE_SCAN_ENABLED:-}
       MSG91_TRANSACTIONAL_TEMPLATE_ID: ${MSG91_TRANSACTIONAL_TEMPLATE_ID}
       # WhatsApp via MSG91 — used for welcome, ad-posted, and pending-checkout messages (see
       # docs/plans/whatsapp-welcome-mobile-signups.md and pending-checkout-payment-reminder.md).
