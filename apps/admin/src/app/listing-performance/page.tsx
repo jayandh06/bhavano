@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { ListingPerformanceSort, ListingPerformanceSortField, fetchAreas, fetchCities, fetchListingPerformance } from "@/lib/bff";
+import { ListingPerformanceSort, ListingPerformanceSortField, fetchAllCitiesCached, fetchAreas, fetchListingPerformance } from "@/lib/bff";
 import {
   buildPageHref,
   buildSuffixSortHref,
@@ -50,7 +50,7 @@ export default async function ListingPerformancePage({ searchParams }: { searchP
       offset: (currentPage - 1) * limit,
       limit,
     }),
-    fetchCities(undefined, true),
+    fetchAllCitiesCached(),
     cityId ? fetchAreas(cityId, undefined, true) : Promise.resolve([]),
   ]);
   const totalPages = Math.max(1, Math.ceil(result.total / limit));

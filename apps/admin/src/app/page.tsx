@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type {
   ListingCategory,
   ListingPublishState,
@@ -7,7 +8,7 @@ import type {
   TransactionType,
 } from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { AdminListingSort, fetchAdminListings, fetchAreas, fetchCities, fetchTestAdCount } from "@/lib/bff";
+import { AdminListingSort, fetchAdminListings, fetchAllCitiesCached, fetchAreas, fetchTestAdCount } from "@/lib/bff";
 import { buildPageHref, carriedValue, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
 import { bulkImportChoice, bulkImportQueryValue } from "@/lib/bulkImportFilter";
@@ -91,7 +92,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const currentPage = parsePage(str(sp.page));
   const limit = parsePageSize(str(sp.limit));
 
-  const [result, cities, areas, testAdCount] = await Promise.all([
+  const [result, allCities, areas] = await Promise.all([
     fetchAdminListings(accessToken, {
       ...tabToQuery(tab),
       bulkImport,
@@ -119,11 +120,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       offset: (currentPage - 1) * limit,
       limit,
     }),
-    fetchCities(undefined, true),
+    fetchAllCitiesCached(),
     cityId ? fetchAreas(cityId, undefined, true) : Promise.resolve([]),
-    // Never lets a failed count break the moderation queue.
-    fetchTestAdCount(accessToken).catch(() => 0),
   ]);
+  // The table only needs id and name, and its props are serialized into every render's payload:
+  // the full objects were ~100 KB per load. See docs/plans/admin-slow-load-investigation.md.
+  const cities = allCities.map(({ id, name }) => ({ id, name }));
   const totalPages = Math.max(1, Math.ceil(result.total / limit));
 
   return (
@@ -131,7 +133,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "32px 24px" }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 24px" }}>Listing moderation</h1>
 
-        <RemoveTestAds count={testAdCount} />
+        {/* Streams in on its own: the count is a query over the listings table that the queue
+          * itself never needs to wait for. */}
+        <Suspense fallback={null}>
+          <TestAdsBanner accessToken={accessToken} />
+        </Suspense>
 
         <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
           {/* prefetch={false} — same reasoning as SortableHeader.tsx/Pagination.tsx: all three
@@ -246,6 +252,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </div>
     </div>
   );
+}
+
+async function TestAdsBanner({ accessToken }: { accessToken: string }) {
+  // Never lets a failed count break the moderation queue.
+  const count = await fetchTestAdCount(accessToken).catch(() => 0);
+  return <RemoveTestAds count={count} />;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
