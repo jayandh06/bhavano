@@ -50,6 +50,12 @@ depend on the date window) now goes through `SharedQueryCache` (`pageVisitHighli
 a time), so a summary builds each once instead of twice, and repeat loads reuse them. Only plan-only
 EXPLAIN was run on prod for this; the rewritten SQL was not executed there before deploy.
 
+**Shipped:** PR #222, India and US bff `sha-09c6369e`, 2026-12-06 ~09:30 IST. **Measured after** (first
+Page visits load on the new build, 1-day window, nothing cached, from the bff log file):
+`/admin/page-visits/summary` **239 ms** (was 19,044-19,592 ms the same morning), `/admin/page-visits`
+**428 ms** (was 817-846 ms). One sample. Loki had not ingested those lines ~10 min later, so read
+`/app/apps/bff/logs/bff.*.log` in the bff container when Loki looks empty.
+
 **Fix (bff, #221):** `src/admin/shared-query-cache.ts` (`SharedQueryCache`). `listPageVisits` now gets its
 average (keyed on from/to/traffic) and total (keyed on every filter, minus offset/limit/sort/groupBy)
 through it. Identical in-flight requests share one query, results are reused for 60 s, and at most
