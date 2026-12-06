@@ -61,8 +61,8 @@ Until reviewed, `https://alternativeto.net/software/bhavano/` is visible only to
 
 Product Hunt is a one-time launch with a date and images, so plan it rather than filing it as a profile.
 
-`SAME_AS`: the Crunchbase and Wellfound URLs are in pull request #160 (branch `seo-sameas-crunchbase`), live after it merges and the
-web apps are next deployed. Add other profile URLs the same way.
+`SAME_AS`: the Crunchbase and Wellfound URLs came in with pull request #160 (merged 2026-12-05) and are live in the
+bhavano.com Organization JSON-LD (checked 2026-12-06). Add other profile URLs the same way.
 
 ### Product Hunt launch (scheduled for 2026-12-08)
 Decided 2026-12-05: keep the date, with the US still empty. Before the day: replace the logo
