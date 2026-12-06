@@ -1,11 +1,35 @@
 # Trimming the GTM container (GTM-N46D868W)
 
-Status: **Meta Pixel removed, GTM version 18 published 2026-12-06** by `gtm_remove_meta_pixel.py`
-(steps 0–5 and 8 below; the user asked Claude to publish). **Still open:** combining the Ads
-Google tag into the GA4 one (steps 6–7), which happens in the Google tag UI. Follow-up to the
-desktop TBT note in [homepage-modernization.md](homepage-modernization.md) ("PageSpeed after
-Phases 1–2"): GTM/gtag cost 642 ms of the 1.3 s of JS CPU in Lighthouse desktop. Meta ads are not
-running (user, 2026-12-06), so everything Meta goes.
+Status: **done 2026-12-06.** Meta Pixel removed (GTM version 18, by `gtm_remove_meta_pixel.py`),
+then one gtag.js for GA4 and Ads (GTM version 19 plus Google tag version 2, below). The user asked
+Claude to publish both and watched the second. Follow-up to the desktop TBT note in
+[homepage-modernization.md](homepage-modernization.md) ("PageSpeed after Phases 1–2"): GTM/gtag
+cost 642 ms of the 1.3 s of JS CPU in Lighthouse desktop. Meta ads are not running (user,
+2026-12-06), so everything Meta goes.
+
+### Version 19: one gtag.js (2026-12-06)
+
+Not the "combine Google tags" route in steps 6–7: the `G-XZ2TDGSKMS` Google tag had already
+been upgraded to its own small Tag Manager container ("Bhavano-Web"; open it from Analytics →
+Admin → Data streams → Bhavano-Web → Configure tag settings). Settings → **Add destination** →
+`AW-18351718445` created a **Google Ads** tag inside that container, firing on Initialization -
+All Pages, published as that container's version 2. Then `Google Tag AW-18351718445` was deleted
+from GTM-N46D868W, published as version 19.
+
+- **Reversible**, unlike a combine: delete that Google Ads tag in the Google tag container and
+  publish, and `python gtm_publish.py --rollback-to 18` here.
+- The `Ads - …` conversion tags (`save_search` live, six paused) are untouched. When one fires,
+  GTM loads the Ads library on demand if needed; normal page views no longer load
+  `gtag/js?id=AW-…`.
+- Checked on the live site: only `gtm.js` and `gtag/js?id=G-XZ2TDGSKMS` load. Ads remarketing hits
+  for 18351718445 still go out (`viewthroughconversion`, `rmkt/collect`, `1p-user-list`,
+  `ccm/s/collect`).
+- PageSpeed desktop (one run): **85, TBT 340 ms** (77 / 550 ms before the trim, 81 / 400 ms
+  after version 18).
+- **Watch in 1–3 days:** Google Ads → Goals → Conversions → the Google tag status, and the
+  Performance Max campaign status. Neither should show "missing a Google tag" / "Misconfigured";
+  if one does, roll back both as above. The destination shows "External account link: Not
+  linked" in the Google tag settings, which is not required for tracking.
 
 ### Version 18 (2026-12-06)
 
