@@ -97,7 +97,7 @@ export default async function LoginsPage({ searchParams }: { searchParams: Promi
             autocomplete, and the dates bound the range "last login" describes, not a column of
             its own. Sorting is the exception: those are plain links (SortableHeader), so
             clicking a column doesn't require pressing Apply. */}
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",
