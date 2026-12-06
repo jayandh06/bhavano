@@ -282,7 +282,9 @@ returned the cached report (identical to the millisecond), so this is effectivel
   Mobile TBT rose 40 → 130 ms for the same reason. Lab-only so far: real users are judged by INP,
   which the Phase 1 reporter now logs (`[inp]` lines in Loki). Options if field INP doesn't recover:
   delay tracking until first interaction or a longer idle, or trim GTM tags (two gtag configs plus
-  `gtm.js`).
+  `gtm.js`). 2026-12-06: trim steps written in
+  [gtm-container-trim.md](gtm-container-trim.md) (first-interaction loading ruled out: it is what
+  raised field INP to 242 ms).
 - Field data (CrUX, 28 days) unchanged so far: LCP 1.9 s, INP 242 ms, CLS 0.01. Re-check from
   about 2026-12-19, when half the window postdates the fixes.
 

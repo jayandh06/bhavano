@@ -31,7 +31,7 @@ function PrivacyContent() {
   );
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="5 December 2026">
+    <StaticPageLayout title="Privacy Policy" updated="6 December 2026">
       <PageSection heading="Who processes your data">
         <P>
           {entityOperatorSentence()} {LEGAL_ENTITY.legalName} is the data fiduciary responsible for the personal
@@ -162,16 +162,6 @@ function PrivacyContent() {
             On iOS we only do this if you allow tracking when the app asks. See also section 4.
           </Bullet>
           <Bullet>
-            {b("Advertising and analytics (Meta):")} our website loads the Meta Pixel for every visitor. It tells Meta
-            (Facebook and Instagram) that a page was opened: the page&rsquo;s address, the page you came from, the usual
-            details a browser sends (such as your IP address and browser type) and a cookie identifier the Pixel sets. We
-            use this to measure visits from our Meta ads, and Meta may use it under its own privacy policy. If you arrive
-            from Facebook or Instagram and then sign up, post an ad or make a purchase, we may also send Meta the click
-            identifier, the Pixel&rsquo;s browser identifier, your account id in hashed form, and your email address
-            and/or phone number in hashed (one-way encrypted) form, so Meta can attribute that result to an ad. We do not
-            send these account details for other visitors. The apps do not include the Meta Pixel.
-          </Bullet>
-          <Bullet>
             {b("Legal and safety:")} where required by law, court order or a government authority, or to protect the
             rights and safety of our users and the Platform.
           </Bullet>
@@ -187,8 +177,7 @@ function PrivacyContent() {
           On the website, we use a session cookie to keep you signed in and a cookie that remembers the city you last
           browsed. The website also loads Google Tag Manager, which runs Google&rsquo;s analytics and advertising
           measurement tags (Google Analytics and Google Ads). These may set cookies that measure visits and link a
-          sign-up or purchase back to the ad that led to it. It also loads the Meta Pixel, which sets a cookie to
-          measure visits for Meta (see section 3). You can block or delete cookies in your browser settings.
+          sign-up or purchase back to the ad that led to it. You can block or delete cookies in your browser settings.
         </P>
         <P>
           In the apps, your session is stored securely on your device instead of in a cookie. The apps do not use

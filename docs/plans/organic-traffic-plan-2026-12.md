@@ -139,4 +139,8 @@ Open:
 - In Meta Events Manager, check that automatic advanced matching is off for the dataset.
 - The Tag Manager container also has an `ahrefs tag`, which the privacy page does not mention.
 
+**2026-12-06: Meta ads stopped, Pixel to be removed.** [gtm-container-trim.md](gtm-container-trim.md) has the steps:
+delete the Pixel_Template and GA4_Config tags, keep (and rename) `GA4_Event` and `Exception - already sent to GA4`, which
+are the GA4 forwarding this section set up. `/privacy` drops the Meta paragraphs once that is published.
+
 The second Google tag (`...GA4_Config`) is also still there; it was not seen to add hits.
