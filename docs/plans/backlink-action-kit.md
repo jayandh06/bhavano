@@ -30,7 +30,7 @@ Checked 2026-12-05:
 | Wellfound | **Created 2026-12-05:** `https://wellfound.com/company/bhavano`, with the pitch and description naming India and the US |
 | AlternativeTo | **Submitted 2026-12-05** to the free queue (paid review declined); not reviewed. Alternatives: Craigslist, HotPads; the page also shows Zillow |
 | Product Hunt | Account `@bhavano` (profile saved 2026-12-05 under a person's name); email verified. **Scheduled for 2026-12-08** (seen on the pre-launch dashboard on 2026-12-05): https://www.producthunt.com/posts/new/K5WXFGCHIWI7SZSVPWH7JNNQ6BLT4OW2ID Launch draft below |
-| Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Description does not name the US. Claimed automatically for the signed-in account |
+| Tracxn | **Exists** (covered by Tracxn itself): Karur, unfunded, `www.bhavano.com`. Long description names India and the US (applied by 2026-12-06); short description edit to add "in India and the US" submitted 2026-12-06, under review. Claimed automatically for the signed-in account |
 
 Crunchbase **updated on 2026-12-05** (short description and "About the Company", both checked on the public
 page). The legal name there still reads "Finfolia technologies LLP" with a lowercase t.
