@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Script from "next/script";
 import { ThemeProvider } from "next-themes";
+import { SOCIAL_LINKS } from "@bhavano/types/socialLinks";
 import { LEGAL_ENTITY, entityAddressLines } from "@bhavano/types/legalEntity";
 import { AuthGateProvider } from "@/components/home/AuthGateProvider";
 import { VisitEntryRecorder } from "@/components/home/VisitEntryRecorder";
@@ -38,9 +39,7 @@ const COPY = marketCopy();
 const SITE_TITLE = COPY.siteTitle;
 const SITE_DESCRIPTION = COPY.siteDescription;
 const SAME_AS = [
-  "https://www.facebook.com/bhavano.facebook",
-  "https://www.instagram.com/bhavano.app/",
-  "https://www.linkedin.com/company/bhavano",
+  ...SOCIAL_LINKS.map((s) => s.url),
   "https://www.crunchbase.com/organization/bhavano",
   "https://wellfound.com/company/bhavano",
   "https://play.google.com/store/apps/details?id=com.finfolia.bhavano",

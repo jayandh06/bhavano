@@ -24,3 +24,12 @@ describe('renderEmail code block', () => {
     expect(html).toContain('&lt;b&gt;1&lt;/b&gt;');
   });
 });
+
+describe('renderEmail social links', () => {
+  it('links the brand profiles in the footer', () => {
+    const html = renderEmail({ heading: 'Hi', preheader: 'p', paragraphs: ['x'] });
+    expect(html).toContain('href="https://www.facebook.com/bhavano.facebook"');
+    expect(html).toContain('href="https://www.instagram.com/bhavano.app/"');
+    expect(html).toContain('href="https://www.linkedin.com/company/bhavano"');
+  });
+});

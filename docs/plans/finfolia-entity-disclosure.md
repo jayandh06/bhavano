@@ -182,3 +182,13 @@ the repo:
 3. The entity name on the site matches the STPL submission **character for character**
    ("Finfolia Technologies LLP" — not "Finfolia Technologies", not "Finfolia Tech LLP").
 4. Once the address is filled in, it matches the MCA record.
+
+## Social links (added 2026-12-06)
+
+Bhavano's profiles (Facebook, Instagram, LinkedIn) live in one list, `packages/types/src/socialLinks.ts`,
+which feeds: the web footer brand column (every page, India and US, and the 404 via `StaticPageLayout`),
+a "Follow us" block on `/contact`, the Organization JSON-LD `sameAs` in `app/layout.tsx`, the footer of
+every transactional email (`apps/bff/src/notifications/emailLayout.ts`, text links, since clients block
+remote images) and the mobile About screen. No X, YouTube or WhatsApp channel exists in the repo, so none
+is listed; add it to that file when one does. Links are `target="_blank" rel="noopener noreferrer"` with
+an accessible label; Playwright: `apps/web/e2e/social-links.spec.ts`.

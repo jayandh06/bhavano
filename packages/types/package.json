@@ -249,6 +249,10 @@
       "types": "./dist/legalEntity.d.ts",
       "default": "./dist/legalEntity.js"
     },
+    "./socialLinks": {
+      "types": "./dist/socialLinks.d.ts",
+      "default": "./dist/socialLinks.js"
+    },
     "./support": {
       "types": "./dist/support.d.ts",
       "default": "./dist/support.js"
