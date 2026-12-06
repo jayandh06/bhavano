@@ -3,18 +3,25 @@
 Status: **steps written 2026-12-06, not applied.** Done by hand in the GTM and Google tag web UIs
 (the user chose steps over having Claude drive the browser). Follow-up to the desktop TBT note in
 [homepage-modernization.md](homepage-modernization.md) ("PageSpeed after Phases 1–2"): GTM/gtag
-cost 642 ms of the 1.3 s of JS CPU in Lighthouse desktop.
+cost 642 ms of the 1.3 s of JS CPU in Lighthouse desktop. Meta ads are not running (user,
+2026-12-06), so everything Meta goes.
 
 Related, and not to be contradicted without reading first:
+- [organic-traffic-plan-2026-12.md](organic-traffic-plan-2026-12.md) section 7: GTM versions
+  14–17 reworked the `FB_CONVERSIONS_API-…` tags. Its `GA4_Event` tag is **not Meta**: it is
+  what sends events with no GA4 tag of their own (`post_step_view`, `ad_card_click`, …) to GA4,
+  and `Exception - already sent to GA4` stops it double-counting the 18 that have one. Both stay.
 - [consolidate-analytics-and-ads-on-gtm.md](consolidate-analytics-and-ads-on-gtm.md): why
   `Google Tag AW-18351718445` exists (Performance Max showed "missing a Google tag", fixed in
   container version 5) and why it was a separate tag.
 - [server-side-google-ads-conversion-upload.md](server-side-google-ads-conversion-upload.md) and
   `gtm_disable_ads_tags.py`: why six `Ads - …` tags are paused rather than deleted.
-- [meta-facebook-instagram-ads-test.md](meta-facebook-instagram-ads-test.md): the bff's own
-  server-side Conversions API (`apps/bff/src/ads/meta-capi.ts`) for dataset `1112805525054100`.
-- [defer-tracking-scripts.md](defer-tracking-scripts.md): GTM and the Pixel load after `load` +
-  idle. Loading them on first interaction was tried and raised field INP 159 → 242 ms; not this.
+- [meta-facebook-instagram-ads-test.md](meta-facebook-instagram-ads-test.md): the bff's
+  server-side Conversions API (`apps/bff/src/ads/meta-capi.ts`). Checked 2026-12-06: neither prod
+  `.env` sets `META_PIXEL_ID` / `META_CAPI_ACCESS_TOKEN`, so it is off and sends nothing; the code
+  stays for if Meta ads come back.
+- [defer-tracking-scripts.md](defer-tracking-scripts.md): GTM loads after `load` + idle. Loading
+  it on first interaction was tried and raised field INP 159 → 242 ms; not this.
 
 ## What loads today (measured 2026-12-06, live version 17)
 
@@ -23,39 +30,34 @@ Every page view, after `load` + idle:
 | Script | Loaded by | gzip | raw |
 |---|---|---|---|
 | `gtm.js?id=GTM-N46D868W` | `layout.tsx` | 164 KB | 494 KB |
-| `gtag/js?id=G-XZ2TDGSKMS` | `Google Tag G-XZ2TDGSKMS` (and again configured by the FB group's GA4_Config) | 198 KB | 604 KB |
+| `gtag/js?id=G-XZ2TDGSKMS` | `Google Tag G-XZ2TDGSKMS` (also configured a second time by `…-GA4_Config`) | 198 KB | 604 KB |
 | `gtag/js?id=AW-18351718445` | `Google Tag AW-18351718445` | 167 KB | 501 KB |
-| `clientParamBuilder.bundle.js` (cdn.jsdelivr.net) + POST to `mpc-pilot-…run.app/events` | `FB_CONVERSIONS_API-…-Pixel_Template` | 18 KB | 57 KB |
+| `fbevents.js` (Meta Pixel) | `FB_CONVERSIONS_API-…-Pixel_Template` (the `layout.tsx` pixel is off: `NEXT_PUBLIC_META_PIXEL_ID` unset) | 99 KB | 433 KB |
+| `clientParamBuilder.bundle.js` (cdn.jsdelivr.net) + POST to `mpc-pilot-…run.app/events` | same Pixel_Template | 18 KB | 57 KB |
 | `analytics.ahrefs.com/analytics.js` | `ahrefs tag` (kept) | 3 KB | 7 KB |
-| `fbevents.js` (Meta Pixel) | `layout.tsx`, not GTM (kept) | 99 KB | 433 KB |
 
-Read with `python gtm_audit.py` (workspace) and by decoding the public `gtm.js` (live).
+Read with `python gtm_audit.py` (workspace) and by decoding the public `gtm.js` (live). The US
+container (GTM-KX9BNXVJ) has no Meta tags.
 
 ## What changes, and why
 
-1. **Remove the Meta "Conversions API" GTM group.** Meta's GTM setup for dataset
-   `1112805525054100` installed:
-   - three tags: `FB_CONVERSIONS_API-1112805525054100-Web-Tag-Pixel_Template` (custom template
-     `cvt_5RM3Q`), `…-Web-Tag-GA4_Event` (forwards every other dataLayer event to GA4) and
-     `…-Web-Tag-GA4_Config` (a **second Google tag for G-XZ2TDGSKMS** on DOM Ready with
-     `send_page_view`);
-   - two triggers: `…-Web-Trigger-DOM_Ready`, `…-Web-Trigger-Custom_Event`;
-   - one exception trigger: `Exception - already sent to GA4`;
-   - eleven `FB_CONVERSIONS_API-…-Web-Variable-…` variables.
-
-   That GA4_Config tag is the "duplicate GA4 tag": the same measurement ID is configured twice
-   per page, once at Initialization and once at DOM Ready. The Pixel_Template is the "CAPI pilot"
-   that loads the jsdelivr bundle and posts to `mpc-pilot`. Server-side Conversions API for
-   Meta-sourced sign-ups, posted ads and purchases is already sent by the bff, and the browser
-   Pixel stays in `layout.tsx`.
-
-   **Trade-off:** Meta loses the browser-side parameter builder, which can lower Event Match
-   Quality for Pixel events from visitors who did not come from Meta ads. Check Events Manager
-   (dataset `1112805525054100`, Overview, Event Match Quality) before and a week after.
-2. **Load one gtag.js instead of two.** Combine the Ads Google tag into the GA4 one in the Google
+1. **Remove the Meta Pixel from GTM.** Delete `FB_CONVERSIONS_API-1112805525054100-Web-Tag-Pixel_Template`
+   (custom template `cvt_5RM3Q`), the template itself, and the variables only it used. That stops
+   `fbevents.js`, the jsdelivr parameter builder and the `mpc-pilot` POST: about 117 KB gzip /
+   490 KB raw per page. With Meta ads off, nothing reads that data.
+2. **Remove the second GA4 Google tag.** `FB_CONVERSIONS_API-…-Web-Tag-GA4_Config` configures
+   `G-XZ2TDGSKMS` again on DOM Ready, on top of `Google Tag G-XZ2TDGSKMS` on Initialization. The
+   `GA4_Event` tag sets its own measurement ID, so it does not need it. Section 7 of the organic
+   plan measured one `page_view` per load with both present (gtag merges a repeated config for the
+   same ID), so this saves a config pass, not a duplicate count. Check the count anyway (step 5).
+3. **Keep, and rename, the GA4 forwarding.** `FB_CONVERSIONS_API-…-Web-Tag-GA4_Event`, its
+   `…-Web-Trigger-Custom_Event` trigger, `Exception - already sent to GA4` and the
+   `…-Custom_Data_*` / `…-User_Data` variables it reads all stay. Renaming them (for example
+   `GA4 - forward other events`) stops the next person deleting them as "Meta". Renaming changes
+   nothing that serves.
+4. **Load one gtag.js instead of two.** Combine the Ads Google tag into the GA4 one in the Google
    tag settings, so `AW-18351718445` becomes a destination of the `G-XZ2TDGSKMS` tag. Then delete
-   `Google Tag AW-18351718445` in GTM. This removes one 167 KB gzip / 501 KB raw script parse from
-   every page.
+   `Google Tag AW-18351718445` in GTM: one 167 KB gzip / 501 KB raw script fewer per page.
 
    This is different from what `consolidate-analytics-and-ads-on-gtm.md` rejected: that note is
    right that a GTM `googtag` carries exactly one `tagId`. Combining happens one level up, in the
@@ -63,69 +65,84 @@ Read with `python gtm_audit.py` (workspace) and by decoding the public `gtm.js` 
    "Misconfigured" once already when Ads couldn't see a base tag, so step 6 re-checks that.
    Combining Google tags may not be undone easily: the GTM side rolls back with one command, but
    the combine itself may not.
-3. **Delete the redundant conversion linker** `POST_AD_OR_SIGNUP` (`gclidw` on
+5. **Delete the redundant conversion linker** `POST_AD_OR_SIGNUP` (`gclidw` on
    post_ad_success/signup_complete). `Conversion Linker` on All Pages already covers every page.
-4. **Paused Ads tags: see the caution before deleting.** The six paused `Ads - …` tags ship
-   inside `gtm.js` on every page, but they are a few hundred bytes each. They were paused on
-   purpose when the bff started uploading those conversions server-side, and
-   `gtm_disable_ads_tags.py --unpause` is the documented revert. Deleting them saves little and
-   removes that revert. Recommended: keep them paused. Delete only if server-side upload is
-   settled for good, and after exporting the container first (step 0).
+6. **Paused Ads tags: keep them.** The six paused `Ads - …` tags are a few hundred bytes each in
+   `gtm.js`. They were paused on purpose when the bff started uploading those conversions
+   server-side, and `gtm_disable_ads_tags.py --unpause` is the documented revert. Deleting them
+   saves little and removes that revert. Delete only if server-side upload is settled for good,
+   after the export in step 0.
 
 ## Steps
 
 0. **Back up.** GTM, container `www.bhavano.com` (GTM-N46D868W), **Admin → Export Container**,
-   choose the live version (17), and save the JSON next to the other `*_backup.json` files. Note
-   the live version number: `python gtm_publish.py --dry-run` prints it.
-1. **Meta group.** GTM → **Default Workspace → Tags**. Type `FB_CONVERSIONS_API` in the filter,
-   tick the three tags, then **⋮ → Delete**. Then **Triggers**: delete the two
-   `FB_CONVERSIONS_API-…` triggers and `Exception - already sent to GA4`. Then **Variables**:
-   delete the eleven `FB_CONVERSIONS_API-…` user-defined variables. GTM refuses to delete anything
-   still referenced, so the order is tags, then triggers, then variables. **Templates**: delete the
-   custom tag template the Pixel_Template tag used (now unused).
-2. **Conversion linker.** **Tags →** `POST_AD_OR_SIGNUP` **→ ⋮ → Delete**. Keep `Conversion
+   choose the live version (17), and save the JSON next to the other `*_backup.json` files.
+   `python gtm_publish.py --dry-run` prints the live version number.
+1. **Meta Pixel.** GTM → **Default Workspace → Tags** → `FB_CONVERSIONS_API-1112805525054100-Web-Tag-Pixel_Template`
+   → **⋮ → Delete**. Then **Templates** → the custom tag template it used → **⋮ → Delete**.
+2. **Second GA4 Google tag.** **Tags** → `FB_CONVERSIONS_API-1112805525054100-Web-Tag-GA4_Config`
+   → **⋮ → Delete**. Then **Triggers** → `FB_CONVERSIONS_API-1112805525054100-Web-Trigger-DOM_Ready`
+   → **⋮ → Delete** (only those two tags used it).
+3. **Unused variables.** **Variables** → filter `FB_CONVERSIONS_API`. Delete these, which only the
+   Pixel used: `…-Pixel_ID`, `…-Event_ID_Constant`, `…-Get_Event_ID`, `…-FBEventName`,
+   `…-FBP_Cookie`, `…-FBC_Cookie`. **Keep** `…-Custom_Data_Currency`, `…-Custom_Data_Items`,
+   `…-Custom_Data_Transaction_ID`, `…-Custom_Data_Value` and `…-User_Data`: `GA4_Event` reads
+   them. GTM refuses to delete a variable that is still referenced, which is the safety net if
+   this list is off.
+4. **Rename what stays** (optional, recommended): `…-Web-Tag-GA4_Event` → `GA4 - forward other
+   events`, `…-Web-Trigger-Custom_Event` → `CE - any event (forwarding)`.
+5. **Conversion linker.** **Tags →** `POST_AD_OR_SIGNUP` **→ ⋮ → Delete**. Keep `Conversion
    Linker`.
-3. **Combine the Google tags.** Open tagmanager.google.com, switch to the **Google tag** view (or
+6. **Combine the Google tags.** Open tagmanager.google.com, switch to the **Google tag** view (or
    in Google Ads: **Tools → Data manager → Google tag**), and open the tag for `G-XZ2TDGSKMS`.
    Under **Manage Google tag / destinations**, use **Combine with another Google tag** (or **Add
    destination**) to bring in `AW-18351718445`. The page should then list both IDs as
    destinations of one tag. If that screen offers only to make a new combined tag ID, stop: that
    would mean changing the GTM `Google Tag G-…` tag ID too, so ask before doing it.
-4. **Then delete the Ads base tag in GTM.** **Tags →** `Google Tag AW-18351718445` **→ ⋮ →
+7. **Then delete the Ads base tag in GTM.** **Tags →** `Google Tag AW-18351718445` **→ ⋮ →
    Delete**. Leave every `Ads - …` conversion tag and `Google Tag G-XZ2TDGSKMS` alone.
-5. **Preview before publishing.** GTM **Preview** on `https://www.bhavano.com/`. In Tag
-   Assistant check:
+8. **Preview before publishing.** GTM **Preview** on `https://www.bhavano.com/`. In Tag
+   Assistant and DevTools **Network** check:
    - exactly one Google tag fires (`G-XZ2TDGSKMS`) and its destinations include `AW-18351718445`;
-   - GA4 shows one `page_view` per page (not two);
-   - in DevTools **Network**, no `gtag/js?id=AW-…`, no `jsdelivr` and no `mpc-pilot` request;
+   - one `page_view` per page load;
+   - no `gtag/js?id=AW-…`, `fbevents.js`, `jsdelivr`, `facebook.com/tr` or `mpc-pilot` request;
      `googleadservices` / `ad.doubleclick.net/ccm` remarketing hits still go out;
-   - the Meta Pixel still sends `PageView` (Meta Pixel Helper or Events Manager **Test events**); the
-     Pixel_Template may also have been sending some Pixel events of its own, so note any that
-     disappear;
-   - trigger one conversion path in Preview (for example save a search) and see its `Ads - …`
-     and `GA4 - …` tags fire.
+   - an event with no GA4 tag of its own (open the post-ad form for `post_step_view`) still
+     reaches GA4 once, and a dedicated one (save a search) fires its `GA4 - …` and `Ads - …` tags
+     once each.
+
    Then publish: `python gtm_publish.py --dry-run` to see the diff against live, then
-   `python gtm_publish.py --name "Trim: drop Meta GTM group, one gtag, extra linker"` (or
+   `python gtm_publish.py --name "Trim: remove Meta Pixel, one gtag, extra linker"` (or
    **Submit → Publish** in the UI).
-6. **After publishing.**
-   - Same day: re-run PageSpeed desktop and mobile on `https://www.bhavano.com/` and compare TBT
-     (desktop 550 ms, mobile 130 ms before); record the result in this doc.
-   - Within 1–3 days: Google Ads, **Goals → Conversions** and the Performance Max campaign status
-     must not show "missing a Google tag" / "Misconfigured", and conversions keep arriving.
-   - Within a week: GA4 Realtime / page_view counts look plausible (if they halve, the duplicate
-     config was double-counting before, which is worth knowing); Meta Event Match Quality.
+9. **Privacy wording, right after publishing.** Merge and deploy the web change that drops the
+   Meta Pixel paragraphs from `/privacy` (`metaAds` now follows `NEXT_PUBLIC_META_PIXEL_ID`
+   only). Deploy it **after** the publish, not before: while GTM still loads the Pixel, the page
+   must keep saying so. The app's copy (`apps/mobile/app/privacy.tsx`) ships with the next app
+   release. Saying more than is true until then is fine; saying less is not.
+10. **After publishing.**
+    - Same day: re-run PageSpeed desktop and mobile on `https://www.bhavano.com/` and compare TBT
+      (desktop 550 ms, mobile 130 ms before); record the result here.
+    - Within 1–3 days: Google Ads, **Goals → Conversions** and the Performance Max campaign status
+      must not show "missing a Google tag" / "Misconfigured", and conversions keep arriving.
+    - Within a week: GA4 page_view and `post_step_view` counts in line with the week before.
 
 **Rollback (GTM side):** `python gtm_publish.py --rollback-to 17` republishes the current live
-version. The Google tag combine (step 3) is not undone by that; if Ads loses the base tag, a
-rollback still restores `Google Tag AW-18351718445` inside GTM, which is what fixed it in
+version. If you roll back, also roll back the privacy deploy, because the Pixel would be loading
+again. The Google tag combine (step 6) is not undone by a GTM rollback. If Ads loses its base tag,
+the rollback still restores `Google Tag AW-18351718445` inside GTM, which is what fixed it in
 version 5.
+
+**If Meta ads come back:** set `NEXT_PUBLIC_META_PIXEL_ID` (GitHub variable) for the
+`layout.tsx` pixel, which also brings the `/privacy` wording back, and `META_PIXEL_ID` /
+`META_CAPI_ACCESS_TOKEN` in the bff `.env`. Do not re-add a Pixel through GTM as well, or page
+views count twice. Re-add the app privacy paragraph.
 
 ## Expected effect
 
-- About 185 KB gzip / 560 KB raw less third-party script on every page (one gtag.js plus the
-  jsdelivr bundle), and `gtm.js` shrinks by the custom template and its 16 tags, triggers and
-  variables. One fewer cross-origin POST (`mpc-pilot`).
-- Lab TBT on desktop should drop by roughly a third of the GTM/gtag 642 ms; it is not measured
-  until step 6.
+- About 285 KB gzip / 1 MB raw less third-party script on every page (one gtag.js, `fbevents.js`
+  and the jsdelivr bundle), `gtm.js` a little smaller (one custom template, two tags, a trigger,
+  six variables), and two fewer cross-origin requests (`facebook.com/tr`, `mpc-pilot`).
+- Lab TBT on desktop should drop noticeably: the Pixel alone was 278 ms, and one gtag.js is
+  roughly a third of GTM/gtag's 642 ms. Not measured until step 10.
 - Field INP: little direct effect, since the scripts already run after load and idle. Less
   main-thread work still lowers the chance that a visitor taps while GTM is busy.

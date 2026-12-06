@@ -20,12 +20,13 @@ export default async function PrivacyPage() {
   const addressLines = entityAddressLines();
   // The paragraph about owners seeing a verified number is shown only while it is true (Admin -> Settings -> Seeker contact).
   const seekerContact = await fetchSeekerContactSettings();
-  // The India Tag Manager container loads the Meta Pixel (page views only), so the Meta wording shows wherever that container is built in,
-  // or where the site's own pixel is switched on. A build with neither does not claim it. See docs/plans/organic-traffic-plan-2026-12.md section 7.
-  const metaAds = !!(process.env.NEXT_PUBLIC_GTM_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID);
+  // The Meta wording shows only where the site's own pixel is switched on (NEXT_PUBLIC_META_PIXEL_ID). Tag Manager no longer loads a
+  // Meta Pixel: its Meta tags were removed when Meta ads stopped (docs/plans/gtm-container-trim.md). If Meta comes back through Tag
+  // Manager instead, this condition has to include it again.
+  const metaAds = !!process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="5 December 2026">
+    <StaticPageLayout title="Privacy Policy" updated="6 December 2026">
       <PageSection heading="Who processes your data">
         <p className="m-0">
           {entityOperatorSentence()} {LEGAL_ENTITY.legalName} is the data fiduciary responsible for the personal
