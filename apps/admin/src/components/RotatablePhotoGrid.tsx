@@ -186,7 +186,7 @@ export function RotatablePhotoGrid({
                       fontWeight: 700,
                       border: "none",
                       borderRadius: 6,
-                      background: "var(--green)",
+                      background: "var(--green-fill)",
                       color: "var(--on-green)",
                       cursor: saving ? "default" : "pointer",
                     }}

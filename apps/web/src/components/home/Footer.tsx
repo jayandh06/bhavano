@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Area, City } from "@bhavano/types";
+import { SocialLinks } from "@/components/SocialLinks";
 import { ENTITY_TAGLINE, entityCopyright } from "@bhavano/types/legalEntity";
 import { fetchCities } from "@/lib/bff";
 import { buildBrowsePath } from "@/lib/listingPath";
@@ -158,6 +159,7 @@ export async function Footer({
           <p className="text-[13px] text-on-green/85 leading-[1.6] m-0">
             {COPY.footerBlurb}
           </p>
+          <SocialLinks className="mt-3" />
         </div>
         {currentCityName && <LocationBlock heading={`Areas in ${currentCityName}`} items={areaItems} />}
         <LocationBlock heading="Browse Cities" items={cityItems} viewAllHref="/cities" viewAllLabel="View all cities →" />
@@ -172,7 +174,7 @@ export async function Footer({
             <Link href={postHref(currentCityName, "footer")} prefetch={false}>
               Post an ad
             </Link>
-            {COPY.indiaContent && <Link href="/tools" prefetch={false}>Tools</Link>}
+            <Link href="/tools" prefetch={false}>Tools</Link>
             <Link href="/help" prefetch={false}>Help centre</Link>
             <Link href="/about" prefetch={false}>About us</Link>
           </div>

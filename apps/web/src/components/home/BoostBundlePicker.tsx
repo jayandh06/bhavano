@@ -202,14 +202,6 @@ export function BoostBundlePicker({
 
   const referralCredit = pricing?.referralCredit ?? null;
 
-  // Admin has moved this offer onto the ad-preview step instead — see
-  // docs/plans/boost-instant-alerts-preview-selector.md. The two placements are mutually
-  // exclusive, so this post-creation picker stays hidden entirely rather than duplicating the
-  // offer.
-  // A free referral boost is still offered here — the preview-step selector can't spend one.
-  const paidOptionsHidden = !!pricing?.showSelectorOnPreview;
-  if (paidOptionsHidden && !referralCredit) return null;
-
   const freeBoostBlock = referralCredit && (
     <div className="mb-4 rounded-[10px] border-[1.5px] border-green bg-green/10 p-3.5 flex flex-col gap-2.5">
       <div className="text-[13.5px] text-text">
@@ -229,18 +221,9 @@ export function BoostBundlePicker({
       >
         {pending ? "Activating…" : `Use free ${referralCredit.days}-day Feature`}
       </button>
-      {!paidOptionsHidden && <div className="text-[12px] text-muted text-center">or pay for a longer Feature below</div>}
+      <div className="text-[12px] text-muted text-center">or pay for a longer Feature below</div>
     </div>
   );
-
-  if (paidOptionsHidden) {
-    return (
-      <div className="w-full">
-        {freeBoostBlock}
-        {error && <p className="text-[#b3413a] text-[13px] mt-0 mb-0">{error}</p>}
-      </div>
-    );
-  }
 
   return (
     <div className="w-full rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5">
@@ -352,7 +335,7 @@ export function BoostBundlePicker({
             </button>
           </form>
           {appliedCode && pricing && (
-            <p className={`text-[12px] mt-1.5 mb-0 ${option?.discountApplied ? "text-green" : "text-[#b3413a]"}`}>
+            <p className={`text-[12px] mt-1.5 mb-0 ${option?.discountApplied ? "text-green" : "text-danger"}`}>
               {option?.discountApplied
                 ? `Code ${appliedCode.toUpperCase()} applied.`
                 : `Code ${appliedCode.toUpperCase()} isn't valid, has expired or was already used.`}
@@ -361,7 +344,7 @@ export function BoostBundlePicker({
         </div>
       )}
 
-      {error && <p className="text-[#b3413a] text-[13px] mt-3 mb-0">{error}</p>}
+      {error && <p className="text-danger text-[13px] mt-3 mb-0">{error}</p>}
 
       {priceError && (
         <p className="text-[13px] text-muted mt-3 mb-0">

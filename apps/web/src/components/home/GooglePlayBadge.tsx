@@ -89,7 +89,7 @@ export function GetAppHeaderQr() {
             {store.icon}
           </a>
           <div className="absolute right-0 top-full pt-2 z-50 hidden group-hover:block group-focus-within:block">
-            <div className="w-[190px] rounded-[10px] border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)] text-center">
+            <div className="w-[190px] rounded-[10px] border border-border bg-surface p-3 shadow-raised text-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, nothing to optimise */}
               <img src={store.qr} alt={store.qrAlt} width={160} height={160} loading="lazy" className="rounded bg-white mx-auto" />
               <p className="text-[12px] text-text-soft mt-2 mb-0">Scan with your phone&apos;s camera to get the {store.label} app.</p>

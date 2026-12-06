@@ -27,6 +27,8 @@ import type {
   PageVisitHighlights,
   PageVisitSessionLogin,
   PageVisitsPage,
+  PageVisitPeriodCounts,
+  PageVisitSummaryDto,
   RateLimitSettingsDto,
   SendPostedNotificationResponseDto,
   SendPostedNotificationResultDto,
@@ -43,7 +45,9 @@ import type {
   UserLoginSummariesPage,
   UserLoginSummaryDto,
   WelcomeChannel,
+  BoostOfferMessageCardDto,
 } from '@bhavano/types';
+import { SharedQueryCache } from './shared-query-cache';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   boostPriceFor,
@@ -76,11 +80,15 @@ import { ListPageVisitsDto, PageVisitHighlightFilter, PageVisitSort } from './dt
 import {
   REQUIREMENT_SESSION_LEAD_MS,
   REQUIREMENT_SESSION_SLACK_MS,
+  sessionWindow,
   visitHighlights,
   type SessionListingFacts,
   type SessionRequirementFacts,
 } from './page-visit-highlights';
-import { groupVisitsByUser, groupVisitsByUserDay, istDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
+import { groupVisitsByUser, groupVisitsByUserDay, marketDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
+import { dailyVisitCounts, PAGE_VISIT_DAILY_SCAN_CAP } from './page-visit-daily';
+import { previousPeriod } from './page-visit-period';
+import { csvLine, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, PAGE_VISIT_EXPORT_CHUNK, pageVisitCsvRow } from './page-visit-csv';
 
 type VisitWithUser = Prisma.VisitGetPayload<{ include: { user: { select: { name: true; phone: true; email: true; deletedAt: true } } } }>;
 import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
@@ -120,7 +128,7 @@ import { UpdateInstantAlertsPricingDto } from './dto/update-instant-alerts-prici
 import { UpdateSubscriptionPlanDto } from './dto/update-subscription-plan.dto';
 import type { AgentProGrantReason } from './dto/grant-agent-pro.dto';
 import { utcMonthKey } from '../payments/payments.service';
-import { CAMPAIGN_NAMES, AD_GROUP_NAMES } from '../ads/campaign-names';
+import { CAMPAIGN_NAMES, AD_GROUP_NAMES, isMarketAdId } from '../ads/campaign-names';
 import { adIdClause } from './ad-id-filter';
 import type { PageVisitAdOptionsDto } from '@bhavano/types/pageVisitAdOptions';
 import { PushService } from '../push/push.service';
@@ -132,7 +140,14 @@ import {
   buildBoostMessageCard,
   buildExpiryReminderBody,
   buildExpiryReminderCard,
+  buildExpiryReminderEmail,
+  buildFeaturedEndedBody,
+  buildFeaturedEndedCard,
+  buildFeaturedEndedEmail,
   expiryReminderPath,
+  FEATURED_ENDED_KIND,
+  type FeaturedReminderEmail,
+  type FeaturedResults,
   type BoostMessageInput,
 } from './boost-message';
 import {
@@ -144,6 +159,7 @@ import {
 import { normalizedPhoneDigitsForSearch, buildUserSearchOr } from './user-search';
 import { isListingBoosted } from '../listings/listing-boost.util';
 import { bothAppsSell } from '@bhavano/types/market';
+import { dayInZone, zonedDayEnd, zonedDayStart } from '@bhavano/types/zonedTime';
 import { MARKET, MARKET_TIME_ZONE } from '../market/market-config';
 import { assertBothAppsSell } from '../market/payments-available';
 
@@ -201,13 +217,11 @@ function visitMatches(
   return true;
 }
 
-/** `YYYY-MM-DD` for the IST calendar day a UTC instant falls on — a fixed +05:30 shift rather
- * than `Intl`/a timezone library, since IST has no DST to account for. Used by
- * `getNotificationDailySummary` to bucket `ListingNotificationLog`/`UserNotificationLog` rows by
- * day regardless of the server's own timezone. */
-function istDateKey(d: Date): string {
-  const shifted = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
-  return shifted.toISOString().slice(0, 10);
+/** `YYYY-MM-DD` for the calendar day a UTC instant falls on in the market's zone (IST for India, Eastern for the US,
+ * daylight saving included). Used by `getNotificationDailySummary` to bucket `ListingNotificationLog`/
+ * `UserNotificationLog` rows by day regardless of the server's own timezone. */
+function marketDateKey(d: Date): string {
+  return dayInZone(d, MARKET_TIME_ZONE);
 }
 
 /** listRecentLogins is one row per user, built from an in-memory aggregate (see its own doc
@@ -322,6 +336,16 @@ const ADMIN_PAYMENT_ORDER_BY: Record<AdminPaymentSort, Prisma.PaymentOrderByWith
  * All matches are case-insensitive. `%`/`{`/`}`/`!` are operators here, not literals — there is
  * no escape, which is fine for an internal analytics view.
  */
+/** The filters of a Page visits query, as a stable cache key: everything except paging, sort and grouping. */
+const PAGE_VISIT_NON_FILTER_KEYS = new Set(['offset', 'limit', 'sort', 'groupBy']);
+function pageVisitFilterKey(query: ListPageVisitsDto): string {
+  return JSON.stringify(
+    Object.entries(query)
+      .filter(([key]) => !PAGE_VISIT_NON_FILTER_KEYS.has(key))
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
 function parseTextFilter(raw: string | undefined): Prisma.StringNullableFilter | undefined {
   let value = raw?.trim();
   if (!value) return undefined;
@@ -405,6 +429,12 @@ function promoBoostDays(settings: BoostPriceSettings): BoostDurationDays {
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
+
+  /** Page visits' window-wide average and total, shared between identical requests, kept for a minute, and computed by at most
+   * two queries at a time (see SharedQueryCache). Bursts of these used to hold every pooled DB connection for up to 75 s. */
+  private readonly pageVisitTotals = new SharedQueryCache(60_000, 2);
+  /** The session sets behind Page visits' highlight filters and summary counts (see highlightWhere). */
+  private readonly pageVisitHighlightSets = new SharedQueryCache(60_000, 3);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -607,7 +637,7 @@ export class AdminService {
   async forcePublishListing(id: string, adminId: string): Promise<ListingDetailDto> {
     const existing = await this.prisma.listing.findUnique({
       where: { id },
-      select: { id: true, publishState: true },
+      select: { id: true, publishState: true, previewOnly: true },
     });
     if (!existing) throw new NotFoundException(`Listing ${id} not found`);
 
@@ -619,7 +649,9 @@ export class AdminService {
       await this.sendModerationMessage(
         id,
         adminId,
-        'An admin published this ad without payment (fee waived / settled offline).',
+        existing.previewOnly
+          ? 'An admin published this saved ad before you posted it. No payment was taken.'
+          : 'An admin published this ad without payment (fee waived / settled offline).',
       );
     } else if (wasScheduled) {
       await this.sendModerationMessage(id, adminId, 'An admin published this ad ahead of its scheduled time.');
@@ -932,8 +964,11 @@ export class AdminService {
         adGroups.set(row.adGroupId, { campaignId: seen?.campaignId ?? row.campaignId, visits: (seen?.visits ?? 0) + row._count._all });
       }
     }
-    for (const id of Object.keys(CAMPAIGN_NAMES)) if (!campaignVisits.has(id)) campaignVisits.set(id, 0);
-    for (const id of Object.keys(AD_GROUP_NAMES)) if (!adGroups.has(id)) adGroups.set(id, { campaignId: null, visits: 0 });
+    // Known ids with no visits yet are listed too, but only this market's: India's admin shouldn't offer US campaigns.
+    for (const id of Object.keys(CAMPAIGN_NAMES)) if (!campaignVisits.has(id) && isMarketAdId(id, MARKET.id)) campaignVisits.set(id, 0);
+    for (const id of Object.keys(AD_GROUP_NAMES)) {
+      if (!adGroups.has(id) && isMarketAdId(id, MARKET.id)) adGroups.set(id, { campaignId: null, visits: 0 });
+    }
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
     return {
       campaigns: [...campaignVisits].map(([id, visits]) => ({ id, name: CAMPAIGN_NAMES[id] ?? `Campaign ${id}`, visits })).sort(byName),
@@ -949,8 +984,11 @@ export class AdminService {
     };
   }
 
-  async listPageVisits(query: ListPageVisitsDto): Promise<PageVisitsPage> {
-    const { offset, from, to, userId, identity, deviceType, os, traffic, sort, limit } = query;
+  /** The Visit filter for the Page visits screen: shared by the list and the summary, so the figures above the table always
+   * count the same rows the table shows. `withHighlight: false` leaves out the Highlights filter (the summary counts each
+   * highlight on its own). */
+  private async pageVisitWhere(query: ListPageVisitsDto, opts: { withHighlight: boolean }): Promise<Prisma.VisitWhereInput> {
+    const { from, to, userId, identity, deviceType, os, traffic } = query;
 
     // Resolved up front, not a relation `some` filter: PageView.sessionId is deliberately not a
     // Prisma relation to Visit (see PageView's own schema comment), so "any page view in this
@@ -1032,7 +1070,7 @@ export class AdminService {
       where.AND = [...existing, ...adClauses];
     }
 
-    if (query.highlight) {
+    if (query.highlight && opts.withHighlight) {
       const existing = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
       where.AND = [...existing, await this.highlightWhere(query.highlight, new Date())];
     }
@@ -1048,12 +1086,20 @@ export class AdminService {
       };
     }
 
+    return where;
+  }
+
+  async listPageVisits(query: ListPageVisitsDto): Promise<PageVisitsPage> {
+    const { offset, from, to, traffic, sort, limit } = query;
+    const where = await this.pageVisitWhere(query, { withHighlight: true });
+
     // The average below honours the date range and the crawler filter, and nothing else — see
     // `PageVisitsPage.avgPageViewsPerSession`'s doc comment. Joining Visit to PageView is what
     // makes the crawler part possible at all (PageView itself carries no isBot), and it has to:
     // crawlers are one page view per session by construction, so including them pins the average
     // at ~1.0 and makes the headline number on this screen meaningless.
-    const [avgRow] = await this.prisma.$queryRaw<{ views: number; sessions: number }[]>`
+    // Depends on from/to/traffic only, so that is its whole cache key: paging, sorting and every other filter reuse it.
+    const [avgRow] = await this.pageVisitTotals.get(`avg:${from ?? ''}|${to ?? ''}|${traffic ?? ''}`, async () => this.prisma.$queryRaw<{ views: number; sessions: number }[]>`
       SELECT COUNT(pv.id)::int AS views, COUNT(DISTINCT v."sessionId")::int AS sessions
       FROM "Visit" v
       LEFT JOIN "PageView" pv ON pv."sessionId" = v."sessionId"
@@ -1064,7 +1110,7 @@ export class AdminService {
              OR (${traffic}::text = 'humans' AND v."isBot" = false)
              OR (${traffic}::text = 'js_confirmed' AND v."jsConfirmedAt" IS NOT NULL)
              OR (${traffic}::text = 'bots' AND v."isBot" = true)
-             OR (${traffic}::text = 'unclassified' AND v."isBot" IS NULL))`;
+             OR (${traffic}::text = 'unclassified' AND v."isBot" IS NULL))`);
 
     if (query.groupBy === 'user' || query.groupBy === 'user_day') {
       const grouped = await this.listPageVisitsGrouped(where, offset ?? 0, limit, query.groupBy === 'user_day');
@@ -1079,13 +1125,144 @@ export class AdminService {
         skip: offset ?? 0,
         take: limit,
       }),
-      this.prisma.visit.count({ where }),
+      // Keyed on every filter but not the page or sort, which do not change the total.
+      this.pageVisitTotals.get(`count:${pageVisitFilterKey(query)}`, () =>
+        this.prisma.visit.count({ where }),
+      ),
     ]);
 
     return {
       items: await this.buildPageVisitItems(rows),
       total,
       avgPageViewsPerSession: avgRow && avgRow.sessions > 0 ? avgRow.views / avgRow.sessions : null,
+    };
+  }
+
+  /**
+   * The Page visits rows for these filters as CSV (B7 in docs/plans/admin-page-visits-v2-and-dark-theme.md): one line per
+   * session in the chosen sort, whatever the screen's grouping, up to PAGE_VISIT_EXPORT_CAP. Lines are produced a chunk at a
+   * time so a large export never sits in memory whole. The columns hold no email, phone, IP or name (page-visit-csv.ts).
+   */
+  async pageVisitExport(query: ListPageVisitsDto): Promise<{ filename: string; lines: AsyncGenerator<string> }> {
+    const where = await this.pageVisitWhere(query, { withHighlight: true });
+    const total = await this.prisma.visit.count({ where });
+    const capped = total > PAGE_VISIT_EXPORT_CAP;
+    const day = (iso: string | undefined) => (iso ? iso.slice(0, 10) : 'all');
+    const filename = `page-visits-${MARKET.id}-${day(query.from)}-to-${day(query.to)}${capped ? `-newest-${PAGE_VISIT_EXPORT_CAP}` : ''}.csv`;
+    const orderBy = PAGE_VISIT_ORDER_BY[query.sort ?? 'lastActivity_desc'];
+    const wanted = Math.min(total, PAGE_VISIT_EXPORT_CAP);
+    const build = (rows: VisitWithUser[]) => this.buildPageVisitItems(rows);
+    const prisma = this.prisma;
+
+    async function* lines(): AsyncGenerator<string> {
+      // A byte-order mark, so Excel opens the file as UTF-8 (city names, paths in other scripts).
+      yield `\uFEFF${csvLine([...PAGE_VISIT_CSV_HEADER])}`;
+      for (let offset = 0; offset < wanted; offset += PAGE_VISIT_EXPORT_CHUNK) {
+        const rows = await prisma.visit.findMany({
+          where,
+          include: { user: { select: { name: true, phone: true, email: true, deletedAt: true } } },
+          orderBy,
+          skip: offset,
+          take: Math.min(PAGE_VISIT_EXPORT_CHUNK, wanted - offset),
+        });
+        if (rows.length === 0) return;
+        yield (await build(rows)).map((v) => pageVisitCsvRow(v, MARKET_TIME_ZONE)).join('');
+      }
+    }
+    return { filename, lines: lines() };
+  }
+
+  /** The figures above the Page visits table (B1 in docs/plans/admin-page-visits-v2-and-dark-theme.md), for the same filters
+   * as the list. Highlight counts leave out an applied Highlights filter, so picking "Ad posted" still shows how many were
+   * featured, purchased and so on. Separate from the list endpoint so paging through the table stays cheap. */
+  /** The summary's headline numbers for one set of filters: run for the range and again for the period before it. */
+  private async pageVisitCounts(query: ListPageVisitsDto, now: Date): Promise<PageVisitPeriodCounts> {
+    const [where, base] = await Promise.all([
+      this.pageVisitWhere(query, { withHighlight: true }),
+      this.pageVisitWhere(query, { withHighlight: false }),
+    ]);
+    const and = (...clauses: Prisma.VisitWhereInput[]): Prisma.VisitWhereInput => ({ AND: clauses });
+    const highlightKeys = ['ad', 'featured', 'requirement', 'purchased', 'purchased_here', 'active'] as const;
+    const [sessions, loggedInSessions, users, highlightCounts] = await Promise.all([
+      this.prisma.visit.count({ where }),
+      this.prisma.visit.count({ where: and(where, { userId: { not: null } }) }),
+      this.prisma.visit.groupBy({ by: ['userId'], where: and(where, { userId: { not: null } }) }),
+      Promise.all(
+        highlightKeys.map(async (key) => this.prisma.visit.count({ where: and(base, await this.highlightWhere(key, now)) })),
+      ),
+    ]);
+    const [ad, featured, requirement, purchased, purchasedHere, active] = highlightCounts;
+    return {
+      sessions,
+      loggedInSessions,
+      uniqueUsers: users.length,
+      highlights: { ad, featured, requirement, purchased, purchasedHere, active },
+    };
+  }
+
+  async pageVisitSummary(query: ListPageVisitsDto): Promise<PageVisitSummaryDto> {
+    const where = await this.pageVisitWhere(query, { withHighlight: true });
+    const and = (...clauses: Prisma.VisitWhereInput[]): Prisma.VisitWhereInput => ({ AND: clauses });
+    const now = new Date();
+    // B8: the same figures for the same-length window just before, with every other filter unchanged.
+    const before = previousPeriod(query.from, query.to);
+
+    const [counts, previous, sources, landings, campaigns, dailyRows] = await Promise.all([
+      this.pageVisitCounts(query, now),
+      before ? this.pageVisitCounts({ ...query, ...before }, now) : Promise.resolve(null),
+      this.prisma.visit.groupBy({
+        by: ['source', 'medium'],
+        where,
+        _count: { _all: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 5,
+      }),
+      this.prisma.visit.groupBy({
+        by: ['landingPath'],
+        where: and(where, { landingPath: { not: null } }),
+        _count: { _all: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 5,
+      }),
+      this.prisma.visit.groupBy({
+        by: ['campaignId'],
+        where: and(where, { campaignId: { not: null } }),
+        _count: { _all: true },
+        orderBy: { _count: { id: 'desc' } },
+        take: 5,
+      }),
+      // The trend (B2) buckets by market-local day, which Prisma's groupBy can't, so it reads three small columns per
+      // session, newest first, up to a cap.
+      this.prisma.visit.findMany({
+        where,
+        select: { lastActivityAt: true, createdAt: true, userId: true },
+        orderBy: [{ lastActivityAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+        take: PAGE_VISIT_DAILY_SCAN_CAP + 1,
+      }),
+    ]);
+
+    const dailyCapped = dailyRows.length > PAGE_VISIT_DAILY_SCAN_CAP;
+    const daily = dailyVisitCounts(
+      dailyRows.slice(0, PAGE_VISIT_DAILY_SCAN_CAP).map((r) => ({ at: r.lastActivityAt ?? r.createdAt, userId: r.userId })),
+      { from: query.from, to: query.to, timeZone: MARKET_TIME_ZONE, capped: dailyCapped },
+    );
+
+    return {
+      ...counts,
+      previous: previous && before ? { ...previous, from: before.from, to: before.to } : null,
+      topSources: sources.map((r) => ({
+        value: r.source ?? '',
+        label: r.source ? (r.medium ? `${r.source} / ${r.medium}` : r.source) : '(none)',
+        sessions: r._count._all,
+      })),
+      topLandingPaths: landings.map((r) => ({ value: r.landingPath!, label: r.landingPath!, sessions: r._count._all })),
+      topCampaigns: campaigns.map((r) => ({
+        value: r.campaignId!,
+        label: CAMPAIGN_NAMES[r.campaignId!] ?? r.campaignId!,
+        sessions: r._count._all,
+      })),
+      daily,
+      dailyCapped,
     };
   }
 
@@ -1199,7 +1376,7 @@ export class AdminService {
     const items = pageGroups.map((g) => {
       const merged = mergeVisitGroup(g.ids.map((id) => byId.get(id)).filter((i): i is PageVisitDto => !!i));
       // The day label goes on a logged-in row only; a visit nobody logged in on is not a day's worth of one person.
-      return perDay && merged?.userId ? { ...merged, groupedDay: istDay(new Date(merged.createdAt)) } : merged;
+      return perDay && merged?.userId ? { ...merged, groupedDay: marketDay(new Date(merged.createdAt)) } : merged;
     });
     return { items: items.filter((i) => !!i), total: groups.length, groupedScanCapped: capped };
   }
@@ -1264,21 +1441,51 @@ export class AdminService {
       featured: () => bySessions({ listingBoosts: { some: {} } }),
       requirement: async () => {
         // A requirement belongs to the visit its seeker was logged into when it was created (no session id is stored on it).
+        // Driven from the few requirements to their seekers' visits (Visit.userId, or a session they logged into), not from
+        // all of Visit: the old `Visit JOIN Requirement ON <time range> AND (userId OR EXISTS login)` probed every visit
+        // (plan cost 90M, ~20 s on India's 700k visits; this one ~6k). Same rows: the same window, the same two ways in.
         const rows = await this.prisma.$queryRaw<{ sessionId: string }[]>`
-          SELECT DISTINCT v."sessionId"
-          FROM "Requirement" r
-          JOIN "Visit" v
-            ON r."createdAt" >= v."createdAt" - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
-           AND r."createdAt" <= COALESCE(v."lastActivityAt", v."createdAt") + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')
-           AND (v."userId" = r."seekerId"
-                OR EXISTS (SELECT 1 FROM "LoginEvent" le WHERE le."sessionId" = v."sessionId" AND le."userId" = r."seekerId"))`;
+          WITH r AS (SELECT "createdAt", "seekerId" AS uid FROM "Requirement"),
+          cand AS (
+            SELECT r."createdAt" AS at, v."sessionId", v."createdAt" AS vc, v."lastActivityAt" AS vl
+            FROM r JOIN "Visit" v ON v."userId" = r.uid
+            UNION ALL
+            SELECT r."createdAt", v."sessionId", v."createdAt", v."lastActivityAt"
+            FROM r JOIN "LoginEvent" le ON le."userId" = r.uid JOIN "Visit" v ON v."sessionId" = le."sessionId"
+          )
+          SELECT DISTINCT "sessionId" FROM cand
+          WHERE at >= vc - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
+            AND at <= COALESCE(vl, vc) + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')`;
         return { sessionId: { in: rows.map((r) => r.sessionId) } };
       },
       purchased: async () => byUsers(await this.usersWithPurchase()),
+      purchased_here: async () => {
+        // A session in which one of its accounts opened a checkout that was paid (the same window as sessionWindow()).
+        // Driven from the paid payments, like `requirement` above (old plan cost 264M; this one ~6k).
+        const rows = await this.prisma.$queryRaw<{ sessionId: string }[]>`
+          WITH r AS (SELECT "createdAt", "userId" AS uid FROM "Payment" WHERE "status" = 'paid' AND "amount" > 0),
+          cand AS (
+            SELECT r."createdAt" AS at, v."sessionId", v."createdAt" AS vc, v."lastActivityAt" AS vl
+            FROM r JOIN "Visit" v ON v."userId" = r.uid
+            UNION ALL
+            SELECT r."createdAt", v."sessionId", v."createdAt", v."lastActivityAt"
+            FROM r JOIN "LoginEvent" le ON le."userId" = r.uid JOIN "Visit" v ON v."sessionId" = le."sessionId"
+          )
+          SELECT DISTINCT "sessionId" FROM cand
+          WHERE at >= vc - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
+            AND at <= COALESCE(vl, vc) + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')`;
+        return { sessionId: { in: rows.map((r) => r.sessionId) } };
+      },
       active: async () => byUsers(await this.usersWithActivePurchase(now)),
     };
-    if (highlight !== 'any') return clauses[highlight]();
-    return { OR: await Promise.all(Object.values(clauses).map((build) => build())) };
+    // None of these depends on the date window, and the summary needs every one twice (this period and the previous), so
+    // each set is shared and kept for a minute (SharedQueryCache), instead of being rebuilt for every count on every load.
+    const cached = (key: Exclude<PageVisitHighlightFilter, 'any'>) =>
+      this.pageVisitHighlightSets.get(`highlight:${key}`, clauses[key]);
+    if (highlight !== 'any') return cached(highlight);
+    // `purchased_here` is a subset of `purchased`, so "any highlight" doesn't need it (or its query).
+    const anyOf = (Object.keys(clauses) as Exclude<PageVisitHighlightFilter, 'any'>[]).filter((key) => key !== 'purchased_here');
+    return { OR: await Promise.all(anyOf.map((key) => cached(key))) };
   }
 
   /** Highlights for the page of visits on screen, in five small queries scoped to those sessions and accounts:
@@ -1300,7 +1507,8 @@ export class AdminService {
     }
     const allUserIds = [...new Set([...userIdsBySession.values()].flat())];
 
-    const [listings, requirements, paidUserIds, activeUserIds] = await Promise.all([
+    const earliest = new Date(Math.min(...visits.map((v) => v.createdAt.getTime())) - REQUIREMENT_SESSION_LEAD_MS);
+    const [listings, requirements, paidUserIds, activeUserIds, payments] = await Promise.all([
       this.prisma.listing.findMany({
         where: { createSessionId: { in: visits.map((v) => v.sessionId) } },
         select: {
@@ -1323,6 +1531,12 @@ export class AdminService {
         : Promise.resolve([] as { seekerId: string; createdAt: Date; status: string; expiresAt: Date }[]),
       allUserIds.length ? this.usersWithPurchase(allUserIds) : new Set<string>(),
       allUserIds.length ? this.usersWithActivePurchase(now, allUserIds) : new Set<string>(),
+      allUserIds.length
+        ? this.prisma.payment.findMany({
+            where: { userId: { in: allUserIds }, status: 'paid', amount: { gt: 0 }, createdAt: { gte: earliest } },
+            select: { userId: true, createdAt: true },
+          })
+        : Promise.resolve([] as { userId: string; createdAt: Date }[]),
     ]);
 
     const listingsBySession = new Map<string, SessionListingFacts[]>();
@@ -1341,9 +1555,13 @@ export class AdminService {
     // A requirement counts for the session its seeker was in when it was saved: created between the visit's start and its last
     // activity (with a little slack either side).
     const requirementsFor = (v: (typeof visits)[number], userIds: string[]): SessionRequirementFacts[] => {
-      const from = v.createdAt.getTime() - REQUIREMENT_SESSION_LEAD_MS;
-      const to = (v.lastActivityAt ?? v.createdAt).getTime() + REQUIREMENT_SESSION_SLACK_MS;
+      const { from, to } = sessionWindow(v);
       return requirements.filter((r) => userIds.includes(r.seekerId) && r.createdAt.getTime() >= from && r.createdAt.getTime() <= to);
+    };
+    // Same matching for a purchase: a paid checkout one of the session's accounts opened while the session was running.
+    const paidIn = (v: (typeof visits)[number], userIds: string[]): boolean => {
+      const { from, to } = sessionWindow(v);
+      return payments.some((p) => userIds.includes(p.userId) && p.createdAt.getTime() >= from && p.createdAt.getTime() <= to);
     };
     for (const v of visits) {
       result.set(
@@ -1353,6 +1571,7 @@ export class AdminService {
           requirements: requirementsFor(v, userIdsBySession.get(v.sessionId) ?? []),
           userIds: userIdsBySession.get(v.sessionId) ?? [],
           paidUserIds,
+          paidInSession: paidIn(v, userIdsBySession.get(v.sessionId) ?? []),
           activeUserIds,
           now,
         }),
@@ -1558,7 +1777,7 @@ export class AdminService {
       { email: number; whatsapp: number; push: number; inApp: number }
     >();
     for (const row of [...listingLogs, ...userLogs]) {
-      const key = istDateKey(row.sentAt);
+      const key = marketDateKey(row.sentAt);
       const entry = byDate.get(key) ?? {
         email: 0,
         whatsapp: 0,
@@ -1577,15 +1796,16 @@ export class AdminService {
       .map(([date, counts]) => ({ date, ...counts }));
   }
 
-  /** The actual notification sends for one IST calendar day (`YYYY-MM-DD`) — the lazy drill-down
+  /** The actual notification sends for one calendar day (`YYYY-MM-DD`) in the market's zone — the lazy drill-down
    * behind `getNotificationDailySummary`'s per-day counts, fetched only when that day is clicked,
    * mirroring `PageVisitsTable`'s own fetch-once-per-row cache on the admin UI side. */
   async getNotificationDayDetail(
     date: string,
     filters: Pick<NotificationLogQueryDto, 'channel' | 'kind' | 'userId'> = {},
   ): Promise<NotificationLogEntryDto[]> {
-    const dayStart = new Date(`${date}T00:00:00+05:30`);
-    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    // Bounds in the market's zone; a US day on which the clocks change is 23 or 25 hours long, not 24.
+    const dayStart = new Date(zonedDayStart(date, MARKET_TIME_ZONE));
+    const dayEnd = new Date(new Date(zonedDayEnd(date, MARKET_TIME_ZONE)).getTime() + 1);
     const { channel, kind, userId } = filters;
     const commonWhere = {
       sentAt: { gte: dayStart, lt: dayEnd },
@@ -2478,44 +2698,120 @@ export class AdminService {
     });
   }
 
-  /** The "your Featured ad is ending" in-app message (docs/plans/featured-expiry-reminder.md): same announcement thread, push and
-   * unread update as the Boost message, with a Renew button. Returns false when the ad is gone or not worth messaging. The caller
-   * (FeaturedExpiryReminderJob) owns the once-per-period rule; this writes the log row it reads. */
+  /** The "your Featured ad is ending" message (docs/plans/featured-expiry-reminder.md): the in-app announcement with a Renew button
+   * (same push and unread update as the Boost message), and an email copy when the owner has an address. Returns false when the ad is
+   * gone or not worth messaging. The caller (FeaturedExpiryReminderJob) owns the once-per-period rule; this writes the log rows. */
   async sendFeaturedExpiryReminder(listingId: string, daysLeft: number, adminId: string): Promise<boolean> {
     if (!bothAppsSell(MARKET)) return false;
+    const context = await this.featuredReminderContext(listingId);
+    if (!context) return false;
+    const { listing, base, boostedUntil } = context;
+    const input = { ...base, daysLeft, endsOn: formatOfferEnd(boostedUntil) };
+    const inApp = { ...input, renewLink: context.link(expiryReminderPath(listing.id)) };
+    await this.deliverFeaturedReminder({
+      listing,
+      adminId,
+      kind: `featured_expiry_${daysLeft}d`,
+      body: buildExpiryReminderBody(inApp),
+      card: (imageUrl) => buildExpiryReminderCard(inApp, { id: listing.id, category: listing.category, imageUrl }),
+      email: buildExpiryReminderEmail({ ...input, renewLink: context.link(expiryReminderPath(listing.id, 'featured_expiry_email')) }),
+    });
+    return true;
+  }
+
+  /** The follow-up the day after a Featured period ends, in-app and by email. Same contract as `sendFeaturedExpiryReminder`. */
+  async sendFeaturedEndedMessage(listingId: string, adminId: string): Promise<boolean> {
+    if (!bothAppsSell(MARKET)) return false;
+    const context = await this.featuredReminderContext(listingId);
+    if (!context) return false;
+    const { listing, base, boostedUntil } = context;
+    const input = { ...base, endedOn: formatOfferEnd(boostedUntil) };
+    const inApp = { ...input, renewLink: context.link(expiryReminderPath(listing.id)) };
+    await this.deliverFeaturedReminder({
+      listing,
+      adminId,
+      kind: FEATURED_ENDED_KIND,
+      body: buildFeaturedEndedBody(inApp),
+      card: (imageUrl) => buildFeaturedEndedCard(inApp, { id: listing.id, category: listing.category, imageUrl }),
+      email: buildFeaturedEndedEmail({ ...input, renewLink: context.link(expiryReminderPath(listing.id, 'featured_expiry_email')) }),
+    });
+    return true;
+  }
+
+  /** What both Featured messages need: the ad, the renewal price and what the ad got while Featured. Null when there is nothing to send. */
+  private async featuredReminderContext(listingId: string) {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
-      include: { city: true, area: true, owner: { select: { phone: true } } },
+      include: {
+        city: true,
+        area: true,
+        owner: { select: { phone: true, email: true, name: true } },
+        listingBoosts: { orderBy: { boostedFrom: 'desc' }, take: 1, select: { boostedFrom: true } },
+      },
     });
-    if (!listing || !listing.boostedUntil || listing.owner.phone === BULK_IMPORT_OWNER_PHONE) return false;
+    if (!listing || !listing.boostedUntil || listing.owner.phone === BULK_IMPORT_OWNER_PHONE) return null;
     const boostPrices = await this.boostPricingSettingsService.getSettings();
     const renewDays = promoBoostDays(boostPrices);
-    const input = {
-      title: listing.title,
-      location: `${listing.area.name}, ${listing.city.name}`,
-      daysLeft,
-      endsOn: formatOfferEnd(listing.boostedUntil),
-      renewDays,
-      renewPrice: boostPriceFor(listing.category, renewDays, boostPrices),
-      renewLink: `${process.env.PUBLIC_SITE_URL ?? 'https://www.bhavano.com'}${expiryReminderPath(listing.id)}`,
+    const since = listing.listingBoosts?.[0]?.boostedFrom;
+    const site = process.env.PUBLIC_SITE_URL ?? 'https://www.bhavano.com';
+    return {
+      listing,
+      boostedUntil: listing.boostedUntil,
+      link: (path: string) => `${site}${path}`,
+      base: {
+        title: listing.title,
+        location: `${listing.area.name}, ${listing.city.name}`,
+        renewDays,
+        renewPrice: boostPriceFor(listing.category, renewDays, boostPrices),
+        results: since ? await this.featuredResults(listing.id, listing.ownerId, since, listing.boostedUntil) : undefined,
+      },
     };
+  }
+
+  /** Distinct people other than the owner within the period. A failed count drops the figures, never the message. */
+  private async featuredResults(listingId: string, ownerId: string, from: Date, to: Date): Promise<FeaturedResults | undefined> {
+    const createdAt = { gte: from, lte: to };
+    try {
+      const [viewers, interests, reveals] = await Promise.all([
+        this.prisma.listingView.groupBy({ by: ['viewerKey'], where: { listingId, createdAt, viewerKey: { not: `user:${ownerId}` } } }),
+        this.prisma.listingInterest.count({ where: { listingId, createdAt, userId: { not: ownerId } } }),
+        this.prisma.contactReveal.count({ where: { listingId, createdAt, userId: { not: ownerId } } }),
+      ]);
+      return { views: viewers.length, interests, reveals };
+    } catch (error) {
+      this.logger.warn(`Featured results unavailable for listing ${listingId}: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  }
+
+  /** The in-app announcement first (it is what the job's once-per-period rule reads), then the email, best-effort. */
+  private async deliverFeaturedReminder(params: {
+    listing: { id: string; owner: { email: string | null; name: string | null; phone: string | null } };
+    adminId: string;
+    kind: string;
+    body: string;
+    card: (imageUrl: string | null) => BoostOfferMessageCardDto;
+    email: FeaturedReminderEmail;
+  }): Promise<void> {
+    const { listing, adminId, kind, body, card, email } = params;
     const imageUrl = await this.messagingService.getListingPushImageUrl(listing.id).catch(() => undefined);
     const { conversationId, message, recipientId, listingTitle } = await this.messagingService.sendAnnouncement(
       listing.id,
       adminId,
-      buildExpiryReminderBody(input),
-      buildExpiryReminderCard(input, { id: listing.id, category: listing.category, imageUrl: imageUrl ?? null }),
+      body,
+      card(imageUrl ?? null),
     );
     this.deliverStaffMessage({ conversationId, message, recipientId, listingId: listing.id, listingTitle, imageUrl });
     await this.prisma.listingNotificationLog.create({
-      data: {
-        listingId: listing.id,
-        kind: `featured_expiry_${daysLeft}d`,
-        channel: IN_APP_CHANNEL,
-        providerMessageId: message.id,
-      },
+      data: { listingId: listing.id, kind, channel: IN_APP_CHANNEL, providerMessageId: message.id },
     });
-    return true;
+    try {
+      if (await this.notificationsService.sendFeaturedReminderEmail(listing.owner, email)) {
+        await this.prisma.listingNotificationLog.create({ data: { listingId: listing.id, kind, channel: 'email' } });
+      }
+    } catch (error) {
+      this.logger.warn(`Featured reminder email failed for listing ${listing.id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   /** "How was posting this ad?" (docs/plans/post-ad-experience-feedback.md): the same announcement thread, push and unread update as

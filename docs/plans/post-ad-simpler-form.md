@@ -205,6 +205,8 @@ The map is where the most people stop (116 sessions, median 63s). Proposals, che
 - **To check before building:** the app's own map component (only the web picker was read), and that search suggestions work for smaller
   localities (the search is restricted to supported areas).
 - Measure it with a new `location_set` event and time-to-pin, so we see whether the stop is the map being hard or being unfamiliar.
+  **Built 2026-12-05 as `pin_set`** (with the way the pin was placed and the time), plus taps counting as the last field touched and
+  no placeholder pin before one is placed; see [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) section 7.
 Needs a look at the actual map screen on a phone before choosing; see decision 2 in section 8.
 
 ### 4.7 Optional, separate decision: review which attributes are truly required

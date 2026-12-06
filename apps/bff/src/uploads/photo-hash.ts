@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
+import { photoRejectMessage } from '@bhavano/types/photoFormats';
+import { logPhotoRejected } from './photo-rejection';
 
 /** 64-bit difference-hash (dHash): resize to 9x8 grayscale and compare adjacent pixels
  * per row. Cheap, dependency-light perceptual hash — good enough to catch identical or
@@ -15,7 +17,8 @@ export async function computeDHash(buffer: Buffer): Promise<string> {
     // A truncated or corrupt image (e.g. a phone upload cut off mid-file) makes libvips throw
     // ("VipsJpeg: premature end of JPEG image"). That is the client's file, not a server fault, so
     // it must be a 400 the wizard can show, not a 500 that loses the lead at the publish step.
-    throw new BadRequestException('This photo looks damaged or incomplete. Please choose it again, or pick a different photo.');
+    logPhotoRejected('damaged', { bytes: buffer.length });
+    throw new BadRequestException(photoRejectMessage('damaged'));
   }
   const { data, info } = decoded;
 

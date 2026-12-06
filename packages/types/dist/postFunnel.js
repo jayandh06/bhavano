@@ -17,6 +17,8 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
     const firstTouchMs = [];
     const blockerMap = new Map();
     const exitMap = new Map();
+    const pinSessions = new Set();
+    const pinMethodMap = new Map();
     for (const { sessionId, path } of events) {
         const e = parse(path);
         if (!e)
@@ -37,11 +39,20 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
         }
         else if (e.event === "details_exit" && !previewSessionIds.has(sessionId)) {
             const key = e.field ?? "";
-            const row = exitMap.get(key) ?? { field: e.field, sessions: new Set(), ms: [] };
+            const row = exitMap.get(key) ?? { field: e.field, sessions: new Set(), ms: [], left: [] };
             row.sessions.add(sessionId);
             if (e.ms !== null)
                 row.ms.push(e.ms);
+            if (e.left !== undefined && e.left !== null)
+                row.left.push(e.left);
             exitMap.set(key, row);
+        }
+        else if (e.event === "pin_set") {
+            pinSessions.add(sessionId);
+            const method = e.field ?? "(unknown)";
+            const set = pinMethodMap.get(method) ?? new Set();
+            set.add(sessionId);
+            pinMethodMap.set(method, set);
         }
     }
     const firstTouch = median(firstTouchMs);
@@ -49,6 +60,10 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
         sessionsTouched: touched.size,
         sessionsBlocked: blocked.size,
         medianSecondsToFirstTouch: firstTouch === null ? null : Math.round(firstTouch / 1000),
+        sessionsPinSet: pinSessions.size,
+        pinMethods: [...pinMethodMap.entries()]
+            .map(([method, sessions]) => ({ method, sessions: sessions.size }))
+            .sort((a, b) => b.sessions - a.sessions),
         blockers: [...blockerMap.values()]
             .map((r) => ({ field: r.field, category: r.category, sessions: r.sessions.size, taps: r.taps }))
             .sort((a, b) => b.sessions - a.sessions || b.taps - a.taps)
@@ -56,7 +71,13 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
         exits: [...exitMap.values()]
             .map((r) => {
             const m = median(r.ms);
-            return { field: r.field, sessions: r.sessions.size, medianSeconds: m === null ? null : Math.round(m / 1000) };
+            return {
+                field: r.field,
+                sessions: r.sessions.size,
+                medianSeconds: m === null ? null : Math.round(m / 1000),
+                withPin: [...r.sessions].filter((id) => pinSessions.has(id)).length,
+                medianLeft: median(r.left),
+            };
         })
             .sort((a, b) => b.sessions - a.sessions)
             .slice(0, 20),

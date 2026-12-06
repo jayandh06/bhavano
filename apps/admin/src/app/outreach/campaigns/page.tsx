@@ -13,7 +13,7 @@ const STATUS_COLORS: Record<string, string> = {
   draft: "var(--muted)",
   scheduled: "var(--text-soft)",
   running: "var(--green)",
-  paused: "#b3413a",
+  paused: "var(--danger)",
   completed: "var(--muted)",
 };
 
@@ -102,8 +102,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                           style={{
                             fontSize: 11,
                             fontWeight: 700,
-                            color: "#b3413a",
-                            border: "1px solid #b3413a",
+                            color: "var(--danger)",
+                            border: "1px solid var(--danger)",
                             borderRadius: 6,
                             padding: "2px 8px",
                           }}

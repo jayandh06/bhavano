@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Readable } from 'node:stream';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { SEND_WINDOW_MESSAGE, isWithinPromotionalSendWindow } from '../outreach/send-window';
 import type {
   AdminConversationRowsPage,
@@ -30,6 +31,7 @@ import type {
   UserLoginSummariesPage,
   MessageDto,
   PageVisitsPage,
+  PageVisitSummaryDto,
   OutreachCampaignDto,
   OutreachCampaignsPage,
   OutreachContactDto,
@@ -411,6 +413,23 @@ export class AdminController {
   @Get('page-visits')
   listPageVisits(@Query() query: ListPageVisitsDto): Promise<PageVisitsPage> {
     return this.adminService.listPageVisits(query);
+  }
+
+  /** The rows for these filters as a CSV download (B7), without email, phone, IP or names. Before
+   * `page-visits/:sessionId/trail` so "export" is never read as a session id. */
+  @Get('page-visits/export')
+  async exportPageVisits(@Query() query: ListPageVisitsDto): Promise<StreamableFile> {
+    const { filename, lines } = await this.adminService.pageVisitExport(query);
+    return new StreamableFile(Readable.from(lines), {
+      type: 'text/csv; charset=utf-8',
+      disposition: `attachment; filename="${filename}"`,
+    });
+  }
+
+  /** Before `page-visits/:sessionId/trail` so "summary" is never read as a session id. */
+  @Get('page-visits/summary')
+  pageVisitSummary(@Query() query: ListPageVisitsDto): Promise<PageVisitSummaryDto> {
+    return this.adminService.pageVisitSummary(query);
   }
 
   @Get('page-visits/ad-options')

@@ -1,5 +1,7 @@
 # Pending-checkout payment reminder ("finish posting your ad")
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): ads only previewed get different wording by email and push. They never get this WhatsApp template; a phone-only seller gets the separate `preview_saved_reminder_v1` instead.
+
 ## Context
 
 A listing that needs a platform fee or an elected Boost stays in `publishState: 'pending_checkout'`
@@ -197,3 +199,10 @@ OAuth error 200 (`API access blocked`) for both the sender lookup and token-perm
 The app now routes this reminder through MSG91 like welcome and ad-posted notifications. Meta
 template approval does not automatically provide an MSG91 template namespace; the MSG91 dashboard
 template configuration is still required before this route can send.
+
+**Fix (2026-12-05): doubled button URL.** The approved `pending_checkout_reminder_v3` button is
+`https://www.bhavano.com/my-listings?openPublishCheckout={{1}}` (checked against Meta's API), but
+`Msg91Provider.sendPendingCheckoutReminder` filled `{{1}}` with `my-listings?openPublishCheckout=<id>`,
+so every WhatsApp reminder linked to `…?openPublishCheckout=my-listings?openPublishCheckout=<id>` and
+opened no checkout. The suffix is now just the listing id. 51 reminders went out with the broken link,
+the last on 2026-10-20.

@@ -33,7 +33,12 @@ export function ListingGrid({
         />
       );
     }
-    return <p className="text-muted text-sm py-10 text-center">No listings match your filters — try adjusting or clearing them.</p>;
+    return (
+      <div className="my-10 mx-auto max-w-[460px] text-center border border-border rounded-2xl bg-surface shadow-card p-7">
+        <div className="font-lora text-title font-bold text-text mb-1.5">No listings match your filters</div>
+        <p className="text-text-soft text-meta m-0">Try adjusting or clearing them.</p>
+      </div>
+    );
   }
 
   return (

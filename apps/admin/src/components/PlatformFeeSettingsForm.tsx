@@ -110,7 +110,7 @@ export function PlatformFeeSettingsForm({ initial, marketId }: { initial: Platfo
         onClick={onSave}
         disabled={saving || !feeAmountsValid}
         style={{
-          background: "var(--green)",
+          background: "var(--green-fill)",
           color: "var(--on-green)",
           border: "none",
           borderRadius: 8,

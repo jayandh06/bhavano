@@ -2645,7 +2645,7 @@ describe('ListingsService.getSellerAttention', () => {
     expect(prisma.listing.count).toHaveBeenCalledTimes(3);
     expect(prisma.listing.findFirst).not.toHaveBeenCalled();
     expect(prisma.listing.count).toHaveBeenNthCalledWith(1, {
-      where: { ownerId: 'user-1', publishState: 'pending_checkout' },
+      where: { ownerId: 'user-1', publishState: 'pending_checkout', previewOnly: false },
     });
     expect(prisma.listing.count).toHaveBeenNthCalledWith(2, {
       where: { ownerId: 'user-1', status: 'active' },

@@ -44,8 +44,8 @@ describe('market config', () => {
     expect(m.phoneNationalPattern.source).toBe('^[6-9]\\d{9}$');
   });
 
-  it('does not index the US until it is launched', () => {
-    expect(MARKETS.us.indexable).toBe(false);
+  it('lets search engines index the US', () => {
+    expect(MARKETS.us.indexable).toBe(true);
   });
 });
 

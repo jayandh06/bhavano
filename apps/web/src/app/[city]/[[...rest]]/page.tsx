@@ -13,10 +13,15 @@ import {
   fetchCities,
   fetchCitySlugRedirect,
   fetchListingById,
+  fetchListingInventory,
   fetchListingMeta,
   fetchListings,
+  fetchNearbyListings,
 } from "@/lib/bff";
 import { rankAreasForLinks } from "@/lib/areaRanking";
+import { areasNearestFirst } from "@/lib/nearbyCopy";
+import { areaMetaTitle } from "@/lib/areaMetaTitle";
+import { listingMetaDescription, listingMetaTitle } from "@/lib/listingMetaText";
 import { sessionAccessToken, sessionHeaderName } from "@/lib/session";
 import { CATEGORY_LABELS, isListingCategory, isTransactionType, resolveArea, resolveCity, formerCityRedirectPath } from "@/lib/browseRoute";
 import { buildBrowsePath, buildListingPath } from "@/lib/listingPath";
@@ -287,16 +292,6 @@ function listingSummary(listing: Pick<ListingDetailDto, "description" | "specs" 
   return own || listing.specs.join(", ") || listing.title;
 }
 
-/** Search engines truncate a meta description around 160 characters, and a description can now be
- * 4000. Cuts at a word boundary rather than mid-word, and only when there is something to gain —
- * a string already inside the limit is returned untouched. */
-function truncateForMeta(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max - 1);
-  const lastSpace = cut.lastIndexOf(" ");
-  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
-}
-
 function listingJsonLd(listing: ListingDetailDto) {
   // priceOnRequest listings ("Contact for price") have no real amount to report — emitting
   // `price: "0"` would be actively misleading to crawlers/rich results, so the whole Offer is
@@ -492,7 +487,7 @@ export async function generateMetadata({
       // " — Bhavano", so the explicit suffix produced "Buy Properties in India | Bhavano — Bhavano".
       title: heading,
       // Lower-cased to read as a sentence; a country name keeps its capitals (India's text is as it has always been).
-      description: `Browse ${keepCountryName(heading.toLowerCase())} across every city on Bhavano. Post your own ad free — no brokerage.`,
+      description: `Browse ${keepCountryName(heading.toLowerCase())} across every city on Bhavano. Post your own ad — no brokerage.`,
       alternates: { canonical: path },
     };
   }
@@ -516,24 +511,15 @@ export async function generateMetadata({
     const listing = await fetchListingMeta(extractListingId(parsed.listingSlugId)).catch(() => null);
     if (!listing) return {};
     const canonicalPath = buildListingPath(listing);
-    const priceText = [listing.price, listing.priceQualifier].filter(Boolean).join(" ");
-    // With no seller-written description the summary is only the specs ("Single, Men"), so every similar
-    // listing in an area got the identical meta description (flagged as duplicates by a site audit, 2026-10-20:
-    // PGs in Marathahalli, Dum Dum and Aundh). The title leads in that case so each page's text is its own.
-    // A seller's own description already differs per listing and is used as before.
-    const hasOwnDescription = !!plainListingDescription(listing.description ?? "");
-    const description = truncateForMeta(
-      hasOwnDescription
-        ? `${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`
-        : `${listing.title}: ${priceText} — ${listingSummary(listing)} in ${listing.area}, ${listing.cityName}.`,
-    );
-    // Sellers write titles of any length — up to a whole sentence — and the layout appends
-    // " — Bhavano" to the <title>, which pushed many past what a results page shows (about 60
-    // characters) and was flagged by the SEO audit. The shortened form is only for <title>; the
-    // page's heading, the share cards and the structured data keep the seller's full text.
-    const metaTitle = truncateForMeta(listing.title, 50);
+    // What and where, added to the seller's own words — lib/listingMetaText.ts. Only the <title> and
+    // the description: the page's heading, the share card titles and the structured data keep the
+    // seller's full text.
+    const marketId = buildMarket().id;
+    const description = listingMetaDescription(listing, plainListingDescription(listing.description ?? ""), marketId);
+    const metaTitle = listingMetaTitle(listing, marketId);
     return {
-      title: metaTitle,
+      // `absolute` leaves off the layout's " — Bhavano" when there is no room for it.
+      title: metaTitle.branded ? metaTitle.text : { absolute: metaTitle.text },
       description,
       alternates: { canonical: canonicalPath },
       // No `images` key at all (rather than an explicit `[]`) when the listing has no photo —
@@ -560,9 +546,15 @@ export async function generateMetadata({
   const { total } = await fetchListings({ ...baseQuery, cityId: cityRow.id, areaId: areaRow?.id, limit: 1 }).catch(
     () => ({ total: 0, items: [], nextCursor: null }),
   );
+  // "All Listings in Ghatlodiya" matches nothing anyone types; the plain locality page's <title> and description name what is
+  // there instead. The H1 is unchanged.
+  const metaHeading =
+    isPlainAreaPage && total > 0 && buildMarket().id === "in"
+      ? areaMetaTitle(await fetchListingInventory().catch(() => []), areaRow!.name, cityRow.name)
+      : heading;
   const baseDescription =
     total > 0
-      ? `${heading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"} posted by owners and agents.`
+      ? `${metaHeading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"} posted by owners and agents.`
       : `Browse ${heading} on Bhavano.`;
 
   // Distinct-window pagination (docs/plans/seo-distinct-window-pagination.md): page 1 is the
@@ -573,7 +565,7 @@ export async function generateMetadata({
   const page = parsePage(sp.page);
   const canonicalBase = resolvedCanonicalPath(cityRow.name, parsed, areaRow?.name);
   const canonicalPath = page > 1 ? `${canonicalBase}?page=${page}` : canonicalBase;
-  const title = page > 1 ? `${heading} — Page ${page}` : heading;
+  const title = page > 1 ? `${metaHeading} — Page ${page}` : metaHeading;
   // Each page is its own indexable URL, so each needs its own description — every page past the
   // first used to repeat page 1's word for word, which Search Console flags as duplicates. The
   // window of results it holds makes it distinct without inventing copy.
@@ -764,6 +756,11 @@ export default async function CityBrowsePage({
   // The footer and "Explore nearby" link to the areas with the most listings, not the first few
   // alphabetically. The area filter keeps the full alphabetical `cityAreas`.
   const linkAreas = rankAreasForLinks(cityAreas, areaCounts);
+  // On any area page: orders "Explore nearby" by distance, and fills a thin plain area page with what is around it.
+  const nearby = areaRow ? await fetchNearbyListings(areaRow.id, sessionAccessToken(session)) : null;
+  // By the area's own total, not the grid's: a filter that hides everything must not make a busy area look thin. No counts, no block.
+  const isThinArea =
+    !!areaRow && !parsed.transactionGroup && !parsed.category && !parsed.facetValue && Object.keys(areaCounts).length > 0 && isThinAreaPage(areaCounts[areaRow.id] ?? 0);
 
   const filteredHeading = headingFor(parsed, cityRow.name, areaRow?.name, {
     // Only counted when several are chosen and no single area names the path — one area is
@@ -809,6 +806,8 @@ export default async function CityBrowsePage({
         areaName={areaRow?.name ?? cityAreas[0]?.name}
         cityAreas={cityAreas}
         linkAreas={linkAreas}
+        exploreAreas={areasNearestFirst(nearby, linkAreas)}
+        nearby={isThinArea ? nearby : null}
         allCities={allCities}
         noAreaSelected={noAreaSelected}
         filteredHeading={

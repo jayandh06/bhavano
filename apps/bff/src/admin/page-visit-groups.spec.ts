@@ -1,5 +1,5 @@
 import type { PageVisitDto, PageVisitHighlights } from '@bhavano/types';
-import { groupVisitsByUser, groupVisitsByUserDay, istDay, mergeHighlights, mergeVisitGroup } from './page-visit-groups';
+import { groupVisitsByUser, groupVisitsByUserDay, marketDay, mergeHighlights, mergeVisitGroup } from './page-visit-groups';
 
 function visit(over: Partial<PageVisitDto> = {}): PageVisitDto {
   return {
@@ -94,12 +94,18 @@ describe('mergeVisitGroup', () => {
   });
 });
 
-describe('istDay', () => {
+describe('marketDay', () => {
   it('uses the Indian calendar day, not UTC', () => {
     // 2026-11-22 20:00 UTC is already 01:30 on the 23rd in India.
-    expect(istDay(new Date('2026-11-22T20:00:00Z'))).toBe('2026-11-23');
-    expect(istDay(new Date('2026-11-22T18:29:59Z'))).toBe('2026-11-22');
-    expect(istDay(new Date('2026-11-22T18:30:00Z'))).toBe('2026-11-23');
+    expect(marketDay(new Date('2026-11-22T20:00:00Z'))).toBe('2026-11-23');
+    expect(marketDay(new Date('2026-11-22T18:29:59Z'))).toBe('2026-11-22');
+    expect(marketDay(new Date('2026-11-22T18:30:00Z'))).toBe('2026-11-23');
+  });
+
+  it('uses the Eastern calendar day for the US, daylight saving included', () => {
+    // 04:30 UTC is still the previous evening in New York: 23:30 EST in December, 00:30 EDT in July.
+    expect(marketDay(new Date('2026-12-06T04:30:00Z'), 'America/New_York')).toBe('2026-12-05');
+    expect(marketDay(new Date('2026-07-04T04:30:00Z'), 'America/New_York')).toBe('2026-07-04');
   });
 });
 

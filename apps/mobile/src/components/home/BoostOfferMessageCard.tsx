@@ -108,7 +108,6 @@ export function BoostOfferMessageCard({
                 category={card.category}
                 accessToken={accessToken}
                 source="admin_boost_message"
-                ignorePlacementSetting
                 onActivating={() => {
                   setPickerOpen(false);
                   setActivating(true);

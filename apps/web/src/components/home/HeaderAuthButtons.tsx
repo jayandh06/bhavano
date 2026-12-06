@@ -110,7 +110,7 @@ function AccountMenu({ userName, cityQuery }: { userName: string; cityQuery: str
         <span className="text-[10px] text-muted shrink-0">▾</span>
       </button>
       {open && (
-        <div className="absolute top-[calc(100%+8px)] right-0 bg-surface border border-border rounded-[10px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50 w-[15rem] overflow-hidden">
+        <div className="absolute top-[calc(100%+8px)] right-0 bg-surface border border-border rounded-[10px] shadow-raised z-50 w-[15rem] overflow-hidden">
           {/* Identity header — the trigger already truncates a long name to a few characters, so
             * this is the one place in the menu where the visitor can see who they're signed in
             * as in full, plus a mark that reads as a person rather than a row of plain text. */}
@@ -160,7 +160,7 @@ function AccountMenu({ userName, cityQuery }: { userName: string; cityQuery: str
           <div className="py-1.5 border-t border-border">
             <button
               onClick={() => signOutAction()}
-              className={`${menuItemClass} w-full text-left border-0 bg-transparent cursor-pointer text-[#b3413a] hover:text-[#b3413a]`}
+              className={`${menuItemClass} w-full text-left border-0 bg-transparent cursor-pointer text-danger hover:text-danger`}
             >
               <Icon name="logout" /> Logout
             </button>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -27,7 +27,10 @@ import { marketPostCategories } from "@bhavano/types/postCategories";
 import { useAppTheme } from "../../../src/theme/ThemeContext";
 import { useHomeSheets } from "../../../src/context/HomeSheetsProvider";
 import { useCitiesQuery, useMyListingQuery } from "../../../src/lib/queries";
-import { addListingPhoto, addListingVideo, deleteListingPhoto, deleteListingVideo, updateListing } from "../../../src/lib/bffClient";
+import { addListingPhoto, addListingVideo, deleteListingPhoto, deleteListingVideo, friendlyErrorMessage, updateListing } from "../../../src/lib/bffClient";
+import { recordAppPageView } from "../../../src/lib/analyticsSession";
+import { checkPickedPhoto } from "../../../src/lib/pickedPhoto";
+import { postFieldEventPath } from "@bhavano/types/postFieldEvents";
 import { Icon } from "../../../src/components/Icon";
 import { ScreenHeader } from "../../../src/components/home/ScreenHeader";
 import { PerUnitTotalHint, PriceWordsHint } from "../../../src/components/home/PriceWithWords";
@@ -38,7 +41,6 @@ import { allowsPerUnitPrice } from "@bhavano/types/postingRules";
 import { AnnualRateInput } from "../../../src/components/home/AnnualRateInput";
 import { Trellis } from "../../../src/components/Trellis";
 
-const ALLOWED_PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const ALLOWED_VIDEO_MIME_TYPES = ["video/mp4", "video/quicktime", "video/webm", "video/3gpp", "video/x-matroska"];
 
 /** Same shape EditListingForm.tsx keeps on the web — the attributes column is JSONB
@@ -204,21 +206,32 @@ function EditListingFormBody({ listing: initialListing, accessToken }: { listing
       quality: 0.8,
       allowsMultipleSelection: true,
       selectionLimit: room,
+      // iOS otherwise hands over the original file, so a normal iPhone photo arrives as HEIC.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
     if (result.canceled) return;
 
     setMediaError(null);
     setPhotoUploading(true);
+    // Every problem is kept, so one bad photo's note isn't overwritten by the next one's.
+    const problems: string[] = [];
+    const note = (text: string) => {
+      problems.push(text);
+      setMediaError(problems.join("\n"));
+    };
     for (const asset of result.assets) {
-      if (asset.mimeType && !ALLOWED_PHOTO_MIME_TYPES.includes(asset.mimeType)) {
-        setMediaError("One of the selected photos isn't a supported format — use JPEG, PNG, WebP, or GIF.");
+      const checked = await checkPickedPhoto(asset, Platform.OS);
+      if (!checked.ok) {
+        note(checked.message);
+        void recordAppPageView(postFieldEventPath("photo_rejected", { field: checked.reason, category: listing.category }));
         continue;
       }
       try {
-        const updated = await addListingPhoto(asset.uri, listing.id, accessToken);
+        const updated = await addListingPhoto(checked.uri, listing.id, accessToken);
         setListing(updated);
       } catch (e) {
-        setMediaError(e instanceof Error ? e.message : "Failed to add photo");
+        const what = asset.fileName ? `"${asset.fileName}"` : "A photo";
+        note(`${what}: ${friendlyErrorMessage(e, "didn't upload. Check your internet connection and try again.")}`);
       }
     }
     setPhotoUploading(false);
@@ -256,7 +269,7 @@ function EditListingFormBody({ listing: initialListing, accessToken }: { listing
       const updated = await addListingVideo(asset.uri, listing.id, accessToken);
       setListing(updated);
     } catch (e) {
-      setMediaError(e instanceof Error ? e.message : "Failed to add video");
+      setMediaError(friendlyErrorMessage(e, "Failed to add video"));
     } finally {
       setVideoUploading(false);
     }

@@ -8,7 +8,7 @@ export function ListingSlotMeter({ profile }: { profile: UserProfileDto }) {
 
   return (
     <div
-      className={`text-[13px] mb-5 px-4 py-3 rounded-xl border ${atCap ? "border-[#b3413a] bg-[#b3413a]/5" : "border-border bg-surface"}`}
+      className={`text-[13px] mb-5 px-4 py-3 rounded-xl border ${atCap ? "border-danger bg-danger/5" : "border-border bg-surface"}`}
     >
       <span className="font-bold text-text">
         Active listings: {activeListingCount}/{listingSlotAllowance}

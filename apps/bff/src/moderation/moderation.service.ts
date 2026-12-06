@@ -87,7 +87,8 @@ export class ModerationService {
     ownerId: string,
   ): Promise<number[]> {
     const existing = await this.prisma.listingPhoto.findMany({
-      where: { listing: { cityId, ownerId: { not: ownerId } } },
+      // A previewed, never-posted ad must not block someone else from using the same photos.
+      where: { listing: { cityId, ownerId: { not: ownerId }, previewOnly: false } },
       select: { hash: true },
     });
     return photos

@@ -10,9 +10,9 @@ const STATUS_COLORS: Record<string, string> = {
   sent: "var(--green)",
   delivered: "var(--green)",
   read: "var(--green)",
-  failed: "#b3413a",
+  failed: "var(--danger)",
   suppressed: "var(--muted)",
-  opted_out: "#b3413a",
+  opted_out: "var(--danger)",
 };
 
 export default async function SendsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

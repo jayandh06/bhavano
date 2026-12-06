@@ -308,3 +308,9 @@ Two workflow files, `.github/workflows/mobile-android.yml` and `mobile-ios.yml`,
 - **Existing production AAB (versionCode 9)** was built before `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
   was added to EAS, so Google sign-in on Android fails in that build. Fix it with an `eas update`
   to the `production` channel or a new build.
+
+## US store build (2026-12-03)
+
+`production-us` was added as `production` with `EXPO_PUBLIC_US_ENABLED=1`. Since 2026-12-03 `production` sets it too, so both include the US market.
+In the Mobile build workflow it gives an `.aab`, and "submit" uploads it to Play internal testing like `production`. US selling in the Android app
+stays off until `androidPaymentsEnabled` is switched on ([US Android payments](us-android-payments.md)).

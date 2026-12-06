@@ -195,7 +195,7 @@ export function LoginSettingsForm({ initial, marketChannels }: { initial: LoginS
           onClick={onSave}
           disabled={blocked}
           style={{
-            background: "var(--green)",
+            background: "var(--green-fill)",
             color: "var(--on-green)",
             border: "none",
             borderRadius: 8,

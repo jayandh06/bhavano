@@ -4,7 +4,9 @@ import { buildBrowsePath, buildListingPath } from "@/lib/listingPath";
 import { transactionGroupFor } from "@/lib/seoRoute";
 import { POSTS } from "@/lib/blog/posts";
 import { isThinAreaPage } from "@/lib/seoIndexing";
+import { isOnGroupPage } from "@/lib/linkInventory";
 import { buildMarket } from "@/lib/marketRobots";
+import { toolLinks } from "@/lib/toolPaths";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 
@@ -51,7 +53,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     note(listingPath({ cityName }), listing.updatedAt);
     note(listingPath({ cityName, areaName: listing.area }), listing.updatedAt);
-    note(listingPath({ cityName, transactionGroup: group }), listing.updatedAt);
+    const onGroupPage = isOnGroupPage(listing.category, group);
+    if (onGroupPage) note(listingPath({ cityName, transactionGroup: group }), listing.updatedAt);
     note(listingPath({ cityName, transactionGroup: group, category: listing.category }), listing.updatedAt);
     const areaKey = `${cityName}|${listing.area}`;
     areaListingCounts.set(areaKey, (areaListingCounts.get(areaKey) ?? 0) + 1);
@@ -60,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
 
     const groupKey = `${cityName}|${group}`;
-    if (!groupPaths.has(groupKey)) {
+    if (onGroupPage && !groupPaths.has(groupKey)) {
       groupPaths.set(groupKey, { cityName, path: buildBrowsePath({ cityName, transactionGroup: group }) });
     }
 
@@ -109,16 +112,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
     "/premium",
     "/tools",
-    "/tools/emi-calculator",
-    "/tools/down-payment-calculator",
-    "/tools/home-loan-eligibility-calculator",
-    "/tools/rent-vs-buy-calculator",
-    "/tools/rent-affordability-calculator",
-    "/tools/area-unit-converter",
+    ...toolLinks().map((tool) => tool.href),
     "/cities",
   ]
-    // The calculators and the blog are India content (RERA, stamp duty, rupees); the US build lists neither.
-    .filter((path) => isIndia || !(path === "/blog" || path.startsWith("/tools") || path === "/moving-to-a-new-city" || path === "/premium"))
+    // Each market lists its own calculators (lib/toolPaths.ts). The US build lists no blog, moving guide or plans page here.
+    .filter((path) => isIndia || !(path === "/blog" || path === "/moving-to-a-new-city" || path === "/premium"))
     .map((path) => ({ url: `${SITE_URL}${path}` }));
 
   const blogEntries: MetadataRoute.Sitemap = (isIndia ? POSTS : []).map((post) => ({

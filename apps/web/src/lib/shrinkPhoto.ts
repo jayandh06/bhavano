@@ -1,6 +1,15 @@
+import {
+  PHOTO_SNIFF_BYTES,
+  listingPhotoMimeType,
+  photoFormatFromName,
+  photoRejectMessage,
+  photoRejectReason,
+  sniffPhotoFormat,
+  type PhotoRejectReason,
+} from "@bhavano/types/photoFormats";
 import { MAX_PHOTO_BYTES } from "@bhavano/types/photoLimits";
 
-/** Photos at or under this are uploaded untouched — already quick to send, nothing to gain. */
+/** Photos the server takes, at or under this, are uploaded untouched — already quick to send, nothing to gain. */
 const SHRINK_ABOVE_BYTES = 1.5 * 1024 * 1024;
 
 /** Tried in order until the JPEG fits MAX_PHOTO_BYTES. The first step already keeps more detail
@@ -11,6 +20,12 @@ const ATTEMPTS: readonly (readonly [longEdge: number, quality: number])[] = [
   [2048, 0.8],
   [1600, 0.75],
 ];
+
+export type PreparedPhoto = { ok: true; file: File } | { ok: false; reason: PhotoRejectReason; message: string };
+
+function refuse(reason: PhotoRejectReason, name: string): PreparedPhoto {
+  return { ok: false, reason, message: photoRejectMessage(reason, `"${name}"`) };
+}
 
 async function decode(file: File): Promise<ImageBitmap | null> {
   try {
@@ -24,38 +39,66 @@ async function decode(file: File): Promise<ImageBitmap | null> {
   }
 }
 
+/** Null when the browser can't produce a JPEG under the upload limit from this bitmap. */
+async function toJpeg(bitmap: ImageBitmap, file: File): Promise<File | null> {
+  for (const [longEdge, quality] of ATTEMPTS) {
+    const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    // JPEG has no alpha — a transparent PNG would otherwise come out on black.
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (!blob || blob.size > MAX_PHOTO_BYTES) continue;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, {
+      type: "image/jpeg",
+      lastModified: file.lastModified,
+    });
+  }
+  return null;
+}
+
 /**
- * Resizes and re-encodes a phone-sized photo to a JPEG under the upload limit, so a 6-10 MB camera
- * photo is accepted instead of refused. EXIF orientation is applied while decoding, and the output
- * carries no EXIF at all (location included). GIFs are left alone (re-encoding would drop the
- * animation), and anything the browser can't decode is returned as-is for the caller's own
- * type/size checks to handle.
+ * Turns whatever the seller picked into something the BFF takes, or says why it can't be used.
+ *
+ * The file's bytes decide what it is — `file.type` is empty or wrong often enough to refuse good photos. Anything the browser
+ * can open is accepted: a JPEG/PNG/WebP over 1.5 MB is resized and re-encoded, and a format the server doesn't store (AVIF,
+ * BMP, HEIC in Safari) is converted to JPEG whatever its size. EXIF orientation is applied while decoding, and a re-encoded
+ * file carries no EXIF at all (location included). A GIF within the limit is left alone.
+ *
+ * Throws only when the file itself can no longer be read.
  */
-export async function shrinkPhoto(file: File): Promise<File> {
-  if (file.type === "image/gif" || file.size <= SHRINK_ABOVE_BYTES) return file;
-  const bitmap = await decode(file);
-  if (!bitmap) return file;
+export async function preparePhoto(picked: File): Promise<PreparedPhoto> {
+  const head = new Uint8Array(await picked.slice(0, PHOTO_SNIFF_BYTES).arrayBuffer());
+  const format = sniffPhotoFormat(head);
+  if (format === "svg") return refuse("svg", picked.name);
+
+  const mimeType = listingPhotoMimeType(format);
+  // The same bytes under their real type, so a mislabelled photo is stored as what it is.
+  const original =
+    mimeType && picked.type !== mimeType ? new File([picked], picked.name, { type: mimeType, lastModified: picked.lastModified }) : picked;
+  const fits = original.size <= MAX_PHOTO_BYTES;
+  if (mimeType && (original.size <= SHRINK_ABOVE_BYTES || (format === "gif" && fits))) return { ok: true, file: original };
+
+  const bitmap = await decode(original);
+  if (!bitmap) {
+    // A format the server takes may still be fine there (and a damaged one gets the server's own message).
+    if (mimeType) return fits ? { ok: true, file: original } : refuse("unreadable", picked.name);
+    const claimed = format ?? photoFormatFromName(picked.name);
+    // Bytes we don't recognise under a photo's name are a broken file, not an unsupported one.
+    return refuse(listingPhotoMimeType(claimed) ? "unreadable" : photoRejectReason(claimed), picked.name);
+  }
   try {
-    for (const [longEdge, quality] of ATTEMPTS) {
-      const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(bitmap.width * scale);
-      canvas.height = Math.round(bitmap.height * scale);
-      const context = canvas.getContext("2d");
-      if (!context) return file;
-      // JPEG has no alpha — a transparent PNG would otherwise come out on black.
-      context.fillStyle = "#fff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-      if (!blob || blob.size > MAX_PHOTO_BYTES) continue;
-      if (blob.size >= file.size) return file;
-      return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, {
-        type: "image/jpeg",
-        lastModified: file.lastModified,
-      });
+    const jpeg = await toJpeg(bitmap, original);
+    if (mimeType) {
+      if (jpeg && jpeg.size < original.size) return { ok: true, file: jpeg };
+      return fits ? { ok: true, file: original } : refuse("too_large", picked.name);
     }
-    return file;
+    return jpeg ? { ok: true, file: jpeg } : refuse("too_large", picked.name);
   } finally {
     bitmap.close();
   }

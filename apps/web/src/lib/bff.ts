@@ -49,6 +49,7 @@ import type {
   ListingDetailDto,
   ListingMetaDto,
   ListingSitemapEntry,
+  NearbyListingsDto,
   ListingsPage,
   MessageDto,
   MyReferralsDto,
@@ -252,6 +253,18 @@ export function fetchListings(query: ListingsQuery, accessToken?: string): Promi
   return accessToken
     ? authedBffFetch(accessToken, path, { cache: "no-store" })
     : bffFetch<ListingsPage>(path, { cache: "no-store" });
+}
+
+/** Listings around an area. A failure (an older BFF included) just means no nearby block, never a broken page. */
+export async function fetchNearbyListings(areaId: string, accessToken?: string): Promise<NearbyListingsDto | null> {
+  const path = `/listings/nearby?areaId=${encodeURIComponent(areaId)}`;
+  try {
+    return await (accessToken
+      ? authedBffFetch<NearbyListingsDto>(accessToken, path, { cache: "no-store" })
+      : bffFetch<NearbyListingsDto>(path, { next: { revalidate: 600 } }));
+  } catch {
+    return null;
+  }
 }
 
 export function fetchListingsSitemap(): Promise<ListingSitemapEntry[]> {
@@ -522,6 +535,11 @@ export function createListing(input: CreateListingInput, accessToken?: string): 
   return accessToken ? authedBffFetch(accessToken, "/listings", init) : bffFetch<ListingDetailDto>("/listings", init);
 }
 
+/** The seller reached the Preview step: save the ad, hidden, until they post it. A server without this route answers 404. */
+export function savePreviewListing(input: CreateListingInput, accessToken: string): Promise<ListingDetailDto> {
+  return authedBffFetch(accessToken, "/listings/preview", { method: "POST", body: JSON.stringify(input) });
+}
+
 /** The wizard reached the live screen: send the held-back "your ad is posted" message now. */
 export function releasePostedConfirmation(accessToken: string, listingId: string): Promise<{ success: true }> {
   return authedBffFetch(accessToken, `/listings/${listingId}/posted-confirmation`, { method: "POST" });
@@ -599,6 +617,21 @@ export function setOwnListingCoverPhoto(
   return authedBffFetch(accessToken, `/listings/${listingId}/photos/${photoNo}/set-cover`, { method: "POST" });
 }
 
+/** A 4xx carries a message written for the person (a damaged or unsupported photo), so show that rather than the raw status line;
+ * anything else keeps the detail, behind a "BFF … failed" prefix the screens swap for plain wording. */
+function uploadError(action: "upload" | "add photo", status: number, body: string): Error {
+  if (status >= 400 && status < 500) {
+    try {
+      const parsed = JSON.parse(body) as { message?: string | string[] };
+      const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message;
+      if (message) return new Error(message);
+    } catch {
+      // Not JSON (a proxy's error page): fall through.
+    }
+  }
+  return new Error(`BFF ${action} failed (${status}): ${body}`);
+}
+
 /** Not routed through bffFetch/authedBffFetch — same reason as uploadPhoto below: those force a
  * JSON Content-Type, which would strip the multipart boundary fetch generates for a FormData
  * body. Photos are capped at 4MB, well under a Server Action's 12MB body limit, so this stays on
@@ -616,7 +649,7 @@ export async function addOwnListingPhoto(
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`BFF add photo failed (${res.status}): ${body}`);
+    throw uploadError("add photo", res.status, body);
   }
   return res.json() as Promise<ListingDetailDto>;
 }
@@ -683,18 +716,7 @@ export async function uploadPhoto(formData: FormData, accessToken: string): Prom
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    // A 4xx carries a message written for the person (e.g. a damaged photo), so show that rather
-    // than the raw status line; a 5xx keeps the detail for the error report.
-    if (res.status >= 400 && res.status < 500) {
-      try {
-        const parsed = JSON.parse(body) as { message?: string | string[] };
-        const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message;
-        if (message) throw new Error(message);
-      } catch (e) {
-        if (e instanceof Error && !(e instanceof SyntaxError)) throw e;
-      }
-    }
-    throw new Error(`BFF upload failed (${res.status}): ${body}`);
+    throw uploadError("upload", res.status, body);
   }
   return res.json() as Promise<{ hash: string; ext: string }>;
 }

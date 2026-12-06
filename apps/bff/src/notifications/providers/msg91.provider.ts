@@ -524,20 +524,56 @@ export class Msg91Provider {
     vars: { name: string; title: string },
     listingId: string,
   ): Promise<{ sent: boolean; messageId: string | null }> {
+    return this.sendListingStatusReminder(phone, vars, {
+      templateKey: 'MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_TEMPLATE_NAME',
+      namespaceKey: 'MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_NAMESPACE',
+      // The approved template's button URL already ends in `/my-listings?openPublishCheckout=`; sending the path
+      // again produced `?openPublishCheckout=my-listings?openPublishCheckout=<id>`, which opened no checkout.
+      buttonSuffix: listingId,
+      method: 'sendPendingCheckoutReminder',
+      label: 'pending-checkout',
+    });
+  }
+
+  /** MSG91 WhatsApp reminder for an ad saved at Preview and never posted, sent only to a seller with no other way to
+   * be reached (no email, no app). Its own template (`preview_saved_reminder_v1`, copy in
+   * notification-templates/whatsapp/preview-saved-reminder/): the pending-checkout one says a payment was not
+   * received, which is not true of a preview. Same named `{name, title}` body as that one.
+   *
+   * The button's base URL in the template already ends in `/my-listings?openPublishCheckout=`, so the suffix is the
+   * bare listing id. Until the template is approved and its name and namespace are set in production
+   * (MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_TEMPLATE_NAME / _NAMESPACE), this skips. See
+   * docs/plans/consolidate-fee-and-featured-placement.md. */
+  async sendPreviewSavedReminder(
+    phone: string,
+    vars: { name: string; title: string },
+    listingId: string,
+  ): Promise<{ sent: boolean; messageId: string | null }> {
+    return this.sendListingStatusReminder(phone, vars, {
+      templateKey: 'MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_TEMPLATE_NAME',
+      namespaceKey: 'MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_NAMESPACE',
+      buttonSuffix: listingId,
+      method: 'sendPreviewSavedReminder',
+      label: 'preview-saved',
+    });
+  }
+
+  /** The shared send for a `{name, title}` template with one dynamic URL button. */
+  private async sendListingStatusReminder(
+    phone: string,
+    vars: { name: string; title: string },
+    opts: { templateKey: string; namespaceKey: string; buttonSuffix: string; method: string; label: string },
+  ): Promise<{ sent: boolean; messageId: string | null }> {
     const authKey = this.config.get<string>('MSG91_AUTH_KEY');
     const integratedNumber = this.config.get<string>(
       'MSG91_WHATSAPP_INTEGRATED_NUMBER',
     );
-    const template = this.config.get<string>(
-      'MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_TEMPLATE_NAME',
-    );
-    const namespace = this.config.get<string>(
-      'MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_NAMESPACE',
-    );
+    const template = this.config.get<string>(opts.templateKey);
+    const namespace = this.config.get<string>(opts.namespaceKey);
     const to = whatsAppNumber(phone);
     if (!authKey || !integratedNumber || !template || !namespace || !to) {
       this.logger.warn(
-        'MSG91 pending-checkout WhatsApp not configured or phone invalid — skipping reminder',
+        `MSG91 ${opts.label} WhatsApp not configured or phone invalid — skipping reminder`,
       );
       return { sent: false, messageId: null };
     }
@@ -574,7 +610,7 @@ export class Msg91Provider {
                     button_1: {
                       subtype: 'url',
                       type: 'text',
-                      value: `my-listings?openPublishCheckout=${listingId}`,
+                      value: opts.buttonSuffix,
                     },
                   },
                 },
@@ -588,7 +624,7 @@ export class Msg91Provider {
       logThirdPartyCall({
         logger: this.callLogger,
         provider: 'msg91',
-        method: 'sendPendingCheckoutReminder',
+        method: opts.method,
         url,
         request: {
           template,
@@ -603,14 +639,14 @@ export class Msg91Provider {
       });
       if (!ok) {
         this.logger.error(
-          `MSG91 pending-checkout WhatsApp send failed (${res.status})`,
+          `MSG91 ${opts.label} WhatsApp send failed (${res.status})`,
         );
         return { sent: false, messageId: null };
       }
       return { sent: true, messageId: this.extractMessageId(responseBody) };
     } catch (error) {
       this.logger.error(
-        `Failed to send pending-checkout WhatsApp: ${error instanceof Error ? error.message : error}`,
+        `Failed to send ${opts.label} WhatsApp: ${error instanceof Error ? error.message : error}`,
       );
       return { sent: false, messageId: null };
     }

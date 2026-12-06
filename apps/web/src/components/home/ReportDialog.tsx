@@ -10,7 +10,7 @@ import { isValidNationalPhone } from "@bhavano/types/market";
 const inputClass =
   "w-full bg-surface border border-border rounded-lg px-3 py-2 text-base sm:text-sm text-text placeholder:text-muted";
 const labelClass = "block text-[13px] font-bold text-text mb-1.5";
-const errorClass = "text-[#b3413a] text-[13px] font-bold m-0";
+const errorClass = "text-danger text-[13px] font-bold m-0";
 
 /**
  * Reports a listing or a conversation's other party, via the same support-ticket pipeline
@@ -100,7 +100,7 @@ export function ReportDialog({
       >
         <div className="flex justify-between items-start mb-1.5">
           <div className="flex items-center gap-2">
-            <Icon name="flag" className="text-[#b3413a] text-lg" />
+            <Icon name="flag" className="text-danger text-lg" />
             <div className="font-lora font-bold text-[18px] text-text">Report</div>
           </div>
           <button onClick={onClose} aria-label="Close" className="bg-transparent border-0 text-xl cursor-pointer text-muted">

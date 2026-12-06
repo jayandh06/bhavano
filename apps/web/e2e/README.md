@@ -1,7 +1,7 @@
 # Web browser tests (Playwright)
 
-24 checks across 11 specs: homepage, browse filters, city switching, favourites, listing detail, header/footer city, residential details,
-and the post-ad flow (city carried into /post, draft offer, draft photo restore, preview Back). Design notes: `docs/plans/web-smoke-tests.md`.
+38 checks across 14 specs: homepage, browse filters, city switching, favourites, listing detail, header/footer city, residential details,
+and the post-ad flow (city carried into /post, draft offer, draft photo restore, preview Back, reload on Preview, and more). Design notes: `docs/plans/web-smoke-tests.md`.
 
 ## Run them
 

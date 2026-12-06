@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import type {
   BoostPlanSelection,
@@ -12,7 +12,7 @@ import type {
   SellerType,
   TransactionType,
 } from "@bhavano/types";
-import { buildDisplayBoostPricing, defaultBoostDuration, offeredBoostDurations } from "@bhavano/types/boostPricing";
+import { boostOptionFor, buildDisplayBoostPricing, defaultBoostDuration, offeredBoostDurations } from "@bhavano/types/boostPricing";
 import type { BoostPriceSettings } from "@bhavano/types/boostPricing";
 import type { BoostEffectivenessDto } from "@bhavano/types/boostEffectiveness";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
@@ -48,11 +48,15 @@ import { allowsPerUnitPrice, postableTransactionTypes } from "@bhavano/types/pos
 import { getPriceQualifierOptions, PRICE_ON_REQUEST_CATEGORIES, showsAnnualRate } from "@bhavano/types/priceQualifiers";
 import type { VideoEntitlement } from "@bhavano/types/videoLimits";
 import { MAX_VIDEO_BYTES } from "@bhavano/types/videoLimits";
-import { MAX_PHOTOS, MAX_PHOTO_BYTES, MIN_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
+import { MAX_PHOTOS, MIN_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
+import { photoRejectMessage } from "@bhavano/types/photoFormats";
 import { POST_FOR_ME_PATH } from "@bhavano/types/support";
-import { audienceFor, reachLabelFor } from "@bhavano/types/audience";
+import { audienceFor } from "@bhavano/types/audience";
 import { reportPostAction } from "@/lib/postActionTrail";
 import { reportPostFieldEvent } from "@/lib/postFieldTrail";
+import type { PinSetMethod } from "@bhavano/types/postFieldEvents";
+import { suggestListingTitle } from "@bhavano/types/listingTitleSuggestion";
+import { citySlug as toCitySlug } from "@bhavano/types/citySlug";
 import { reuseAttributes, type LastListingDetailsDto } from "@bhavano/types/listingReuse";
 import { attributeKeyForTarget, scrollToTarget } from "@/lib/postDetailsFocus";
 import { postDetailsIssues, previewButtonLabel } from "@bhavano/types/postDetailsIssues";
@@ -66,6 +70,7 @@ import {
   createAssistedListingAction,
   releasePostedConfirmationAction,
   createListingAction,
+  savePreviewListingAction,
   fetchMyListingAction,
   updateListingAction,
   lastListingDetailsAction,
@@ -78,8 +83,9 @@ import {
   assistedSellerProblem,
   type AssistedSeller,
 } from "./AssistedSellerPanel";
-import { listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
-import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
+import { listingPublishCheckoutTotalRupees, listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
+import { platformFeeApplies, platformFeeFor } from "@bhavano/types/platformFeePricing";
+import { PreviewEditLinks, PreviewPayBox, PreviewPayTrust, type PreviewEditTarget } from "./PreviewPayBox";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { startListingPublishCheckout } from "@/lib/listingPublishCheckout";
 import { NEEDS_LOGIN_ERROR, PHONE_VERIFICATION_REQUIRED_MESSAGE } from "@/lib/postAdErrors";
@@ -100,7 +106,8 @@ import {
 import { issueForTarget, requiredAttributeStates, requiredState } from "@/lib/requiredFieldState";
 import { ListingSlotCapPrompt } from "@/components/home/ListingSlotCapPrompt";
 import type { ListingSlotCapErrorBody } from "@bhavano/types/listingSlots";
-import { pushDataLayerEvent, toE164IN } from "@/lib/gtm";
+import { pushDataLayerEvent } from "@/lib/gtm";
+import { toE164 } from "@bhavano/types/market";
 import { buildListingPath } from "@/lib/listingPath";
 import {
   fieldClass,
@@ -112,12 +119,12 @@ import {
 import { uploadVideoDirect } from "@/lib/videoUpload";
 import { runWithConcurrency } from "@bhavano/types/concurrencyPool";
 import {
+  PHOTO_ACCEPT,
   PHOTO_SIZE_LABEL,
   VIDEO_SIZE_LABEL,
-  photoTooLargeMessage,
   videoTooLargeMessage,
 } from "@/lib/uploadLimits";
-import { shrinkPhoto } from "@/lib/shrinkPhoto";
+import { preparePhoto } from "@/lib/shrinkPhoto";
 import {
   clearPostAdDraft,
   draftBelongsToThisTab,
@@ -150,12 +157,6 @@ import { AnnualRateInput } from "./AnnualRateInput";
 // link below needs a full URL a support agent can open directly, no site context assumed.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
 
-const ALLOWED_PHOTO_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-];
 const ALLOWED_VIDEO_TYPES = [
   "video/mp4",
   "video/quicktime",
@@ -221,6 +222,9 @@ const INTENT_OPTIONS: TransactionType[] = ["sell", "rent", "lease"];
  * the Step type only so the funnel trail and the admin's pageTrail decoder keep understanding old rows. */
 
 type Step = "category" | "transactionType" | "details" | "review" | "offer" | "success";
+
+/** The server's answer when this id's ad belongs to someone else (ListingsService.create). */
+const OTHER_OWNERS_AD_MESSAGE = "This listing could not be created";
 
 type SavedDraft = NonNullable<Awaited<ReturnType<typeof loadPostAdDraft>>>;
 
@@ -375,7 +379,7 @@ function RequiredPill({ done, text = "Required" }: { done?: boolean; text?: stri
   return done ? (
     <span className="ml-1.5 align-middle rounded-full bg-green/10 px-2 py-0.5 text-[11px] font-bold text-green">&#10003; Added</span>
   ) : (
-    <span className="ml-1.5 align-middle rounded-full bg-[#fdf1f0] px-2 py-0.5 text-[11px] font-bold text-[#b3413a]">{text}</span>
+    <span className="ml-1.5 align-middle rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">{text}</span>
   );
 }
 
@@ -462,7 +466,7 @@ export function PostAdWizard({
 }) {
   const market = useMarket();
   const { requireLogin, requireVerifiedPhone } = useAuthGate();
-  const [listingId] = useState(() => crypto.randomUUID());
+  const [listingId, setListingId] = useState(() => crypto.randomUUID());
   // Which Details form this visitor sees (docs/plans/post-ad-simpler-form.md). Decided once, from a stable per-browser bucket, in
   // the initializer so the very first funnel event already carries it. On the server there is no storage, so it is "v1" there;
   // that is safe because the first steps look the same in both versions and the Details step only renders after a click.
@@ -484,6 +488,11 @@ export function PostAdWizard({
    * again. A different file, or the same file moved to another slot, is uploaded afresh. The
    * wizard's `listingId` is fixed for its lifetime, so a stored photo is still the right one. */
   const uploadedPhotosRef = useRef(new Map<File, { photoNo: number; hash: string; ext: string }>());
+  const uploadedVideosRef = useRef(new Map<File, Awaited<ReturnType<typeof uploadVideoDirect>>>());
+  // The save made on reaching Preview runs behind the screen; Post waits for it so the two never overlap.
+  const previewSaveRef = useRef<Promise<void>>(Promise.resolve());
+  const scenarioFilledRef = useRef(false);
+  const [savedAtPreview, setSavedAtPreview] = useState(false);
   const sellerTypeRef = useRef<HTMLDivElement | null>(null);
   const photoSectionRef = useRef<HTMLDivElement | null>(null);
   const [assistedSeller, setAssistedSeller] = useState<AssistedSeller>(EMPTY_ASSISTED_SELLER);
@@ -503,7 +512,15 @@ export function PostAdWizard({
   // field is currently set to (never a separately-chosen one) — see
   // docs/plans/plot-commercial-area-units-and-price-per-unit.md.
   const [priceMode, setPriceMode] = useState<"total" | "perUnit">("total");
-  const [title, setTitle] = useState("");
+  /** What the seller, a draft or the AI helper put in the title box. Until there is something, the box shows a title
+   * written from the answers instead (`suggestedTitle`, below; docs/plans/post-preview-confirmation-ux-plan.md, C1). */
+  const [ownTitle, setOwnTitle] = useState("");
+  const [titleIsOwn, setTitleIsOwn] = useState(false);
+  /** Set the title from code (a draft, the AI helper, a reset). Empty hands the box back to the suggestion. */
+  function setTitle(value: string) {
+    setOwnTitle(value);
+    setTitleIsOwn(value.trim() !== "");
+  }
   /** The "what is left" list under the sticky chip, for screens too narrow for the desktop side checklist. */
   const [checklistOpen, setChecklistOpen] = useState(false);
   // Grows when the map picker's reverse-geocode resolves to a just-created city (not in this
@@ -550,6 +567,8 @@ export function PostAdWizard({
   const askSellerType = profileSellerType === null && !categoryHasPostedBy && !assistedMode;
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [preparingPhotos, setPreparingPhotos] = useState(false);
+  /** Which picked photo is being prepared (shrunk and copied), so picking six shows progress instead of one long pause. */
+  const [photoPrep, setPhotoPrep] = useState<{ done: number; total: number } | null>(null);
   const [preparingVideos, setPreparingVideos] = useState(false);
   // Picked files are only added once checked (and photos resized), so Preview waits for them —
   // otherwise a Publish could go out without the media the seller just chose.
@@ -617,19 +636,21 @@ export function PostAdWizard({
   }, [publishCheckoutError]);
   // A boost/instant-alerts choice made ahead of time on the review step — null means the
   // advertiser explicitly skipped it (see selectCategory's pre-fill and BoostPlanSelector's own
-  // "Skip" affordance). Only ever read/acted on when previewBoostDisplay?.showSelectorOnPreview.
+  // "Skip" affordance). Read through `boostIntent` below.
   const [selectedBoostPlan, setSelectedBoostPlan] = useState<BoostPlanSelection | null>(null);
-  // See docs/plans/boost-recovery-dialog.md — state declared here, the idle timer that uses it is
-  // below, after showBoostOnReview exists.
+  /** The seller has made their own Featured choice (another duration, or skipped). Until then Preview starts at Featured
+   * 15 days (owner's decision, 2026-12-05; docs/plans/consolidate-fee-and-featured-placement.md). */
+  const featuredChoiceMadeRef = useRef(false);
+  function chooseBoostPlan(plan: BoostPlanSelection | null) {
+    featuredChoiceMadeRef.current = true;
+    setSelectedBoostPlan(plan);
+  }
+  // See docs/plans/boost-recovery-dialog.md.
   const [showBoostRecovery, setShowBoostRecovery] = useState(false);
-  const boostRecoveryShownRef = useRef(false);
-  // Which of the three trigger points opened the dialog currently showing — the idle timer and
-  // tapping Post ad both proceed straight to posting either way (onAddBoost/onSkip below), but
-  // clicking Skip itself defers the actual skip until this dialog resolves, so neither of its
-  // buttons should post anything — they only resolve the pending choice and return to the review
-  // screen. null whenever showBoostRecovery is false.
+  // Which trigger opened the dialog: "skip" defers removing Featured until it resolves, "cancelled" follows a closed
+  // payment window. null whenever showBoostRecovery is false.
   const [boostRecoveryTrigger, setBoostRecoveryTrigger] = useState<
-    "idle" | "submit" | "skip" | "cancelled" | null
+    "skip" | "cancelled" | null
   >(null);
   // null until a checkout attempt (auto-fired right after posting, or a manual retry) resolves —
   // drives the narrow "Finish boosting this listing" retry prompt on the success step.
@@ -655,6 +676,8 @@ export function PostAdWizard({
   // continue it or start a new ad. Resuming it unasked dropped people mid-form in an ad they
   // didn't recognise as the one they'd abandoned.
   const [offeredDraft, setOfferedDraft] = useState<SavedDraft | null>(null);
+  /** Set when this tab reloaded on Preview: once the draft is back on Details, it reopens Preview (see below). */
+  const resumePreviewRef = useRef(false);
   // Read once, before anything this mount saves re-marks the tab.
   const [draftFromThisTab] = useState(() => typeof window !== "undefined" && draftBelongsToThisTab());
   const presetRef = useRef({ category: presetCategory, transactionType: presetTransactionType, sellerType: profileSellerType });
@@ -675,7 +698,8 @@ export function PostAdWizard({
           : null;
     setCategory(presetCategory);
     setAttributes({ ...defaultAttributesFor(presetCategory, market.id), ...fromBrokerDefault(presetCategory, preset.sellerType) });
-    setSelectedBoostPlan({ duration: 15, includeInstantAlerts: true });
+    featuredChoiceMadeRef.current = false;
+    setSelectedBoostPlan(null);
     setTransactionType(presetType);
     setPriceQualifier(presetType ? (getPriceQualifierOptions(presetCategory, presetType, market.id)[0]?.value ?? "") : "");
     setStep(presetType ? "details" : "category");
@@ -699,7 +723,12 @@ export function PostAdWizard({
     setPin(draft.pin);
     setDescription(draft.description);
     setAttributes(draft.attributes);
-    setSelectedBoostPlan(draft.selectedBoostPlan);
+    // A draft with no id predates this form and carries a Featured default its seller may never have seen. A saved empty
+    // choice only counts as a skip when the draft says so (older drafts did not), so the 15-day default comes back otherwise.
+    featuredChoiceMadeRef.current = !!draft.listingId && draft.step === "review" && !!draft.boostSkipped;
+    setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
+    if (draft.listingId) setListingId(draft.listingId);
+    if (draft.postedAs) setPostedAs(draft.postedAs);
     setPhotos(saved.photos.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })));
     if (saved.droppedPhotos > 0) {
       setPhotoNotice({
@@ -710,7 +739,8 @@ export function PostAdWizard({
             : `${saved.droppedPhotos} photos from your saved ad couldn't be restored. Please add them again.`,
       });
     }
-    // The preview is only shown after the account check in onPreview, so resume one step back.
+    // The preview is only shown after the account check in onPreview, so resume one step back. A reload on Preview
+    // then goes on to Preview by itself (resumePreviewRef).
     setStep(draft.step === "review" ? "details" : draft.step === "transactionType" ? "category" : draft.step);
   }
 
@@ -762,6 +792,7 @@ export function PostAdWizard({
         if (!saved) {
           applyPreset();
         } else if (draftFromThisTab) {
+          resumePreviewRef.current = saved.draft.step === "review";
           applyDraft(saved);
           setDraftRestored(true);
         } else {
@@ -811,7 +842,8 @@ export function PostAdWizard({
       setDescription(copy.description);
       setAttributes(scenarioAttributes(scenario.category, scenario.transactionType, scenario.variant, price));
       // Skipped, so Post ad publishes straight away and the success screen shows the Featured offer (no payment starts).
-      setSelectedBoostPlan(null);
+      chooseBoostPlan(null);
+      scenarioFilledRef.current = true;
       setPhotos(files.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })));
       onPinChange(pin, suggestion);
       setStep("review");
@@ -842,6 +874,16 @@ export function PostAdWizard({
     applyPreset();
   }
 
+  const suggestedTitle = suggestListingTitle({
+    category,
+    transactionType,
+    attributes,
+    area: areaQuery,
+    city: cities.find((c) => c.id === cityId)?.name ?? "",
+    marketId: market.id,
+  });
+  const title = titleIsOwn ? ownTitle : (suggestedTitle ?? "");
+
   // Off while posting for someone else: one seller's ad must never come back as the admin's own
   // next post.
   useEffect(() => {
@@ -850,12 +892,14 @@ export function PostAdWizard({
       if (!draftSavingRef.current) return;
       savePostAdDraftFields({
         step,
+        listingId,
         category,
         transactionType,
         price,
         priceQualifier,
         priceMode,
-        title,
+        // Only the seller's own title: a suggested one is written again from the answers when the draft comes back.
+        title: titleIsOwn ? ownTitle : "",
         cityId,
         city: cities.find((c) => c.id === cityId) ?? null,
         areaQuery,
@@ -864,6 +908,8 @@ export function PostAdWizard({
         description,
         attributes,
         selectedBoostPlan,
+        boostSkipped: !selectedBoostPlan && featuredChoiceMadeRef.current,
+        postedAs,
       });
       setDraftSavedAt(Date.now());
     }, 400);
@@ -875,7 +921,8 @@ export function PostAdWizard({
     price,
     priceQualifier,
     priceMode,
-    title,
+    ownTitle,
+    titleIsOwn,
     cityId,
     cities,
     areaQuery,
@@ -885,6 +932,8 @@ export function PostAdWizard({
     attributes,
     selectedBoostPlan,
     assistedMode,
+    listingId,
+    postedAs,
   ]);
 
   useEffect(() => {
@@ -892,8 +941,18 @@ export function PostAdWizard({
     void savePostAdDraftPhotos(photos.map((photo) => photo.file));
   }, [photos, assistedMode]);
 
+  /** A new ad needs a new id, or saving it would overwrite the one already saved. */
+  function forgetSavedAd() {
+    setListingId(crypto.randomUUID());
+    uploadedPhotosRef.current.clear();
+    uploadedVideosRef.current.clear();
+    setSavedAtPreview(false);
+    scenarioFilledRef.current = false;
+  }
+
   function startOver() {
     void clearPostAdDraft();
+    forgetSavedAd();
     photos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
     setPhotos([]);
     setCategory(null);
@@ -908,6 +967,7 @@ export function PostAdWizard({
     setPin(null);
     setDescription("");
     setAttributes({});
+    featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(null);
     setPinLookupNote(null);
     setError(null);
@@ -965,6 +1025,27 @@ export function PostAdWizard({
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  /** Where to land on Details after an Edit link on Preview, read once Details is showing. */
+  const editTargetRef = useRef<PreviewEditTarget | null>(null);
+  function editFromPreview(target: PreviewEditTarget) {
+    editTargetRef.current = target;
+    backToDetails();
+  }
+  useEffect(() => {
+    if (step !== "details" || !editTargetRef.current) return;
+    const target = editTargetRef.current;
+    editTargetRef.current = null;
+    // After the step's own scroll to the top has started, so this one wins.
+    const timer = window.setTimeout(() => {
+      const el =
+        target === "details"
+          ? document.querySelector<HTMLElement>('[id^="post-field-attr:"]')
+          : document.getElementById(`post-field-${target}`);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [step]);
 
   function backToDetails() {
     setError(null);
@@ -1051,65 +1132,39 @@ export function PostAdWizard({
     );
   }, [category, planPricingSettings, transactionType, price, market.paymentsEnabled]);
 
-  const showPublishPanelOnReview = !assistedMode && !!(
-    category &&
-    planPricingSettings &&
-    (platformFeeApplies(category, planPricingSettings.platformFee) || previewBoostDisplay?.showSelectorOnPreview)
-  );
+  // Preview is the only screen that asks for money: the platform fee where there is one, and Featured as an optional
+  // extra, pre-selected at 15 days since 2026-12-05. docs/plans/consolidate-fee-and-featured-placement.md
+  const showPublishPanelOnReview = !assistedMode && !!previewBoostDisplay;
+  const boostIntent = showPublishPanelOnReview ? selectedBoostPlan : null;
 
-  const showBoostOnReview =
-    !!previewBoostDisplay?.showSelectorOnPreview ||
-    !!(category && planPricingSettings && platformFeeApplies(category, planPricingSettings.platformFee));
-  const showFeaturedComparison = !!previewBoostDisplay?.showSelectorOnPreview;
-
-  // selectedBoostPlan carries its 15-day default (set in selectCategory) even while the preview
-  // selector itself is hidden (admin's showSelectorOnPreview off) — purely so the selector shows
-  // a sensible pre-filled choice the moment it *is* shown. Used raw, that default would make every
-  // ad require publish checkout for a boost the advertiser never saw or had any way to skip, since
-  // BoostPlanSelector (and its Skip link) never even mounts in that case. Gating on
-  // showSelectorOnPreview is what makes a hidden default count as "no boost chosen" everywhere a
-  // real purchase decision is made from it: needsCheckout below, the checkoutIntent sent to
-  // create(), and finishPublishCheckout's own boostSelection.
-  const boostIntent = previewBoostDisplay?.showSelectorOnPreview ? selectedBoostPlan : null;
-
-  // docs/plans/boost-recovery-dialog.md: at most once per wizard mount, whichever comes first of
-  // (a) 60s idle on the review step with Boost still skipped, or (b) tapping Post ad while still
-  // skipped (handlePostAdClick below). boostRecoveryShownRef (not state) so both checks see the
-  // same answer synchronously, without a stale-closure race between the timer and a click.
+  // Featured starts selected at the default duration (15 days where offered) until the seller makes their own choice; when
+  // Admin → Plans requires Featured it is selected whatever happened before.
   useEffect(() => {
-    if (!previewBoostDisplay?.showSelectorOnPreview || step !== "review" || selectedBoostPlan !== null) return;
-    if (boostRecoveryShownRef.current) return;
-    const timer = window.setTimeout(() => {
-      boostRecoveryShownRef.current = true;
-      setBoostRecoveryTrigger("idle");
-      setShowBoostRecovery(true);
-      pushDataLayerEvent("boost_recovery_shown", { trigger: "idle" });
-      reportBoostRecoveryEvent("shown", "idle");
-    }, 60_000);
-    return () => window.clearTimeout(timer);
-  }, [previewBoostDisplay?.showSelectorOnPreview, step, selectedBoostPlan]);
+    if (!previewBoostDisplay || selectedBoostPlan) return;
+    if (featuredChoiceMadeRef.current && previewBoostDisplay.allowSkippingBoost !== false) return;
+    const duration = defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) as BoostPlanSelection["duration"];
+    setSelectedBoostPlan({ duration, includeInstantAlerts: true });
+  }, [previewBoostDisplay, selectedBoostPlan]);
+
+  const publishTotalRupees =
+    showPublishPanelOnReview && category && planPricingSettings && !planPricingSettings.platformFee.allowLivePublishWithPendingPayment
+      ? listingPublishCheckoutTotalRupees(category, planPricingSettings.platformFee, previewBoostDisplay, boostIntent)
+      : 0;
+  // "Whitefield, Bengaluru" under the ad on the confirmation.
+  const confirmPlace = [areaQuery.trim(), cities.find((c) => c.id === cityId)?.name ?? ""]
+    .filter((part, i, parts) => part && (i === 0 || part.toLowerCase() !== parts[0].toLowerCase()))
+    .join(", ");
+
+  // What the total is made of, for the box beside the Pay button.
+  const publishFeeRupees = publishTotalRupees > 0 && category && planPricingSettings ? platformFeeFor(category, planPricingSettings.platformFee) : 0;
+  const publishFeaturedRupees =
+    publishTotalRupees > 0 && boostIntent && previewBoostDisplay ? boostOptionFor(previewBoostDisplay, boostIntent.duration).amount : 0;
 
   // The required alert-channel answer on the review step (AlertChannelPicker); starts permissive so a failed load never blocks posting.
   const [alertChoice, setAlertChoice] = useState<AlertChannelChoice>({ ready: true, primary: null });
 
-  function handlePostAdClick() {
-    if (previewBoostDisplay?.showSelectorOnPreview && selectedBoostPlan === null && !boostRecoveryShownRef.current) {
-      boostRecoveryShownRef.current = true;
-      setBoostRecoveryTrigger("submit");
-      setShowBoostRecovery(true);
-      pushDataLayerEvent("boost_recovery_shown", { trigger: "submit" });
-      reportBoostRecoveryEvent("shown", "submit");
-      return;
-    }
-    void onSubmit();
-  }
-
   // Clicking "Skip — post without featuring" itself (BoostPlanSelector's onSkipAttempt) — makes
-  // the case before the skip is even committed, not after. Always shows (no boostRecoveryShownRef
-  // gate): it's a deliberate click each time, not a passive timer that could otherwise re-fire.
-  // Marks the ref anyway once resolved, so the idle/submit triggers above — which can now only
-  // ever see selectedBoostPlan === null as a result of this same flow already having run — never
-  // double up on the pitch.
+  // the case before the skip is even committed, not after. See docs/plans/boost-recovery-dialog.md.
   function handleBoostSkipAttempt() {
     setBoostRecoveryTrigger("skip");
     setShowBoostRecovery(true);
@@ -1134,29 +1189,22 @@ export function PostAdWizard({
     setShowBoostRecovery(false);
     pushDataLayerEvent("boost_recovery_accepted", {});
     reportBoostRecoveryEvent("accepted");
-    const skipTriggered = boostRecoveryTrigger === "skip";
     const cancelledTriggered = boostRecoveryTrigger === "cancelled";
-    boostRecoveryShownRef.current = true;
     setBoostRecoveryTrigger(null);
     if (cancelledTriggered) {
       if (createdListing) void finishPublishCheckout(createdListing).then((ok) => ok && setStep("success"));
       return;
     }
-    // Skip-click trigger: selectedBoostPlan was never cleared, so there's nothing to restore —
-    // just close the dialog and stay on the review screen with the existing choice intact.
-    if (skipTriggered) return;
-    const duration = previewBoostDisplay ? defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) : 15;
-    setSelectedBoostPlan({ duration: duration as BoostPlanSelection["duration"], includeInstantAlerts: true });
-    void onSubmit();
+    // Skip-click trigger: selectedBoostPlan was never cleared, so closing the dialog leaves the choice intact.
   }
 
   function handleBoostRecoverySkip() {
+    featuredChoiceMadeRef.current = true;
     setShowBoostRecovery(false);
     pushDataLayerEvent("boost_recovery_dismissed", {});
     reportBoostRecoveryEvent("dismissed");
     const skipTriggered = boostRecoveryTrigger === "skip";
     const cancelledTriggered = boostRecoveryTrigger === "cancelled";
-    boostRecoveryShownRef.current = true;
     setBoostRecoveryTrigger(null);
     if (cancelledTriggered) {
       // Must clear this before createdListing flips to "live" below, or the legacy boost-checkout
@@ -1164,11 +1212,10 @@ export function PostAdWizard({
       // boost plan still selected and opens a brand-new Razorpay checkout for the Feature this
       // skip just declined — the very "Razorpay again" bug this fixed.
       setSelectedBoostPlan(null);
-      if (createdListing) void handlePostWithoutFeatured(createdListing.id);
+      if (createdListing) void handlePostWithoutFeatured(createdListing);
       return;
     }
-    // Skip-click trigger: this is the deferred commit — confirm the skip now, stay on the review
-    // screen. The idle/submit triggers instead proceed straight to posting without Feature.
+    // Skip-click trigger: this is the deferred commit — confirm the skip now, stay on the review screen.
     if (skipTriggered) {
       setSelectedBoostPlan(null);
       // A prior "Post ad" attempt can have left the listing in pending_checkout with a failed
@@ -1176,9 +1223,12 @@ export function PostAdWizard({
       // its "Retry payment" button would otherwise still offer to pay for a boost the advertiser
       // just said they don't want. Clearing it lets "Post ad" start a clean attempt instead.
       setPublishCheckoutError(null);
-      return;
     }
-    void onSubmit();
+  }
+
+  function owesFee(listing: ListingDetailDto): boolean {
+    const settings = planPricingSettings?.platformFee;
+    return !!settings && !settings.allowLivePublishWithPendingPayment && platformFeeApplies(listing.category, settings);
   }
 
   async function waitForListingLive(listingId: string): Promise<boolean> {
@@ -1190,12 +1240,12 @@ export function PostAdWizard({
     return false;
   }
 
-  async function finishPublishCheckout(listing: ListingDetailDto): Promise<boolean> {
+  async function finishPublishCheckout(listing: ListingDetailDto, boostSelection: BoostPlanSelection | null = boostIntent): Promise<boolean> {
     setPublishCheckoutError(null);
     const checkout = await startListingPublishCheckout({
       listingId: listing.id,
       category: listing.category,
-      boostSelection: boostIntent,
+      boostSelection,
     });
     if (checkout.outcome === "cancelled") {
       setPublishCheckoutError("Payment was cancelled — your ad is not live yet.");
@@ -1218,9 +1268,16 @@ export function PostAdWizard({
   // The explicit, named alternative to "Retry payment" on the cancellation screen — publishes
   // the already-created listing exactly as a non-boosted post, same outcome as never having
   // requested Featured, instead of leaving the cancelled checkout as a silent dead end.
-  async function handlePostWithoutFeatured(listingId: string) {
+  async function handlePostWithoutFeatured(listing: ListingDetailDto) {
     setPostWithoutFeaturedPending(true);
-    const result = await cancelListingPublishCheckoutAction(listingId);
+    // Dropping Featured does not drop a platform fee: that is still paid, on its own.
+    if (owesFee(listing)) {
+      const paid = await finishPublishCheckout(listing, null);
+      setPostWithoutFeaturedPending(false);
+      if (paid) setStep("success");
+      return;
+    }
+    const result = await cancelListingPublishCheckoutAction(listing.id);
     setPostWithoutFeaturedPending(false);
     if (!result.success) {
       setPublishCheckoutError(result.error);
@@ -1237,8 +1294,9 @@ export function PostAdWizard({
   // the lint rule below it exists to catch (react-hooks/set-state-in-effect).
   const boostCheckoutInFlight = !!(
     createdListing &&
-    selectedBoostPlan &&
-    previewBoostDisplay?.showSelectorOnPreview &&
+    // A held ad's Featured is paid together with publishing it, by finishPublishCheckout.
+    createdListing.publishState !== "pending_checkout" &&
+    boostIntent &&
     boostCheckoutOutcome === null
   );
 
@@ -1248,22 +1306,21 @@ export function PostAdWizard({
   // `finishPublishCheckout` in `onSubmit`, not this effect.
   useEffect(() => {
     if (boostAutoFiredRef.current) return;
-    if (!createdListing || !category || !selectedBoostPlan) return;
-    if (!previewBoostDisplay?.showSelectorOnPreview) return;
+    if (!createdListing || !category || !boostIntent) return;
     if (createdListing.publishState === "pending_checkout") return;
     boostAutoFiredRef.current = true;
 
     startBoostCheckout({
       listingId: createdListing.id,
       category,
-      duration: selectedBoostPlan.duration,
-      includeInstantAlerts: selectedBoostPlan.includeInstantAlerts,
+      duration: boostIntent.duration,
+      includeInstantAlerts: boostIntent.includeInstantAlerts,
     }).then((result) => {
       const succeeded = result.outcome === "activated" || result.outcome === "paid";
       setBoostCheckoutOutcome(succeeded ? "succeeded" : "failed");
       if (succeeded) setShowRegenerateBanner(true);
     });
-  }, [createdListing, category, selectedBoostPlan, previewBoostDisplay]);
+  }, [createdListing, category, boostIntent]);
 
   // Manual retry for the narrow success-step prompt — same call the auto-fire above makes,
   // re-run against the same pre-made selection (a fresh Razorpay order, same as re-clicking
@@ -1295,10 +1352,9 @@ export function PostAdWizard({
     // at all, or a different one) — reset to the plain default rather than risk submitting a
     // priceUnit that no longer matches anything.
     setPriceMode("total");
-    // Pre-filled default for the Preview-step selector (15-day boost + Instant Alerts) — set once,
-    // here, rather than in a useEffect keyed on `category`, since that can't tell "never chosen
-    // yet" apart from "explicitly skipped" (BoostPlanSelector's own Skip sets this back to null).
-    setSelectedBoostPlan({ duration: 15, includeInstantAlerts: true });
+    // A choice made for another category does not carry over; Preview starts at the default again.
+    featuredChoiceMadeRef.current = false;
+    setSelectedBoostPlan(null);
     const postable = postableTransactionTypes(next, market.id);
     // The intent may already be chosen (intent-first), or the category may only allow one thing (PG, plot,
     // interiors), in which case there is nothing left to ask. Otherwise stay on this screen and wait for the
@@ -1350,32 +1406,32 @@ export function PostAdWizard({
     }
 
     setPreparingPhotos(true);
+    setPhotoPrep({ done: 0, total: candidates.length });
     const accepted: SelectedPhoto[] = [];
-    for (const picked of candidates) {
-      if (!ALLOWED_PHOTO_TYPES.includes(picked.type)) {
-        setPhotoNotice({
-          kind: "file",
-          text: `"${picked.name}" isn't a supported format — use JPEG, PNG, WebP, or GIF.`,
-        });
-        continue;
-      }
+    const refused: string[] = [];
+    for (const [n, picked] of candidates.entries()) {
+      setPhotoPrep({ done: n, total: candidates.length });
       // A photo small enough to skip shrinking is still the picker's File, which only points at
       // the phone's copy; that copy can vanish before Post ad (29 Sept, Delhi: "Photo 1 can no
       // longer be read" a minute after the preview). Holding the bytes from the start avoids that.
-      let file: File;
       try {
-        file = await inMemoryCopy(await shrinkPhoto(picked));
+        const prepared = await preparePhoto(picked);
+        if (!prepared.ok) {
+          refused.push(prepared.message);
+          reportPostFieldEvent("photo_rejected", { field: prepared.reason, category });
+          continue;
+        }
+        const file = await inMemoryCopy(prepared.file);
+        accepted.push({ file, previewUrl: URL.createObjectURL(file) });
       } catch {
-        setPhotoNotice({ kind: "file", text: `"${picked.name}" couldn't be read. Try picking it again.` });
-        continue;
+        refused.push(photoRejectMessage("unreadable", `"${picked.name}"`));
+        reportPostFieldEvent("photo_rejected", { field: "unreadable", category });
       }
-      if (file.size > MAX_PHOTO_BYTES) {
-        setPhotoNotice({ kind: "file", text: photoTooLargeMessage(picked.name) });
-        continue;
-      }
-      accepted.push({ file, previewUrl: URL.createObjectURL(file) });
     }
+    // Every refused photo is named, not just the last one.
+    if (refused.length > 0) setPhotoNotice({ kind: "file", text: refused.join("\n") });
     setPreparingPhotos(false);
+    setPhotoPrep(null);
     setPhotos((prev) => [...prev, ...accepted].slice(0, MAX_PHOTOS));
   }
 
@@ -1412,10 +1468,12 @@ export function PostAdWizard({
   function renderPhotosBlock() {
     return (
       <div id="post-field-photos" data-req={stateOf("photos")} className={`max-w-[720px] ${ringFor("photos")}`} ref={photoSectionRef}>
+        {/* "1 of 3" from the first look, not only after a blocked Preview: photos were the top blocker in every category
+          * (docs/plans/post-preview-confirmation-ux-plan.md, B1). */}
         <RequiredLabel
-          text={`Photos (${MIN_PHOTOS}-${MAX_PHOTOS})`}
+          text={`Photos (at least ${MIN_PHOTOS}, up to ${MAX_PHOTOS})`}
           done={photos.length >= MIN_PHOTOS}
-          pill={`Required: at least ${MIN_PHOTOS} (${photos.length} added)`}
+          pill={photos.length >= MIN_PHOTOS ? `${photos.length} added` : `${photos.length} of ${MIN_PHOTOS} added`}
         />
         {photos.length < MAX_PHOTOS && (
           // A styled label wrapping a hidden input rather than a bare <input type="file">.
@@ -1423,11 +1481,23 @@ export function PostAdWizard({
           // scroll past — on the one step where skipping it costs the listing most, since an
           // ad with no photo is the one nobody opens.
           <UploadZone
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept={PHOTO_ACCEPT}
             onFiles={(files) => void onPhotosSelected(files)}
             icon="camera"
-            label={preparingPhotos ? "Preparing photos…" : photos.length > 0 ? "Add more photos" : "Add photos"}
-            hint={`JPG, PNG or WebP · up to ${PHOTO_SIZE_LABEL} each · ${MAX_PHOTOS - photos.length} more allowed`}
+            label={
+              photoPrep && photoPrep.total > 1
+                ? `Preparing photo ${photoPrep.done + 1} of ${photoPrep.total}…`
+                : preparingPhotos
+                  ? "Preparing photos…"
+                  : photos.length > 0
+                    ? "Add more photos"
+                    : `Add ${MIN_PHOTOS} or more photos`
+            }
+            hint={
+              photos.length === 0
+                ? `Pick several at once from your gallery · JPG, PNG or WebP · up to ${PHOTO_SIZE_LABEL} each`
+                : `JPG, PNG or WebP · up to ${PHOTO_SIZE_LABEL} each · ${MAX_PHOTOS - photos.length} more allowed`
+            }
           />
         )}
         {/* An extra, not a restriction: 3-6 photos and a video stay free (docs/plans/featured-ad-benefits-and-media-limits.md). */}
@@ -1441,12 +1511,12 @@ export function PostAdWizard({
           </div>
         )}
         {duplicatePhotoNos.length > 0 && (
-          <p className="text-xs text-[#b3413a] font-bold mt-1.5 mb-0">
+          <p className="text-xs text-danger font-bold mt-1.5 mb-0">
             {duplicatePhotoNos.length === 1 ? "The photo outlined in red" : "The photos outlined in red"} appear{duplicatePhotoNos.length === 1 ? "s" : ""} to
             already be in use on another listing — remove {duplicatePhotoNos.length === 1 ? "it" : "them"} or replace with a different photo.
           </p>
         )}
-        {photos.length > 0 && (
+        {(photos.length > 0 || photos.length < MIN_PHOTOS) && (
           <div className="flex flex-wrap gap-2.5 mt-2.5">
             {photos.map((photo, i) => (
               <div key={photo.previewUrl} className="relative">
@@ -1455,7 +1525,7 @@ export function PostAdWizard({
                   src={photo.previewUrl}
                   alt={`Photo ${i + 1}`}
                   className={`h-[100px] w-[100px] object-cover rounded-lg ${
-                    duplicatePhotoNos.includes(i + 1) ? "ring-2 ring-[#b3413a] ring-offset-2" : ""
+                    duplicatePhotoNos.includes(i + 1) ? "ring-2 ring-danger ring-offset-2" : ""
                   }`}
                 />
                 {/* Top-left, same placement/style EditListingPhotos uses for the same job
@@ -1478,22 +1548,44 @@ export function PostAdWizard({
                 <button
                   type="button"
                   onClick={() => onRemovePhoto(i)}
-                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-[#b3413a] font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
+                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-danger font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
                 >
                   ×
                 </button>
               </div>
+            ))}
+            {/* The photos still needed, as empty slots that open the picker: the target is visible before anything is
+              * added, and each slot is a large tap target of its own. */}
+            {Array.from({ length: Math.max(0, MIN_PHOTOS - photos.length) }, (_, k) => photos.length + k + 1).map((no) => (
+              <label
+                key={`slot-${no}`}
+                data-photo-slot
+                className="h-[100px] w-[100px] rounded-lg border-[1.5px] border-dashed border-border bg-surface-alt flex flex-col items-center justify-center gap-0.5 cursor-pointer text-muted"
+              >
+                <input
+                  type="file"
+                  accept={PHOTO_ACCEPT}
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    void onPhotosSelected(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <span className="text-xl leading-none">+</span>
+                <span className="text-[11px] font-bold">{preparingPhotos ? "…" : `Photo ${no}`}</span>
+              </label>
             ))}
           </div>
         )}
         {/* The "only added the first N" note is only true while the list is still full; the moment a
           * photo is removed it is stale, so it is hidden as well as cleared. */}
         {photoNotice && (photoNotice.kind === "file" || photos.length >= MAX_PHOTOS) && (
-          <p className="text-[#b3413a] text-[13px] mt-2">{photoNotice.text}</p>
+          <p className="text-danger text-[13px] mt-2 whitespace-pre-line">{photoNotice.text}</p>
         )}
         {fieldMessage("photos")}
         {error && (
-          <p className="text-[#b3413a] text-[13px] mt-2">{error}</p>
+          <p className="text-danger text-[13px] mt-2">{error}</p>
         )}
       </div>
     );
@@ -1543,7 +1635,7 @@ export function PostAdWizard({
                 <button
                   type="button"
                   onClick={() => onRemoveVideo(i)}
-                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-[#b3413a] font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
+                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-danger font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
                 >
                   ×
                 </button>
@@ -1552,7 +1644,7 @@ export function PostAdWizard({
           </div>
         )}
         {videoError && (
-          <p className="text-[#b3413a] text-[13px] mt-2">{videoError}</p>
+          <p className="text-danger text-[13px] mt-2">{videoError}</p>
         )}
       </div>
     );
@@ -1812,12 +1904,12 @@ export function PostAdWizard({
     setTouchedTargets((prev) => (prev.has(target) ? prev : new Set(prev).add(target)));
   }
   function ringFor(target: string): string {
-    return highlightTarget === target ? "rounded-[10px] ring-2 ring-[#b3413a] ring-offset-2 ring-offset-surface" : "";
+    return highlightTarget === target ? "rounded-[10px] ring-2 ring-danger ring-offset-2 ring-offset-surface" : "";
   }
   function fieldMessage(target: string) {
     const text = shownMessages[target];
     return text ? (
-      <p role="alert" className="text-xs text-[#b3413a] mt-1 mb-0">
+      <p role="alert" className="text-xs text-danger mt-1 mb-0">
         {text}
       </p>
     ) : null;
@@ -1851,6 +1943,11 @@ export function PostAdWizard({
   const firstTouchSentRef = useRef(false);
   const lastTouchedRef = useRef<string | null>(null);
   const leftViaPreviewRef = useRef(false);
+  /** Problems still left, for the exit event. Updated every render. */
+  const issuesLeftRef = useRef(0);
+  issuesLeftRef.current = issues.length;
+  /** Ways of placing the pin already reported in this visit to Details, so a seller dragging it ten times sends one event. */
+  const pinMethodsSentRef = useRef(new Set<string>());
   const categoryRef = useRef<string | null>(null);
   categoryRef.current = category;
   useEffect(() => {
@@ -1859,6 +1956,7 @@ export function PostAdWizard({
     firstTouchSentRef.current = false;
     lastTouchedRef.current = null;
     leftViaPreviewRef.current = false;
+    pinMethodsSentRef.current = new Set();
     const sendExit = () => {
       if (leftViaPreviewRef.current) return;
       leftViaPreviewRef.current = true;
@@ -1866,6 +1964,7 @@ export function PostAdWizard({
         field: lastTouchedRef.current,
         category: categoryRef.current,
         ms: Date.now() - detailsStartRef.current,
+        left: issuesLeftRef.current,
       });
     };
     window.addEventListener("pagehide", sendExit);
@@ -1892,7 +1991,27 @@ export function PostAdWizard({
     event.preventDefault();
     next.focus();
   }
-  function onDetailsFocus(event: FocusEvent<HTMLElement>) {
+  /** A text box on Details has focus, so on a phone the keyboard is probably open. */
+  const [typingInDetails, setTypingInDetails] = useState(false);
+  function isTextEntry(target: EventTarget | null): boolean {
+    if (target instanceof HTMLTextAreaElement) return true;
+    if (!(target instanceof HTMLInputElement)) return false;
+    return !["checkbox", "radio", "file", "button", "submit", "range", "color"].includes(target.type);
+  }
+  function onDetailsBlur(event: { target: EventTarget | null }) {
+    if (isTextEntry(event.target)) setTypingInDetails(false);
+  }
+
+  function onPinMethod(method: PinSetMethod) {
+    lastTouchedRef.current = "location";
+    if (pinMethodsSentRef.current.has(method)) return;
+    pinMethodsSentRef.current.add(method);
+    reportPostFieldEvent("pin_set", { field: method, category: categoryRef.current, ms: Date.now() - detailsStartRef.current });
+  }
+  /** Taps count as touching a field too: chips, toggles, the map and buttons do not take keyboard focus on every phone (Safari
+   * never focuses a tapped button), so with focus alone the last field touched stayed on the first text box. */
+  function onDetailsFocus(event: { target: EventTarget | null; type?: string }) {
+    if (event.type === "focus" && isTextEntry(event.target)) setTypingInDetails(true);
     const holder = (event.target as HTMLElement).closest<HTMLElement>('[id^="post-field-"]');
     const target = holder ? holder.id.slice("post-field-".length) : null;
     if (target) lastTouchedRef.current = target;
@@ -1905,6 +2024,21 @@ export function PostAdWizard({
       });
     }
   }
+  // A reload on Preview (iPhone Safari reloading a tab the seller came back to, pull-to-refresh, a deploy) used to leave
+  // the seller at the top of the form under the "restored" notice, with their ad already saved and only the payment
+  // left (a seller on 5 Dec 2026 left four seconds later). So reopen Preview through the same
+  // onPreview a tap uses (it asks for sign-in again only if the session has gone). Anything that did not come back,
+  // such as a photo the browser lost, keeps the seller on Details, where it shows.
+  useEffect(() => {
+    if (!resumePreviewRef.current || step !== "details") return;
+    resumePreviewRef.current = false;
+    if (issues.length > 0) return;
+    leftViaPreviewRef.current = true;
+    void onPreview();
+    // Once, on the first render of the restored Details step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   /** Preview with things left does not do nothing: it takes the seller to the first problem. */
   function onPreviewTap() {
     if (issues.length === 0) {
@@ -1947,7 +2081,7 @@ export function PostAdWizard({
     // fetch, no rate-limit hit.
     if (!opts?.listingId) {
       if (
-        (title.trim() || description.trim()) &&
+        ((titleIsOwn && ownTitle.trim()) || description.trim()) &&
         !window.confirm("Replace your current Title and Description with AI-generated versions?")
       ) {
         return;
@@ -2083,14 +2217,10 @@ export function PostAdWizard({
     if (!activeToken) {
       pushDataLayerEvent("post_login_required", { step });
       reportLoginRequired(step);
-      requireLogin({
-        onSuccess: () => {
-          setDraftRestored(false);
-          setStep("review");
-        },
-      });
+      requireLogin({ onSuccess: () => void onPreview() });
       return;
     }
+    // Do not await a server call before this: doing so broke the browser's Back from Preview (post-ad-preview-back).
     // The restore notice has done its job once the seller has gone through the details.
     setDraftRestored(false);
     setStep("review");
@@ -2110,7 +2240,10 @@ export function PostAdWizard({
     if (!assistedMode && alertChoice.primary) void saveAlertPrimaryChannelAction(alertChoice.primary).catch(() => undefined);
 
     try {
-      await publish();
+      setPending(true);
+      await previewSaveRef.current;
+      setPending(false);
+      await publish("post");
     } catch (submitError) {
       // A server action rejects rather than returning `{ error }` when the request itself fails
       // (connection dropped, or a body Next.js can't parse). Without this the button stays on
@@ -2121,8 +2254,12 @@ export function PostAdWizard({
     }
   }
 
-  async function publish() {
+  /** "preview" saves the ad, hidden, behind the Preview screen: it asks for nothing and reports only what the seller
+   * has to change. "post" is the Post button, which saves over that same ad and publishes it. */
+  async function publish(mode: "preview" | "post") {
+    const posting = mode === "post";
     if (!category || !transactionType) return;
+    if (!posting && ((askSellerType && !postedAs) || photos.length < MIN_PHOTOS)) return;
     if (askSellerType && !postedAs) {
       backToDetails();
       setSellerTypeMissing(true);
@@ -2150,9 +2287,11 @@ export function PostAdWizard({
       return;
     }
 
-    setPending(true);
-    setError(null);
-    setUploadProgress(null);
+    if (posting) {
+      setPending(true);
+      setError(null);
+      setUploadProgress(null);
+    }
 
     // `loggedIn`/`token` are both server-rendered (the latter seeded from an `accessToken`
     // prop) — neither one updates just because a client-side login happened.
@@ -2169,6 +2308,7 @@ export function PostAdWizard({
       setToken(activeToken);
     }
     if (!activeToken) {
+      if (!posting) return;
       setPending(false);
       pushDataLayerEvent("post_login_required", { step });
       reportLoginRequired(step);
@@ -2184,6 +2324,15 @@ export function PostAdWizard({
     // code (the US): the BFF does not ask there either.
     const publisherPromise =
       assistedMode || !market.publishRequiresVerifiedPhone ? Promise.resolve(null) : getUserContactAction();
+
+    // The ad is stored on reaching Preview and needs a verified phone, so there it is asked for before any upload.
+    if (!posting) {
+      const contact = await publisherPromise;
+      if (contact && !contact.phone) {
+        requireVerifiedPhone({ onSuccess: saveAtPreview });
+        return;
+      }
+    }
 
     // Uploaded with up to 3 in flight at once (runWithConcurrency) rather than one at a time —
     // see docs/plans/posting-speed-and-progress.md: sequential upload of every photo then every
@@ -2248,15 +2397,18 @@ export function PostAdWizard({
     const videosToUpload = assistedMode ? [] : videos;
     let videosCompleted = 0;
     const videoResultsPromise = runWithConcurrency(videosToUpload, 2, async (video, i) => {
+      const alreadyStored = uploadedVideosRef.current.get(video.file);
+      if (alreadyStored) return alreadyStored;
       try {
         const result = await uploadVideoDirect(video.file, listingId, activeToken, (fraction) =>
           setUploadProgress({ phase: "video", current: i + 1, total: videosToUpload.length, fraction }),
         );
         videosCompleted++;
         setUploadProgress({ phase: "video", current: videosCompleted, total: videosToUpload.length });
+        uploadedVideosRef.current.set(video.file, result);
         return result;
       } catch (uploadError) {
-        setError(uploadError instanceof Error ? uploadError.message : "Failed to upload a video");
+        if (posting) setError(uploadError instanceof Error ? uploadError.message : "Failed to upload a video");
         return null;
       }
     });
@@ -2272,6 +2424,7 @@ export function PostAdWizard({
     ]);
 
     if (publisher && !publisher.phone) {
+      if (!posting) return;
       setPending(false);
       requireVerifiedPhone({ onSuccess: () => void onSubmit() });
       return;
@@ -2284,6 +2437,7 @@ export function PostAdWizard({
     // `.photoNo`/`.message` access below a false "does not exist on type 'never'" error.
     const failure = photoFailure as PhotoFailure | null;
     if (failure) {
+      if (!posting) return;
       setPending(false);
       // A session can lapse between onSubmit's own upfront check and this request (a slow
       // upload in between, a token that expired in the interim) — reopen the login dialog
@@ -2342,6 +2496,31 @@ export function PostAdWizard({
           }
         : {}),
     };
+    if (!posting) {
+      const saved = await savePreviewListingAction({ ...listingInput, checkoutIntent: undefined });
+      if (saved.success) {
+        // Paid for or published elsewhere since (My listings, another tab): show it as done, never post it twice.
+        if (saved.listing.publishState !== "pending_checkout") {
+          setCreatedListing(saved.listing);
+          draftSavingRef.current = false;
+          void clearPostAdDraft();
+          setStep("success");
+          return;
+        }
+        setSavedAtPreview(true);
+      } else if (saved.duplicatePhotoNos?.length) {
+        setDuplicatePhotoNos(saved.duplicatePhotoNos);
+        backToDetails();
+        setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+      } else if (saved.slotCap) {
+        setSlotCap(saved.slotCap);
+      } else if (saved.error?.includes(OTHER_OWNERS_AD_MESSAGE)) {
+        // This device's draft was saved by another account.
+        forgetSavedAd();
+      }
+      return;
+    }
+
     setUploadProgress({ phase: "creating", current: 1, total: 1 });
     const result =
       assistedMode && assistedSeller.sellerType
@@ -2379,6 +2558,7 @@ export function PostAdWizard({
         setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
         return;
       }
+      if (result.error?.includes(OTHER_OWNERS_AD_MESSAGE)) forgetSavedAd();
       setSlotCap(result.slotCap ?? null);
       setError(result.error ?? "Failed to create listing");
       return;
@@ -2405,7 +2585,7 @@ export function PostAdWizard({
     }
 
     const contact = await getUserContactAction();
-    const phoneE164 = toE164IN(contact.phone);
+    const phoneE164 = toE164(market.id, contact.phone) ?? undefined;
     pushDataLayerEvent("post_ad_success", {
       listingId: result.listing.id,
       user_data: {
@@ -2413,10 +2593,20 @@ export function PostAdWizard({
         ...(phoneE164 ? { phone_number: phoneE164 } : {}),
       },
     });
-    // The ad is live and free at this point. With the Preview-step selector off, the optional
-    // Featured offer gets its own screen before the confirmation (docs/plans/post-first-featured-upsell.md).
-    setStep(!market.paymentsEnabled || previewBoostDisplay?.showSelectorOnPreview ? "success" : "offer");
+    setStep("success");
   }
+
+  function saveAtPreview() {
+    previewSaveRef.current = previewSaveRef.current.then(() => publish("preview")).catch(() => undefined);
+  }
+
+  // Reaching Preview stores the ad, so it is kept (hidden, for an admin to see) even if the seller leaves there.
+  useEffect(() => {
+    if (step !== "review" || !market.paymentsEnabled || assistedMode || !token || scenarioFilledRef.current) return;
+    saveAtPreview();
+    // Once per arrival on Preview, with that render's values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, token]);
 
   const currentStepIndex = STEP_TRACKER_ORDER.indexOf(step);
 
@@ -2589,29 +2779,37 @@ export function PostAdWizard({
       )}
 
       {step === "details" && category && transactionType && (
-        <div className="xl:grid xl:grid-cols-[minmax(0,820px)_340px] xl:gap-10 xl:items-start">
-        <div className="flex flex-col gap-4 min-w-0" onFocusCapture={onDetailsFocus} onKeyDown={onDetailsKeyDown}>
+        // Two columns from 1024px (most laptops), not only from 1280px: the live preview and checklist beside the form
+        // (docs/plans/post-preview-confirmation-ux-plan.md, F).
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 lg:items-start xl:grid-cols-[minmax(0,820px)_340px] xl:gap-10">
+        <div
+          className="flex flex-col gap-4 min-w-0"
+          onFocusCapture={onDetailsFocus}
+          onBlurCapture={onDetailsBlur}
+          onPointerDownCapture={onDetailsFocus}
+          onKeyDown={onDetailsKeyDown}
+        >
           {issues.length > 0 && (
             <div className="sticky top-[68px] z-30 max-w-[720px]">
               <button
                 type="button"
                 onClick={onChipTap}
-                className="max-w-full inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-[13px] text-text shadow-sm cursor-pointer"
+                className="max-w-full min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-[13px] text-text shadow-sm cursor-pointer"
               >
-                <span className="font-bold text-[#b3413a] shrink-0">{issues.length} left</span>
+                <span className="font-bold text-danger shrink-0">{issues.length} left</span>
                 <span className="truncate text-muted">Next: {issues[0].text}</span>
               </button>
-              {/* Below xl there is no side checklist, so the list opens here: every missing item, each one jumps to its field. */}
+              {/* Below lg there is no side checklist, so the list opens here: every missing item, each one jumps to its field. */}
               <button
                 type="button"
                 onClick={() => setChecklistOpen((open) => !open)}
                 aria-expanded={checklistOpen}
-                className="xl:hidden ml-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-bold text-green shadow-sm cursor-pointer"
+                className="lg:hidden ml-2 min-h-[44px] sm:min-h-0 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-bold text-green shadow-sm cursor-pointer"
               >
                 {checklistOpen ? "Hide list" : "See all"}
               </button>
               {checklistOpen && (
-                <ul className="xl:hidden m-0 mt-2 p-3 list-none flex flex-col gap-2 rounded-xl border border-border bg-surface shadow-md max-h-[50vh] overflow-y-auto">
+                <ul className="lg:hidden m-0 mt-2 p-3 list-none flex flex-col gap-2 rounded-xl border border-border bg-surface shadow-md max-h-[50vh] overflow-y-auto">
                   {issues.map((issue) => (
                     <li key={issue.target + issue.text}>
                       <button
@@ -2623,7 +2821,7 @@ export function PostAdWizard({
                         }}
                         className="w-full text-left bg-transparent border-0 p-0 text-[14px] text-text cursor-pointer"
                       >
-                        <span className="text-[#b3413a]" aria-hidden="true">&bull; </span>
+                        <span className="text-danger" aria-hidden="true">&bull; </span>
                         {issue.text}
                       </button>
                     </li>
@@ -2676,6 +2874,8 @@ export function PostAdWizard({
               }
               initialPin={pin}
               onPinChange={onPinChange}
+              onPinMethod={onPinMethod}
+              hidePinUntilPlaced
             />
             {pinLookupNote && (
               <p className="text-xs text-muted mt-1.5">{pinLookupNote}</p>
@@ -2816,7 +3016,7 @@ export function PostAdWizard({
                             onMonthly={(monthly) => setPrice(clampPrice(monthly, transactionType))}
                           />
                         )}
-                        {priceIssue && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{priceIssue}</p>}
+                        {priceIssue && <p className="text-xs text-danger mt-1.5 m-0">{priceIssue}</p>}
                         {!priceIssue && fieldMessage("price")}
                       </div>
                       <div className="flex-1">
@@ -2887,7 +3087,7 @@ export function PostAdWizard({
               {aiUsage && (
                 <p
                   className={`text-xs m-0 ${
-                    aiUsage.remaining <= 0 ? "text-[#b3413a] font-bold" : aiUsage.remaining <= 2 ? "text-gold" : "text-muted"
+                    aiUsage.remaining <= 0 ? "text-danger font-bold" : aiUsage.remaining <= 2 ? "text-gold-ink" : "text-muted"
                   }`}
                 >
                   {aiUsage.remaining <= 0
@@ -2911,15 +3111,22 @@ export function PostAdWizard({
                 required
                 value={title}
                 maxLength={TITLE_MAX_LENGTH}
-                onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX_LENGTH))}
+                onChange={(e) => {
+                  // Typed, even when emptied: clearing the box to write a new title must not bring the suggestion back.
+                  setOwnTitle(e.target.value.slice(0, TITLE_MAX_LENGTH));
+                  setTitleIsOwn(true);
+                }}
                 className={`${fieldClass} flex-1`}
               />
               <span
-                className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-[#b3413a]" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
+                className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-danger" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
               >
                 {title.length}/{TITLE_MAX_LENGTH}
               </span>
             </div>
+            {!titleIsOwn && suggestedTitle && (
+              <p className="text-xs text-muted mt-1 mb-0">Written from your answers. Change it if you like.</p>
+            )}
             {fieldMessage("title")}
           </div>
 
@@ -2939,7 +3146,7 @@ export function PostAdWizard({
             <p className="text-xs text-muted mt-1">
               At least {DESCRIPTION_MIN_LENGTH} characters — ads with a real description get more responses.
             </p>
-            {aiGenerateError && <p className="text-xs text-[#b3413a] mt-1">{aiGenerateError}</p>}
+            {aiGenerateError && <p className="text-xs text-danger mt-1">{aiGenerateError}</p>}
             {fieldMessage("description")}
           </div>
 
@@ -2949,8 +3156,8 @@ export function PostAdWizard({
             <div
               id="post-field-owner_type"
               ref={sellerTypeRef}
-              className={`flex flex-col gap-2 max-w-[720px] rounded-[12px] p-3 border-2 ${highlightTarget === "owner_type" ? "ring-2 ring-[#b3413a] " : ""}${
-                sellerTypeMissing ? "border-[#b3413a] bg-[#fdf1f0]" : "border-border"
+              className={`flex flex-col gap-2 max-w-[720px] rounded-[12px] p-3 border-2 ${highlightTarget === "owner_type" ? "ring-2 ring-danger " : ""}${
+                sellerTypeMissing ? "border-danger bg-danger-soft" : "border-border"
               }`}
             >
               <RequiredLabel text="Are you the owner or an agent?" />
@@ -2982,7 +3189,14 @@ export function PostAdWizard({
             </div>
           )}
 
-          <div className="flex gap-2.5 max-w-[720px]">
+          {/* On phones Back and Preview are fixed to the bottom of the screen, instead of at the end of a long form; hidden
+            * while a text box has the keyboard open, where a bar would sit on top of the field being typed in. */}
+          <div
+            data-details-actions
+            className={`flex gap-2.5 max-w-[720px] fixed inset-x-0 bottom-0 z-30 px-4 py-3 bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] sm:static sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent sm:shadow-none ${
+              typingInDetails ? "hidden sm:flex" : ""
+            }`}
+          >
             <button
               onClick={() => setStep("category")}
               className={secondaryButtonClass}
@@ -3001,7 +3215,7 @@ export function PostAdWizard({
           </div>
           {detailsIssue && !preparingMedia && (
             <p
-              className={`m-0 -mt-2 max-w-[720px] text-right text-[13px] ${detailsIssue.missing ? "text-muted" : "text-[#b3413a] font-bold"}`}
+              className={`m-0 -mt-2 max-w-[720px] text-right text-[13px] ${detailsIssue.missing ? "text-muted" : "text-danger font-bold"}`}
             >
               To preview: {detailsIssue.text}
               {issues.length > 1 ? ` (and ${issues.length - 1} more)` : ""}
@@ -3027,7 +3241,7 @@ export function PostAdWizard({
         </div>
         <aside
           aria-label="Live preview and checklist"
-          className="hidden xl:flex flex-col gap-4 sticky top-[88px] self-start"
+          className="hidden lg:flex flex-col gap-4 sticky top-[88px] self-start"
         >
           <div>
             <p className="m-0 mb-2 text-[13px] font-bold text-muted">How your ad will look</p>
@@ -3061,7 +3275,7 @@ export function PostAdWizard({
                       }}
                       className="w-full text-left bg-transparent border-0 p-0 text-[13px] text-text-soft hover:text-green cursor-pointer"
                     >
-                      <span className="text-[#b3413a]" aria-hidden="true">&bull; </span>
+                      <span className="text-danger" aria-hidden="true">&bull; </span>
                       {issue.text}
                     </button>
                   </li>
@@ -3085,13 +3299,14 @@ export function PostAdWizard({
       )}
 
       {step === "review" && category && transactionType && (
-        <div className={`w-full mx-auto ${showPublishPanelOnReview ? "max-w-6xl" : "max-w-[340px]"}`}>
-          <h2 className="font-lora text-xl font-semibold text-text m-0 mb-4 text-center">Does your ad look right?</h2>
+        <div className={`w-full mx-auto pb-24 sm:pb-0 ${showPublishPanelOnReview ? "max-w-6xl" : "max-w-[340px]"}`}>
+          <h2 className="font-lora text-xl font-semibold text-text m-0 mb-2 text-center">Does your ad look right?</h2>
+          <PreviewEditLinks onEdit={editFromPreview} />
           <div
             className={showPublishPanelOnReview ? "flex flex-col xl:flex-row gap-6 xl:items-start" : "flex flex-col gap-3"}
           >
-            <div className={`w-full min-w-0 ${showFeaturedComparison ? "xl:flex-1" : "xl:max-w-[340px] xl:shrink-0"}`}>
-              {showFeaturedComparison ? (
+            <div className={`w-full min-w-0 ${showPublishPanelOnReview ? "xl:flex-1" : "xl:max-w-[340px] xl:shrink-0"}`}>
+              {showPublishPanelOnReview ? (
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
                   <div className="min-w-0">
                     <ListingPreviewCard
@@ -3147,14 +3362,13 @@ export function PostAdWizard({
             </div>
 
             {showPublishPanelOnReview && previewBoostDisplay && category && planPricingSettings && (
-              <div className={`w-full ${showFeaturedComparison ? "xl:w-[380px] xl:shrink-0" : "xl:flex-1"}`}>
+              <div className="w-full xl:w-[380px] xl:shrink-0 xl:sticky xl:top-24">
                 <BoostPlanSelector
                   pricing={previewBoostDisplay}
                   value={selectedBoostPlan}
-                  onChange={setSelectedBoostPlan}
+                  onChange={chooseBoostPlan}
                   category={category}
                   platformFeeSettings={planPricingSettings.platformFee}
-                  showBoostOptions={showBoostOnReview}
                   showPriceSummary={false}
                   effectiveness={planPricingSettings.boostEffectiveness}
                   onSkipAttempt={handleBoostSkipAttempt}
@@ -3167,10 +3381,10 @@ export function PostAdWizard({
           {slotCap ? (
             <ListingSlotCapPrompt slotCap={slotCap} where="review" onCheckAgain={() => setSlotCap(null)} />
           ) : error ? (
-            <p className="text-[#b3413a] text-[13px]">{error}</p>
+            <p className="text-danger text-[13px]">{error}</p>
           ) : publishCheckoutError ? (
             <div className="flex flex-col gap-2">
-              <p className="text-[#b3413a] text-[13px] m-0">{publishCheckoutError}</p>
+              <p className="text-danger text-[13px] m-0">{publishCheckoutError}</p>
               {createdListing?.publishState === "pending_checkout" && (
                 <>
                   <button
@@ -3180,20 +3394,27 @@ export function PostAdWizard({
                   >
                     Retry payment
                   </button>
-                  <button
-                    type="button"
-                    className={secondaryButtonClass}
-                    disabled={postWithoutFeaturedPending}
-                    onClick={handlePostWithoutFeaturedAttempt}
-                  >
-                    {postWithoutFeaturedPending ? "Posting…" : "Post without Featured"}
-                  </button>
+                  {/* With a fee due and no Featured chosen, "Retry payment" is already the fee alone. */}
+                  {(!owesFee(createdListing) || boostIntent) && (
+                    <button
+                      type="button"
+                      className={secondaryButtonClass}
+                      disabled={postWithoutFeaturedPending}
+                      onClick={handlePostWithoutFeaturedAttempt}
+                    >
+                      {owesFee(createdListing)
+                        ? "Pay the platform fee only"
+                        : postWithoutFeaturedPending
+                          ? "Posting…"
+                          : "Post without Featured"}
+                    </button>
+                  )}
                 </>
               )}
             </div>
           ) : null}
 
-          {!assistedMode && <AlertChannelPicker featured={!!boostIntent} featuredSelectable={!!previewBoostDisplay?.showSelectorOnPreview} onChange={setAlertChoice} />}
+          {!assistedMode && <AlertChannelPicker featured={!!boostIntent} featuredSelectable={showPublishPanelOnReview} onChange={setAlertChoice} />}
 
           <p className="m-0 text-[12px] text-muted">
             {assistedMode
@@ -3201,7 +3422,27 @@ export function PostAdWizard({
               : "Your phone/email may be shown to users who unlock this listing\u2019s contact details."}
           </p>
 
-          <div className="flex gap-2.5">
+          {savedAtPreview && !assistedMode && !publishCheckoutError && (
+            <p className="m-0 text-[12px] text-muted">Your ad is saved. Nobody else can see it until you post it.</p>
+          )}
+
+          {!assistedMode && publishTotalRupees > 0 && (
+            <PreviewPayBox
+              currencySymbol={market.currencySymbol}
+              marketId={market.id}
+              feeRupees={publishFeeRupees}
+              featuredRupees={publishFeaturedRupees}
+              featuredDays={boostIntent?.duration ?? null}
+              totalRupees={publishTotalRupees}
+            />
+          )}
+
+          {/* Fixed to the bottom of the screen on phones, where the button otherwise sits below a long page of cards; the
+            * padding under the review step keeps the last lines clear of it. */}
+          <div
+            data-preview-actions
+            className="flex gap-2.5 fixed inset-x-0 bottom-0 z-30 px-4 py-3 bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] sm:static sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent sm:shadow-none"
+          >
             <button
               onClick={backToDetails}
               className={secondaryButtonClass}
@@ -3209,13 +3450,14 @@ export function PostAdWizard({
               ← Back
             </button>
             <button
-              onClick={handlePostAdClick}
+              onClick={() => void onSubmit()}
               disabled={pending || !!slotCap || (!assistedMode && !alertChoice.ready)}
               className={`ml-auto ${primaryButtonClass}`}
             >
-              {(pending ? postAdButtonProgressText(uploadProgress) : null) ?? (assistedMode ? "Save for seller" : reachLabelFor(category, transactionType))}
+              {(pending ? postAdButtonProgressText(uploadProgress) : null) ?? (assistedMode ? "Save for seller" : publishTotalRupees > 0 ? `Pay ${market.currencySymbol}${publishTotalRupees} and publish` : "Post ad")}
             </button>
           </div>
+          {!assistedMode && publishTotalRupees > 0 && <PreviewPayTrust marketId={market.id} />}
           </div>
         </div>
       )}
@@ -3254,104 +3496,6 @@ export function PostAdWizard({
         </div>
       )}
 
-      {step === "offer" && createdListing && !assistedMode && (
-        <div className="w-full max-w-[920px] mx-auto flex flex-col items-center gap-6 py-4 px-1">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <div className="font-lora text-xl sm:text-2xl font-bold text-text">
-              Show your ad to more {audienceFor(createdListing.category, createdListing.transactionType)}?
-            </div>
-            <p className="text-sm text-muted m-0 max-w-[520px]">
-              Featured ads get a gold badge, priority placement and instant message alerts. It&apos;s optional &mdash; your ad stays up either way.
-            </p>
-          </div>
-          <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-            {/* Same ad, two ways: today's free listing and the Featured version. See
-              * docs/plans/post-first-featured-upsell.md. */}
-            <div className="w-full flex flex-col items-center gap-2">
-              <p className="text-[13px] font-bold text-muted m-0">Your ad today</p>
-              <ListingPreviewCard
-                photoUrls={photos.map((p) => p.previewUrl)}
-                category={createdListing.category}
-                transactionType={createdListing.transactionType}
-                title={title}
-                price={price}
-                priceUnit={priceMode === "perUnit" && priceUnitAreaField ? currentAreaUnit : undefined}
-                priceArea={priceArea}
-                priceQualifier={priceQualifier}
-                areaName={areaQuery}
-                cityName={cities.find((c) => c.id === cityId)?.name ?? ""}
-                attributes={attributes}
-              />
-              <p className="max-w-[340px] mt-0 mb-0 text-center text-[12px] text-muted">
-                Standard placement, without the gold badge.
-              </p>
-            </div>
-            <div className="w-full flex flex-col items-center gap-2">
-              <p className="text-[13px] font-bold text-[color:var(--gold)] m-0">Your ad with Featured</p>
-              <ListingPreviewCard
-                photoUrls={photos.map((p) => p.previewUrl)}
-                category={createdListing.category}
-                transactionType={createdListing.transactionType}
-                title={title}
-                price={price}
-                priceUnit={priceMode === "perUnit" && priceUnitAreaField ? currentAreaUnit : undefined}
-                priceArea={priceArea}
-                priceQualifier={priceQualifier}
-                areaName={areaQuery}
-                cityName={cities.find((c) => c.id === cityId)?.name ?? ""}
-                attributes={attributes}
-                featured
-              />
-              <p className="max-w-[340px] mt-0 mb-0 text-center text-[12px] text-muted">
-                Gold badge and priority placement, and your photos cycle on the card.
-              </p>
-            </div>
-          </div>
-          <div className="w-full max-w-[440px] flex flex-col items-center gap-4">
-            <div className="w-full rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5">
-              <p className="text-[14px] font-bold text-text mt-0 mb-2.5">Featured gets you:</p>
-              <ul className="flex flex-col gap-2 m-0 p-0 list-none">
-                {featuredBenefits(leadContactOn, market.id).map((text) => (
-                  <li key={text} className="flex items-start gap-2 text-[13px] text-text-soft">
-                    <Icon name="featured" className="text-green mt-[3px] shrink-0" />
-                    <span>{text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <BoostBundlePicker
-              listingId={createdListing.id}
-              category={createdListing.category}
-              transactionType={createdListing.transactionType}
-              source="post_success"
-              hideBenefits
-              effectiveness={planPricingSettings?.boostEffectiveness ?? null}
-              onActivating={() => {
-                setShowRegenerateBanner(true);
-                setStep("success");
-              }}
-              onEvent={(event, days) => reportPostAction("offer", event, days != null ? { days } : undefined)}
-              allowPromoCode={isAdmin}
-              onCancelled={() => {
-                // Stay on this screen: the picker says the payment wasn't completed and lets them retry.
-                pushDataLayerEvent("post_offer_payment_cancelled", { listingId: createdListing.id });
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                pushDataLayerEvent("post_offer_skipped", { listingId: createdListing.id });
-                reportPostAction("offer", "skipped");
-                setStep("success");
-              }}
-              className={secondaryButtonClass}
-            >
-              No thanks, continue
-            </button>
-          </div>
-        </div>
-      )}
-
       {step === "success" && createdListing && !assistedMode && (
         <div className="w-full max-w-[920px] mx-auto flex flex-col items-center gap-5 py-4 px-1">
           <div className="flex flex-col items-center gap-3 text-center">
@@ -3379,40 +3523,96 @@ export function PostAdWizard({
             </div>
           </div>
 
-          {previewBoostDisplay?.showSelectorOnPreview ? (
-            // The full picker stays hidden here — the choice was already made on the review step
-            // (BoostBundlePicker's own showSelectorOnPreview self-gate covers this too,
-            // redundantly safe). Only a narrow retry surfaces, and only while an actual attempt is
-            // in-flight/failed — a skipped or already-succeeded plan renders nothing, per
-            // docs/plans/boost-instant-alerts-preview-selector.md's mutual-exclusivity rule.
-            selectedBoostPlan && (boostCheckoutInFlight || boostCheckoutOutcome === "failed") && (
-              <div className="w-full max-w-[440px] rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5">
-                {boostCheckoutInFlight ? (
-                  <p className="text-sm font-bold text-green m-0">Finishing your Feature purchase…</p>
-                ) : (
-                  <>
-                    <p className="text-[13px] text-text-soft mt-0 mb-3">
-                      {`Payment for your ${selectedBoostPlan.duration}-day Feature didn’t go through.`}
-                    </p>
-                    <button onClick={retryBoostCheckout} className={primaryButtonClass}>
-                      Finish featuring this listing
-                    </button>
-                  </>
-                )}
-              </div>
-            )
-          ) : (
-            market.paymentsEnabled && !showRegenerateBanner && (
-              <button
-                type="button"
-                onClick={() => {
-                  reportPostAction("live", "make_featured");
-                  setStep("offer");
-                }}
-                className="text-[13px] font-bold text-green hover:underline bg-transparent border-0 cursor-pointer"
+          {/* The ad itself first, with where it is and the two things a seller does next with it
+            * (docs/plans/post-preview-confirmation-ux-plan.md, section 4). */}
+          <div data-confirm-ad className="w-full max-w-[340px] flex flex-col items-center gap-2.5">
+            <ListingPreviewCard
+              photoUrls={photos.map((p) => p.previewUrl)}
+              category={createdListing.category}
+              transactionType={createdListing.transactionType}
+              title={title}
+              price={price}
+              priceUnit={priceMode === "perUnit" && priceUnitAreaField ? currentAreaUnit : undefined}
+              priceArea={priceArea}
+              priceQualifier={priceQualifier}
+              areaName={areaQuery}
+              cityName={cities.find((c) => c.id === cityId)?.name ?? ""}
+              attributes={attributes}
+              featured={createdListing.isBoosted}
+            />
+            {confirmPlace && <p className="m-0 text-[13px] text-muted text-center">&#128205; {confirmPlace}</p>}
+            <div className="flex gap-2 justify-center">
+              <Link
+                href={buildListingPath(createdListing)}
+                onClick={() => reportPostAction("live", "view_ad")}
+                className="inline-flex items-center rounded-lg bg-green px-3.5 py-2 text-[13px] font-bold text-on-green no-underline"
               >
-                Make it Featured &rarr;
-              </button>
+                View my ad
+              </Link>
+              <Link
+                href={`/my-listings/${createdListing.id}/edit`}
+                onClick={() => reportPostAction("live", "edit_ad")}
+                className="inline-flex items-center rounded-lg border border-border px-3.5 py-2 text-[13px] font-bold text-text no-underline"
+              >
+                Edit
+              </Link>
+            </div>
+          </div>
+
+          {boostIntent && (boostCheckoutInFlight || boostCheckoutOutcome === "failed") ? (
+            // Only where an ad may go live before payment: Featured chosen on Preview is paid afterwards.
+            <div className="w-full max-w-[440px] rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5">
+              {boostCheckoutInFlight ? (
+                <p className="text-sm font-bold text-green m-0">Finishing your Feature purchase…</p>
+              ) : (
+                <>
+                  <p className="text-[13px] text-text-soft mt-0 mb-3">
+                    {`Payment for your ${boostIntent.duration}-day Feature didn’t go through.`}
+                  </p>
+                  <button onClick={retryBoostCheckout} className={primaryButtonClass}>
+                    Finish featuring this listing
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            market.paymentsEnabled && !showRegenerateBanner && !boostIntent && !createdListing.isBoosted && (
+              // On this screen, not behind a "Make it Featured" link to a second one (which about 4% of posted ads
+              // bought from). Above the share and app cards: this is where most Featured sales happen.
+              <div
+                data-confirm-featured
+                className="w-full max-w-[440px] rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5 flex flex-col gap-3"
+              >
+                <div>
+                  <p className="text-[15px] font-bold text-text m-0">
+                    Show your ad to more {audienceFor(createdListing.category, createdListing.transactionType)}?
+                  </p>
+                  <p className="text-[13px] text-muted mt-1 mb-0">Optional: your ad stays up either way.</p>
+                </div>
+                <ul className="flex flex-col gap-1.5 m-0 p-0 list-none">
+                  {featuredBenefits(leadContactOn, market.id).map((text) => (
+                    <li key={text} className="flex items-start gap-2 text-[13px] text-text-soft">
+                      <Icon name="featured" className="text-green mt-[3px] shrink-0" />
+                      <span>{text}</span>
+                    </li>
+                  ))}
+                </ul>
+                <BoostBundlePicker
+                  listingId={createdListing.id}
+                  category={createdListing.category}
+                  transactionType={createdListing.transactionType}
+                  source="post_success"
+                  hideBenefits
+                  effectiveness={planPricingSettings?.boostEffectiveness ?? null}
+                  onActivating={() => setShowRegenerateBanner(true)}
+                  onEvent={(event, days) => reportPostAction("offer", event, days != null ? { days } : undefined)}
+                  allowPromoCode={isAdmin}
+                  onCancelled={() => {
+                    // Stay here: the picker says the payment wasn't completed and lets them retry.
+                    pushDataLayerEvent("post_offer_payment_cancelled", { listingId: createdListing.id });
+                  }}
+                />
+              </div>
             )
           )}
 
@@ -3494,7 +3694,7 @@ export function PostAdWizard({
                 </div>
               )}
 
-              {aiGenerateError && <p className="text-xs text-[#b3413a] m-0">{aiGenerateError}</p>}
+              {aiGenerateError && <p className="text-xs text-danger m-0">{aiGenerateError}</p>}
 
               {regeneratedDescriptionReady && (
                 <div className="flex flex-col gap-2">
@@ -3574,13 +3774,27 @@ export function PostAdWizard({
             </div>
           )}
 
-          <div className="flex items-center gap-4">
+          <div data-confirm-next className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            {/* A full load, so the next ad starts from an empty form; the city comes along, and the seller is still signed
+              * in, so their contact details do too. */}
+            <button
+              type="button"
+              onClick={() => {
+                reportPostAction("live", "post_another");
+                const city = cities.find((c) => c.id === cityId);
+                const query = `from=post_another_ad${city ? `&city=${toCitySlug(city.name, market.id)}` : ""}`;
+                window.location.assign(underBasePath(`/post?${query}`));
+              }}
+              className="text-[13px] font-bold text-muted hover:text-text transition-colors bg-transparent border-0 cursor-pointer p-0"
+            >
+              Post another ad &rarr;
+            </button>
             <Link
-              href={buildListingPath(createdListing)}
-              onClick={() => reportPostAction("live", "view_ad")}
+              href="/my-listings"
+              onClick={() => reportPostAction("live", "my_listings")}
               className="text-[13px] font-bold text-muted hover:text-text transition-colors"
             >
-              View my ad &rarr;
+              My listings &rarr;
             </Link>
             {/* Every category funnels here — not gated on `category`, since the whole point is
               * catching "this category is missing an attribute" feedback regardless of which

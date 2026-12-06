@@ -89,7 +89,7 @@ export function SaveSearchButton({ criteria }: { criteria: SaveSearchCriteria })
       </button>
       {open && (
         <div
-          className={`absolute top-[calc(100%+6px)] right-0 bg-surface border border-border rounded-[10px] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50 max-w-[calc(100vw-2rem)] ${
+          className={`absolute top-[calc(100%+6px)] right-0 bg-surface border border-border rounded-[10px] p-3 shadow-raised z-50 max-w-[calc(100vw-2rem)] ${
             saved ? "min-w-[240px] lg:min-w-[320px]" : "min-w-[240px]"
           }`}
         >
@@ -122,7 +122,7 @@ export function SaveSearchButton({ criteria }: { criteria: SaveSearchCriteria })
                 autoFocus
                 className={fieldClass}
               />
-              {error && <p className="text-[#b3413a] text-[12.5px] mt-1.5 mb-0">{error}</p>}
+              {error && <p className="text-danger text-[12.5px] mt-1.5 mb-0">{error}</p>}
               <div className="flex gap-2 mt-2.5">
                 <button onClick={() => setOpen(false)} disabled={pending} className={secondaryButtonClass}>
                   Cancel

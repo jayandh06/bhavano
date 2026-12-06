@@ -48,3 +48,10 @@ listing-check claim, if Terms/Privacy lose their draft marker, or if the entity 
   no US market switch yet.
 - (Done 2026-11-26) The Help page FAQs: US says Google sign-in only (phone verified before posting) and makes no listing-check claims.
 - Payment terms: the US has no payments, so Terms section 10 says paid features are not offered yet.
+
+## 2026-12-04: Google Ads wording added to the US Privacy Policy
+
+Owner approved. Added: advertising attribution (what is stored), measuring advertising, and the Google conversion upload (click id and
+hashed email/phone; iPhone only with tracking allowed). The Tag Manager sentence now names Google Analytics and Google Ads and still shows
+only when the build has a Tag Manager id. The page keeps "we do not sell or share", which depends on: no remarketing or Customer Match,
+ads personalisation off, and restricted data processing on for US traffic. Keep these when the US ads account is set up.

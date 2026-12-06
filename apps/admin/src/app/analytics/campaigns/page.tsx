@@ -1,10 +1,11 @@
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import Link from "next/link";
 import type { CampaignAnalyticsGroupByDto, CampaignAnalyticsRowDto } from "@bhavano/types/campaignAnalytics";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchCampaignAnalytics, type CampaignAnalyticsQuery } from "@/lib/bff";
 import { buildSuffixSortHref, carriedValue, str, suffixSortDirectionFor, type SearchParams } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { SelectField } from "@/components/SelectField";
 import { SortableHeader } from "@/components/SortableHeader";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
@@ -90,12 +91,12 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
   const adGroupId = str(sp.adGroupId);
   const sort = str(sp.sort);
   // Like Page visits: absent dates default to a window without rewriting the URL.
-  const from = str(sp.from) ?? daysAgoIST(7);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(7);
+  const to = str(sp.to) ?? marketToday();
 
   const query: CampaignAnalyticsQuery = {
-    from: istDayStart(from),
-    to: istDayEnd(to),
+    from: marketDayStart(from),
+    to: marketDayEnd(to),
     groupBy,
     traffic: traffic as CampaignAnalyticsQuery["traffic"],
     platform: platform as CampaignAnalyticsQuery["platform"],
@@ -128,7 +129,7 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 6px" }}>Campaign analytics</h1>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 20px", maxWidth: 900, lineHeight: 1.6 }}>
           Where visits come from and what they did next. Every number counts <strong>sessions</strong> that
-          started in the date range (IST). A sign-up or payment counts for the session when it happened within 24
+          started in the date range ({marketZoneLabel()}). A sign-up or payment counts for the session when it happened within 24
           hours of that session starting. Click a campaign or ad group to drill into it; click a column to sort.
         </p>
 
@@ -174,12 +175,12 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
             <Field label="Group by">
               <Select name="groupBy" value={groupBy} options={GROUP_BY_OPTIONS} />
             </Field>
-            <Field label="Date range (IST)">
+            <Field label={`Date range (${marketZoneLabel()})`}>
               <DateRangeFilter basePath={BASE} sp={sp} currentFrom={from} currentTo={to}>
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="from" defaultValue={from} style={inputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="to" defaultValue={to} style={inputStyle} />
                 </Field>
               </DateRangeFilter>
@@ -433,7 +434,7 @@ const inputStyle: React.CSSProperties = {
 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

@@ -1,5 +1,7 @@
 # Boost/Instant Alerts plan selector on the ad Preview step
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): Preview always offers Featured, with nothing pre-selected; the placement setting only affects older app versions.
+
 ## Status: implemented (2026-09-22)
 
 **Superseded in part (2026-09-28):** Instant Alerts is no longer a separate add-on — it is included in every boost, and a 30-day duration was added; the selector's "Add Instant Alerts" toggle is gone. See [`boost-30-day-and-included-alerts.md`](boost-30-day-and-included-alerts.md).

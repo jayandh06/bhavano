@@ -12,7 +12,10 @@ import {
   suffixSortDirectionFor,
   type SearchParams,
 } from "@/lib/searchParams";
-import { formatDate, formatDateTime } from "@/lib/formatDateTime";
+import { formatDate, formatDateTime, marketZoneLabel } from "@/lib/formatDateTime";
+// Same day-picker convention as the page-visits screen: raw YYYY-MM-DD in the URL so the date inputs round-trip,
+// widened to instants in the market's zone only when calling the BFF.
+import { marketDayEnd, marketDayStart } from "@/lib/dateRangeDefaults";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
@@ -68,8 +71,8 @@ const PROVIDER_OPTIONS: { value: PaymentProvider | "any"; label: string }[] = [
 
 const STATUS_COLORS: Record<PaymentStatus, string> = {
   paid: "var(--green)",
-  created: "var(--gold, #b8860b)",
-  failed: "#c0554b",
+  created: "var(--gold)",
+  failed: "var(--danger)",
   refunded: "var(--muted)",
 };
 
@@ -85,11 +88,6 @@ function sourceLabel(source: string | undefined): string | undefined {
   return known ? PURCHASE_SOURCE_LABELS[known] : undefined;
 }
 
-/** Same IST-day-picker convention as the page-visits screen — kept as raw YYYY-MM-DD in the URL
- * so the date inputs round-trip, only widened to instants when actually calling the BFF. */
-const IST_OFFSET = "+05:30";
-const istDayStart = (d: string | undefined) => (d ? `${d}T00:00:00.000${IST_OFFSET}` : undefined);
-const istDayEnd = (d: string | undefined) => (d ? `${d}T23:59:59.999${IST_OFFSET}` : undefined);
 
 export default async function SubscriptionsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { accessToken } = await requireAdmin();
@@ -113,8 +111,8 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
 
   const result = await fetchPayments(accessToken, {
     offset: (currentPage - 1) * limit,
-    from: istDayStart(from),
-    to: istDayEnd(to),
+    from: marketDayStart(from),
+    to: marketDayEnd(to),
     userId,
     purpose,
     status,
@@ -139,7 +137,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 20px" }}>
           Every purchase — Feature, Bhavano Plus, Agent/Broker Pro, Seller Slot Pack, Contact Reveal Credits, and
           Instant Alerts — in one feed, not just Features. {result.total.toLocaleString()} match the current filters.
-          Times and the date range are IST.
+          Times and the date range are {marketZoneLabel()}.
         </p>
 
         {/* Same reasoning as the page-visits screen: one <form> around both the filter bar and
@@ -205,10 +203,10 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
               </SelectField>
             </Field>
 
-            <Field label="From (IST)">
+            <Field label={`From (${marketZoneLabel()})`}>
               <input type="date" name="from" defaultValue={from} style={dateInputStyle} />
             </Field>
-            <Field label="To (IST)">
+            <Field label={`To (${marketZoneLabel()})`}>
               <input type="date" name="to" defaultValue={to} style={dateInputStyle} />
             </Field>
 
@@ -372,7 +370,7 @@ const selectStyle: React.CSSProperties = {
 const dateInputStyle: React.CSSProperties = { ...selectStyle, minWidth: undefined };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

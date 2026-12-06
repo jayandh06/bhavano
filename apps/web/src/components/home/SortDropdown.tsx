@@ -48,7 +48,7 @@ export function SortDropdown({ activeSort }: { activeSort?: string }) {
         {sortLabel} <span className="text-[10px] text-muted">▾</span>
       </button>
       {open && (
-        <div className="absolute top-[calc(100%+6px)] right-0 bg-surface border border-border rounded-[10px] p-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50 min-w-[200px]">
+        <div className="absolute top-[calc(100%+6px)] right-0 bg-surface border border-border rounded-[10px] p-2 shadow-raised z-50 min-w-[200px]">
           {SORT_OPTIONS.map((s) => (
             <DropdownOption
               key={s.value}

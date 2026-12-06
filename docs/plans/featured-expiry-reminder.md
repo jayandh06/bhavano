@@ -98,7 +98,7 @@ Read-only production queries. Paid Featured only.
 Next, proposed (all but WhatsApp built the same day, below): send the reminder by email too (existing provider), add the ad's results while Featured, add one message the day after it ends,
 and get a WhatsApp template approved (every one of these owners has a phone number).
 
-## Email copy, results and an after-expiry message (built and deployed to India 2026-12-05)
+## Email copy, results and an after-expiry message (built 2026-12-05; deployed to India and the US the same day)
 Why: production read the same day showed 14 of 137 reminder messages read, 1 of 109 ended periods bought again, and none of 72 reminded ads
 starting a checkout. This replaces "No email/WhatsApp copy" above; WhatsApp is still not built (needs an approved template).
 - **Email copy** of each reminder when the owner has an address (`NotificationsService.sendFeaturedReminderEmail`), logged as channel `email`

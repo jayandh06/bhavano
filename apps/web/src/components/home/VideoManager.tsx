@@ -89,7 +89,7 @@ export function VideoManager({
             type="button"
             onClick={() => onDelete(video.id)}
             disabled={pending}
-            className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-[#b3413a] font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
+            className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-danger font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)]"
           >
             ×
           </button>
@@ -142,7 +142,7 @@ export function VideoManager({
           {addTrigger}
         </>
       )}
-      {error && <p className="text-[#b3413a] text-[13px] m-0">{error}</p>}
+      {error && <p className="text-danger text-[13px] m-0">{error}</p>}
     </div>
   );
 }

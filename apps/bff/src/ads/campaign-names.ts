@@ -7,7 +7,8 @@
  *   SELECT campaign.id, campaign.name, ad_group.id, ad_group.name FROM ad_group
  *   SELECT campaign.id, campaign.name, asset_group.id, asset_group.name FROM asset_group
  * (via ads_report.py's make_client() pattern) and updating the two maps below. Last regenerated
- * 2026-10-08. */
+ * 2026-10-08 for India; the US account (customer 9368378142) was added 2026-12-05 — run the same queries with that
+ * customer id for it. */
 export const CAMPAIGN_NAMES: Record<string, string> = {
   '24181952825': 'Leads-Performance Max-1', // paused
   '24185962743': 'Metro-Rent Out Property (Owners)',
@@ -22,6 +23,9 @@ export const CAMPAIGN_NAMES: Record<string, string> = {
   '24297610212': 'Metro-Seeker Intent',
   '24334335817': 'Other-Metro-Lease Property-MaxConv', // paused
   '24392228394': 'Other-Metro-Seeker Intent',
+  // US account 936-837-8142 (created 2026-12-04). Ids are unique across Google Ads, so both markets share these maps.
+  '24588483090': 'US-Campaign #1 (Performance Max)', // paused
+  '24588718248': 'US-Owners-Post',
 };
 
 export const AD_GROUP_NAMES: Record<string, string> = {
@@ -85,7 +89,86 @@ export const AD_GROUP_NAMES: Record<string, string> = {
   '200422013893': 'Ad Group 1.4 — Sell Plot/Land', // Other-Metro-Sell Property (Owners/Agents)
   '200422014133': 'Ad Group 1.5 — Sell Commercial Property', // Other-Metro-Sell Property (Owners/Agents)
   '201226778629': 'Star - free property listing site', // Other-Metro-Sell Property (Owners/Agents)
+  // US account 936-837-8142, US-Owners-Post: one ad group per city and intent, plus two for keywords that name no city (2026-12-06).
+  '205686075547': 'Atlanta Rent Out', // US-Owners-Post
+  '205686076467': 'Atlanta Sell', // US-Owners-Post
+  '202503130733': 'Austin Rent Out', // US-Owners-Post
+  '197906962530': 'Austin Sell', // US-Owners-Post
+  '205686088027': 'Boston Rent Out', // US-Owners-Post
+  '205686088787': 'Boston Sell', // US-Owners-Post
+  '205338284569': 'Charlotte Rent Out', // US-Owners-Post
+  '201337128654': 'Charlotte Sell', // US-Owners-Post
+  '205686093347': 'Chicago Rent Out', // US-Owners-Post
+  '202301894589': 'Chicago Sell', // US-Owners-Post
+  '205338290289': 'Dallas Rent Out', // US-Owners-Post
+  '201965024825': 'Dallas Sell', // US-Owners-Post
+  '206226501001': 'Denver Rent Out', // US-Owners-Post
+  '206226501761': 'Denver Sell', // US-Owners-Post
+  '206226503241': 'Houston Rent Out', // US-Owners-Post
+  '202301897749': 'Houston Sell', // US-Owners-Post
+  '202301898229': 'Los Angeles Rent Out', // US-Owners-Post
+  '201965025825': 'Los Angeles Sell', // US-Owners-Post
+  '202301900069': 'Miami Rent Out', // US-Owners-Post
+  '201965026465': 'Miami Sell', // US-Owners-Post
+  '201337134654': 'New York Rent Out', // US-Owners-Post
+  '202301902029': 'New York Sell', // US-Owners-Post
+  '206226511601': 'Phoenix Rent Out', // US-Owners-Post
+  '202301903469': 'Phoenix Sell', // US-Owners-Post
+  '201965027905': 'San Francisco Rent Out', // US-Owners-Post
+  '202301905589': 'San Francisco Sell', // US-Owners-Post
+  '201337139014': 'Seattle Rent Out', // US-Owners-Post
+  '206226519081': 'Seattle Sell', // US-Owners-Post
+  '201965029905': 'Washington DC Rent Out', // US-Owners-Post
+  '205338299449': 'Washington DC Sell', // US-Owners-Post
+  '202706172717': 'All Cities Rent Out', // US-Owners-Post
+  '202706173117': 'All Cities Sell', // US-Owners-Post
+  '6781072718': 'Asset Group 1', // US-Campaign #1 (Performance Max asset group)
 };
+
+/** Ids from the US account (936-837-8142). The admin's Campaign / Ad group dropdowns pre-fill only the known ids of their
+ * own market (getPageVisitAdOptions); name lookups use the shared maps above whatever the market. */
+export const US_ACCOUNT_AD_IDS: ReadonlySet<string> = new Set([
+  '197906962530',
+  '201337128654',
+  '201337134654',
+  '201337139014',
+  '201965024825',
+  '201965025825',
+  '201965026465',
+  '201965027905',
+  '201965029905',
+  '202301894589',
+  '202301897749',
+  '202301898229',
+  '202301900069',
+  '202301902029',
+  '202301903469',
+  '202301905589',
+  '202503130733',
+  '205338284569',
+  '205338290289',
+  '205338299449',
+  '205686075547',
+  '205686076467',
+  '205686088027',
+  '205686088787',
+  '205686093347',
+  '206226501001',
+  '206226501761',
+  '206226503241',
+  '206226511601',
+  '206226519081',
+  '24588483090',
+  '24588718248',
+  '6781072718',
+  '202706172717',
+  '202706173117',
+]);
+
+/** Whether a known campaign or ad group id belongs to this market's Google Ads account. */
+export function isMarketAdId(id: string, marketId: string): boolean {
+  return US_ACCOUNT_AD_IDS.has(id) === (marketId === 'us');
+}
 
 /** Ad id -> its first two headlines, for display (the admin campaign analytics). A responsive ad has no
  * name of its own, so the headlines stand in; the last four digits of the id keep ads that share

@@ -15,7 +15,8 @@ on:
       profile:
         description: EAS build profile (apps/mobile/eas.json)
         type: choice
-        options: [development, preview, production]
+        # production and production-us are both the store build, India and the US; the second name predates the US being in the first.
+        options: [development, preview, production, production-us]
         default: development
       submit:
         description: Upload a production build to Play internal testing / TestFlight
@@ -35,7 +36,7 @@ jobs:
     steps:
       - name: Artifact path
         env:
-          EXT: ${{ inputs.platform == 'ios' && 'ipa' || (inputs.profile == 'production' && 'aab' || 'apk') }}
+          EXT: ${{ inputs.platform == 'ios' && 'ipa' || (startsWith(inputs.profile, 'production') && 'aab' || 'apk') }}
         run: echo "ARTIFACT=$RUNNER_TEMP/bhavano-${{ inputs.platform }}-${{ inputs.profile }}-${{ github.run_number }}.$EXT" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v4
@@ -94,7 +95,7 @@ jobs:
       # writing AuthKey_6KPL9BLM97.p8 from a secret to some path, then eas.json's ascApiKeyPath
       # updated to match it, before this will work. Android's submit doesn't need any of this.
       - name: eas submit
-        if: inputs.submit && inputs.profile == 'production'
+        if: inputs.submit && startsWith(inputs.profile, 'production')
         working-directory: apps/mobile
         run: >
           npx eas-cli@latest submit --non-interactive

@@ -31,7 +31,7 @@ function PrivacyContent() {
   );
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated={seekerContact.enabled ? "29 October 2026" : "27 September 2026"}>
+    <StaticPageLayout title="Privacy Policy" updated="6 December 2026">
       <PageSection heading="Who processes your data">
         <P>
           {entityOperatorSentence()} {LEGAL_ENTITY.legalName} is the data fiduciary responsible for the personal
@@ -90,9 +90,9 @@ function PrivacyContent() {
             time. It is never used to choose what you see on the home page.
           </Bullet>
           <Bullet>
-            {b("Advertising attribution:")} if you reach Bhavano by clicking one of our Google ads, we store the ad
-            click identifier and the campaign source with your account, so we can tell which ads lead to sign-ups,
-            listings and purchases.
+            {b("Advertising attribution:")} if you reach Bhavano by clicking one of our Google or Meta (Facebook and
+            Instagram) ads, we store the ad click identifier and the campaign source with your account, so we can tell
+            which ads lead to sign-ups, listings and purchases.
           </Bullet>
           <Bullet>
             {b("Location data:")} precise location is only collected if you tap &ldquo;Auto-detect my current
@@ -177,8 +177,7 @@ function PrivacyContent() {
           On the website, we use a session cookie to keep you signed in and a cookie that remembers the city you last
           browsed. The website also loads Google Tag Manager, which runs Google&rsquo;s analytics and advertising
           measurement tags (Google Analytics and Google Ads). These may set cookies that measure visits and link a
-          sign-up or purchase back to the ad that led to it. You can block or delete cookies in your browser
-          settings.
+          sign-up or purchase back to the ad that led to it. You can block or delete cookies in your browser settings.
         </P>
         <P>
           In the apps, your session is stored securely on your device instead of in a cookie. The apps do not use

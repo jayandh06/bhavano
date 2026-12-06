@@ -1,6 +1,7 @@
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { ListingPerformanceSort, ListingPerformanceSortField, fetchAreas, fetchCities, fetchListingPerformance } from "@/lib/bff";
+import { ListingPerformanceSort, ListingPerformanceSortField, fetchAllCitiesCached, fetchAreas, fetchListingPerformance } from "@/lib/bff";
 import {
   buildPageHref,
   buildSuffixSortHref,
@@ -11,7 +12,7 @@ import {
   type SearchParams,
 } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { Pagination } from "@/components/Pagination";
 import { SortableHeader } from "@/components/SortableHeader";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
@@ -34,23 +35,23 @@ export default async function ListingPerformancePage({ searchParams }: { searchP
   // Silent default to a 30-day window — see docs/plans/admin-listing-performance-screen.md's
   // "Default date range" section: this screen reviews posted-listing performance over a stretch,
   // not recent activity volume, so it needs longer than page-visits' 1 day or post-funnel's 7.
-  const createdFrom = str(sp.createdFrom) ?? daysAgoIST(30);
-  const createdTo = str(sp.createdTo) ?? todayIST();
+  const createdFrom = str(sp.createdFrom) ?? marketDaysAgo(30);
+  const createdTo = str(sp.createdTo) ?? marketToday();
   const sort = str(sp.sort) as ListingPerformanceSort | undefined;
 
   const [result, cities, areas] = await Promise.all([
     fetchListingPerformance(accessToken, {
       cityId,
       areaId,
-      // Widened to full IST-day instants — see page.tsx's own comment on the same pattern: the
+      // Widened to full market-zone day instants — see page.tsx's own comment on the same pattern: the
       // BFF does `new Date(createdFrom)` directly, and a bare "YYYY-MM-DD" parses as UTC midnight.
-      createdFrom: istDayStart(createdFrom),
-      createdTo: istDayEnd(createdTo),
+      createdFrom: marketDayStart(createdFrom),
+      createdTo: marketDayEnd(createdTo),
       sort,
       offset: (currentPage - 1) * limit,
       limit,
     }),
-    fetchCities(undefined, true),
+    fetchAllCitiesCached(),
     cityId ? fetchAreas(cityId, undefined, true) : Promise.resolve([]),
   ]);
   const totalPages = Math.max(1, Math.ceil(result.total / limit));
@@ -112,12 +113,12 @@ export default async function ListingPerformancePage({ searchParams }: { searchP
               />
             </Field>
 
-            <Field label="Posted (date range, IST)">
+            <Field label={`Posted (date range, ${marketZoneLabel()})`}>
               <DateRangeFilter basePath="/listing-performance" sp={sp} currentFrom={createdFrom} currentTo={createdTo} fromParam="createdFrom" toParam="createdTo">
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="createdFrom" defaultValue={createdFrom} style={dateInputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="createdTo" defaultValue={createdTo} style={dateInputStyle} />
                 </Field>
               </DateRangeFilter>
@@ -216,7 +217,7 @@ const dateInputStyle: React.CSSProperties = {
 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

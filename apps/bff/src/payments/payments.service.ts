@@ -52,6 +52,7 @@ import {
 } from '../plans/plans.constants';
 import { toBoostPriceSettings } from '../plans/boost-pricing-settings.service';
 import { platformFeeFor } from '@bhavano/types/platformFeePricing';
+import { assertNoUnpaidFee } from '../listings/holds-for-payment';
 import type { PurchaseSource } from '@bhavano/types/purchaseSource';
 import { ListingsService } from '../listings/listings.service';
 import { isMetaTraffic, sendMetaConversion } from '../ads/meta-capi';
@@ -469,6 +470,8 @@ export class PaymentsService {
     const listing = await this.prisma.listing.findUnique({ where: { id: listingId } });
     if (!listing) throw new NotFoundException(`Listing ${listingId} not found`);
     if (listing.ownerId !== userId) throw new ForbiddenException("You don't own this listing");
+    // A paid boost publishes a held ad, so one that still owes its fee must pay through the publish checkout.
+    await assertNoUnpaidFee(this.prisma, listing);
 
     // A retry (after cancelling/abandoning Razorpay's checkout) must not leave the previous
     // attempt's order stuck at `created` forever — nothing else ever resolves it, since the
@@ -775,6 +778,7 @@ export class PaymentsService {
     if (listing.publishState !== 'pending_checkout') {
       throw new BadRequestException('This listing is not awaiting publish checkout');
     }
+    await this.listingsService.markSubmitted(listing);
 
     const [platformFeeSettings, boostPriceSettingsRow] = await Promise.all([
       this.prisma.platformFeeSetting.findUnique({ where: { id: PLATFORM_FEE_SETTINGS_ID } }),
@@ -913,6 +917,10 @@ export class PaymentsService {
     if (listing.publishState !== 'pending_checkout') {
       throw new BadRequestException('This listing is not awaiting publish checkout');
     }
+    // "Post without Featured" drops the boost, never the platform fee.
+    await assertNoUnpaidFee(this.prisma, listing);
+    // Also how an app publishes an ad only saved at Preview that owes nothing.
+    await this.listingsService.markSubmitted(listing);
 
     await this.prisma.payment.updateMany({
       where: { listingId, purpose: 'listing_publish', status: 'created' },
@@ -948,6 +956,7 @@ export class PaymentsService {
     boostDays: number | null;
     boostIncludesInstantAlerts: boolean;
     adsTrackingAuthorized: boolean | null;
+    provider?: Payment['provider'];
   }): Promise<void> {
     if (!payment.listingId) return;
     await this.listingsService.completePendingPublish(
@@ -955,7 +964,8 @@ export class PaymentsService {
       payment.adsTrackingAuthorized ?? undefined,
     );
     if (payment.boostDays) {
-      if (payment.boostDays === 7) {
+      // The App Store charges its full price, so an iPhone purchase never uses up an Agent Pro Feature credit.
+      if (payment.boostDays === 7 && payment.provider !== 'apple') {
         await this.tryRedeemProBoostCreditForListing(payment.userId, payment.listingId);
       }
       const boostedUntil = await this.activateListingBoost(payment.listingId, payment.boostDays, payment.id);

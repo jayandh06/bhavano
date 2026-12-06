@@ -190,7 +190,7 @@ export function SavedSearchesManager({
           </div>
           <button
             onClick={() => onDelete(s.id)}
-            className="text-[13px] font-bold text-[#b3413a] bg-transparent border-0 cursor-pointer whitespace-nowrap"
+            className="text-[13px] font-bold text-danger bg-transparent border-0 cursor-pointer whitespace-nowrap"
           >
             Remove
           </button>
@@ -344,7 +344,7 @@ export function SavedSearchesManager({
             </div>
           </div>
 
-          {error && <p className="text-[#b3413a] text-[13px] m-0">{error}</p>}
+          {error && <p className="text-danger text-[13px] m-0">{error}</p>}
           <div className="flex gap-2.5">
             <button onClick={() => setShowForm(false)} disabled={pending} className={secondaryButtonClass}>
               Cancel

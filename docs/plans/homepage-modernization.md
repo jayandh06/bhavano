@@ -1,6 +1,14 @@
 # Homepage modernization (SEO- and performance-safe)
 
-Status: **proposed, 2026-12-05.** Phase 0 (baseline) done 2026-12-05, see below. No UI change yet.
+Status: **all phases shipped (2026-12-06); field checks (CrUX INP, Search Console) still open.** Phase 0 (baseline) done 2026-12-05. Phase 1 shipped 2026-12-05: INP fix (tracking
+scripts load after page load), INP reporter, rail image sizes, no fade on first-screen cards and parallel fetches
+(ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay fixed
+(3.44 s → 20 ms; see "PageSpeed after Phases 1–2"). Desktop lab TBT 550 ms from GTM/Pixel open.
+Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results. Phase 3 (hero band: H1,
+phone search, popular-city links) shipped 2026-12-05 (PR #207; `/us` checked live, 15 city links). Phase 4
+(4:3 card photos, pill badges, hover zoom, focus ring, empty states) shipped 2026-12-05 (PR #209). Phase 5
+(below-the-fold sections restyled, FAQ as `<details>`) shipped 2026-12-06 (PR #210, live on India and US): see Phase 5 results. Phase 6 (scroll-in fade on
+those sections, CSS only; view transitions skipped) shipped 2026-12-06 (PR #212, live on India and US): see Phase 6 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
@@ -140,6 +148,19 @@ Do this before adding anything visible, so the redesign spends budget it has ear
    performance trace of tapping a tab, Filters, a card's favourite and Search on a throttled phone
    profile, plus GTM's own handlers) and why the LCP image waits 3.4 s to paint after it has loaded.
    Both block Core Web Vitals today, independent of any redesign.
+
+   **Done 2026-12-05 (INP):** the likely cause is the 1 Nov tracking deferral, which loaded GTM + Meta
+   Pixel (~780 KiB) on the visitor's first tap/scroll, so that work landed on their first
+   interactions; the INP rise covers exactly the window after it. GTM/Pixel now load after the
+   page's `load` event when the browser is idle (see `defer-tracking-scripts.md`, 2026-12-05
+   update). `InteractionReporter` + `/api/web-vitals/inp` log the slowest real interaction and the
+   scripts running during it, to confirm (see `layout-shift-reporter.md`). A desktop browser can't
+   reproduce it (16 cores, no slow frames), so field data is the only proof: re-check PageSpeed field
+   INP about 28 days after deploy, and the `[inp]` log lines within days.
+
+   **LCP render delay: still open.** Not reproducible in the browser pane (it doesn't report LCP while
+   hidden). The lab LCP (4.0 s) sits next to the old 3.5 s GTM timer, so re-run PageSpeed after the
+   tracking change ships before tracing further.
 1. **Split `ListingCard` into a server shell + client islands.** Today the whole card is
    `"use client"` (401 lines: image, title, price, badges, links all hydrate). Make the card a Server
    Component; keep only `FavouriteButton`, `RevealContactButton`, `ShareButton` as small client
@@ -158,6 +179,41 @@ Do this before adding anything visible, so the redesign spends budget it has ear
 
 Exit: first-load JS down, LCP/INP no worse, crawler snapshot identical.
 
+### Phase 1 results (2026-12-05)
+
+Measured with `apps/web/scripts/homepage-baseline.mjs` against production and a local production
+build pointed at the production API (same data), back to back.
+
+- **Item 1, `ListingCard` split: tried and reverted.** Card made server-renderable (no
+  `"use client"`, still usable from `GuestFavourites`) with the photo cycle, favourite, like count
+  and Message/Contact as client islands sharing a context. Result on plain `/`: HTML 373 → 531 KB
+  raw, **48.9 → 58.6 KB gzip (+20 %)**, first-party JS −1 KB. Server-rendered children passed through
+  a client wrapper go to the browser twice (HTML + the RSC element tree), which is far more verbose
+  than the compact `ListingCardDto` the client card is built from; and the favourite button needs the
+  full DTO anyway (a guest save stores it), so the DTO stays in the payload too. Fails the +5 % HTML
+  budget for no JS gain. Don't retry this shape; a real win would need cards whose interactive parts
+  don't need the whole DTO, or a different guest-save design.
+- **Item 2, `content-visibility`: dropped.** On a 375 px view the SEO sections are 130 of ~1,800 DOM
+  nodes (the Featured rail is 588, the grid 621), so there is little rendering to skip, and a
+  placeholder height risks layout shift on a page with a CLS history.
+- **Item 3, image sizing: done.** Rail cards are 250 px (phone) / 290 px wide but used
+  `sizes="(max-width: 768px) 100vw, 400px"`, so phones fetched a full-screen-wide photo, LCP image
+  included. `FeaturedRail` now passes `(max-width: 639px) 250px, 290px` (new `imageSizes` prop on
+  `ListingCard`). At 2× DPR: 750w → 640w (photos here are small, ~13–14 KB either way); at 3× DPR
+  1200w → 828w.
+- **Fade-in on first-screen cards: removed.** Every card animated from `opacity: 0`
+  (`animate-[fadein_0.4s]`), including the LCP card; an image at opacity 0 doesn't count as painted
+  for LCP until it shows. Cards with `imageLoading` (the first three rail cards) no longer fade; the
+  rest still do.
+- **Item 4, parallel fetches: done.** Listings, areas + area counts, popular searches, ad-landing
+  pricing and the popular-areas lookup now run in one `Promise.all` after cities/session, instead of
+  four sequential rounds. Server timing locally is too noisy to quote; judge by field TTFB.
+- **Checks:** gzip HTML 49.0 → 49.1 KB (+0.2 %), JS unchanged, title/description/headings/JSON-LD/
+  robots/links identical to production on `/`, `/?city=bengaluru`, `/?category=rentLease`; CLS 0 at
+  375 px; logged-out favourite still saves on the device.
+- **Still open:** LCP render delay (re-run PageSpeed now that tracking loads after page load) and
+  item 5. *Render delay since fixed: see "PageSpeed after Phases 1–2" below.*
+
 ## Phase 2 — design foundation (tokens, not components)
 
 - Refresh tokens in `globals.css` (light + `data-theme="dark"`): a slightly larger type scale,
@@ -168,6 +224,69 @@ Exit: first-load JS down, LCP/INP no worse, crawler snapshot identical.
 - Check contrast (WCAG AA) for every token pair in both themes.
 - Ship as its own PR: it restyles the whole app at once, so review `/`, a browse page, a listing
   detail and `/post` in both themes before merging.
+
+### Phase 2 results (2026-12-05)
+
+Tokens only, no component restructuring. All in `globals.css`, mapped through `@theme inline`:
+
+- **Contrast fixes (WCAG AA):**
+
+  | Pair | Before | After |
+  | --- | --- | --- |
+  | Light `--muted` (`#8a8478` → `#6b665b`) on bg and surfaces | 3.1–3.7:1 | 4.8–5.7:1 |
+  | Gold used as text (new `--gold-ink`: `#80622a` light, `#d9b36b` dark) | 2.3:1 | 4.8–5.7:1 |
+  | Dark-theme danger text (was the light `#b3413a`; now `#e8867c`) | 3.0:1 | 5.9–7.2:1 |
+  | `--on-gold` on gold (light / dark) | n/a | 5.5 / 6.7:1 |
+  | Danger on `--danger-soft` (light / dark) | n/a | 5.1 / 6.4:1 |
+
+  Gold stays as is for icons, borders and fills (3:1 is enough there). Only gold *words* moved to
+  `text-gold-ink`.
+- **New colour tokens:** `gold-ink`, `on-gold`, `danger`, `danger-soft`, `on-danger`, each with a
+  dark value. Replaced every hard-coded `#b3413a` (92 class uses plus 2 inline styles),
+  `#fdf1f0` (3) and `#3a2e0f` (3) across 48 components, so danger states now theme correctly in dark mode.
+- **Type scale:** `text-2xs` 11, `text-meta` 13, `text-body` 15, `text-title` 19, `text-display`
+  26 (px, with line heights). Defined only: the app uses ~20 distinct arbitrary sizes (13 px is the
+  most common), and mass-replacing them would restyle every page at once. Components adopt the scale
+  as they are reworked in Phases 3–5.
+- **Elevation:** `shadow-card`, `shadow-raised`, `shadow-overlay`, `shadow-featured` replace the
+  arbitrary shadows they matched (19 uses swapped; identical values, no visual change).
+- Fonts unchanged (Lora / Manrope). Spacing and radius scales were not changed: the existing
+  Tailwind defaults already cover them.
+- **Reviewed:** `/` (light and dark), `/bengaluru`, a listing detail and `/post` against the
+  production API. Only visible change is the darker muted text and readable dark-theme error states.
+- **Measured (prod build vs production):** CSS +55 B gzip (15 278 → 15 333), HTML marginally
+  smaller, JS unchanged. Title, description, canonical, headings, JSON-LD and links identical.
+  Typecheck clean, 396 tests pass; `lint` shows the same 4 react-hooks errors that already exist
+  on master.
+- Shipped in PR #203, deployed to India and US 2026-12-05 (`sha-2e11ffbb`).
+
+### PageSpeed after Phases 1–2 (2026-12-05, `/`, Lighthouse 13.6)
+
+Keyless API still out of quota, so via pagespeed.web.dev. A second mobile run a minute later
+returned the cached report (identical to the millisecond), so this is effectively one run.
+
+| | Perf | A11y | BP | SEO | FCP | LCP | TBT | CLS | SI |
+|---|---|---|---|---|---|---|---|---|---|
+| Mobile, Phase 0 | 87 | 96 | 100 | 100 | 1.1 s | 4.0 s | 40 ms | 0.001 | — |
+| Mobile, now | 90 | **100** | 100 | 100 | 1.1 s | **3.4 s** | 130 ms | 0.001 | 2.5 s |
+| Desktop, now (no Phase 0 run) | 77 | 100 | 100 | 100 | 0.3 s | 0.4 s | **550 ms** | 0 | 0.9 s |
+
+- **LCP render delay fixed: 3.44 s → 20 ms.** Mobile LCP breakdown is now TTFB 280 ms, load delay
+  540 ms, load 1,090 ms, render delay 20 ms. The phone no longer waits on main-thread work to paint
+  the first Featured photo; what is left is the photo download itself (Phase 3/4 territory: smaller
+  first image, or a server-rendered hero).
+- **Accessibility 96 → 100:** the colour-contrast failures are gone.
+- **Desktop TBT 550 ms (score 77) is third-party:** of 1.3 s JS CPU, GTM/gtag 642 ms and the Meta
+  Pixel 278 ms; first-party 815 ms (main chunk 425 ms). On a fast desktop the page reaches `load`
+  almost at once, so the after-idle tracking scripts still run inside Lighthouse's blocking window.
+  Mobile TBT rose 40 → 130 ms for the same reason. Lab-only so far: real users are judged by INP,
+  which the Phase 1 reporter now logs (`[inp]` lines in Loki). Options if field INP doesn't recover:
+  delay tracking until first interaction or a longer idle, or trim GTM tags (two gtag configs plus
+  `gtm.js`). 2026-12-06: trim steps written in
+  [gtm-container-trim.md](gtm-container-trim.md) (first-interaction loading ruled out: it is what
+  raised field INP to 242 ms).
+- Field data (CrUX, 28 days) unchanged so far: LCP 1.9 s, INP 242 ms, CLS 0.01. Re-check from
+  about 2026-12-19, when half the window postdates the fixes.
 
 ## Phase 3 — above-the-fold redesign (highest risk, smallest scope)
 
@@ -191,6 +310,41 @@ Target layout on plain `/` (filtered views keep today's compact layout and their
   `Header.tsx` (see the CLS doc) in the same PR.
 - The ad-landing card (`AdLandingCard`) and Diwali banner keep their positions and behaviour.
 
+### Phase 3 results (2026-12-05)
+
+New server component `components/home/HomeHero.tsx`, rendered by `app/page.tsx` on the plain `/`
+only (`isPlainRoot`); filtered views keep the old H1 + intro unchanged.
+
+- **Band:** token tint (`--trellis-body` over a `surface → surface-alt` gradient), no image. Edge to
+  edge on phones directly under the header (`main` drops its top padding there), a rounded card
+  from `sm` up. H1 text is unchanged (`COPY.homeHeading`); 26 px on phones, 32 px from `sm`.
+- **Search: phones only.** From `sm` up the header already shows the full `SearchBar`, so a second
+  field would just repeat it. On phones the header only has a search icon, so the hero adds a
+  full-width `SearchBar` (same component, same props as the header's). Its `Suspense` fallback
+  reserves the measured 50 px. No new JS: `SearchBar` was already in the page bundle.
+- **City chips:** the popular cities (`isPopular`, 11 in India) as `<Link>`s to
+  `buildBrowsePath({ cityName })` (e.g. `/bengaluru`), server-rendered in a `<nav aria-label="Popular
+  cities">`. One fixed-height row at every width, scrolling sideways with scroll-snap on phones;
+  `scroll-px-4` is needed or snapping pulls the first chip flush to the screen edge.
+- **Ad landings** (`gclid` / `utm_medium=cpc`): no search field and no chips, only H1 + intro, so
+  the ad card sits where it did (146 px below the header vs 156 px before). Crawlers never carry
+  the ad params, so they always get the full hero.
+- `Header` and `CategoryTabs` are untouched, so the reserved fallback sizes in `Header.tsx` stand.
+  The Diwali banner keeps its slot right after the H1 block.
+- **Measured** (production build against the production API, 375 × 812):
+  - LCP element unchanged (first Featured photo, `fetchpriority="high"`, preloaded); it moves from
+    378 px to 481 px from the top, still fully above the fold (bottom at 681 px). Desktop
+    1280 × 800: top at 487 px.
+  - CLS 0 on `/` and on the ad-landing view.
+  - `/`: title, description, robots, canonical, headings and JSON-LD identical to production;
+    +11 internal links (the chips). HTML gzip 49.6 → 49.0 KB (listings differ between runs; no
+    growth), CSS +180 B gzip, first-party JS +168 B gzip.
+  - `/?city=bengaluru`, `/?category=rentLease`: unchanged apart from the shared CSS/JS.
+  - Hero search on a phone: "2bhk in bengaluru" → `/bengaluru/buy/apartment/2bhk`.
+  - Light and dark checked at 375 px and 1280 px. Typecheck clean, 396 unit tests pass.
+- `/us` could not be checked locally (the local build is the India market); checked live after the
+  deploy: US heading and phone search, 15 city links (`/us/atlanta-ga` … `/us/washington-dc`), CLS 0.
+
 ## Phase 4 — cards and grid polish
 
 - Card: larger image with consistent aspect ratio (fixed `aspect-[4/3]` box so images never shift),
@@ -202,6 +356,42 @@ Target layout on plain `/` (filtered views keep today's compact layout and their
   first load is server-rendered and never shows a skeleton.
 - Empty and "pick an area" states restyled with the same tokens.
 
+### Phase 4 results (2026-12-05)
+
+Most of the card list was already true before this phase: price is the first line (Lora, green),
+location and posted-by share a row, specs (BHK, area, furnishing) are a compact row, and
+favourite/share sit on the photo's corner. What changed, all in `ListingCard`, `ListingGrid` and
+`PickAnAreaNotice` (so favourites, agent pages and nearby listings get it too):
+
+- **Photo box `aspect-[4/3]`** instead of a fixed 200 px. The height is reserved from the width
+  before the photo arrives, so no shift. Phone grid card 341 × 256 (was 341 × 200, a letterbox);
+  desktop grid ~382 × 286; rail card 247 × 186 (was 250 × 200). `sizes` is width-based and
+  unchanged, so the same photo file is downloaded. The rail's first photo is still the LCP element,
+  preloaded, at the same position (481 px on 375 × 812).
+- **Badges as pills** (`rounded-full`, `text-2xs`): category tag, Featured, Quick responder, and the
+  price qualifier.
+- **Hover:** photo zooms 3 % inside its clipped box (`transform` only, `motion-safe`, `sm` and up,
+  hover-capable devices only). The card itself still does not lift or scale: the existing decision
+  in `ListingCard` stands (a moving card jostles its neighbours in a tight grid).
+- **Keyboard focus:** `has-[:focus-visible]:ring-2 ring-green ring-offset-2` on the card. Needed
+  because the photo link is an overlay clipped by `overflow-hidden`, so its own outline was cut
+  off. `:focus-visible` rather than `focus-within`, so mouse clicks leave no ring. Checked with a
+  real Tab key press.
+- **Empty and pick-an-area states:** same card treatment (rounded-2xl, `shadow-card`, `text-title`
+  heading, `text-text-soft` body). The plain "no listings" line is now a heading plus a hint. The
+  requirement prompt (the usual zero-results state on the home page) is unchanged.
+- **Skeletons: not added.** The home page is the root segment, so a `loading.tsx` would sit at
+  `app/loading.tsx`, wrap every route, and be streamed as the first paint of a normal page load
+  (Next sends the fallback in the shell before the dynamic page resolves). That breaks the "first
+  load never shows a skeleton" rule above and risks LCP/CLS. A pending state for filter
+  navigations would need `useTransition` threaded through `FilterProvider`; left for later if
+  filter changes feel slow in field data.
+- **Measured** (production build vs production, `/`, `/?city=bengaluru`, `/?category=rentLease`):
+  titles, descriptions, headings, JSON-LD, links, images and image preloads identical; CSS +230 B
+  gzip, first-party JS +250 B gzip (class strings), HTML gzip not larger. CLS 0 on a phone
+  including after scrolling the whole grid. Light and dark checked at 375 px and 1280 px.
+  396 unit tests pass.
+
 ## Phase 5 — below-the-fold SEO sections, restyled not removed
 
 - `HomeSeoSections` gets a modern layout: category tiles with icons (inline SVG via existing `Icon`,
@@ -211,12 +401,79 @@ Target layout on plain `/` (filtered views keep today's compact layout and their
 - Heading levels kept (H2 per section, H3 per item); no section dropped; links stay `<a href>`.
 - Any trust/stat strip uses only numbers computed from live data (existing rule).
 
+### Phase 5 results (2026-12-05)
+
+`HomeSeoSections` restyled in place; nothing added, dropped or reordered. Same H2s and the two H3s,
+the same 47 links in the same order with the same anchor text, the same visible text.
+
+- **Categories:** each link is a tile (48 px tap target) with a category icon from the existing
+  set (`catApartment`, `catHouse`, … ; US-only categories map to the nearest shape). One column
+  below 420 px, two, then three from `lg`.
+- **Cities:** a grid of tiles, no icon (eleven identical pins would only add bytes). "See all
+  cities" is a dashed tile at the end.
+- **How it works:** numbered cards. The digit in the green circle is CSS generated content
+  (`before:content-[attr(data-n)]`), so the page text stays "STEP 1 …" rather than "1STEP 1".
+- **Owner call to action:** a tinted band (same token treatment as the hero), bigger button.
+- **Tools** as tiles, **guides** as a stacked list card (long titles read better as rows).
+- **FAQ:** native `<details>`/`<summary>`, first item open, no JS. Answers stay in the HTML, and
+  the visible questions and answers were checked string-for-string against the `FAQPage` JSON-LD
+  (both from `homeFaqs`). The open/closed arrow is a CSS border chevron, not an SVG per row.
+- No trust/stat strip added (none existed; nothing to compute it from yet).
+- **Bytes, and what it took to stay in budget.** As first written with utility classes and an
+  icon on every tile, the plain `/` HTML grew 4 KB gzip (+8 %, over the +5 % budget): the markup
+  ships twice (HTML and RSC payload) and long class strings repeated ~45 times. Fixes: the repeated
+  styles became named classes in `globals.css` (`.home-tile`, `.home-tile-icon`, `.home-row`,
+  `.home-faq`), icons kept only on the category tiles (the plan's ask), the icon badge styled on
+  the `<svg>` itself instead of a wrapper. Result, measured side by side with production:
+  HTML gzip 49.7 → 51.4 KB (+1.64 KB, +3.3 %), CSS 15.7 → 16.6 KB gzip (budget ≤ 18), first-party
+  JS +0.16 KB gzip. Note for the budget table: production's own HTML has drifted from the 48.8 KB
+  baseline to 49.7 KB with listing data, so 51.4 KB is 0.15 KB above "48.8 + 5 %" in absolute
+  terms; the code-attributable growth across Phases 1–5 is about +3.5 % (Phase 1 +0.2 %, Phases
+  3–4 none measurable, Phase 5 +3.3 %). Re-baseline before Phase 6 adds anything.
+- **Checked:** headings, JSON-LD, links and visible text identical to production as Googlebot;
+  FAQ text equals the JSON-LD; CLS 0 and no horizontal overflow on a 375 px phone after scrolling
+  to the bottom; light and dark at 375 and 1280 px; filtered views (`/?city=…`, `/?category=…`)
+  unaffected since the sections render on plain `/` only. 396 unit tests pass.
+
 ## Phase 6 — motion and finish
 
 - Subtle entrance on below-fold sections via CSS scroll-driven animation or `@starting-style`,
   disabled under `prefers-reduced-motion`; nothing animates above the fold on first paint.
 - Consider React/Next view transitions between `/` and `/{city}` only if it adds no JS to the
   first load; otherwise skip.
+
+### Phase 6 results (2026-12-06)
+
+- **Re-baseline first** (production, 2026-12-06, mobile UA): plain `/` HTML 425.8 KB raw,
+  **52.0 KB gzip** (listing data keeps drifting it up: 48.8 → 49.7 → 52.0 KB with no code change
+  between the last two), CSS 16.6 KB gzip, first-party JS 301.9 KB gzip, 16 scripts. Phase 6 is
+  measured against these numbers.
+- **Built:** the seven sections in `HomeSeoSections` fade and rise 16 px as they scroll in. One
+  class on the wrapper (`home-sections`) and one rule in `globals.css`:
+  `animation: home-rise` on `.home-sections > section` with `animation-timeline: view()`. Only
+  `opacity` and `transform` animate, so nothing shifts layout. Gated three ways: `@supports
+  (animation-timeline: view())` (Safari and Firefox without view timelines get the static page,
+  no fallback JS), `prefers-reduced-motion: no-preference`, and `screen` (print is static).
+  `@starting-style` was not needed: it animates on insertion, which here would be first paint.
+- **Range is a fixed distance:** first tried `entry 0% entry 70%`, but entry lasts until a
+  section's bottom edge is on screen, so the 986 px category section was still at 92 % opacity
+  with its top 289 px into a 375×812 viewport. Now `entry 0% entry 160px`: fully opaque once a
+  section's top is 160 px into the viewport, whatever its height.
+- **Nothing animates above the fold:** the first animated section starts 3255 px down at
+  1280×800 and about 7000 px down on a phone. A section already on screen when the page loads (or
+  restored mid-page) sits past its range and is fully opaque, measured. Googlebot renders with a
+  tall viewport, so its snapshot shows the sections at full opacity, and the text is in the HTML
+  either way.
+- **View transitions: skipped.** Cross-document `@view-transition` only applies to full page
+  loads, while `/` → `/{city}` is a client-side Next navigation; React's `<ViewTransition>` with
+  Next's `experimental.viewTransition` changes the client router, so it adds JS to every route.
+  Both fail the "no JS on the first load" condition.
+- **Measured against production** (local build vs `www.bhavano.com`): titles, headings, JSON-LD
+  and links identical as mobile and Googlebot on `/`, `/?city=bengaluru`, `/?category=rentLease`
+  (canonical differs only by the local site URL). CSS 16.6 → 16.7 KB gzip (+85 B), HTML +14 B per
+  copy of the class, JS +0.16 KB gzip (the same build-to-build difference seen in Phase 5, no
+  code change). CLS 0 scrolling the whole page on a 375 px phone, no horizontal overflow; 396 unit
+  tests pass.
 
 ## Verification per phase (definition of done)
 

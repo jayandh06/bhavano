@@ -15,6 +15,8 @@ import {
   TOPICS_WITH_PAYMENT_ID,
   type ContactTopic,
 } from "@bhavano/types/support";
+import { photoRejectMessage } from "@bhavano/types/photoFormats";
+import { preparePhoto } from "@/lib/shrinkPhoto";
 import { submitSupportTicketAction } from "@/app/actions/support";
 import { pushDataLayerEvent } from "@/lib/gtm";
 import { useMarket } from "@/lib/useMarket";
@@ -24,7 +26,7 @@ const inputClass =
   "w-full bg-surface border border-border rounded-lg px-3 py-2 text-base sm:text-sm text-text placeholder:text-muted";
 const labelClass = "block text-[13px] font-bold text-text mb-1.5";
 // Same error red the rest of the app uses (see ProfileForm.tsx).
-const errorClass = "text-[#b3413a] text-[13px] font-bold m-0";
+const errorClass = "text-danger text-[13px] font-bold m-0";
 
 function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -58,6 +60,7 @@ export function ContactForm({
   const [message, setMessage] = useState(defaultMessage ?? "");
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ticketId, setTicketId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -70,26 +73,44 @@ export function ContactForm({
 
   const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
 
-  function onFilesPicked(picked: FileList | null) {
-    if (!picked) return;
+  // Screenshots and camera photos are prepared like listing photos: converted and shrunk under the limit before they are counted.
+  async function onFilesPicked(picked: FileList | null) {
+    if (!picked || picked.length === 0) return;
     setError(null);
+    setPreparing(true);
     const next = [...files];
-    for (const file of Array.from(picked)) {
+    const refused: string[] = [];
+    // Copied before the first await: the input is cleared below and the list is live.
+    for (const original of Array.from(picked)) {
       if (next.length >= MAX_ATTACHMENTS) {
-        setError(`You can attach at most ${MAX_ATTACHMENTS} images.`);
+        refused.push(`You can attach at most ${MAX_ATTACHMENTS} images.`);
         break;
       }
+      let file: File;
+      try {
+        const prepared = await preparePhoto(original);
+        if (!prepared.ok) {
+          refused.push(prepared.message);
+          continue;
+        }
+        file = prepared.file;
+      } catch {
+        refused.push(photoRejectMessage("unreadable", `"${original.name}"`));
+        continue;
+      }
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        setError(`"${file.name}" is larger than 5 MB.`);
+        refused.push(`"${file.name}" is larger than 5 MB.`);
         continue;
       }
       if (next.reduce((sum, f) => sum + f.size, 0) + file.size > MAX_ATTACHMENTS_TOTAL_BYTES) {
-        setError("Attachments come to more than 10 MB in total.");
+        refused.push("Attachments come to more than 10 MB in total.");
         break;
       }
       next.push(file);
     }
+    if (refused.length > 0) setError(refused.join("\n"));
     setFiles(next);
+    setPreparing(false);
     // Let the same file be re-picked after removal — the input keeps its value otherwise.
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
@@ -269,9 +290,10 @@ export function ContactForm({
             ref={fileInputRef}
             type="file"
             multiple
+            disabled={preparing}
             accept={ACCEPTED_ATTACHMENT_MIME_TYPES.join(",")}
             className="block w-full text-sm text-text-soft"
-            onChange={(e) => onFilesPicked(e.target.files)}
+            onChange={(e) => void onFilesPicked(e.target.files)}
           />
           {files.length > 0 && (
             <ul className="list-none m-0 mt-2 p-0 flex flex-col gap-1">
@@ -304,7 +326,7 @@ export function ContactForm({
         </div>
 
         {error && (
-          <p aria-live="polite" className={errorClass}>
+          <p aria-live="polite" className={`${errorClass} whitespace-pre-line`}>
             {error}
           </p>
         )}
@@ -312,7 +334,7 @@ export function ContactForm({
         <div>
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || preparing}
             className="bg-green text-white border-0 rounded-lg px-5 py-2.5 text-sm font-bold cursor-pointer disabled:opacity-60"
           >
             {pending ? "Sending…" : "Send message"}

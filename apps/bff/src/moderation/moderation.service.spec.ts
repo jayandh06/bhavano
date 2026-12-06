@@ -55,7 +55,7 @@ describe('ModerationService.moderate — duplicate photos', () => {
 
     expect(prisma.listingPhoto.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { listing: { cityId: 'city1', ownerId: { not: 'owner1' } } },
+        where: { listing: { cityId: 'city1', ownerId: { not: 'owner1' }, previewOnly: false } },
       }),
     );
   });
@@ -85,7 +85,7 @@ describe('ModerationService.isDuplicatePhotoHash', () => {
     expect(isDuplicate).toBe(true);
     expect(prisma.listingPhoto.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { listing: { cityId: 'city1', ownerId: { not: 'owner1' } } },
+        where: { listing: { cityId: 'city1', ownerId: { not: 'owner1' }, previewOnly: false } },
       }),
     );
   });

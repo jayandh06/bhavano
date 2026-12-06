@@ -1,5 +1,6 @@
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import Link from "next/link";
-import { DEVICE_FILTER_OPTIONS, resolveDeviceFilter } from "@/lib/pageVisitDeviceFilter";
+import { DEVICE_FILTER_OPTIONS } from "@/lib/pageVisitDeviceFilter";
 import { requireAdmin } from "@/lib/requireAdmin";
 import {
   AdminPageVisitIdentity,
@@ -8,6 +9,8 @@ import {
   AdminPageVisitTraffic,
   fetchPageVisitAdOptions,
   fetchPageVisits,
+  fetchPageVisitSummary,
+  type PageVisitsQuery,
 } from "@/lib/bff";
 import {
   buildPageHref,
@@ -20,7 +23,7 @@ import {
   type SearchParams,
 } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketToday } from "@/lib/dateRangeDefaults";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
 import { SelectField } from "@/components/SelectField";
@@ -31,6 +34,14 @@ import { AdFilterPicker } from "@/components/AdFilterPicker";
 
 import { FullPageLink } from "@/components/FullPageLink";
 import { adminMarket } from "@/lib/market";
+import { DEFAULT_TRAFFIC, HIGHLIGHT_OPTIONS, pageVisitsExportHref, pageVisitsFilters } from "@/lib/pageVisitsQuery";
+import {
+  PAGE_VISIT_COLUMNS,
+  activeFilterChips,
+  visiblePageVisitColumns,
+  type PageVisitColumnKey,
+} from "@/lib/pageVisitColumns";
+import { ActiveFilterChips, ColumnChooser, PageVisitSummaryStrip } from "@/components/PageVisitsControls";
 /** What the BFF falls back to with no `?sort=` — named here so the Time column's header still
  * shows its ▼ before anything has been clicked. */
 const DEFAULT_SORT: AdminPageVisitSort = "lastActivity_desc";
@@ -58,19 +69,6 @@ const TRAFFIC_OPTIONS: { value: AdminPageVisitTraffic; label: string }[] = [
  * the screen. Reach for it when a number has to be defensible — it requires that a JS engine
  * actually ran, which a scraper cannot fake by changing its User-Agent the way it can fake
  * `humans`. Revisit this default once there's a full window of confirmed history. */
-const DEFAULT_TRAFFIC: AdminPageVisitTraffic = "humans";
-
-/** `all` sends nothing; the rest are the BFF's `highlight` values, the same four rules as the row colours. */
-const HIGHLIGHT_OPTIONS: { value: string; label: string }[] = [
-  { value: "all", label: "All visits" },
-  { value: "any", label: "Highlighted only" },
-  { value: "ad", label: "Ad posted (live or pending)" },
-  { value: "featured", label: "Featured listing" },
-  { value: "requirement", label: "Requirement posted" },
-  { value: "purchased", label: "Has purchased" },
-  { value: "active", label: "Active purchase now" },
-];
-
 export default async function PageVisitsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { accessToken } = await requireAdmin();
   const sp = await searchParams;
@@ -86,14 +84,11 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
   const highlight = HIGHLIGHT_OPTIONS.some((o) => o.value === highlightRaw && o.value !== "all") ? highlightRaw : undefined;
   const groupMode = str(sp.group) === "user_day" ? "user_day" : str(sp.group) === "user" ? "user" : "session";
   const groupByUser = groupMode !== "session";
-  const osRaw = str(sp.os);
-  // One Device dropdown holds the OS splits too ("Mobile (iOS)"); `os` in the URL is still honoured for old links.
-  const { deviceType, os } = resolveDeviceFilter(deviceTypeRaw, osRaw);
   // Same silent-default pattern as DEFAULT_TRAFFIC above: absent from/to defaults to a 1-day
   // window rather than unbounded history, but doesn't redirect the URL to show it — the URL only
   // gains ?from=&to= once the visitor actually picks a range (a preset or Custom).
-  const from = str(sp.from) ?? daysAgoIST(1);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(1);
+  const to = str(sp.to) ?? marketToday();
   const source = str(sp.source);
   const medium = str(sp.medium);
   const ip = str(sp.ip);
@@ -109,36 +104,126 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
   const sort = str(sp.sort) as AdminPageVisitSort | undefined;
 
   const adOptions = await fetchPageVisitAdOptions(accessToken).catch(() => ({ campaigns: [], adGroups: [] }));
-  const result = await fetchPageVisits(accessToken, {
-    offset: (currentPage - 1) * limit,
-    from: istDayStart(from),
-    to: istDayEnd(to),
-    userId,
-    identity,
-    traffic,
-    highlight,
-    groupBy: groupByUser ? groupMode : undefined,
-    deviceType,
-    os,
-    source,
-    medium,
-    ip,
-    campaignId,
-    adGroupId,
-    landingPath,
-    pagePath,
-    city,
-    region,
-    country,
-    email,
-    phone,
-    sort,
-    limit,
-  });
+  // The filters come from the same builder the CSV export uses, so the two can't disagree about what's shown.
+  const visitsQuery: PageVisitsQuery = { ...pageVisitsFilters(sp), offset: (currentPage - 1) * limit, limit };
+  // The summary is a nicety: if it fails the table still renders, with no figures above it.
+  const [result, summary] = await Promise.all([
+    fetchPageVisits(accessToken, visitsQuery),
+    fetchPageVisitSummary(accessToken, visitsQuery).catch(() => null),
+  ]);
   const totalPages = Math.max(1, Math.ceil(result.total / limit));
 
   const sortHref = (field: AdminPageVisitSortField) => buildSuffixSortHref("/page-visits", sp, field, DEFAULT_SORT);
   const sortDir = (field: AdminPageVisitSortField) => suffixSortDirectionFor(sp, field, DEFAULT_SORT);
+
+  const visibleCols = visiblePageVisitColumns(str(sp.cols));
+  const shownColumns = PAGE_VISIT_COLUMNS.filter((c) => visibleCols.has(c.key));
+  // A hidden column's filter still applies; carried as a hidden field so Apply (or Enter) doesn't drop it.
+  const hiddenFilterParams = PAGE_VISIT_COLUMNS.filter((c) => !visibleCols.has(c.key) && "filter" in c)
+    .map((c) => (c as { filter: string }).filter)
+    .filter((name) => str(sp[name]));
+  const chips = activeFilterChips(sp, {
+    defaultTraffic: DEFAULT_TRAFFIC,
+    labels: {
+      identity: labelMap(IDENTITY_OPTIONS),
+      traffic: labelMap(TRAFFIC_OPTIONS),
+      highlight: labelMap(HIGHLIGHT_OPTIONS),
+      device: labelMap(DEVICE_FILTER_OPTIONS),
+      campaigns: Object.fromEntries(adOptions.campaigns.map((c) => [c.id, c.name])),
+      adGroups: Object.fromEntries(adOptions.adGroups.map((g) => [g.id, g.name])),
+    },
+  });
+
+  const sortable = (label: string, field: AdminPageVisitSortField) => (
+    <SortableHeader label={label} href={sortHref(field)} direction={sortDir(field)} />
+  );
+  const textFilter = (name: string, value: string | undefined, placeholder: string) => (
+    <input name={name} defaultValue={value} placeholder={placeholder} style={headerInputStyle} />
+  );
+
+  function headerFor(key: PageVisitColumnKey): React.ReactNode {
+    switch (key) {
+      case "time":
+        return (
+          <>
+            {sortable(`Last active (${marketZoneLabel()})`, "lastActivity")}
+            <div style={{ fontSize: 10.5, fontWeight: 400, color: "var(--muted)" }}>{sortable("started", "createdAt")}</div>
+          </>
+        );
+      case "user":
+        return sortable("User", "user");
+      // Not sortable: these filter Visit.user (a relation); see ListPageVisitsDto's email/phone comments.
+      case "email":
+        return "Email";
+      case "phone":
+        return "Mobile";
+      // Counted from PageView in a separate groupBy, not a column on Visit, so it can't be ordered on.
+      case "pages":
+        return "Pages";
+      case "device":
+        return sortable("Device", "deviceType");
+      case "source":
+        return sortable("Source", "source");
+      case "medium":
+        return sortable("Medium", "medium");
+      case "utmCampaign":
+        return sortable("UTM campaign", "campaign");
+      case "campaign":
+        return sortable("Campaign", "campaignId");
+      case "adGroup":
+        return sortable("Ad group", "adGroupId");
+      // Google's per-click id: only useful for comparing two rows, not for ordering (see PageVisitDto.gclid).
+      case "gclid":
+        return "gclid";
+      case "landingPath":
+        return sortable("Landing path", "landingPath");
+      case "ip":
+        return sortable("IP", "ip");
+      case "city":
+        return sortable("City", "city");
+      case "region":
+        return sortable("Region", "region");
+      case "country":
+        return sortable("Country", "country");
+    }
+  }
+
+  function filterFor(key: PageVisitColumnKey): React.ReactNode {
+    switch (key) {
+      case "email":
+        return textFilter("email", email, "name@mail.com");
+      case "phone":
+        return textFilter("phone", phone, "98765");
+      case "pages":
+        return textFilter("pagePath", pagePath, "/get-app%");
+      case "device":
+        return (
+          <SelectField name="deviceType" defaultValue={deviceTypeRaw ?? "any"} style={headerSelectStyle}>
+            {DEVICE_FILTER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </SelectField>
+        );
+      case "source":
+        return textFilter("source", source, "google");
+      case "medium":
+        return textFilter("medium", medium, "cpc");
+      case "landingPath":
+        return textFilter("landingPath", landingPath, adminMarket().id === "us" ? "/austin-tx/… (without /us)" : "/bengaluru/…");
+      case "ip":
+        return textFilter("ip", ip, "103.21.");
+      case "city":
+        return textFilter("city", city, "Bengaluru");
+      case "region":
+        return textFilter("region", region, "Karnataka");
+      case "country":
+        return textFilter("country", country, "India");
+      default:
+        return null;
+    }
+  }
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)" }}>
@@ -153,7 +238,7 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 6px" }}>Page visits</h1>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 8px" }}>
           One row per browser session. {result.total.toLocaleString()} match the current filters. Times and the
-          date range are IST.
+          date range are {marketZoneLabel()}.
           {result.avgPageViewsPerSession !== null && (
             <>
               {" "}
@@ -175,6 +260,7 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
             child of <table>, but inputs inside cells associate with an ancestor form just fine.
             Sorting is the exception: those are plain links (SortableHeader), so clicking a column
             doesn't require pressing Apply. */}
+        {summary && <PageVisitSummaryStrip summary={summary} sp={sp} activeHighlight={highlight} timeZone={adminMarket().timeZone} />}
         <form method="get" autoComplete="off">
           <div
             style={{
@@ -237,12 +323,12 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
               </SelectField>
             </Field>
 
-            <Field label="Active in range (IST)">
+            <Field label={`Active in range (${marketZoneLabel()})`}>
               <DateRangeFilter basePath="/page-visits" sp={sp} currentFrom={from} currentTo={to}>
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="from" defaultValue={from} style={dateInputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="to" defaultValue={to} style={dateInputStyle} />
                 </Field>
               </DateRangeFilter>
@@ -270,6 +356,11 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
               changing a filter should land back on page 1. */}
           {sort && <input type="hidden" name="sort" value={sort} />}
           {str(sp.limit) && <input type="hidden" name="limit" value={str(sp.limit)} />}
+          {str(sp.cols) && <input type="hidden" name="cols" value={str(sp.cols)} />}
+          {hiddenFilterParams.map((name) => (
+            <input key={name} type="hidden" name={name} value={str(sp[name])} />
+          ))}
+          {chips.length > 0 && <ActiveFilterChips chips={chips} resetHref={`/page-visits?${CLEAR_FILTERS_PARAM}=1`} />}
 
           {groupByUser && (
             <p style={{ margin: "0 0 8px", fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>
@@ -280,122 +371,56 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
               {result.groupedScanCapped && " This range has more visits than grouping looks at, so the oldest are left out. Narrow the dates to see them."}
             </p>
           )}
-          <PageVisitLegend />
-          <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: 10 }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 12, justifyContent: "space-between" }}>
+            <PageVisitLegend />
+            <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+              {/* A plain link, not next/link: it's a file download, and prefetching it would build the file on hover. */}
+              <a
+                href={pageVisitsExportHref(sp)}
+                download
+                title="Every row for these filters as a spreadsheet file (up to 50,000, one row per session). No email, phone, IP or names."
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: "var(--text-soft)",
+                  padding: "6px 12px",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  background: "var(--surface)",
+                  textDecoration: "none",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Export CSV
+              </a>
+              <ColumnChooser sp={sp} visible={visibleCols} />
+            </div>
+          </div>
+          {/* Its own scroll box (both ways) so the header and the time column can stick: a sticky element only sticks
+              inside its nearest scrolling ancestor. The height leaves room for the sticky admin nav. */}
+          <div className="pv-table-scroll" style={{ overflowX: "auto", overflowY: "auto", maxHeight: "calc(100vh - 90px)", border: "1px solid var(--border)", borderRadius: 10 }}>
+            <table className="pv-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
               <thead>
                 <tr style={{ background: "var(--surface-alt)", textAlign: "left" }}>
-                  <th style={thStyle}>
-                    <SortableHeader label="Last active (IST)" href={sortHref("lastActivity")} direction={sortDir("lastActivity")} />
-                    <div style={{ fontSize: 10.5, fontWeight: 400, color: "var(--muted)" }}>
-                      <SortableHeader label="started" href={sortHref("createdAt")} direction={sortDir("createdAt")} />
-                    </div>
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="User" href={sortHref("user")} direction={sortDir("user")} />
-                  </th>
-                  {/* Not a SortableHeader: these filter Visit.user (a relation), and "User" above
-                      already sorts by userId only — see ListPageVisitsDto's email/phone doc
-                      comments for the scope this inherits. */}
-                  <th style={thStyle}>Email</th>
-                  <th style={thStyle}>Mobile</th>
-                  {/* Counted from PageView in a separate groupBy, not a column on Visit — see
-                      PAGE_VISIT_SORT_VALUES' own comment for why it can't be ordered on. */}
-                  <th style={thStyle}>Pages</th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Device" href={sortHref("deviceType")} direction={sortDir("deviceType")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Source" href={sortHref("source")} direction={sortDir("source")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Medium" href={sortHref("medium")} direction={sortDir("medium")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="UTM campaign" href={sortHref("campaign")} direction={sortDir("campaign")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Campaign" href={sortHref("campaignId")} direction={sortDir("campaignId")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Ad group" href={sortHref("adGroupId")} direction={sortDir("adGroupId")} />
-                  </th>
-                  {/* Not a SortableHeader: Google's own per-click id, not a Visit column worth
-                      ordering a table by — its only use is comparing two rows' values directly to
-                      tell apart "one ad click, several of our own sessions" from "several real
-                      clicks" (see PageVisitDto.gclid's own doc comment). */}
-                  <th style={thStyle}>gclid</th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Landing path" href={sortHref("landingPath")} direction={sortDir("landingPath")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="IP" href={sortHref("ip")} direction={sortDir("ip")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="City" href={sortHref("city")} direction={sortDir("city")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Region" href={sortHref("region")} direction={sortDir("region")} />
-                  </th>
-                  <th style={thStyle}>
-                    <SortableHeader label="Country" href={sortHref("country")} direction={sortDir("country")} />
-                  </th>
+                  {shownColumns.map((c) => (
+                    <th key={c.key} style={thStyle} className={c.key === "time" ? "pv-sticky-col" : undefined}>
+                      {headerFor(c.key)}
+                    </th>
+                  ))}
                 </tr>
-                {/* Filter row — one input per filterable column, directly under its own heading
-                    rather than in a legend above the table. Enter submits (it's a real form), so
-                    Apply above is for the range/identity controls more than for these. */}
+                {/* Filter row: one input per filterable column, directly under its own heading. Enter submits (it's a
+                    real form). A hidden column's filter is carried as a hidden field below instead. */}
                 <tr style={{ background: "var(--surface-alt)" }}>
-                  <th style={filterThStyle} />
-                  <th style={filterThStyle} />
-                  <th style={filterThStyle}>
-                    <input name="email" defaultValue={email} placeholder="name@mail.com" style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="phone" defaultValue={phone} placeholder="98765" style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="pagePath" defaultValue={pagePath} placeholder="/get-app%" style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                      <SelectField name="deviceType" defaultValue={deviceTypeRaw ?? "any"} style={headerSelectStyle}>
-                        {DEVICE_FILTER_OPTIONS.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </div>
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="source" defaultValue={source} placeholder="google" style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="medium" defaultValue={medium} placeholder="cpc" style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle} />
-                  <th style={filterThStyle} />
-                  <th style={filterThStyle} />
-                  <th style={filterThStyle} />
-                  <th style={filterThStyle}>
-                    <input name="landingPath" defaultValue={landingPath} placeholder={adminMarket().id === "us" ? "/austin-tx/… (without /us)" : "/bengaluru/…"} style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="ip" defaultValue={ip} placeholder="103.21." style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="city" defaultValue={city} placeholder="Bengaluru" style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="region" defaultValue={region} placeholder="Karnataka" style={headerInputStyle} />
-                  </th>
-                  <th style={filterThStyle}>
-                    <input name="country" defaultValue={country} placeholder="India" style={headerInputStyle} />
-                  </th>
+                  {shownColumns.map((c) => (
+                    <th key={c.key} style={filterThStyle} className={c.key === "time" ? "pv-sticky-col" : undefined}>
+                      {filterFor(c.key)}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <PageVisitsTable
                 items={result.items}
+                columns={shownColumns.map((c) => c.key)}
                 traffic={traffic}
                 unclassifiedHref={buildTrafficHref(sp, "unclassified")}
                 everythingHref={buildTrafficHref(sp, "any")}
@@ -428,6 +453,10 @@ function buildTrafficHref(sp: SearchParams, traffic: AdminPageVisitTraffic): str
   }
   params.set("traffic", traffic);
   return `/page-visits?${params.toString()}`;
+}
+
+function labelMap(options: { value: string; label: string }[]): Record<string, string> {
+  return Object.fromEntries(options.map((o) => [o.value, o.label]));
 }
 
 function Code({ children }: { children: React.ReactNode }) {
@@ -480,7 +509,7 @@ const dateInputStyle: React.CSSProperties = {
 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

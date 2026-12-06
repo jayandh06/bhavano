@@ -140,7 +140,7 @@ export function LoginNudgeSettingsForm({ initial }: { initial: LoginNudgeSetting
         onClick={onSave}
         disabled={saving || !valid}
         style={{
-          background: "var(--green)",
+          background: "var(--green-fill)",
           color: "var(--on-green)",
           border: "none",
           borderRadius: 8,

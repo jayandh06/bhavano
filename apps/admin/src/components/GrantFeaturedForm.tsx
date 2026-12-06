@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShortDate } from "@/lib/formatDateTime";
 import { useState } from "react";
 import { grantFeaturedAction } from "@/app/actions/admin";
 
@@ -27,11 +28,11 @@ export function GrantFeaturedForm({ listingId, boostedUntil, expiresAt }: { list
       setMessage({ type: "error", text: result.error });
       return;
     }
-    const featuredUntil = new Date(result.boostedUntil).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    const featuredUntil = formatShortDate(result.boostedUntil);
     const lapses = new Date(result.listingExpiresAt) < new Date(result.boostedUntil);
     setMessage({
       type: "success",
-      text: `Featured until ${featuredUntil}.${lapses ? ` The ad itself expires on ${new Date(result.listingExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, so alerts stop then unless it is renewed.` : ""}`,
+      text: `Featured until ${featuredUntil}.${lapses ? ` The ad itself expires on ${formatShortDate(result.listingExpiresAt, false)}, so alerts stop then unless it is renewed.` : ""}`,
     });
   }
 
@@ -39,8 +40,8 @@ export function GrantFeaturedForm({ listingId, boostedUntil, expiresAt }: { list
     <section style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 16, marginTop: 20, background: "var(--surface)" }}>
       <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Grant free Featured</div>
       <p style={{ fontSize: 12, color: "var(--muted)", margin: "0 0 12px", maxWidth: 640 }}>
-        {featuredNow ? `Featured now until ${new Date(boostedUntil!).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}; days are added after that. ` : "Not Featured now. "}
-        Ad expires {new Date(expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}. Shows on Payments as an admin grant, amount 0.
+        {featuredNow ? `Featured now until ${formatShortDate(boostedUntil!)}; days are added after that. ` : "Not Featured now. "}
+        Ad expires {formatShortDate(expiresAt)}. Shows on Payments as an admin grant, amount 0.
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11.5, fontWeight: 700, color: "var(--muted)" }}>
@@ -61,7 +62,7 @@ export function GrantFeaturedForm({ listingId, boostedUntil, expiresAt }: { list
           onClick={onGrant}
           disabled={busy || !reasonValid}
           style={{
-            background: "var(--green)",
+            background: "var(--green-fill)",
             color: "var(--on-green)",
             border: "none",
             borderRadius: 8,

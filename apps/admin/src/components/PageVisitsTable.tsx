@@ -5,9 +5,11 @@ import Link from "next/link";
 import type { DeviceType, OsFamily, PageVisitDto, PageVisitHighlights, SessionTrailDto } from "@bhavano/types";
 import { fetchSessionTrailAction } from "@/app/actions/admin";
 import { formatDateTime } from "@/lib/formatDateTime";
-import { publicPath, trailEntry, trailEntryHref, trailPath, trailText } from "@/lib/pageTrail";
+import { publicPath } from "@/lib/pageTrail";
 import { useAdminMarketId } from "./MarketContext";
-import { HighlightBadge, HighlightLegend, rowHighlightStyle, type HighlightKey } from "@/components/RowHighlights";
+import { TrailList } from "./TrailList";
+import { HighlightBadge, HighlightLegend, rowHighlightStyle, rowHighlightVars, type HighlightKey } from "@/components/RowHighlights";
+import type { PageVisitColumnKey } from "@/lib/pageVisitColumns";
 
 const dash = <span style={{ color: "var(--muted)" }}>—</span>;
 
@@ -41,7 +43,9 @@ function badgeText(key: HighlightKey, h: PageVisitHighlights): string {
   if (key === "featured") return h.featured === "active" ? "Featured now" : "Featured (ended)";
   if (key === "ad") return h.ad === "live" ? "Ad live" : "Ad in pipeline";
   if (key === "requirement") return h.requirement === "open" ? "Requirement open" : "Requirement (ended)";
-  return key === "activePurchase" ? "Active purchase" : "Purchased";
+  if (key === "activePurchase") return "Active purchase";
+  // `purchased` is about the account (it has paid, ever), so say whether the paying happened in this visit or another one.
+  return h.purchasedInSession ? "Paid in this visit" : "Paid in another visit";
 }
 
 /** The colour key above the table. */
@@ -57,11 +61,14 @@ export function PageVisitLegend() {
  * `expandedIds: Set<string>` in place of a single `expandedId`. */
 export function PageVisitsTable({
   items,
+  columns,
   traffic,
   unclassifiedHref,
   everythingHref,
 }: {
   items: PageVisitDto[];
+  /** The visible columns, in order (lib/pageVisitColumns.ts). */
+  columns: PageVisitColumnKey[];
   traffic: string;
   /** Hrefs for the empty state's "try Unclassified/Everything" links — built by the server
    * component via buildTrafficHref, which needs the full current `sp` this client component
@@ -96,6 +103,116 @@ export function PageVisitsTable({
     setTrails((prev) => ({ ...prev, [sessionId]: combined }));
   }
 
+  /** One cell of a row. The time cell is the sticky first column (globals.css `.pv-sticky-col`): it has to paint an
+   * opaque background, so it reads the row's highlight from the `--row-tint` / `--row-edge` variables. */
+  function cell(key: PageVisitColumnKey, v: PageVisitDto, marks: HighlightKey[]) {
+    switch (key) {
+      case "time":
+        return (
+          <td className="pv-sticky-col" style={{ ...tdStyle, whiteSpace: "nowrap" }}>
+            {formatDateTime(v.lastActivityAt ?? v.createdAt)}
+            {v.groupedSessionIds && (
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--green)" }} title="Sessions of this account, combined">
+                {v.groupedSessionIds.length} sessions{v.groupedDay ? ` on ${v.groupedDay}` : ""}
+              </div>
+            )}
+            {v.lastActivityAt && v.lastActivityAt.slice(0, 10) !== v.createdAt.slice(0, 10) && (
+              <div style={{ fontSize: 10.5, color: "var(--muted)" }}>started {formatDateTime(v.createdAt)}</div>
+            )}
+            {v.highlights && marks.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4, whiteSpace: "normal" }}>
+                {marks.map((m) => (
+                  <HighlightBadge key={m} highlight={m} text={badgeText(m, v.highlights!)} />
+                ))}
+              </div>
+            )}
+          </td>
+        );
+      case "user":
+        return (
+          <td style={tdStyle}>
+            <SessionUsers visit={v} />
+          </td>
+        );
+      case "email":
+        return (
+          <td style={tdStyle}>
+            <SessionContacts visit={v} field="email" />
+          </td>
+        );
+      case "phone":
+        return (
+          <td style={tdStyle}>
+            <SessionContacts visit={v} field="phone" />
+          </td>
+        );
+      case "pages":
+        return (
+          <td style={tdStyle}>
+            <button
+              type="button"
+              onClick={() => onToggle(v.sessionId, v.groupedSessionIds)}
+              style={{
+                background: "none",
+                border: "none",
+                padding: 0,
+                cursor: "pointer",
+                color: "var(--green)",
+                fontWeight: 700,
+                fontSize: "inherit",
+                textDecoration: "underline",
+              }}
+            >
+              {v.pageViewCount}
+            </button>
+          </td>
+        );
+      case "device":
+        return (
+          <td style={tdStyle}>
+            {v.deviceType ? DEVICE_TYPE_LABELS[v.deviceType] : dash}
+            {v.os && ` (${OS_LABELS[v.os]})`}
+          </td>
+        );
+      case "source":
+        return <td style={tdStyle}>{v.source ?? dash}</td>;
+      case "medium":
+        return <td style={tdStyle}>{v.medium ?? dash}</td>;
+      case "utmCampaign":
+        return <td style={tdStyle}>{v.campaign ?? dash}</td>;
+      case "campaign":
+        return <td style={tdStyle}>{v.campaignName ?? v.campaignId ?? dash}</td>;
+      case "adGroup":
+        return <td style={tdStyle}>{v.adGroupName ?? v.adGroupId ?? dash}</td>;
+      case "gclid":
+        return (
+          <td
+            style={{ ...tdStyle, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11 }}
+            title={v.gclid ?? undefined}
+          >
+            {v.gclid ?? dash}
+          </td>
+        );
+      case "landingPath":
+        return (
+          <td
+            style={{ ...tdStyle, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            title={v.landingPath ? publicPath(v.landingPath, marketId) : undefined}
+          >
+            {v.landingPath ? publicPath(v.landingPath, marketId) : dash}
+          </td>
+        );
+      case "ip":
+        return <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{v.ip ?? dash}</td>;
+      case "city":
+        return <td style={tdStyle}>{v.ipCity ?? dash}</td>;
+      case "region":
+        return <td style={tdStyle}>{v.ipRegion ?? dash}</td>;
+      case "country":
+        return <td style={tdStyle}>{v.ipCountry ?? dash}</td>;
+    }
+  }
+
   return (
     <tbody>
       {items.map((v) => {
@@ -103,81 +220,14 @@ export function PageVisitsTable({
         const marks = highlightKeys(v.highlights);
         return (
           <Fragment key={v.id}>
-            <tr style={{ borderTop: "1px solid var(--border)", ...rowHighlightStyle(marks) }}>
-              <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
-                {formatDateTime(v.lastActivityAt ?? v.createdAt)}
-                {v.groupedSessionIds && (
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--green)" }} title="Sessions of this account, combined">
-                    {v.groupedSessionIds.length} sessions{v.groupedDay ? ` on ${v.groupedDay}` : ""}
-                  </div>
-                )}
-                {v.lastActivityAt && v.lastActivityAt.slice(0, 10) !== v.createdAt.slice(0, 10) && (
-                  <div style={{ fontSize: 10.5, color: "var(--muted)" }}>started {formatDateTime(v.createdAt)}</div>
-                )}
-                {v.highlights && marks.length > 0 && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4, whiteSpace: "normal" }}>
-                    {marks.map((key) => (
-                      <HighlightBadge key={key} highlight={key} text={badgeText(key, v.highlights!)} />
-                    ))}
-                  </div>
-                )}
-              </td>
-              <td style={tdStyle}>
-                <SessionUsers visit={v} />
-              </td>
-              <td style={tdStyle}>
-                <SessionContacts visit={v} field="email" />
-              </td>
-              <td style={tdStyle}>
-                <SessionContacts visit={v} field="phone" />
-              </td>
-              <td style={tdStyle}>
-                <button
-                  type="button"
-                  onClick={() => onToggle(v.sessionId, v.groupedSessionIds)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    cursor: "pointer",
-                    color: "var(--green)",
-                    fontWeight: 700,
-                    fontSize: "inherit",
-                    textDecoration: "underline",
-                  }}
-                >
-                  {v.pageViewCount}
-                </button>
-              </td>
-              <td style={tdStyle}>
-                {v.deviceType ? DEVICE_TYPE_LABELS[v.deviceType] : dash}
-                {v.os && ` (${OS_LABELS[v.os]})`}
-              </td>
-              <td style={tdStyle}>{v.source ?? dash}</td>
-              <td style={tdStyle}>{v.medium ?? dash}</td>
-              <td style={tdStyle}>{v.campaign ?? dash}</td>
-              <td style={tdStyle}>{v.campaignName ?? v.campaignId ?? dash}</td>
-              <td style={tdStyle}>{v.adGroupName ?? v.adGroupId ?? dash}</td>
-              <td
-                style={{ ...tdStyle, maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 11 }}
-                title={v.gclid ?? undefined}
-              >
-                {v.gclid ?? dash}
-              </td>
-              <td
-                style={{ ...tdStyle, maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                title={v.landingPath ? publicPath(v.landingPath, marketId) : undefined}
-              >
-                {v.landingPath ? publicPath(v.landingPath, marketId) : dash}
-              </td>
-              <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{v.ip ?? dash}</td>
-              <td style={tdStyle}>{v.ipCity ?? dash}</td>
-              <td style={tdStyle}>{v.ipRegion ?? dash}</td>
-              <td style={tdStyle}>{v.ipCountry ?? dash}</td>
+            <tr style={{ borderTop: "1px solid var(--border)", ...rowHighlightStyle(marks), ...rowHighlightVars(marks) }}>
+              {columns.map((key) => (
+                <Fragment key={key}>{cell(key, v, marks)}</Fragment>
+              ))}
             </tr>
             {isOpen && (
               <tr>
-                <td colSpan={17} style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+                <td colSpan={columns.length} style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
                   <SessionTrailPanel state={trails[v.sessionId]} sessionId={v.sessionId} sessionCount={v.groupedSessionIds?.length} />
                 </td>
               </tr>
@@ -190,7 +240,7 @@ export function PageVisitsTable({
           widen the filter that just emptied the page. */}
       {items.length === 0 && (
         <tr style={{ borderTop: "1px solid var(--border)" }}>
-          <td colSpan={17} style={{ ...tdStyle, color: "var(--muted)", textAlign: "center", padding: "20px 12px" }}>
+          <td colSpan={columns.length} style={{ ...tdStyle, color: "var(--muted)", textAlign: "center", padding: "20px 12px" }}>
             No visits match these filters.
             {/* Expected right after the crawler filter shipped, and confusing without saying
                 so: every session recorded before it has no stored User-Agent to judge, so none
@@ -254,59 +304,10 @@ function SessionTrailPanel({
       {pageViews.length === 0 ? (
         <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>No page views recorded for this session.</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          {pageViews.map((pv, i) => {
-            const prev = i > 0 ? pageViews[i - 1] : null;
-            const gapMs = prev ? new Date(pv.createdAt).getTime() - new Date(prev.createdAt).getTime() : null;
-            const href = trailEntryHref(pv.path, pv.query, marketId);
-            return (
-              <div
-                key={`${pv.path}-${pv.createdAt}-${i}`}
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 12,
-                  border: trailEntry(trailPath(pv)).isError ? "1px solid var(--danger)" : "1px solid var(--border)",
-                  borderRadius: 9,
-                  padding: "8px 12px",
-                  background: "var(--surface)",
-                  fontSize: 13,
-                }}
-              >
-                {/* Time first, left-aligned — see the standalone session page's identical fix for
-                    why: space-between pinned this to the far right edge, which on a full-width
-                    page meant scrolling all the way across just to read it. */}
-                <div style={{ flexShrink: 0, width: 130 }}>
-                  <div style={{ fontSize: 11, color: "var(--muted)" }}>{formatDateTime(pv.createdAt)}</div>
-                  {gapMs !== null && <div style={{ fontSize: 10.5, color: "var(--muted)" }}>{formatGap(gapMs)}</div>}
-                </div>
-                <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
-                  {i + 1}.{" "}
-                  {href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: "var(--green)" }}>
-                      {trailText(pv, marketId)}
-                    </a>
-                  ) : (
-                    trailText(pv, marketId)
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <TrailList pageViews={pageViews} marketId={marketId} complete={pageViews.length >= visit.pageViewCount} />
       )}
     </div>
   );
-}
-
-/** "3s later" / "4m later" / "2h later" — same as the standalone session-trail page. */
-function formatGap(ms: number): string {
-  const seconds = Math.round(ms / 1000);
-  if (seconds < 60) return `${seconds}s later`;
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m later`;
-  const hours = Math.round(minutes / 60);
-  return `${hours}h later`;
 }
 
 /**
@@ -353,7 +354,7 @@ function SessionUsers({ visit }: { visit: PageVisitDto }) {
         </Link>
       ))}
       {logins.length > 1 && (
-        <span style={{ fontSize: 10.5, fontWeight: 700, color: "var(--gold, #b8860b)", whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 10.5, fontWeight: 700, color: "var(--gold)", whiteSpace: "nowrap" }}>
           {logins.length} accounts — possible duplicate
         </span>
       )}

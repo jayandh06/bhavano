@@ -6,6 +6,13 @@ The pages are `/refund-policy` and `/delivery-policy` (`components/legal/RefundP
 its next website deploy; the US shows them only once US payments are on. A market whose apps sell also names the apps and Apple's
 subscriptions. Not added to the sitemap (that needs the owner's yes). Listing fees are not mentioned: they are zero in the US.
 
+**Platform fee wording (approved by the owner 2026-12-05; added to the approved text below).** India only, ahead
+of charging a fee. The refund page adds "Also the platform fee for publishing an ad, where one applies." under "What this covers", and
+under "When they start": "The platform fee is a one-time charge to publish one ad, and its service starts when the ad is published.
+It does not make the ad Featured, and it does not promise any enquiry, sale or rental." The refund rules themselves are unchanged, so
+a published ad's fee is not refunded, one that cannot be published is, and an ad removed for breaking the Terms is not. Terms section 9
+names the fee. Refunds are made by hand: no code refunds a Razorpay payment when an ad is rejected.
+
 Razorpay [requires these pages](https://razorpay.com/docs/us/payments/international-payments/international-debit-credit-cards) for
 international cards. The wording below is what the pages say. It is not legal advice, and counsel has not reviewed it. See
 [us-stripe-payments.md](us-stripe-payments.md).

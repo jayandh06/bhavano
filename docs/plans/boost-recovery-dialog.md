@@ -1,5 +1,7 @@
 # "Why Boosting Helps" recovery dialog on the post-ad preview step
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): the idle and "Post ad" triggers are removed; "Skip" and a cancelled payment remain.
+
 ## Status: approved 2026-10-01, building now
 
 **Update (2026-10-07): third trigger added — clicking Skip itself.** The original two triggers

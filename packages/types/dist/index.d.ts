@@ -186,6 +186,35 @@ export interface ListingsPage {
      * requested at all"). */
     featuredRail?: ListingCardDto[];
 }
+/** Listings around an area, for an area page with too few of its own. Distances are from the middle of the area, to the nearest half
+ * kilometre. See docs/plans/area-nearby-listings.md. */
+export interface NearbyListingsDto {
+    radiusKm: number;
+    /** Listings in other areas within `radiusKm`; the counts below are of these. */
+    total: number;
+    forSale: number;
+    forRent: number;
+    categories: {
+        category: ListingCategory;
+        count: number;
+    }[];
+    bedrooms: {
+        bedrooms: number;
+        count: number;
+    }[];
+    /** The closest few, nearest first. */
+    items: {
+        listing: ListingCardDto;
+        distanceKm: number;
+    }[];
+    /** Other areas with listings, nearest first. `listings` is everything live in that area. */
+    areas: {
+        areaId: string;
+        name: string;
+        distanceKm: number;
+        listings: number;
+    }[];
+}
 /** Minimal shape for sitemap.xml generation — every active, non-expired listing. */
 export interface ListingSitemapEntry {
     id: string;
@@ -224,6 +253,8 @@ export interface ListingDetailDto extends ListingCardDto {
     status: ListingStatus;
     /** `pending_checkout` and `scheduled` listings are owner-visible only until they go live. */
     publishState: ListingPublishState;
+    /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
+    previewOnly?: boolean;
     /** When the ad actually went live — null while `publishState` is `pending_checkout` or `scheduled`. */
     publishedAt: string | null;
     /** When a `scheduled` ad is due to go live (Posted confirmation time); null otherwise. */
@@ -781,6 +812,8 @@ export interface AdminListingRowDto {
     status: ListingStatus;
     /** Separate from `status` — `pending_checkout` means the ad is not buyer-visible yet. */
     publishState: ListingPublishState;
+    /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
+    previewOnly?: boolean;
     /** When a `scheduled` ad goes live (ISO); null for every other state. */
     publishAt?: string | null;
     moderationState: ModerationState;
@@ -1084,8 +1117,12 @@ export interface PageVisitHighlights {
     ad: "live" | "pipeline" | null;
     /** A listing from this session that was featured: `active` while the boost runs, `past` once it has lapsed. */
     featured: "active" | "past" | null;
-    /** The account has made at least one paid purchase, ever. */
+    /** The account has made at least one paid purchase, ever (before, during or after this session). */
     purchased: boolean;
+    /** One of the session's accounts started a checkout during this session that was paid: the purchase happened in this
+     * visit, not in another one. Payments carry no session id, so this matches by account and time, like requirements.
+     * Absent from a BFF older than the admin. */
+    purchasedInSession?: boolean;
     /** The account holds something paid right now: a running boost, instant alerts or an unexpired plan. */
     activePurchase: boolean;
     /** A requirement ("looking for ...") posted by an account in this session: `open` while it is still live (open or being
@@ -1115,6 +1152,63 @@ export interface PageVisitsPage {
     avgPageViewsPerSession: number | null;
     /** "Group by user" only: true when there were more matching visits than it looks at, so the oldest were left out. */
     groupedScanCapped?: boolean;
+}
+/** One value in a Page visits "top" list (source/medium, landing page, campaign) and how many matching sessions had it. */
+export interface PageVisitTopEntry {
+    /** What to put back in the filter to narrow to this entry (e.g. the campaign id, the landing path). */
+    value: string;
+    label: string;
+    sessions: number;
+}
+/** The figures above the admin Page visits table, for exactly the filters the table uses (`GET /admin/page-visits/summary`
+ * takes the same query). See docs/plans/admin-page-visits-v2-and-dark-theme.md, B1. */
+/** The headline figures of the Page visits summary, for one window. */
+export interface PageVisitPeriodCounts {
+    sessions: number;
+    loggedInSessions: number;
+    uniqueUsers: number;
+    highlights: PageVisitHighlightCounts;
+}
+/** `purchasedHere` is absent from a BFF older than the admin. */
+export interface PageVisitHighlightCounts {
+    ad: number;
+    featured: number;
+    requirement: number;
+    purchased: number;
+    purchasedHere?: number;
+    active: number;
+}
+export interface PageVisitSummaryDto {
+    /** The same figures for the same-length window just before the range (every other filter unchanged), with that
+     * window's bounds; null when the range is open-ended. A BFF older than the admin omits it. */
+    previous?: (PageVisitPeriodCounts & {
+        from: string;
+        to: string;
+    }) | null;
+    sessions: number;
+    /** Sessions with an account linked (Visit.userId). */
+    loggedInSessions: number;
+    /** Distinct accounts among those sessions. */
+    uniqueUsers: number;
+    /** Sessions matching each highlight rule (the same rules as the row colours), within the current filters. When a
+     * Highlights filter is already applied these are counted without it, so the other numbers stay visible. */
+    highlights: PageVisitHighlightCounts;
+    /** Top 5 each, most sessions first. Medium is joined to source ("google / cpc"); `value` is the source alone. */
+    topSources: PageVisitTopEntry[];
+    topLandingPaths: PageVisitTopEntry[];
+    topCampaigns: PageVisitTopEntry[];
+    /** Sessions per market-local calendar day (by last activity, like the date filter), oldest first, every day of the
+     * range present (zero when none). */
+    daily: PageVisitDailyPoint[];
+    /** True when the range had more sessions than the trend scans: `daily` then starts at the oldest complete day it saw. */
+    dailyCapped: boolean;
+}
+export interface PageVisitDailyPoint {
+    /** YYYY-MM-DD in the market's time zone. */
+    day: string;
+    sessions: number;
+    /** Of `sessions`, those with an account linked. */
+    loggedIn: number;
 }
 /** One page view within a session's trail — see the BFF's `PageView` model. */
 export interface PageViewDto {

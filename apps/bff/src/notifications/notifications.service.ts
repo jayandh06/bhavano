@@ -112,6 +112,19 @@ export class NotificationsService {
     return this.emailProvider.send(user.email, subject, text, { html });
   }
 
+  /** The email copy of the Featured "ending" and "ended" messages (admin/boost-message.ts builds the wording). In addition to the
+   * in-app message, not instead of it. Returns whether the mail went out; false for an owner with no email. */
+  async sendFeaturedReminderEmail(
+    user: NotifiableUser,
+    email: { subject: string; heading: string; preheader: string; paragraphs: string[]; buttonLabel: string; link: string },
+  ): Promise<boolean> {
+    if (!user.email) return false;
+    const { subject, heading, preheader, paragraphs, buttonLabel, link } = email;
+    const html = renderEmail({ heading, preheader, paragraphs, button: { label: buttonLabel, url: link } });
+    const text = `${paragraphs.join('\n\n')}\n\n${buttonLabel}: ${link}`;
+    return this.emailProvider.send(user.email, subject, text, { html });
+  }
+
   /** Boost purchase confirmation — see PaymentsService.handleWebhook's `listing_boost` branch.
    * No WhatsApp template exists yet — see `notifyListingFlagged`'s comment; a phone-only owner
    * gets nothing until one is built. Branded HTML (see emailLayout.ts) rather than a plain-text
@@ -860,10 +873,12 @@ export class NotificationsService {
     user: NotifiableUser & { name?: string | null },
     listingTitle: string,
     listingId: string,
+    // The seller saw the Preview step and never asked to post, so there is no payment to speak of failing.
+    previewOnly = false,
   ): Promise<Array<{ channel: 'push' | 'email' | 'whatsapp'; messageId?: string | null }>> {
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
-    const tpl = loadTemplate('email/pending-checkout-reminder');
+    const tpl = loadTemplate(previewOnly ? 'email/preview-saved-reminder' : 'email/pending-checkout-reminder');
     const vars = { name: user.name ?? 'there', title: listingTitle };
     const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
     const buttonLabel = tpl.buttonLabel
@@ -889,7 +904,7 @@ export class NotificationsService {
       select: { id: true },
     });
     if (hasPush) {
-      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId);
+      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly);
       channels.push({ channel: 'push' });
     }
 
@@ -900,8 +915,22 @@ export class NotificationsService {
       if (sent) channels.push({ channel: 'email' });
     }
 
-    if (user.phone) {
+    // The approved WhatsApp template says a payment was not received, which is not true of a preview.
+    if (user.phone && !previewOnly) {
       const result = await this.msg91.sendPendingCheckoutReminder(
+        user.phone,
+        { name: vars.name, title: vars.title },
+        listingId,
+      );
+      if (result.sent) {
+        channels.push({ channel: 'whatsapp', messageId: result.messageId });
+      }
+    }
+
+    // A preview has its own status-only template, sent only when nothing else reached the seller: most sellers who
+    // sign in by WhatsApp have no email and no app, and before this got no reminder at all.
+    if (user.phone && previewOnly && channels.length === 0) {
+      const result = await this.msg91.sendPreviewSavedReminder(
         user.phone,
         { name: vars.name, title: vars.title },
         listingId,

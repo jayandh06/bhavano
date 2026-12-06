@@ -1,4 +1,5 @@
 import { LEGAL_ENTITY } from '@bhavano/types/legalEntity';
+import { SOCIAL_LINKS } from '@bhavano/types/socialLinks';
 
 /** Brand colours, copied from apps/web's globals.css light theme rather than imported: this is a
  * different runtime with no CSS pipeline, and email needs literal hex anyway. Light-theme values
@@ -67,6 +68,10 @@ function siteUrl(): string {
 export function renderEmail(input: EmailLayoutInput): string {
   const { heading, paragraphs, button, preheader, code } = input;
   const site = siteUrl();
+  // Text links, not icon images: many clients block remote images by default.
+  const socialLinksHtml = SOCIAL_LINKS.map(
+    (l) => `<a href="${esc(l.url)}" style="color:${GREEN};text-decoration:none;font-weight:bold;">${esc(l.label)}</a>`,
+  ).join(' &nbsp;�&nbsp; ');
 
   const body = paragraphs
     .map(
@@ -146,6 +151,9 @@ export function renderEmail(input: EmailLayoutInput): string {
               <a href="${site}" style="color:${GREEN};text-decoration:none;font-weight:bold;">Browse listings</a> &nbsp;·&nbsp;
               <a href="${site}/post" style="color:${GREEN};text-decoration:none;font-weight:bold;">Post an ad</a> &nbsp;·&nbsp;
               <a href="${site}/help" style="color:${GREEN};text-decoration:none;font-weight:bold;">Help</a>
+            </p>
+            <p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:${MUTED};">
+              Follow us: ${socialLinksHtml}
             </p>
             <p style="margin:0;font-size:12px;line-height:1.6;color:${MUTED};">
               ${esc(LEGAL_ENTITY.brand)} is a product of ${esc(LEGAL_ENTITY.legalName)}.<br>

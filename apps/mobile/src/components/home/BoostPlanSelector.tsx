@@ -1,10 +1,12 @@
-import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { BoostPlanSelection, BoostPricingPreviewDto, ListingCategory } from "@bhavano/types";
 import { boostOptionFor, boostSavings, defaultBoostDuration, offeredBoostDurations } from "@bhavano/types/boostPricing";
 import { listingPublishCheckoutTotalRupees } from "@bhavano/types/listingPublishPricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { platformFeeFor } from "@bhavano/types/platformFeePricing";
+import { appleBoostProductId, appleBoostTierFor, appleFeeAndBoostProductId, appleListingFeeProductId } from "@bhavano/types/appleProducts";
+import { iosPurchases } from "../../lib/iosPurchasesClient";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { discountPercentFor } from "@bhavano/types/promoCode";
 import { Icon } from "../Icon";
@@ -14,16 +16,12 @@ import { Currency } from "./Currency";
  * Ad-preview-step counterpart to BoostBundleCard — same duration-rows + Instant-Alerts-toggle
  * visual language and the same `optionKey` indexing into `BoostPricingPreviewDto`, but no
  * Pay/Activate button: this only ever reports the advertiser's choice back via `onChange`, and the
- * actual checkout happens after "Post ad" is tapped (PostAdWizard.tsx). Only rendered when the
- * admin has moved the offer here (`pricing.showSelectorOnPreview`) — see
- * docs/plans/boost-instant-alerts-preview-selector.md.
+ * actual checkout happens after the publish button is tapped (PostAdWizard.tsx). The one place, with
+ * the platform fee, where a new ad is charged for — see
+ * docs/plans/consolidate-fee-and-featured-placement.md.
  *
- * `value === null` means the advertiser has explicitly skipped it, unlike BoostBundleCard where
- * "skip" is simply never showing the card. The wizard pre-fills a default (15-day boost + Instant
- * Alerts) the moment a category is picked, so this renders as an already dimmed-in choice — "Skip"
- * is what backs out of that default. The skip/"Add it back" link itself only renders when
- * `pricing.allowSkippingBoost` is not `false` (admin → Plans) — a standalone admin switch, not
- * derived from `showSelectorOnPreview` or whether a platform fee applies.
+ * `value === null` means no Featured, which is how it starts. The skip button appears once a duration
+ * is chosen, and only when `pricing.allowSkippingBoost` is not `false` (admin → Plans).
  */
 export function BoostPlanSelector({
   pricing,
@@ -42,7 +40,7 @@ export function BoostPlanSelector({
   showBoostOptions?: boolean;
   /** Called instead of `onChange(null)` when Skip is tapped from a selected state, so the parent
    * can show a dialog before actually committing to skipping — mirrors web's identical prop on
-   * BoostPlanSelector.tsx. Omit to skip immediately; "Add it back" is always direct. */
+   * BoostPlanSelector.tsx. Omit to skip immediately. */
   onSkipAttempt?: () => void;
 }) {
   const { colors } = useAppTheme();
@@ -63,6 +61,31 @@ export function BoostPlanSelector({
     platformFeeFor(category, platformFeeSettings) > 0
       ? platformFeeFor(category, platformFeeSettings)
       : 0;
+  // iPhone charges the App Store's prices, not the admin's, so those are what it shows: no admin discount or saving applies there.
+  const isIos = Platform.OS === "ios";
+  const tier = isIos ? appleBoostTierFor(category) : null;
+  const feeProductId = tier && platformFeeRupees > 0 ? appleListingFeeProductId(tier) : null;
+  const boostProductId = (days: BoostPlanSelection["duration"]) => (tier ? appleBoostProductId(tier, days) : null);
+  // The fee and Featured sold as one product, so one payment; absent until the App Store returns it.
+  const togetherProductId = (days: BoostPlanSelection["duration"]) => (tier && feeProductId ? appleFeeAndBoostProductId(tier, days) : null);
+  const productKey = [feeProductId, ...(showBoostOptions ? offered.flatMap((days) => [boostProductId(days), togetherProductId(days)]) : [])]
+    .filter(Boolean)
+    .join("|");
+  const [applePrices, setApplePrices] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!productKey) return;
+    let cancelled = false;
+    iosPurchases
+      .prices(productKey.split("|"))
+      .then((prices) => {
+        if (!cancelled) setApplePrices(prices);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [productKey]);
+  const applePrice = (productId: string | null) => (productId && applePrices[productId]) || "…";
   const dueToday =
     platformFeeRupees > 0 || value
       ? listingPublishCheckoutTotalRupees(
@@ -79,12 +102,14 @@ export function BoostPlanSelector({
       : platformFeeRupees;
 
   const option = boostOptionFor(pricing, effective.duration);
+  const togetherPrice = value ? applePrices[togetherProductId(effective.duration) ?? ""] : undefined;
 
   // Was a single string with a "→" glyph — reported on Android as rendering as a stray "'n"
   // instead of an arrow (see BoostBundleCard's identical PriceText for the likely cause: this
   // app's custom fonts have no glyph for U+2192). Both places this renders here sit on a plain
   // surface, so colors.muted always reads fine — no need for BoostBundleCard's strikeColor prop.
-  function PriceText({ opt }: { opt: BoostPricingPreviewDto["boost7"] }) {
+  function PriceText({ opt, days }: { opt: BoostPricingPreviewDto["boost7"]; days: BoostPlanSelection["duration"] }) {
+    if (isIos) return <>{applePrice(boostProductId(days))}</>;
     if (opt.free) return <>Free</>;
     if (!opt.discountApplied) return <><Currency />{opt.amount}</>;
     return (
@@ -96,11 +121,13 @@ export function BoostPlanSelector({
   }
 
   return (
-    <View style={[styles.card, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt, opacity: showBoostOptions && !value ? 0.55 : 1 }]}>
+    <View style={[styles.card, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt }]}>
       {platformFeeRupees > 0 && (
         <View style={[styles.optionButton, { borderColor: colors.green, backgroundColor: `${colors.green}1a`, marginBottom: 12 }]}>
           <Text style={{ flex: 1, fontWeight: "700", fontSize: 14, color: colors.text }}>Platform fee (required)</Text>
-          <Text style={{ fontWeight: "700", fontSize: 14, color: colors.green }}><Currency />{platformFeeRupees}</Text>
+          <Text style={{ fontWeight: "700", fontSize: 14, color: colors.green }}>
+            {isIos ? applePrice(feeProductId) : <><Currency />{platformFeeRupees}</>}
+          </Text>
         </View>
       )}
 
@@ -110,10 +137,11 @@ export function BoostPlanSelector({
         <Icon name="boost" size={17} color={colors.gold} />
         <Text style={{ fontFamily: "serif", fontWeight: "700", fontSize: 15, color: colors.text }}>
           Feature this ad
+          {pricing.allowSkippingBoost !== false && <Text style={{ fontWeight: "400", color: colors.muted }}> (optional)</Text>}
           {/* Appended only while a discount is actually live on the option being shown, and
               computed from its own amount/originalAmount rather than a hardcoded "50" — the real
               percent lives on an admin-edited DiscountCode row, so this can't quietly go stale. */}
-          {option.discountApplied && (
+          {!isIos && option.discountApplied && (
             <Text style={{ color: colors.gold }}> — {discountPercentFor(option.amount, option.originalAmount)}% OFF</Text>
           )}
         </Text>
@@ -139,7 +167,7 @@ export function BoostPlanSelector({
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Text style={{ fontWeight: "700", fontSize: 14, color: colors.text }}>Feature for {days} days</Text>
-                  {days === 30 && saving && (
+                  {!isIos && days === 30 && saving && (
                     <Text
                       style={{
                         fontSize: 10.5,
@@ -156,7 +184,7 @@ export function BoostPlanSelector({
                     </Text>
                   )}
                 </View>
-                {saving ? (
+                {isIos ? null : saving ? (
                   <Text style={{ fontSize: 12, color: colors.green }}>
                     <Currency />{saving.perDay}/day · save <Currency />{saving.rupees} ({saving.percent}%) vs the 7-day price
                   </Text>
@@ -168,7 +196,7 @@ export function BoostPlanSelector({
                 )}
               </View>
               <Text style={{ fontWeight: "700", fontSize: 14, color: colors.green }}>
-                <PriceText opt={opt} />
+                <PriceText opt={opt} days={days} />
               </Text>
             </Pressable>
           );
@@ -186,27 +214,27 @@ export function BoostPlanSelector({
       <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>
         {value ? (
           <>
-            Total: <PriceText opt={option} />
+            Total: <PriceText opt={option} days={effective.duration} />
           </>
         ) : (
           "Not featuring this ad"
         )}
       </Text>
 
-      {pricing.allowSkippingBoost !== false && (
+      {value && pricing.allowSkippingBoost !== false && (
         // A real bordered button, not bare underlined text — this used to be a tap target no
         // bigger than its own words, sitting right under several bold bordered buttons above it,
         // and got missed. Deliberately neutral (no green, no fill) rather than styled like the
         // Feature options: still the de-emphasized choice, just no longer an invisible one.
         <Pressable
-          onPress={() => (value ? (onSkipAttempt ? onSkipAttempt() : onChange(null)) : onChange(effective))}
+          onPress={() => (onSkipAttempt ? onSkipAttempt() : onChange(null))}
           style={[
             styles.optionButton,
             { borderColor: colors.border, backgroundColor: colors.surfaceAlt, justifyContent: "center", marginTop: 10 },
           ]}
         >
           <Text style={{ fontSize: 13, fontWeight: "700", color: colors.muted }}>
-            {value ? "Skip — post without featuring" : "Add it back"}
+            Skip — post without featuring
           </Text>
         </Pressable>
       )}
@@ -214,8 +242,26 @@ export function BoostPlanSelector({
       )}
 
       {(platformFeeRupees > 0 || value) && (
-        <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>Due today: <Currency />{dueToday}</Text>
+        <Text style={{ fontWeight: "700", fontSize: 13, color: colors.green, marginTop: 12 }}>
+          Due today:{" "}
+          {isIos ? (
+            // One product's price, or the two prices listed rather than added up while they are two payments.
+            togetherPrice ??
+            [platformFeeRupees > 0 ? applePrice(feeProductId) : null, value ? applePrice(boostProductId(effective.duration)) : null]
+              .filter(Boolean)
+              .join(" + ")
+          ) : (
+            <><Currency />{dueToday}</>
+          )}
+        </Text>
       )}
+      {isIos && platformFeeRupees > 0 && value ? (
+        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
+          {togetherPrice
+            ? "Platform fee and Featured, paid in one App Store purchase."
+            : "Paid as two App Store purchases: the platform fee first, then Featured."}
+        </Text>
+      ) : null}
     </View>
   );
 }

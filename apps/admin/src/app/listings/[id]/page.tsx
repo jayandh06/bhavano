@@ -36,7 +36,7 @@ import { SCHOOL_DISTRICT_ID_KEY, schoolNamesToReview } from "@bhavano/types/assi
 const ENGAGEMENT_ACTION_STYLES: Record<ListingEngagementRowDto["action"], { label: string; color: string }> = {
   liked: { label: "Liked", color: "var(--green)" },
   viewed: { label: "Viewed", color: "var(--text-soft)" },
-  contact_revealed: { label: "Contact revealed", color: "var(--gold, #b8860b)" },
+  contact_revealed: { label: "Contact revealed", color: "var(--gold)" },
   lead_opened: { label: "Owner opened their number", color: "var(--muted)" },
 };
 
@@ -221,7 +221,7 @@ export default async function ListingModerationPage({
             <div style={{ fontSize: 13, color: "var(--text-soft)", marginBottom: 8 }}>Specs: {listing.specs.join(", ")}</div>
           )}
           {schoolsToCheck.length > 0 && (
-            <p style={{ fontSize: 13, color: "#b3413a", fontWeight: 600 }}>
+            <p style={{ fontSize: 13, color: "var(--danger)", fontWeight: 600 }}>
               Check the school answers: {schoolsToCheck.join("; ")} reads like a rating or praise, not a name.
             </p>
           )}
@@ -348,6 +348,7 @@ export default async function ListingModerationPage({
           moderationState={listing.moderationState}
           adminReviewed={listing.adminReviewed}
           publishState={listing.publishState}
+          previewOnly={listing.previewOnly}
           messages={messages}
           currentUserId={userId}
           ownerId={owner?.id}

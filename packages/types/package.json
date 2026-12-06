@@ -209,6 +209,10 @@
       "types": "./dist/featuredPerformance.d.ts",
       "default": "./dist/featuredPerformance.js"
     },
+    "./photoFormats": {
+      "types": "./dist/photoFormats.d.ts",
+      "default": "./dist/photoFormats.js"
+    },
     "./photoLimits": {
       "types": "./dist/photoLimits.d.ts",
       "default": "./dist/photoLimits.js"
@@ -244,6 +248,10 @@
     "./legalEntity": {
       "types": "./dist/legalEntity.d.ts",
       "default": "./dist/legalEntity.js"
+    },
+    "./socialLinks": {
+      "types": "./dist/socialLinks.d.ts",
+      "default": "./dist/socialLinks.js"
     },
     "./support": {
       "types": "./dist/support.d.ts",
@@ -289,6 +297,10 @@
       "types": "./dist/postDetailsIssues.d.ts",
       "default": "./dist/postDetailsIssues.js"
     },
+    "./listingTitleSuggestion": {
+      "types": "./dist/listingTitleSuggestion.d.ts",
+      "default": "./dist/listingTitleSuggestion.js"
+    },
     "./postFieldEvents": {
       "types": "./dist/postFieldEvents.d.ts",
       "default": "./dist/postFieldEvents.js"
@@ -316,6 +328,10 @@
     "./market": {
       "types": "./dist/market.d.ts",
       "default": "./dist/market.js"
+    },
+    "./zonedTime": {
+      "types": "./dist/zonedTime.d.ts",
+      "default": "./dist/zonedTime.js"
     },
     "./listingStatusInfo": {
       "types": "./dist/listingStatusInfo.d.ts",

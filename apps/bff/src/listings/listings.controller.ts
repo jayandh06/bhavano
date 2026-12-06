@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { UnlockLeadContactResponseDto } from '@bhavano/types/seekerContact';
-import type { ContactRevealSettingsDto, PublicLoginNudgeDto, ListingClaimPreviewDto, ListingDetailDto, ListingInterestPage, ListingMetaDto, ListingSitemapEntry, ListingsPage, PopularSearchDto, RecordListingInterestResponseDto, RevealContactResponseDto } from '@bhavano/types';
+import type { ContactRevealSettingsDto, PublicLoginNudgeDto, ListingClaimPreviewDto, ListingDetailDto, ListingInterestPage, ListingMetaDto, ListingSitemapEntry, ListingsPage, NearbyListingsDto, PopularSearchDto, RecordListingInterestResponseDto, RevealContactResponseDto } from '@bhavano/types';
 import { VIDEO_LIMITS } from '@bhavano/types/videoLimits';
 import { AuthGuard, OptionalAuthGuard } from '../auth/guards/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -25,6 +25,7 @@ import { RateLimitGuard } from '../rate-limit/rate-limit.guard';
 import { RateLimitAction } from '../rate-limit/rate-limit-kind.decorator';
 import { videoMulterOptions } from '../uploads/video-multer.config';
 import { imageFileInterceptorOptions } from '../uploads/photo-upload.config';
+import { ListingPhotoPipe } from '../uploads/listing-photo.pipe';
 import { assertDiskSpaceAvailable, videoTmpDir, withVideoUploadSlot } from '../uploads/video-upload.guard-rails';
 import { ingestUploadedVideo } from '../uploads/video-ingest';
 import { R2StorageService } from '../storage/r2-storage.service';
@@ -34,6 +35,7 @@ import { ListingPhotosService } from './listing-photos.service';
 import { LoginNudgeService } from './login-nudge.service';
 import { PostFormService, type PostFormSettingsDto } from './post-form.service';
 import { parseTrackingAuthorized } from '../ads/tracking-authorized';
+import { MARKET } from '../market/market-config';
 import { ListListingsDto } from './dto/list-listings.dto';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
@@ -62,6 +64,14 @@ export class ListingsController {
   @Get('sitemap')
   sitemap(): Promise<ListingSitemapEntry[]> {
     return this.listingsService.findAllForSitemap();
+  }
+
+  // Before ":id", like "sitemap". Listings around an area, for area pages with few of their own.
+  @Get('nearby')
+  @UseGuards(OptionalAuthGuard)
+  nearby(@Query('areaId') areaId: string, @CurrentUser() user?: RequestUser): Promise<NearbyListingsDto> {
+    if (!areaId) throw new BadRequestException('areaId query param is required');
+    return this.listingsService.findNearby(areaId, user?.id);
   }
 
   // Also registered before ":id" — see the comment on "sitemap" above.
@@ -114,6 +124,16 @@ export class ListingsController {
   ): Promise<ListingDetailDto> {
     await this.listingsService.assertOwnerPhoneVerified(user.id);
     return this.listingsService.create(dto, user.id, parseTrackingAuthorized(trackingAuthorizedHeader));
+  }
+
+  /** Saves the ad when its seller reaches the Preview step: hidden until they post it (and pay, if anything is due).
+   * A separate route, so a server that predates it answers 404 instead of publishing. */
+  @Post('preview')
+  @UseGuards(AuthGuard)
+  async savePreview(@Body() dto: CreateListingDto, @CurrentUser() user: RequestUser): Promise<ListingDetailDto> {
+    if (!MARKET.paymentsEnabled) throw new BadRequestException('Ads are not saved at Preview here');
+    await this.listingsService.assertOwnerPhoneVerified(user.id);
+    return this.listingsService.create(dto, user.id, undefined, undefined, undefined, true);
   }
 
   @Patch(':id')
@@ -304,7 +324,7 @@ export class ListingsController {
   @UseInterceptors(FileInterceptor('file', imageFileInterceptorOptions()))
   addPhoto(
     @Param('id') id: string,
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile(ListingPhotoPipe) file: Express.Multer.File | undefined,
     @CurrentUser() user: RequestUser,
   ): Promise<ListingDetailDto> {
     if (!file) throw new BadRequestException('No file uploaded');
