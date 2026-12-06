@@ -24,6 +24,20 @@ running (user, 2026-12-06), so everything Meta goes.
   request and `fbq` undefined; Ads remarketing hits still sent; a forwarded event
   (`zz_gtm_check`) and a client-side navigation `page_view` each reach `G-XZ2TDGSKMS` once. Two
   gtag.js files still load (G- and AW-) until steps 6–7.
+- `/privacy` without the Meta Pixel paragraphs deployed to India and US right after
+  (`sha-4bb1dcb0`), checked live on `/privacy` and `/us/privacy`.
+- **PageSpeed after version 18** (pagespeed.web.dev, one run each, 2026-12-06 07:12 IST):
+
+  | | Before (Phases 1–2 run) | After |
+  |---|---|---|
+  | Desktop score / TBT | 77 / 550 ms | **81 / 400 ms** |
+  | Mobile score / TBT / LCP | 90 / 130 ms / 3.4 s | **94** / 190 ms / **2.5 s** |
+  | CLS desktop / mobile | — | 0 / 0.001 |
+
+  Single lab runs vary; mobile TBT 130 → 190 ms is within that noise, while desktop TBT fell by
+  the size of the Pixel's share. Field (28 days, mostly before the fixes): desktop passes (LCP
+  1.5 s, INP 105 ms, CLS 0.02); mobile still fails on INP 240 ms (LCP 1.9 s, CLS 0.01). The
+  2026-12-19 scheduled check re-reads it.
 
 Related, and not to be contradicted without reading first:
 - [organic-traffic-plan-2026-12.md](organic-traffic-plan-2026-12.md) section 7: GTM versions
