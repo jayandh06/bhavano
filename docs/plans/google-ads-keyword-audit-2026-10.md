@@ -272,3 +272,20 @@ Reason: most ad-acquired users posted free and never bought Featured.
 - `ads_add_free_negatives.py`: negatives `free` (broad), "no cost" and "without paying" (phrase) on all 7 enabled campaigns, so remaining phrase keywords stop matching "... free" queries.
 - `ads_free_in_ads_report.py`: read-only check of what still says free.
 - Not done: switch bidding to the Purchase conversion goal (the larger lever; needs a learning period at lower budget).
+
+### Seeker leaks in the owner campaigns, 2026-12-06
+Search terms, last 7 days (owner campaigns only): Rs 13,625, 133 conversions. Terms were shown for Rs 5,096 of that. About
+Rs 1,120 of the shown spend went to seeker searches ("rent property gurgaon", "house for rent bangalore", "best app for
+rental house", "pg dekho app"), almost all through four phrase keywords. Applied through the API at the owner's request,
+validated first and read back:
+
+- **Paused (phrase only):** `my house for rent` (Metro and Other-Metro Rent Out 2.1, Rs 231, all seekers);
+  `best rental listing sites` (both Rent Out 2.1, Rs 186 of Rs 259 seekers; the exact versions stay on);
+  `rent my pg` (Metro Rent Out 2.2 only, Rs 42, all seekers; the Other-Metro one brought an owner "pg listing" conversion);
+  `lease property online` (Metro-Lease 3.2, Rs 427 of Rs 438 seekers), with a new **exact** version added in its place.
+- **Campaign phrase negatives (13 each)** on Metro-Rent Out, Other-Metro-Rent Out and Metro-Lease: pg finder, find pg,
+  pg booking, pg dekho, app for pg, rentalpins, rent a house, rent home, search house, searching house, rented house,
+  house rental app, rental house app. **`property dealer`** on Metro-Sell and Other-Metro-Sell. 41 in all. None blocks an
+  enabled owner keyword.
+- Expect about Rs 1,000 a week less seeker spend; the seeker terms carried 5 conversions, probably seeker sign-ups.
+- Rollback: enable the six paused phrase keywords, pause the exact `lease property online`, remove the 41 negatives.
