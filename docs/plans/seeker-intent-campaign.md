@@ -277,3 +277,9 @@ goals ("Save a search", "Post ad success") don't include that step.
 - Next step, not done: when a seeker campaign is re-enabled and moved to a conversion-based bid
   strategy, make this action primary (or a campaign goal) so it optimises on it. The campaigns use
   Maximise Clicks today, which ignores conversions.
+
+### Metro-Seeker Intent paused again, 2026-12-06
+Found **ENABLED** on 2026-12-06; the docs do not record who turned it back on or when. Last 30 days: Rs 1,984, 1,547
+clicks, 1 conversion. Paused through the API at the owner's request, and the status was read back as PAUSED. Nothing else
+changed. `Other-Metro-Seeker Intent` was not in the enabled list and was not touched. To resume: re-enable it in the Ads UI,
+after the conversion-goal step above.
