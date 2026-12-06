@@ -289,3 +289,15 @@ validated first and read back:
   enabled owner keyword.
 - Expect about Rs 1,000 a week less seeker spend; the seeker terms carried 5 conversions, probably seeker sign-ups.
 - Rollback: enable the six paused phrase keywords, pause the exact `lease property online`, remove the 41 negatives.
+
+### Sell and Generic search terms, 2026-12-06
+- **Generic Post Ad Intent (both):** 30 days Rs 1,876, 19 conversions; every paid term was an owner's. Brand and
+  "list your property" searches (99 acer, booking com, tripadvisor, flipkart) had impressions but no clicks. No change.
+- **Sell (both):** 30 days Metro-Sell Rs 9,655 / 77 conv, Other-Metro-Sell Rs 5,037 / 45 conv. Terms are almost all
+  sellers; buyer or dealer terms were about Rs 100-150. The weak keyword was **`property selling websites`** in
+  Other-Metro-Sell 1.1: Rs 427 (phrase Rs 186, exact Rs 241) for 1 conversion, from portal browsing ("just dial property",
+  "99 acers login", "propertywala com kolkata", "real estate sites"). Applied at the owner's request: both match types
+  **paused**, and phrase negatives `just dial`, `99 acers`, `propertywala`, `property tiger`, `login` added to
+  Other-Metro-Sell. Rollback: enable the two keywords, remove the five negatives.
+- Left alone: phrase `sell plot online` (Rs 197, 0 conv, but the searchers are real sellers) and Metro-Sell phrase
+  `property sell` (Rs 210, 1 conv, loose but cheap).
