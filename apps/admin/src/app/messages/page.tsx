@@ -61,7 +61,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           means the person it was sent to hasn&apos;t read the latest message. Reading here never marks anything read.
         </p>
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",

@@ -34,6 +34,14 @@ export function UserPicker({
   );
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // useState only reads its initial value on mount. A soft navigation to the same screen with a
+  // different (or no) userId — Reset, a sort link, Back — keeps this component mounted, so without
+  // this it kept showing, and re-submitting, the previously picked person.
+  useEffect(() => {
+    setSelected(defaultUserId ? { id: defaultUserId, label: defaultLabel ?? defaultUserId } : null);
+    setQuery("");
+  }, [defaultUserId, defaultLabel]);
+
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (query.trim().length < MIN_QUERY_LENGTH) {

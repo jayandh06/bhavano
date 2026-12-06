@@ -53,7 +53,7 @@ export default async function NotificationLogPage({ searchParams }: { searchPara
           on each channel.
         </p>
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",

@@ -126,7 +126,7 @@ export default async function PostFeedbackPage({ searchParams }: { searchParams:
           </div>
         </div>
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",

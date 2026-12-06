@@ -193,7 +193,7 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
           items={purchases.items}
           total={purchases.total}
           showListing
-          seeAllHref={`/subscriptions?userId=${encodeURIComponent(id)}&from=&to=`}
+          seeAllHref={`/subscriptions?userId=${encodeURIComponent(id)}&userLabel=${encodeURIComponent(user.name ?? user.phone ?? user.email ?? "")}&from=&to=&${SKIP_REMEMBER_PARAM}=1`}
         />
 
         <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "24px 0 12px" }}>

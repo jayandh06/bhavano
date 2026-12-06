@@ -72,7 +72,7 @@ export default async function ListingPerformancePage({ searchParams }: { searchP
           posted — every stat shown is that listing&apos;s lifetime total, not activity within the window.
         </p>
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",

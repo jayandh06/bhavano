@@ -92,7 +92,7 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
           for why.
         </p>
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",
