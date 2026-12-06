@@ -157,7 +157,7 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
           </div>
         )}
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",

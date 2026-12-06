@@ -490,7 +490,7 @@ export default async function ListingModerationPage({
             items={purchases.items}
             total={purchases.total}
             showPerson
-            seeAllHref={`/subscriptions?listingTitle=${encodeURIComponent(listing.title)}&from=&to=`}
+            seeAllHref={`/subscriptions?listingTitle=${encodeURIComponent(listing.title)}&from=&to=&${SKIP_REMEMBER_PARAM}=1`}
           />
         </div>
 

@@ -146,7 +146,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
             the table, since a <form> can't be a child of <table> but a cell's <input> still
             associates with an ancestor form. Sorting is plain links (SortableHeader), so
             clicking a column header doesn't need the Apply button. */}
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",

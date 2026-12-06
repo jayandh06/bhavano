@@ -89,6 +89,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
         <form
           method="get"
+          autoComplete="off"
           style={{
             display: "flex",
             flexWrap: "wrap",

@@ -159,7 +159,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           * column-header filters submit together via the single "Apply filters" button. A second
           * "Go" submit in the table used to fight this — changing a column filter and then hitting
           * Apply would drop whatever the other form owned, and vice versa. */}
-        <form method="get" id="moderation-filters">
+        <form method="get" autoComplete="off" id="moderation-filters">
           <div
             style={{
               display: "flex",

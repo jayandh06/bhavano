@@ -58,6 +58,7 @@ export default async function AreaOverviewsPage({ searchParams }: { searchParams
 
         <form
           method="get"
+          autoComplete="off"
           style={{
             display: "flex",
             gap: 12,
