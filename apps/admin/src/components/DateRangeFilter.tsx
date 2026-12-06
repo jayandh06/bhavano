@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { carriedValue, type SearchParams } from "@/lib/searchParams";
-import { daysAgoIST, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketToday } from "@/lib/dateRangeDefaults";
 
 const PRESETS = [
   { label: "1 day", days: 1 },
@@ -53,7 +53,7 @@ export function DateRangeFilter({
   children: React.ReactNode;
 }) {
   const matchedPreset = PRESETS.find(
-    (p) => daysAgoIST(p.days) === currentFrom && todayIST() === currentTo,
+    (p) => marketDaysAgo(p.days) === currentFrom && marketToday() === currentTo,
   );
   // Local-only: lets a click on "Custom" reveal the date inputs immediately, before any
   // navigation happens (there may be none — Custom edits the same URL a preset would, but only
@@ -71,8 +71,8 @@ export function DateRangeFilter({
       const v = carriedValue(key, value);
       if (v !== undefined) params.set(key, v);
     }
-    params.set(fromParam, daysAgoIST(days));
-    params.set(toParam, todayIST());
+    params.set(fromParam, marketDaysAgo(days));
+    params.set(toParam, marketToday());
     return `${basePath}?${params.toString()}`;
   }
 
@@ -91,8 +91,8 @@ export function DateRangeFilter({
       const el = form.elements.namedItem(name);
       if (el instanceof HTMLInputElement) el.value = value;
     };
-    set(fromParam, daysAgoIST(p.days));
-    set(toParam, todayIST());
+    set(fromParam, marketDaysAgo(p.days));
+    set(toParam, marketToday());
     form.requestSubmit();
   }
 

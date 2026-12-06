@@ -17,6 +17,8 @@ import {
   type AreaOverviewDto,
   type AreaOverviewStatus,
 } from '@bhavano/types/areaOverview';
+import { zonedDayEnd, zonedDayStart } from '@bhavano/types/zonedTime';
+import { MARKET_TIME_ZONE } from '../market/market-config';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface AreaOverviewListOptions {
@@ -158,8 +160,9 @@ export class AreaOverviewsService {
     const cities = [...new Set(rows.map((r) => r.cityName))].sort((a, b) => a.localeCompare(b));
     const q = options.q?.trim().toLowerCase();
     const city = options.city?.trim().toLowerCase();
-    const from = options.updatedFrom ? new Date(`${options.updatedFrom}T00:00:00+05:30`) : null;
-    const to = options.updatedTo ? new Date(`${options.updatedTo}T23:59:59.999+05:30`) : null;
+    // Whole days in the market's zone, matching the admin's date pickers (IST for India, Eastern for the US).
+    const from = options.updatedFrom ? new Date(zonedDayStart(options.updatedFrom, MARKET_TIME_ZONE)) : null;
+    const to = options.updatedTo ? new Date(zonedDayEnd(options.updatedTo, MARKET_TIME_ZONE)) : null;
 
     const filtered = rows.filter((r) => {
       if (options.status === 'none' && r.status !== null) return false;

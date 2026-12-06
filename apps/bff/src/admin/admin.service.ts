@@ -85,7 +85,7 @@ import {
   type SessionListingFacts,
   type SessionRequirementFacts,
 } from './page-visit-highlights';
-import { groupVisitsByUser, groupVisitsByUserDay, istDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
+import { groupVisitsByUser, groupVisitsByUserDay, marketDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
 import { dailyVisitCounts, PAGE_VISIT_DAILY_SCAN_CAP } from './page-visit-daily';
 import { previousPeriod } from './page-visit-period';
 import { csvLine, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, PAGE_VISIT_EXPORT_CHUNK, pageVisitCsvRow } from './page-visit-csv';
@@ -159,6 +159,7 @@ import {
 import { normalizedPhoneDigitsForSearch, buildUserSearchOr } from './user-search';
 import { isListingBoosted } from '../listings/listing-boost.util';
 import { bothAppsSell } from '@bhavano/types/market';
+import { dayInZone, zonedDayEnd, zonedDayStart } from '@bhavano/types/zonedTime';
 import { MARKET, MARKET_TIME_ZONE } from '../market/market-config';
 import { assertBothAppsSell } from '../market/payments-available';
 
@@ -216,13 +217,11 @@ function visitMatches(
   return true;
 }
 
-/** `YYYY-MM-DD` for the IST calendar day a UTC instant falls on — a fixed +05:30 shift rather
- * than `Intl`/a timezone library, since IST has no DST to account for. Used by
- * `getNotificationDailySummary` to bucket `ListingNotificationLog`/`UserNotificationLog` rows by
- * day regardless of the server's own timezone. */
-function istDateKey(d: Date): string {
-  const shifted = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
-  return shifted.toISOString().slice(0, 10);
+/** `YYYY-MM-DD` for the calendar day a UTC instant falls on in the market's zone (IST for India, Eastern for the US,
+ * daylight saving included). Used by `getNotificationDailySummary` to bucket `ListingNotificationLog`/
+ * `UserNotificationLog` rows by day regardless of the server's own timezone. */
+function marketDateKey(d: Date): string {
+  return dayInZone(d, MARKET_TIME_ZONE);
 }
 
 /** listRecentLogins is one row per user, built from an in-memory aggregate (see its own doc
@@ -1377,7 +1376,7 @@ export class AdminService {
     const items = pageGroups.map((g) => {
       const merged = mergeVisitGroup(g.ids.map((id) => byId.get(id)).filter((i): i is PageVisitDto => !!i));
       // The day label goes on a logged-in row only; a visit nobody logged in on is not a day's worth of one person.
-      return perDay && merged?.userId ? { ...merged, groupedDay: istDay(new Date(merged.createdAt)) } : merged;
+      return perDay && merged?.userId ? { ...merged, groupedDay: marketDay(new Date(merged.createdAt)) } : merged;
     });
     return { items: items.filter((i) => !!i), total: groups.length, groupedScanCapped: capped };
   }
@@ -1778,7 +1777,7 @@ export class AdminService {
       { email: number; whatsapp: number; push: number; inApp: number }
     >();
     for (const row of [...listingLogs, ...userLogs]) {
-      const key = istDateKey(row.sentAt);
+      const key = marketDateKey(row.sentAt);
       const entry = byDate.get(key) ?? {
         email: 0,
         whatsapp: 0,
@@ -1797,15 +1796,16 @@ export class AdminService {
       .map(([date, counts]) => ({ date, ...counts }));
   }
 
-  /** The actual notification sends for one IST calendar day (`YYYY-MM-DD`) — the lazy drill-down
+  /** The actual notification sends for one calendar day (`YYYY-MM-DD`) in the market's zone — the lazy drill-down
    * behind `getNotificationDailySummary`'s per-day counts, fetched only when that day is clicked,
    * mirroring `PageVisitsTable`'s own fetch-once-per-row cache on the admin UI side. */
   async getNotificationDayDetail(
     date: string,
     filters: Pick<NotificationLogQueryDto, 'channel' | 'kind' | 'userId'> = {},
   ): Promise<NotificationLogEntryDto[]> {
-    const dayStart = new Date(`${date}T00:00:00+05:30`);
-    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    // Bounds in the market's zone; a US day on which the clocks change is 23 or 25 hours long, not 24.
+    const dayStart = new Date(zonedDayStart(date, MARKET_TIME_ZONE));
+    const dayEnd = new Date(new Date(zonedDayEnd(date, MARKET_TIME_ZONE)).getTime() + 1);
     const { channel, kind, userId } = filters;
     const commonWhere = {
       sentAt: { gte: dayStart, lt: dayEnd },

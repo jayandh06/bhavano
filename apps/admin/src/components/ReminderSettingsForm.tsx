@@ -1,5 +1,6 @@
 "use client";
 
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import { useState } from "react";
 import type { ReminderSettingsDto } from "@bhavano/types";
 import { updateReminderSettingsAction } from "@/app/actions/admin";
@@ -82,7 +83,7 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsDto
         </label>
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "12px 0 0", maxWidth: 600 }}>
           Default <strong>4, 24, 72</strong>: 4 hours, 1 day and 3 days after posting. Only ads that are live and not Featured get it, once per time, at most one
-          message per owner per run and 40 per hour, between 9 am and 8 pm IST (a time that falls overnight goes out the next morning). Two messages for the same ad
+          message per owner per run and 40 per hour, between 9 am and 8 pm {marketZoneLabel()} (a time that falls overnight goes out the next morning). Two messages for the same ad
           are never closer than 12 hours.
         </p>
       </div>
@@ -100,7 +101,7 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsDto
           <input value={expiryDays} onChange={(e) => setExpiryDays(e.target.value)} style={inputStyle} />
         </label>
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "12px 0 0", maxWidth: 600 }}>
-          Default <strong>3, 1</strong>: 3 days and 1 day before. Checked once a day at 10 am IST; each reminder goes out once per Feature period, and a Feature
+          Default <strong>3, 1</strong>: 3 days and 1 day before. Checked once a day at 10 am {marketZoneLabel()}; each reminder goes out once per Feature period, and a Feature
           period no longer than the number of days skips that reminder. The message has a Renew Feature button, and renewing adds to the days still left. One more message goes out the day after a period ends.
           Owners with an email address get each of these by email too.
         </p>
@@ -119,7 +120,7 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderSettingsDto
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "12px 0 0", maxWidth: 600 }}>
           Default <strong>48</strong>. An in-app message (and push, if the app is installed) from Bhavano Admin with a Share feedback button, sent once per ad to
           an owner who has not already answered, at most once per owner every 30 days, never within 12 hours of another in-app message about the ad, between 9 am
-          and 8 pm IST. Answers are on the Post feedback screen.
+          and 8 pm {marketZoneLabel()}. Answers are on the Post feedback screen.
         </p>
       </div>
 
