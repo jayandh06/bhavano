@@ -1,6 +1,6 @@
 # LinkedIn company page posts: buying, renting and leasing (India and US)
 
-## Status: all ten on the company page (2026-12-06): #1 live, #2-#10 scheduled to 2027-01-07 (log at the end)
+## Status: batch 1 on the company page (2026-12-06): #1 live, #2-#10 scheduled to 2027-01-07 (log at the end). Batch 2 (#11-#20) drafted, not scheduled.
 Ten posts for the Bhavano company page (`linkedin.com/company/bhavano`), to be posted **as the page** by an admin.
 Each one is a shortened, standalone version of a blog guide with a link to the full article. This is item 4 of
 [`ai-visibility-backlinks-and-articles.md`](ai-visibility-backlinks-and-articles.md) ("Medium, Substack and LinkedIn
@@ -205,6 +205,192 @@ articles").
 > Full guide: https://www.bhavano.com/us/blog/renting-a-room-or-sharing-a-home
 >
 > #Renting #Roommates #SharedHousing #RealEstate
+
+---
+
+# Batch 2 (drafted 2026-12-06, not scheduled)
+Same rules as batch 1. Continues the Tue/Thu rhythm after #10 (Thu 2027-01-07), alternating India and US, India at
+10:00 AM IST and US at 8:30 PM IST. #15 moves to Wed 2027-01-27 because 26 January is Republic Day in India.
+US school and tenant posts were checked against Fair Housing: they say how to check, never who an area or home suits.
+
+| # | Market | Theme | When (IST) | Guide |
+|---|---|---|---|---|
+| 11 | India | Renting | Tue 2027-01-12 10:00 AM | rental-agreement-questions |
+| 12 | US | Leasing out | Thu 2027-01-14 8:30 PM | screening-tenants-fairly |
+| 13 | India | Buying (land) | Tue 2027-01-19 10:00 AM | buying-a-plot-checklist |
+| 14 | US | Buying / renting | Thu 2027-01-21 8:30 PM | lead-paint-disclosure-pre-1978-homes |
+| 15 | India | Buying | Wed 2027-01-27 10:00 AM | carpet-built-up-super-built-up-area |
+| 16 | US | Buying | Thu 2027-01-28 8:30 PM | condo-townhouse-or-house |
+| 17 | India | Leasing out | Tue 2027-02-02 10:00 AM | how-to-find-reliable-tenants |
+| 18 | US | Buying (land) | Thu 2027-02-04 8:30 PM | buying-land-what-to-check |
+| 19 | India | Buying (new) | Tue 2027-02-09 10:00 AM | rera-explained-for-home-buyers |
+| 20 | US | Renting / buying | Thu 2027-02-11 8:30 PM | check-assigned-schools-before-you-move |
+
+## 11. India: before you sign a rental agreement
+> Most rental fights start with something that was agreed out loud and never written down.
+>
+> Before you sign, get these in the agreement:
+>
+> • Who you are renting from: the owner, or someone with the owner's written permission.
+> • The rent, the due date, and whether maintenance, water and electricity are included.
+> • The deposit, how it is held, and the conditions for getting it back.
+> • The notice period for both sides, any lock-in, and what it costs to leave early.
+> • Who pays for repairs, painting and appliances.
+> • Whether the rent can go up during the term, and by how much.
+>
+> If it was promised, it belongs on paper. For anything important, have a lawyer read the agreement.
+>
+> The full list of questions: https://www.bhavano.com/blog/rental-agreement-questions
+>
+> #RentingInIndia #RentalAgreement #Tenants #PropertyTips
+
+## 12. US: screening tenants fairly
+> The fairest way to pick a tenant is also the safest: decide your standards before the first inquiry, write them down,
+> and apply them to everyone.
+>
+> • Base them on renting: ability to pay, rental history and references, legal occupancy, and your pet and smoking
+>   policy (assistance animals are not pets).
+> • The Fair Housing Act bars discrimination based on race, color, religion, sex, national origin, familial status or
+>   disability. Many states and cities protect more.
+> • Your ad counts too. Describe the home and the terms, not the person you want.
+> • If a background or credit report plays any part in a refusal, a co-signer request or a higher deposit, give the
+>   applicant an adverse action notice in writing.
+>
+> Consistent, written standards protect your property and every applicant.
+>
+> Landlord's checklist: https://www.bhavano.com/us/blog/screening-tenants-fairly
+>
+> #Landlords #FairHousing #PropertyManagement #RealEstate
+
+## 13. India: buying a plot
+> A plot looks simple: land, a boundary, a price. The checks are anything but.
+>
+> Before you pay an advance:
+>
+> • Check the seller's name is on the title documents, and ask how they came to own the land.
+> • If there are several owners, every one of them must agree to the sale in writing.
+> • Confirm the layout is approved by the local authority and the plot is meant for residential use.
+> • Walk the boundary, compare the real size with the documents, and look for encroachments or a shared path.
+> • Ask about roads, drainage, water and power, and visit after rain if you can.
+>
+> Then have a property lawyer read everything before you pay anything. Document names and rules differ from state to
+> state.
+>
+> Full checklist: https://www.bhavano.com/blog/buying-a-plot-checklist
+>
+> #RealEstateIndia #PlotForSale #LandBuying #PropertyDocuments
+
+## 14. US: lead paint in homes built before 1978
+> Buying or renting a home built before 1978? A federal rule gives you a right to know about lead paint before you sign.
+>
+> Sellers and landlords of most such homes must:
+>
+> • Disclose any lead-based paint or lead hazards they know about.
+> • Hand over any reports or records they have.
+> • Give you the EPA pamphlet "Protect Your Family From Lead In Your Home".
+> • Include the lead warning and signed disclosures with the contract or lease.
+>
+> Buyers usually get a period, often 10 days, for a lead inspection or risk assessment. Renters can still ask for time
+> to inspect. The rule does not require testing or removal, some homes are exempt, and states may ask for more.
+>
+> What to ask for: https://www.bhavano.com/us/blog/lead-paint-disclosure-pre-1978-homes
+>
+> #HomeBuying #Renting #LeadSafety #RealEstate
+
+## 15. India: carpet, built-up and super built-up area
+> Two flats listed at the same "area" can have very different space inside. The word before "area" matters.
+>
+> • Carpet area: the usable floor inside the walls of the flat. This is the area you actually live in.
+> • Built-up area: carpet area plus the thickness of the walls and spaces like a balcony, depending on how it is counted.
+> • Super built-up area: built-up area plus a share of common spaces such as lobbies, stairs and lifts.
+>
+> When you compare flats, compare carpet area to carpet area, and ask which one the price is quoted on. For new projects,
+> builders registered under RERA sell by carpet area.
+>
+> Explained with examples: https://www.bhavano.com/blog/carpet-built-up-super-built-up-area
+>
+> #RealEstateIndia #HomeBuying #CarpetArea #FlatForSale
+
+## 16. US: condo, townhouse or single-family house
+> "Condo" is a form of ownership. "Townhouse" is usually a building style. They are not opposites, and the difference
+> shows up in what you own and what you maintain.
+>
+> • Condo: you usually own the inside of your unit plus a share of the common areas. An association charges dues and
+>   can add special assessments.
+> • Townhouse: attached homes on several floors. Some are owned with the land beneath, others as condos. Ask who fixes
+>   the roof, siding and shared walls.
+> • Single-family house: you usually own the building and the lot, and you pay for all upkeep. It can still have an HOA.
+>
+> The deed and the community's documents tell you what you really get. Read them before you compare prices.
+>
+> Side-by-side guide: https://www.bhavano.com/us/blog/condo-townhouse-or-house
+>
+> #HomeBuying #Condo #Townhouse #RealEstate
+
+## 17. India: renting out your house
+> A good tenant is worth more than a slightly higher rent.
+>
+> When you let out your home:
+>
+> • Fix what is broken, clean the home, and price it alongside similar homes nearby.
+> • Decide your rules in advance: pets, sub-letting, visitors, smoking.
+> • Meet everyone who will live there, ask for proof of identity, and call a previous landlord.
+> • Put rent, due date, deposit, notice period, repairs and rules in a written agreement both sides sign.
+> • Record the condition of the house with dated photos, signed by the tenant.
+>
+> Clear terms at the start make for an easy handback at the end.
+>
+> Owner's guide: https://www.bhavano.com/blog/how-to-find-reliable-tenants
+>
+> #RealEstateIndia #Landlords #RentalProperty #PropertyTips
+
+## 18. US: buying land
+> Two parcels that look alike can allow very different things. Confirm what you can do with the land before you pay for it.
+>
+> • Ask the county or city planning office about zoning, setbacks, minimum lot size and permits.
+> • Confirm legal access from a public road, in writing.
+> • Order a survey for boundaries, easements and encroachments.
+> • Ask what it takes to bring water, sewer or septic, power and internet to the site.
+> • Look up the address on the FEMA Flood Map Service Center.
+> • Get a title search, and check for liens and mineral or water rights held by someone else.
+>
+> Make your offer depend on these checks, with enough time to complete them.
+>
+> Full checklist: https://www.bhavano.com/us/blog/buying-land-what-to-check
+>
+> #LandForSale #RealEstate #HomeBuilding #Property
+
+## 19. India: what a RERA number tells you
+> Buying from a builder? Ask for the RERA registration number before you pay a booking amount.
+>
+> • Most new projects above the size the law sets must register with the state RERA authority before they are
+>   advertised or sold.
+> • Search the number on your state RERA website and compare the promoter, project, address and completion date with
+>   what you were told.
+> • Registered projects sell by carpet area and publish their approvals and timeline on a public record.
+> • RERA does not guarantee quality, price or an on-time finish. It gives you remedies and an authority to approach.
+>
+> A project that should be registered and is not is a serious warning sign. Each state runs its own authority, so check
+> the current rules there or with a lawyer.
+>
+> RERA explained: https://www.bhavano.com/blog/rera-explained-for-home-buyers
+>
+> #RERA #RealEstateIndia #HomeBuying #NewHome
+
+## 20. US: confirming a home's assigned schools
+> A school nearby is not always the assigned school. If it matters to you, confirm it for the exact address.
+>
+> 1. Find the school district for the address. The district decides assignment, not the city or ZIP code.
+> 2. Use the district's own address lookup or boundary map.
+> 3. Call the enrollment office and ask which schools serve that address for the year you will enroll.
+> 4. Ask about boundary changes under review, enrollment limits and transfer or lottery programs.
+> 5. Ask which documents prove residence, and by when.
+>
+> Listings can be out of date. The district is the authority, so check before you sign.
+>
+> Step-by-step: https://www.bhavano.com/us/blog/check-assigned-schools-before-you-move
+>
+> #Relocation #HomeBuying #Renting #RealEstate
 
 ---
 
