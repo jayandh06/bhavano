@@ -1,6 +1,6 @@
 # LinkedIn company page posts: buying, renting and leasing (India and US)
 
-## Status: batch 1 on the company page (2026-12-06): #1 live, #2-#10 scheduled to 2027-01-07 (log at the end). Batch 2 (#11-#20) drafted, not scheduled.
+## Status: all 20 on the company page (2026-12-06): #1 live, #2-#20 scheduled to 2027-02-11 (log at the end).
 Ten posts for the Bhavano company page (`linkedin.com/company/bhavano`), to be posted **as the page** by an admin.
 Each one is a shortened, standalone version of a blog guide with a link to the full article. This is item 4 of
 [`ai-visibility-backlinks-and-articles.md`](ai-visibility-backlinks-and-articles.md) ("Medium, Substack and LinkedIn
@@ -208,7 +208,7 @@ articles").
 
 ---
 
-# Batch 2 (drafted 2026-12-06, not scheduled)
+# Batch 2 (drafted and scheduled 2026-12-06)
 Same rules as batch 1. Continues the Tue/Thu rhythm after #10 (Thu 2027-01-07), alternating India and US, India at
 10:00 AM IST and US at 8:30 PM IST. #15 moves to Wed 2027-01-27 because 26 January is Republic Day in India.
 US school and tenant posts were checked against Fair Housing: they say how to check, never who an area or home suits.
@@ -420,6 +420,16 @@ Record each post's date and link here once it is live.
 | 8 | US | Bhavano page | Tue 2026-12-29 8:30 PM | Scheduled |
 | 9 | India | Bhavano page | Tue 2027-01-05 10:00 AM | Scheduled |
 | 10 | US | Bhavano page | Thu 2027-01-07 8:30 PM | Scheduled |
+| 11 | India | Bhavano page | Tue 2027-01-12 10:00 AM | Scheduled |
+| 12 | US | Bhavano page | Thu 2027-01-14 8:30 PM | Scheduled |
+| 13 | India | Bhavano page | Tue 2027-01-19 10:00 AM | Scheduled |
+| 14 | US | Bhavano page | Thu 2027-01-21 8:30 PM | Scheduled |
+| 15 | India | Bhavano page | Wed 2027-01-27 10:00 AM | Scheduled |
+| 16 | US | Bhavano page | Thu 2027-01-28 8:30 PM | Scheduled |
+| 17 | India | Bhavano page | Tue 2027-02-02 10:00 AM | Scheduled |
+| 18 | US | Bhavano page | Thu 2027-02-04 8:30 PM | Scheduled |
+| 19 | India | Bhavano page | Tue 2027-02-09 10:00 AM | Scheduled |
+| 20 | US | Bhavano page | Thu 2027-02-11 8:30 PM | Scheduled |
 
 US posts go out at 8:30 PM IST (10 AM US Eastern); India posts at 10:00 AM IST. Scheduled posts are listed in the page
 composer → clock icon → "View all scheduled posts", where they can be edited or deleted before they go out.
