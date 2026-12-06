@@ -1,6 +1,8 @@
 # Email bounce suppression
 
-Status: implemented (2026-12-06), branch `email-bounce-suppression`.
+Status: live on India and US since 2026-12-06. The first working scan (22:47 IST, after IMAP was turned on for the
+mailbox) read 102 reports, 53 failed deliveries, and recorded 15 addresses on each stack. Both stacks read the same
+support mailbox, so both block the same addresses.
 
 ## Problem
 
@@ -26,7 +28,7 @@ for everyone else's mail, and Zoho Mail's SMTP has a daily cap these sends waste
   messages, not alerts a registered user asked for.
 - **Permanent (5xx) bounces never expire. Temporary (4xx) bounces block for 30 days** from the
   latest bounce (`createdAt` is moved forward on each new one), then the address is tried again.
-- **Reading bounces: `EmailBounceJob`, hourly at :17.** Opens INBOX of the sending mailbox over
+- **Reading bounces: `EmailBounceJob`, hourly at :17 UTC (:47 IST; the servers run on UTC).** Opens INBOX of the sending mailbox over
   IMAP *read-only* (nothing is marked read, moved or deleted), fetches messages from
   `mailer-daemon` since 30 days ago on the first run after a start and 3 days ago after that, and
   parses each with `parseBounce`. Each run is idempotent, so the overlap is harmless.
@@ -53,8 +55,13 @@ for everyone else's mail, and Zoho Mail's SMTP has a daily cap these sends waste
 | `IMAP_USER` / `IMAP_PASS` | `SMTP_USER` / `SMTP_PASS` | a Zoho app password works for both |
 | `EMAIL_BOUNCE_SCAN_ENABLED` | on | `false` turns the scan off |
 
-IMAP access must be enabled for the mailbox (Zoho Mail → Settings → Mail Accounts → IMAP). If it is
-not, the job logs `Bounce scan failed (will retry next hour)` each hour and sending is unaffected.
+IMAP access must be enabled for the mailbox (Zoho Mail → Settings → Mail accounts → IMAP Access; turned on
+2026-12-06, Auto-expunge left off). If it is not, the job logs `Bounce scan failed (will retry next hour): Command failed
+— login rejected — You are yet to enable IMAP for your account` and sending is unaffected.
+
+Every run logs one line: `Bounce scan of <mailbox> on <host> (last N days): R report(s), F failed recipient(s), C row(s)
+changed`, so a quiet scan is distinguishable from one that did not run. The bff log is in the `bff_logs` Docker volume
+and in Loki (`{service_name="bff"} |~ "EmailBounceJob"`).
 
 ## Rejected alternatives
 
