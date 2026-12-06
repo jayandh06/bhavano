@@ -1,6 +1,6 @@
 # US Google Ads: first search terms review (read 2026-12-06)
 
-## Status: findings and proposal only; nothing changed in the account
+## Status: proposals 1 and 2 applied 2026-12-06; 3 to 5 not applied
 
 Companion to [`us-google-ads-copy.md`](us-google-ads-copy.md). Campaign `US-Owners-Post`, account 936-837-8142, read through the
 Google Ads API. Only one day has traffic (5 Dec, account time), so every number is a small sample.
@@ -25,7 +25,7 @@ Google Ads API. Only one day has traffic (5 Dec, account time), so every number 
    so any ad group can serve anywhere. 31 of 36 clicks came from outside the ad group's city (Charlotte ads shown in New
    York, Dallas, Los Angeles), and landed on that city's posting form.
 
-## Proposed changes (not applied)
+## Proposed changes (1 and 2 applied)
 
 1. Pause the **phrase** versions of `rental listing sites`, `for sale by owner listing sites`, `for sale by owner listing`
    (with and without city) and `list a room for rent`. Keep the exact versions. Both sign-ups came from phrase versions, so
@@ -39,3 +39,9 @@ Google Ads API. Only one day has traffic (5 Dec, account time), so every number 
 5. Before any bidding on conversions: make the unused web-page `Sign-up` action secondary (still primary).
 
 Also seen: 6 of 30 ads rate Poor strength, the rest Average.
+
+## Applied 2026-12-06
+
+Through the Google Ads API, after the owner approved: 75 phrase keywords paused (the five patterns in 1, in 15 cities; 615 keywords
+stay enabled) and the 9 phrase negatives in 2 added to the campaign. Checked that no negative blocks an enabled keyword.
+To undo, enable the paused keywords and remove those negatives. Review search terms and impressions again around 13 Dec.
