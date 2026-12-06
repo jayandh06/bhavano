@@ -299,3 +299,18 @@ spent most (Rs 873), then Bengaluru (Rs 503) and Kolkata (Rs 300). **Re-enabled 
 status read back as ENABLED. Other-Metro-Seeker Intent stays paused (since 2026-11-10). The next step above still
 stands: move to a conversion-based bid strategy with "Seeker unlocked owner contact" as the goal.
 **Lesson:** when judging a campaign, read `metrics.all_conversions` by conversion action, not only `metrics.conversions`.
+
+### Metro-Seeker Intent bids for owner unlocks, 2026-12-07
+At the owner's request, through the API (validated first, read back):
+- New custom conversion goal **"Seeker unlocked owner contact only"** (`customConversionGoals/6460353146`) holding just
+  the action `7912011079`. The action stays **secondary** account-wide, so no other campaign's bidding changes.
+- Metro-Seeker Intent's campaign goal config now points at that custom goal (it was the ENGAGEMENT category, i.e.
+  "Save a search").
+- Bidding moved from **Maximise Clicks** (Rs 3 CPC ceiling) to **Maximise Conversions** with no target CPA.
+  Budget unchanged at **Rs 100/day**.
+Before: about 90 clicks a day at about Rs 1.10, 30 unlocks in 30 days (about Rs 70 each). Expect a learning period of
+1-2 weeks, fewer and dearer clicks, and Google may spend the whole Rs 100 each day (it can go up to 2x on a single day,
+not over the monthly total). Unlocks are uploaded from the server (`ContactRevealService`), so they reach Google with a
+short delay. Judge after about 2 weeks on unlocks per day and cost per unlock against Rs 70; also watch registrations,
+which this goal no longer optimises for. Rollback: set the campaign back to Maximise Clicks with a Rs 3 ceiling and
+its goal config back to the account default / ENGAGEMENT.
