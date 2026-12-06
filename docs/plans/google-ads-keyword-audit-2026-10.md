@@ -320,3 +320,30 @@ Metro and Other-Metro Rent Out (18 each, 36 in all): phrase `flipkart`, `blinkit
 `commercial rental app`, `app for shop rent`, `warehouse rent in`, `need warehouse`; exact `how to rent a property`.
 None blocks an enabled keyword. Left alone: "rent my property to brands" (1 conv) and "shop for rent" style terms that
 converted, since blocking them would also block "post shop for rent". Rollback: remove the 36 negatives.
+
+### More owner keywords from converting search terms, 2026-12-06
+At the owner's request. Source: search terms from 7 Sep to 6 Dec in the enabled owner campaigns that had at least one
+conversion and were not yet a keyword (any match type). Only owner-worded terms were kept; anything with "free" (owner
+rule, and the broad `free` negative blocks it anyway), seeker-worded terms ("house for rent bangalore", "rent websites")
+and portal names were left out. Added as **exact** only, 176 in all, enabled and under review when read back:
+
+- **Rent Out 2.1** (both campaigns): tenant and owner phrasings such as "how to get tenants for rental property" (5 conv),
+  "best platform to rent your house" (4), "how can i find a tenant for my property" (3), "find tenants for my property",
+  "i want to rent out my property", "post my property for rent", "post flat for rent", "rent my home", "rent out flat",
+  "where to list rental property" (36 terms); Metro only: post house for rent in bangalore, rent out property in bangalore,
+  post property for rent in pune.
+- **Rent Out 2.4** (both): post commercial property for rent (5 conv), how to rent out commercial property, how to find
+  tenants for commercial property, where to post commercial property for rent. **2.2 PG** (both): pg listing website,
+  paying guest advertisement, pg ad.
+- **Sell 1.1** (both): 17 terms such as "i want to sell my property fast" (4), "best property selling website" (3),
+  "sell your property", "how to sell property online", "property listing by owner"; Metro: sell house/apartment in
+  bangalore, sell flat/house/property in pune, sell house hyderabad, sell property in indore; Other-Metro: sell property
+  in ahmedabad, sell property in lucknow. **1.2 Flat** (both): 8 terms ("i want to sell my flat immediately" 3, "how to
+  sell my flat"); Metro sell flat in bangalore; Other-Metro i want to sell my flat in kolkata. **1.4 Land** (both): 11
+  terms ("how to sell land online" 3, "sell land online" 3, "i want to sell my land urgently").
+- **Lease 3.1** (Metro): how to rent your house to corporate companies in bangalore (3), i want to rent my commercial
+  property, want to rent out my property.
+- Not added: "post shop for rent" — Google's keyword policy check flagged it as "Recreational drugs" (a false positive,
+  exemptible); add it with an exemption request in the UI if wanted.
+- Each was checked against campaign, ad group and shared negative lists; none is blocked. Rollback: pause the 176 exact
+  keywords created 2026-12-06 in these ad groups.
