@@ -74,6 +74,12 @@ is still too small for the planner to use it. No application code changed: Prism
 `contains` is `ILIKE`, which the index serves. Not covered: a negated filter (`!text`), and fragments
 under 3 characters, still scan.
 
+**Shipped and measured:** PR #224, India and US bff `sha-c0a65027` (the migration is recorded as applied; one valid
+index). Timed once on India with `EXPLAIN (ANALYZE)` (user approved; no admin load had carried a Pages
+filter yet): the filter's query runs in **17 ms** (bitmap index scan, 415 page views / 376 sessions). Before,
+whole `/admin/page-visits` requests with this filter took 1.57-1.70 s (16-day window), most of it the PageView
+seq scan. The end-to-end request with the filter is still untimed.
+
 **Fix (bff, #221):** `src/admin/shared-query-cache.ts` (`SharedQueryCache`). `listPageVisits` now gets its
 average (keyed on from/to/traffic) and total (keyed on every filter, minus offset/limit/sort/groupBy)
 through it. Identical in-flight requests share one query, results are reused for 60 s, and at most
