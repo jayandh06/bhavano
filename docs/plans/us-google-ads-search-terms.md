@@ -61,3 +61,10 @@ left out because owners type them too.
 Of 267 search terms seen so far, 198 would now be blocked by a negative. Most of the rest are shapes such as
 "house for rent los angeles" or "for sale by owner chicago", which cannot be blocked without also blocking owner searches
 ("list my house for rent in austin"); they came from keywords that are now paused. Review new terms weekly and add negatives.
+
+**Phrase close variants (2026-12-06, later).** After the cleanup, phrase `sell my house by owner` (All Cities Sell) still drew
+a buyer click on "house for sell by owner", and `list my house for sale by owner` showed for "sale by owner"; Google treats
+them as the same meaning. Added three campaign negatives: exact `house for sell by owner`, exact `sale by owner`, phrase
+`homes` (148 in all). None blocks an enabled keyword; owner keywords say "home", and negatives do not match plurals or close
+variants. If buyer terms keep coming through phrase Sell keywords, the next step is to pause the phrase versions of the Sell
+keywords and keep only the exact ones.
