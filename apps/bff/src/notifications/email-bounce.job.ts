@@ -17,6 +17,25 @@ const FIRST_SCAN_DAYS = 30;
 const LATER_SCAN_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** ImapFlow's message is a bare "Command failed"; the server's own reason (e.g. Zoho's "enable IMAP
+ * for your account") is in `responseText`, and a rejected login sets `authenticationFailed`. */
+export function describeImapError(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const e = error as Error & {
+    responseText?: string;
+    authenticationFailed?: boolean;
+    code?: string;
+  };
+  return [
+    e.message,
+    e.authenticationFailed && 'login rejected',
+    e.code,
+    e.responseText,
+  ]
+    .filter(Boolean)
+    .join(' — ');
+}
+
 export interface ScannedBounce extends ParsedBounce {
   /** When the report arrived; a temporary block runs from here. */
   at: Date;
@@ -68,7 +87,7 @@ export class EmailBounceJob {
         );
     } catch (error) {
       this.logger.warn(
-        `Bounce scan failed (will retry next hour): ${error instanceof Error ? error.message : error}`,
+        `Bounce scan failed (will retry next hour): ${describeImapError(error)}`,
       );
     } finally {
       this.running = false;

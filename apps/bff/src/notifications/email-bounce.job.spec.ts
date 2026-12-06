@@ -1,6 +1,10 @@
 import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../prisma/prisma.service';
-import { EmailBounceJob, type ScannedBounce } from './email-bounce.job';
+import {
+  describeImapError,
+  EmailBounceJob,
+  type ScannedBounce,
+} from './email-bounce.job';
 import { bounceReason } from './email-bounces';
 
 type Row = { value: string; reason: string; createdAt: Date };
@@ -51,6 +55,18 @@ const perm = (recipient: string, when: string): ScannedBounce => ({
   kind: 'permanent',
   code: '550 5.1.1',
   at: at(when),
+});
+
+describe('describeImapError', () => {
+  it("adds the server's reason to ImapFlow's bare message", () => {
+    const err = Object.assign(new Error('Command failed'), {
+      authenticationFailed: true,
+      responseText: 'You are yet to enable IMAP for your account.',
+    });
+    expect(describeImapError(err)).toBe(
+      'Command failed — login rejected — You are yet to enable IMAP for your account.',
+    );
+  });
 });
 
 describe('EmailBounceJob.record', () => {
