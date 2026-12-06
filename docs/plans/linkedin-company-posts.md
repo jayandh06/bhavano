@@ -1,6 +1,6 @@
 # LinkedIn company page posts: buying, renting and leasing (India and US)
 
-## Status: drafted 2026-12-06; #1 posted from the personal profile (see the log at the end)
+## Status: all ten on the company page (2026-12-06): #1 live, #2-#10 scheduled to 2027-01-07 (log at the end)
 Ten posts for the Bhavano company page (`linkedin.com/company/bhavano`), to be posted **as the page** by an admin.
 Each one is a shortened, standalone version of a blog guide with a link to the full article. This is item 4 of
 [`ai-visibility-backlinks-and-articles.md`](ai-visibility-backlinks-and-articles.md) ("Medium, Substack and LinkedIn
@@ -211,11 +211,29 @@ articles").
 ## Posting log
 Record each post's date and link here once it is live.
 
-**Admin access (2026-12-06):** the LinkedIn account "Bhavano App" (Director at Finfolia Technologies LLP) is **not**
-an admin of the company page: the page shows it Follow/Message, `/company/bhavano/admin/` answers "page isn't
-available", and its Me menu has no "Manage: Pages". Whoever created the page has to add it under the page's admin view
-→ Settings → Manage admins. Until then, posts go out from the personal profile, not the page.
+**Admin access (2026-12-06):**
+- The page's admin URLs use its numeric id, not the slug: `linkedin.com/company/145310442/admin/dashboard/`.
+  `/company/bhavano/admin/` answers "page isn't available" even for an admin.
+- The only admin is the owner's own personal account (Super admin). Posts made from it as the page show as "Bhavano",
+  with no personal name to readers; only the admin view says "Scheduled by" / "By" the admin.
+- The "Bhavano App" account is **not** an admin. LinkedIn restricted it, then lifted the restriction on appeal and asked
+  that its profile be accurate (a profile named after an app is a likely reason). The Add admin search could not find it
+  by name or profile URL on 2026-12-06. To add it later: connect it with the admin account, then Settings → Manage
+  admins → Add admin, role **Content admin** (not Super admin). Prefer not posting brand content from it.
 
-| # | Date | Posted as | Link |
-|---|---|---|---|
-| 1 | 2026-12-06 | Bhavano App personal profile (not the page) | https://www.linkedin.com/feed/update/urn:li:activity:7535218716351827968/ |
+| # | Market | Posted as | When (IST) | Status / link |
+|---|---|---|---|---|
+| 1 | India | Bhavano App personal profile | 2026-12-06 | Live: https://www.linkedin.com/feed/update/urn:li:activity:7535218716351827968/ (duplicate of the page post; can be deleted) |
+| 1 | India | Bhavano page | 2026-12-06 | Live: https://www.linkedin.com/feed/update/urn:li:share:7535352306125594624/ |
+| 2 | US | Bhavano page | Tue 2026-12-08 8:30 PM | Scheduled |
+| 3 | India | Bhavano page | Thu 2026-12-10 10:00 AM | Scheduled |
+| 4 | US | Bhavano page | Tue 2026-12-15 8:30 PM | Scheduled |
+| 5 | India | Bhavano page | Thu 2026-12-17 10:00 AM | Scheduled |
+| 6 | US | Bhavano page | Tue 2026-12-22 8:30 PM | Scheduled |
+| 7 | India | Bhavano page | Thu 2026-12-24 10:00 AM | Scheduled |
+| 8 | US | Bhavano page | Tue 2026-12-29 8:30 PM | Scheduled |
+| 9 | India | Bhavano page | Tue 2027-01-05 10:00 AM | Scheduled |
+| 10 | US | Bhavano page | Thu 2027-01-07 8:30 PM | Scheduled |
+
+US posts go out at 8:30 PM IST (10 AM US Eastern); India posts at 10:00 AM IST. Scheduled posts are listed in the page
+composer → clock icon → "View all scheduled posts", where they can be edited or deleted before they go out.
