@@ -1,10 +1,29 @@
 # Trimming the GTM container (GTM-N46D868W)
 
-Status: **steps written 2026-12-06, not applied.** Done by hand in the GTM and Google tag web UIs
-(the user chose steps over having Claude drive the browser). Follow-up to the desktop TBT note in
-[homepage-modernization.md](homepage-modernization.md) ("PageSpeed after Phases 1–2"): GTM/gtag
-cost 642 ms of the 1.3 s of JS CPU in Lighthouse desktop. Meta ads are not running (user,
-2026-12-06), so everything Meta goes.
+Status: **Meta Pixel removed, GTM version 18 published 2026-12-06** by `gtm_remove_meta_pixel.py`
+(steps 0–5 and 8 below; the user asked Claude to publish). **Still open:** combining the Ads
+Google tag into the GA4 one (steps 6–7), which happens in the Google tag UI. Follow-up to the
+desktop TBT note in [homepage-modernization.md](homepage-modernization.md) ("PageSpeed after
+Phases 1–2"): GTM/gtag cost 642 ms of the 1.3 s of JS CPU in Lighthouse desktop. Meta ads are not
+running (user, 2026-12-06), so everything Meta goes.
+
+### Version 18 (2026-12-06)
+
+- Deleted: `…-Web-Tag-Pixel_Template`, the `Meta Pixel` gallery template, `…-Web-Tag-GA4_Config`,
+  `…-Web-Trigger-DOM_Ready`, `…-Web-Variable-Pixel_ID`, `POST_AD_OR_SIGNUP`. 33 → 30 tags.
+- Renamed: `…-Web-Tag-GA4_Event` → `GA4 - forward other events`, `…-Web-Trigger-Custom_Event` →
+  `CE - any event (GA4 forwarding)`.
+- **Kept, unlike step 3 as first written:** `…-Event_ID_Constant`, `…-Get_Event_ID`,
+  `…-FBEventName`, `…-FBP_Cookie`, `…-FBC_Cookie`. The script's reference check found the
+  forwarding tag reads them as event parameters, so removing them would have meant editing that
+  tag. They are a few bytes each.
+- Backup of version 17: `gtm_live_v17_backup.json` (main checkout, untracked like the other
+  backups). Rollback: `python gtm_publish.py --rollback-to 17` (and roll back the privacy
+  deploy with it).
+- Checked on the live site: no `fbevents.js`, jsdelivr, `facebook.com/tr` or `mpc-pilot`
+  request and `fbq` undefined; Ads remarketing hits still sent; a forwarded event
+  (`zz_gtm_check`) and a client-side navigation `page_view` each reach `G-XZ2TDGSKMS` once. Two
+  gtag.js files still load (G- and AW-) until steps 6–7.
 
 Related, and not to be contradicted without reading first:
 - [organic-traffic-plan-2026-12.md](organic-traffic-plan-2026-12.md) section 7: GTM versions
