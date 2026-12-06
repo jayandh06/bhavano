@@ -107,7 +107,7 @@ export function HomeSeoSections({
   const tileGrid = "m-0 p-0 list-none grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 gap-2.5";
 
   return (
-    <div className="mt-16 max-w-[1100px] flex flex-col gap-14">
+    <div className="home-sections mt-16 max-w-[1100px] flex flex-col gap-14">
       <JsonLd
         data={{
           "@type": "WebSite",

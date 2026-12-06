@@ -7,7 +7,8 @@ scripts load after page load), INP reporter, rail image sizes, no fade on first-
 Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results. Phase 3 (hero band: H1,
 phone search, popular-city links) shipped 2026-12-05 (PR #207; `/us` checked live, 15 city links). Phase 4
 (4:3 card photos, pill badges, hover zoom, focus ring, empty states) shipped 2026-12-05 (PR #209). Phase 5
-(below-the-fold sections restyled, FAQ as `<details>`) shipped 2026-12-06 (PR #210, live on India and US): see Phase 5 results.
+(below-the-fold sections restyled, FAQ as `<details>`) shipped 2026-12-06 (PR #210, live on India and US): see Phase 5 results. Phase 6 (scroll-in fade on
+those sections, CSS only; view transitions skipped) built 2026-12-06: see Phase 6 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
@@ -438,6 +439,39 @@ the same 47 links in the same order with the same anchor text, the same visible 
   disabled under `prefers-reduced-motion`; nothing animates above the fold on first paint.
 - Consider React/Next view transitions between `/` and `/{city}` only if it adds no JS to the
   first load; otherwise skip.
+
+### Phase 6 results (2026-12-06)
+
+- **Re-baseline first** (production, 2026-12-06, mobile UA): plain `/` HTML 425.8 KB raw,
+  **52.0 KB gzip** (listing data keeps drifting it up: 48.8 → 49.7 → 52.0 KB with no code change
+  between the last two), CSS 16.6 KB gzip, first-party JS 301.9 KB gzip, 16 scripts. Phase 6 is
+  measured against these numbers.
+- **Built:** the seven sections in `HomeSeoSections` fade and rise 16 px as they scroll in. One
+  class on the wrapper (`home-sections`) and one rule in `globals.css`:
+  `animation: home-rise` on `.home-sections > section` with `animation-timeline: view()`. Only
+  `opacity` and `transform` animate, so nothing shifts layout. Gated three ways: `@supports
+  (animation-timeline: view())` (Safari and Firefox without view timelines get the static page,
+  no fallback JS), `prefers-reduced-motion: no-preference`, and `screen` (print is static).
+  `@starting-style` was not needed: it animates on insertion, which here would be first paint.
+- **Range is a fixed distance:** first tried `entry 0% entry 70%`, but entry lasts until a
+  section's bottom edge is on screen, so the 986 px category section was still at 92 % opacity
+  with its top 289 px into a 375×812 viewport. Now `entry 0% entry 160px`: fully opaque once a
+  section's top is 160 px into the viewport, whatever its height.
+- **Nothing animates above the fold:** the first animated section starts 3255 px down at
+  1280×800 and about 7000 px down on a phone. A section already on screen when the page loads (or
+  restored mid-page) sits past its range and is fully opaque, measured. Googlebot renders with a
+  tall viewport, so its snapshot shows the sections at full opacity, and the text is in the HTML
+  either way.
+- **View transitions: skipped.** Cross-document `@view-transition` only applies to full page
+  loads, while `/` → `/{city}` is a client-side Next navigation; React's `<ViewTransition>` with
+  Next's `experimental.viewTransition` changes the client router, so it adds JS to every route.
+  Both fail the "no JS on the first load" condition.
+- **Measured against production** (local build vs `www.bhavano.com`): titles, headings, JSON-LD
+  and links identical as mobile and Googlebot on `/`, `/?city=bengaluru`, `/?category=rentLease`
+  (canonical differs only by the local site URL). CSS 16.6 → 16.7 KB gzip (+85 B), HTML +14 B per
+  copy of the class, JS +0.16 KB gzip (the same build-to-build difference seen in Phase 5, no
+  code change). CLS 0 scrolling the whole page on a 375 px phone, no horizontal overflow; 396 unit
+  tests pass.
 
 ## Verification per phase (definition of done)
 
