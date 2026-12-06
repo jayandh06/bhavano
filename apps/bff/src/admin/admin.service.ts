@@ -47,6 +47,7 @@ import type {
   WelcomeChannel,
   BoostOfferMessageCardDto,
 } from '@bhavano/types';
+import { SharedQueryCache } from './shared-query-cache';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   boostPriceFor,
@@ -336,6 +337,16 @@ const ADMIN_PAYMENT_ORDER_BY: Record<AdminPaymentSort, Prisma.PaymentOrderByWith
  * All matches are case-insensitive. `%`/`{`/`}`/`!` are operators here, not literals — there is
  * no escape, which is fine for an internal analytics view.
  */
+/** The filters of a Page visits query, as a stable cache key: everything except paging, sort and grouping. */
+const PAGE_VISIT_NON_FILTER_KEYS = new Set(['offset', 'limit', 'sort', 'groupBy']);
+function pageVisitFilterKey(query: ListPageVisitsDto): string {
+  return JSON.stringify(
+    Object.entries(query)
+      .filter(([key]) => !PAGE_VISIT_NON_FILTER_KEYS.has(key))
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
 function parseTextFilter(raw: string | undefined): Prisma.StringNullableFilter | undefined {
   let value = raw?.trim();
   if (!value) return undefined;
@@ -419,6 +430,10 @@ function promoBoostDays(settings: BoostPriceSettings): BoostDurationDays {
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
+
+  /** Page visits' window-wide average and total, shared between identical requests, kept for a minute, and computed by at most
+   * two queries at a time (see SharedQueryCache). Bursts of these used to hold every pooled DB connection for up to 75 s. */
+  private readonly pageVisitTotals = new SharedQueryCache(60_000, 2);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -1082,7 +1097,8 @@ export class AdminService {
     // makes the crawler part possible at all (PageView itself carries no isBot), and it has to:
     // crawlers are one page view per session by construction, so including them pins the average
     // at ~1.0 and makes the headline number on this screen meaningless.
-    const [avgRow] = await this.prisma.$queryRaw<{ views: number; sessions: number }[]>`
+    // Depends on from/to/traffic only, so that is its whole cache key: paging, sorting and every other filter reuse it.
+    const [avgRow] = await this.pageVisitTotals.get(`avg:${from ?? ''}|${to ?? ''}|${traffic ?? ''}`, async () => this.prisma.$queryRaw<{ views: number; sessions: number }[]>`
       SELECT COUNT(pv.id)::int AS views, COUNT(DISTINCT v."sessionId")::int AS sessions
       FROM "Visit" v
       LEFT JOIN "PageView" pv ON pv."sessionId" = v."sessionId"
@@ -1093,7 +1109,7 @@ export class AdminService {
              OR (${traffic}::text = 'humans' AND v."isBot" = false)
              OR (${traffic}::text = 'js_confirmed' AND v."jsConfirmedAt" IS NOT NULL)
              OR (${traffic}::text = 'bots' AND v."isBot" = true)
-             OR (${traffic}::text = 'unclassified' AND v."isBot" IS NULL))`;
+             OR (${traffic}::text = 'unclassified' AND v."isBot" IS NULL))`);
 
     if (query.groupBy === 'user' || query.groupBy === 'user_day') {
       const grouped = await this.listPageVisitsGrouped(where, offset ?? 0, limit, query.groupBy === 'user_day');
@@ -1108,7 +1124,10 @@ export class AdminService {
         skip: offset ?? 0,
         take: limit,
       }),
-      this.prisma.visit.count({ where }),
+      // Keyed on every filter but not the page or sort, which do not change the total.
+      this.pageVisitTotals.get(`count:${pageVisitFilterKey(query)}`, () =>
+        this.prisma.visit.count({ where }),
+      ),
     ]);
 
     return {

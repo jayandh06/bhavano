@@ -1,6 +1,42 @@
 # Why admin pages load slowly and filters are slow (investigation, 2026-12-06)
 
-Status: fixes 1-3 implemented (2026-12-06, user approved). Fixes 4-7 not started.
+Status: fixes 1-3 shipped 2026-12-06 (PR #219, India and US). Fix 4 (measure) done the same day, and it
+changed the plan: fixes 5-6 were dropped and Page visits was fixed instead (below). Fix 7 not started.
+
+## Fix 4 result: what the real timings showed (Loki, 2026-11-29 .. 12-06)
+
+Raw `responseTime` per request, pulled from Loki on the app host with a line filter (a 7-day
+`quantile_over_time ... | json` pegged Loki at 100% CPU, so don't run that on prod):
+
+| Endpoint | n | p50 | p90 | p99 | max |
+|---|---|---|---|---|---|
+| `/admin/listings` | 169 | 21 ms | 39 ms | 11.9 s | 22.7 s |
+| `/admin/test-ads` | 169 | 10 ms | 20 ms | 11.1 s | 21.3 s |
+| `/admin/users` | 4 | 21 ms | | | 24 ms |
+| `/admin/listings/performance` | 76 | 22 ms | 30 ms | 46 ms | 46 ms |
+| `/locations/cities?all=true` | 3000 | 9 ms | 14 ms | 41 ms | 260 ms |
+| `/admin/page-visits` | 270 | **293 ms** | **1.1 s** | **72 s** | **75 s** |
+
+The Listings and Users queries are fast, so fixes 5-6 (indexes, Users default window) would gain
+almost nothing and were dropped. Every Listings/test-ads spike happened in the same seconds as a
+burst of `/admin/page-visits` requests taking 53-75 s (5 within 4 s at 06:28 IST on 6 Dec).
+
+**Why Page visits:** read-only `EXPLAIN` on India prod (user approved). `Visit` is ~704k rows / 337 MB and
+`PageView` ~752k / 223 MB, most of the database. Every load runs (a) the "avg pages per session"
+query, a hash join over a **sequential scan of all of PageView**, and (b) `visit.count` over the whole
+window. A 2-day window holds ~65k visits, all `isBot = false`. Rewriting (a) to use the indexes doesn't
+help: a per-visit index lookup plans at 535k vs 42k, so the scan is the right plan for that volume. Those two queries,
+alongside the page query, take ~3 pooled connections per request (`pg` pool max 10, via `@prisma/adapter-pg`).
+Repeated clicks (an abandoned request keeps running) stacked them up, the pool ran out, and the
+21 ms Listings query queued for 11-22 s. Paging also recomputed both totals on every page.
+
+**Fix (bff):** `src/admin/shared-query-cache.ts` (`SharedQueryCache`). `listPageVisits` now gets its
+average (keyed on from/to/traffic) and total (keyed on every filter, minus offset/limit/sort/groupBy)
+through it. Identical in-flight requests share one query, results are reused for 60 s, and at most
+2 such queries run at once; the rest queue in Node instead of holding DB connections. Cost: the
+average and total can be up to a minute old. Not done: the `pagePath` filter still scans PageView
+(`ILIKE`, no date bound; ~1.6 s for a 16-day window); a stored per-visit page-view count would make
+the average cheap, but needs a migration and a backfill of 704k rows on the small DB disk.
 
 ## What landed (fixes 1-3)
 
@@ -134,6 +170,6 @@ moderate. The single big client component is `AdminListingsTable`, and its impor
 | 2 | Cities: have the BFF (or the admin fetcher) return `{id,name}` only, and cache it (`next: { revalidate: 3600 }` instead of `no-store`) | Small, safe | Removes a 0.2-1 s call from the critical path and ~100 KB per render |
 | 3 | Test-ad count: cache it for ~60 s, load it lazily outside the critical path, or add a partial index on `title` with `'[TEST]%'` | Small | Removes a full-table scan per load |
 | 4 | Pull the Loki p95 for `/admin/listings` and `/admin/users` (query above) to confirm which query dominates before touching indexes | No code | Decides 5-6 |
-| 5 | Listings DB: index `(adminReviewed, createdAt)`; a `pg_trgm` GIN index on `title` for search; consider skipping or approximating `count` when no window is set | Medium (migration on the prod DB: ask first, mind the India DB disk) | Large on wide windows and search |
-| 6 | Users: add the same 1-day/7-day default window as Listings; compute the subqueries only for the page rows unless sorting/filtering by them; merge the trailing queries | Medium | Large once the user table grows |
+| ~~5~~ | Dropped (see Fix 4 result). Listings DB: index `(adminReviewed, createdAt)`; a `pg_trgm` GIN index on `title` for search; consider skipping or approximating `count` when no window is set | Medium (migration on the prod DB: ask first, mind the India DB disk) | Large on wide windows and search |
+| ~~6~~ | Dropped (see Fix 4 result). Users: add the same 1-day/7-day default window as Listings; compute the subqueries only for the page rows unless sorting/filtering by them; merge the trailing queries | Medium | Large once the user table grows |
 | 7 | Switch filters/sort/pagination to client-side `router.push` (soft navigation, keeps hydrated state) | Larger; collides with the remembered-filters middleware workarounds | Avoids full reloads, but past attempts here were rejected for good reasons |
