@@ -123,7 +123,8 @@ export function AdminListingsTable({
 }: {
   items: AdminListingRowDto[];
   sp: SearchParams;
-  cities: City[];
+  /** Only id and name: the whole city list rides in the page payload, so the page slims it. */
+  cities: Pick<City, "id" | "name">[];
   areas: Area[];
 }) {
   const router = useRouter();
@@ -702,7 +703,7 @@ function filterNameFor(column: ListingColumn): string {
  * raw param is a cuid — useless in a sentence meant to tell an admin what's narrowing the table.
  * Falls back to the raw value when the id isn't in the list we have (a stale bookmarked area id
  * from another city, say), since showing nothing at all would be worse. */
-function describeFilterValue(column: ListingColumn, sp: SearchParams, cities: City[], areas: Area[]): string {
+function describeFilterValue(column: ListingColumn, sp: SearchParams, cities: Pick<City, "id" | "name">[], areas: Area[]): string {
   const raw = str(sp[filterNameFor(column)]) ?? "";
   if (column.key === "city") return cities.find((c) => c.id === raw)?.name ?? raw;
   if (column.key === "area") return areas.find((a) => a.id === raw)?.name ?? raw;

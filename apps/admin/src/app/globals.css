@@ -457,3 +457,27 @@ select {
   z-index: 3;
   box-shadow: 1px 0 0 var(--border);
 }
+
+/* Loading skeleton (app/loading.tsx). */
+.admin-skeleton {
+  background: var(--surface-alt);
+  border-radius: 6px;
+  animation: admin-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes admin-skeleton-pulse {
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton { animation: none; }
+}
+
+.admin-loading-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
