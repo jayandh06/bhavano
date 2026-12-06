@@ -71,20 +71,25 @@ export class EmailBounceJob {
       return;
     if (this.running) return;
     const settings = this.imapSettings();
-    if (!settings) return;
+    if (!settings) {
+      if (!this.scannedOnce)
+        this.logger.warn('Bounce scan skipped: no IMAP or SMTP settings');
+      this.scannedOnce = true;
+      return;
+    }
     this.running = true;
     try {
       const days = this.scannedOnce ? LATER_SCAN_DAYS : FIRST_SCAN_DAYS;
-      const bounces = await this.readBounces(
+      const { reports, bounces } = await this.readBounces(
         settings,
         new Date(Date.now() - days * DAY_MS),
       );
       const changed = await this.record(bounces);
       this.scannedOnce = true;
-      if (changed > 0)
-        this.logger.log(
-          `Recorded ${changed} bounced email address(es) from ${bounces.length} report(s)`,
-        );
+      // One line per run, so a quiet scan is distinguishable from one that never ran.
+      this.logger.log(
+        `Bounce scan of ${settings.user} on ${settings.host} (last ${days} days): ${reports} report(s), ${bounces.length} failed recipient(s), ${changed} row(s) changed`,
+      );
     } catch (error) {
       this.logger.warn(
         `Bounce scan failed (will retry next hour): ${describeImapError(error)}`,
@@ -122,7 +127,7 @@ export class EmailBounceJob {
   private async readBounces(
     settings: { host: string; port: number; user: string; pass: string },
     since: Date,
-  ): Promise<ScannedBounce[]> {
+  ): Promise<{ reports: number; bounces: ScannedBounce[] }> {
     const client = new ImapFlow({
       host: settings.host,
       port: settings.port,
@@ -132,6 +137,7 @@ export class EmailBounceJob {
     });
     await client.connect();
     const found: ScannedBounce[] = [];
+    let reports = 0;
     try {
       const lock = await client.getMailboxLock('INBOX', { readOnly: true });
       try {
@@ -140,6 +146,7 @@ export class EmailBounceJob {
           { source: true, internalDate: true },
         )) {
           if (!msg.source) continue;
+          reports++;
           const at = msg.internalDate ? new Date(msg.internalDate) : new Date();
           const text = decodedMessageText(msg.source.toString('utf8'));
           for (const bounce of parseBounce(text)) found.push({ ...bounce, at });
@@ -150,7 +157,7 @@ export class EmailBounceJob {
     } finally {
       await client.logout().catch(() => undefined);
     }
-    return found;
+    return { reports, bounces: found };
   }
 
   /**
