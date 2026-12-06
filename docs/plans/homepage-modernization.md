@@ -1,6 +1,6 @@
 # Homepage modernization (SEO- and performance-safe)
 
-Status: **in progress.** Phase 0 (baseline) done 2026-12-05. Phase 1 shipped 2026-12-05: INP fix (tracking
+Status: **all phases shipped (2026-12-06); field checks (CrUX INP, Search Console) still open.** Phase 0 (baseline) done 2026-12-05. Phase 1 shipped 2026-12-05: INP fix (tracking
 scripts load after page load), INP reporter, rail image sizes, no fade on first-screen cards and parallel fetches
 (ListingCard split tried and reverted, content-visibility dropped: see Phase 1 results). LCP render delay fixed
 (3.44 s → 20 ms; see "PageSpeed after Phases 1–2"). Desktop lab TBT 550 ms from GTM/Pixel open.
@@ -8,7 +8,7 @@ Phase 2 (design tokens and contrast fixes) done 2026-12-05: see Phase 2 results.
 phone search, popular-city links) shipped 2026-12-05 (PR #207; `/us` checked live, 15 city links). Phase 4
 (4:3 card photos, pill badges, hover zoom, focus ring, empty states) shipped 2026-12-05 (PR #209). Phase 5
 (below-the-fold sections restyled, FAQ as `<details>`) shipped 2026-12-06 (PR #210, live on India and US): see Phase 5 results. Phase 6 (scroll-in fade on
-those sections, CSS only; view transitions skipped) built 2026-12-06: see Phase 6 results.
+those sections, CSS only; view transitions skipped) shipped 2026-12-06 (PR #212, live on India and US): see Phase 6 results.
 
 Builds on, and must not contradict:
 - [homepage-seo-aeo-structure.md](homepage-seo-aeo-structure.md): H1, `HomeSeoSections`, `WebSite` + `FAQPage` JSON-LD, "no numbers not computed from live data".
