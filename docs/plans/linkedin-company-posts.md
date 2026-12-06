@@ -1,6 +1,6 @@
 # LinkedIn company page posts: buying, renting and leasing (India and US)
 
-## Status: drafted 2026-12-06, not posted
+## Status: drafted 2026-12-06; #1 posted from the personal profile (see the log at the end)
 Ten posts for the Bhavano company page (`linkedin.com/company/bhavano`), to be posted **as the page** by an admin.
 Each one is a shortened, standalone version of a blog guide with a link to the full article. This is item 4 of
 [`ai-visibility-backlinks-and-articles.md`](ai-visibility-backlinks-and-articles.md) ("Medium, Substack and LinkedIn
@@ -209,4 +209,13 @@ articles").
 ---
 
 ## Posting log
-Nothing posted yet. Record each post's date and link here once it is live.
+Record each post's date and link here once it is live.
+
+**Admin access (2026-12-06):** the LinkedIn account "Bhavano App" (Director at Finfolia Technologies LLP) is **not**
+an admin of the company page: the page shows it Follow/Message, `/company/bhavano/admin/` answers "page isn't
+available", and its Me menu has no "Manage: Pages". Whoever created the page has to add it under the page's admin view
+→ Settings → Manage admins. Until then, posts go out from the personal profile, not the page.
+
+| # | Date | Posted as | Link |
+|---|---|---|---|
+| 1 | 2026-12-06 | Bhavano App personal profile (not the page) | https://www.linkedin.com/feed/update/urn:li:activity:7535218716351827968/ |
