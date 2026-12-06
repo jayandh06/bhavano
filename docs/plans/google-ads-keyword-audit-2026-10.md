@@ -301,3 +301,11 @@ validated first and read back:
   Other-Metro-Sell. Rollback: enable the two keywords, remove the five negatives.
 - Left alone: phrase `sell plot online` (Rs 197, 0 conv, but the searchers are real sellers) and Metro-Sell phrase
   `property sell` (Rs 210, 1 conv, loose but cheap).
+
+### Metro-Lease search terms, 2026-12-06
+30 days: 3.1 Commercial Rs 604 / 9 conv (owner terms, no change); 3.2 Residential Rs 2,759 / 24 conv, mostly seekers.
+Most of that came through phrase `lease property online` (paused earlier the same day). The rest of the leak was
+**`lease house online`** (phrase and exact, about Rs 165, 2 conv): "rental house chennai", "house rental", "rent a home",
+"home lease app". Both match types **paused** at the owner's request. 3.2 now runs on the "my" keywords (`lease my house`,
+`lease out my house`, `lease my flat`, `lease my apartment`), `lease flat online` and the new exact `lease property online`;
+watch what close variants the exact one picks up. Rollback: enable the two `lease house online` keywords.
