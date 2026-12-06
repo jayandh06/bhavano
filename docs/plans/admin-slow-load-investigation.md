@@ -30,7 +30,27 @@ alongside the page query, take ~3 pooled connections per request (`pg` pool max 
 Repeated clicks (an abandoned request keeps running) stacked them up, the pool ran out, and the
 21 ms Listings query queued for 11-22 s. Paging also recomputed both totals on every page.
 
-**Fix (bff):** `src/admin/shared-query-cache.ts` (`SharedQueryCache`). `listPageVisits` now gets its
+**Shipped:** PR #221, deployed to India and US bff 2026-12-06 (`sha-04b702f2`).
+
+### The bigger one: `/admin/page-visits/summary` (found after #221)
+
+My first Loki pull filtered `/admin/page-visits?` and missed `/admin/page-visits/summary`, which the
+Page visits page also awaits (`apps/admin/src/app/page-visits/page.tsx`). It took **19-20 s per call**.
+One summary fires ~22 queries at once (counts for this period and the previous one, each with 6
+highlight counts, plus 3 group-bys and the daily scan), more than the whole `pg` pool (10) by itself.
+Two of the highlight sets cost almost all of it. `requirement` and `purchased_here` joined
+Requirement/Payment to Visit on a time range plus `OR EXISTS (LoginEvent ...)`, so Postgres
+probed **all 712k visits** (EXPLAIN cost 90M and 264M, vs ~40k for the rest), and the summary
+built each set twice.
+
+**Fix (PR after #221):** both queries now drive from the small table (131 requirements, 132 paid
+payments) to that account's visits via `Visit.userId` or a LoginEvent session, with the same time
+window (EXPLAIN cost ~6k each, the same rows by construction). Every highlight set (they don't
+depend on the date window) now goes through `SharedQueryCache` (`pageVisitHighlightSets`, 60 s, 3 at
+a time), so a summary builds each once instead of twice, and repeat loads reuse them. Only plan-only
+EXPLAIN was run on prod for this; the rewritten SQL was not executed there before deploy.
+
+**Fix (bff, #221):** `src/admin/shared-query-cache.ts` (`SharedQueryCache`). `listPageVisits` now gets its
 average (keyed on from/to/traffic) and total (keyed on every filter, minus offset/limit/sort/groupBy)
 through it. Identical in-flight requests share one query, results are reused for 60 s, and at most
 2 such queries run at once; the rest queue in Node instead of holding DB connections. Cost: the
