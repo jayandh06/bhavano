@@ -19,7 +19,7 @@ Contact routes were read from each site on 2026-12-05. Open each page before sen
 | 7 | Expat Arrivals | [Accommodation in India](https://www.expatarrivals.com/asia-pacific/india/accommodation-india) | Security deposit guide | https://www.expatarrivals.com/contact-us | Sent 2026-12-06 through the contact form (reply to info@bhavano.com) |
 | 8 | Study Abroad Guide | [Student housing in India](https://www.study-abroad.org/blog/in-accommodation-guide/) | PG checklist | hello@arrimundo.com | Sent 2026-12-05 from info@bhavano.com |
 | 9 | Bangalore Orbit | [Guide for new residents](https://www.bangaloreorbit.com/blog/complete-bangalore-city-guide-for-new-residents/) | Moving checklist | contact@BangaloreOrbit.com | Sent 2026-12-05 from info@bhavano.com |
-| 10 | LawBhoomi | [Write for us, real estate](https://lawbhoomi.com/write-for-us-real-estate/) | Guest article | lawbhoomi@gmail.com | Not sent: its page asks for a finished article in a Word file by email. Needs the article written first, and a signed-in mailbox |
+| 10 | LawBhoomi | [Write for us, real estate](https://lawbhoomi.com/write-for-us-real-estate/) | Guest article | lawbhoomi@gmail.com | Sent 2026-12-06 from info@bhavano.com with an original article as a Word file (see "Guest article: LawBhoomi" below) |
 
 Left out: IndiaEstateGuide (its contact address is on a link-selling domain), Mumbaiker (publishes unrelated content),
 and other "write for us" pages that look like link sellers. iPleaders is a candidate for a later week (confirm its
@@ -221,6 +221,131 @@ Jayandhan Rajasundaram
 Subject: A rent vs buy calculator for your returning NRI readers
 
 Hi, I read your guide on renting versus owning for NRIs returning to India. Readers may want to test their own numbers, so here is a free calculator with no sign-up: https://www.bhavano.com/tools/rent-vs-buy-calculator. It leaves out returns on an invested down payment, which the page states. If it fits the guide, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+## Week of 2026-12-12 (drafted 2026-12-06, hold until 2026-12-12)
+
+Found and checked on 2026-12-06 (contact routes read from each site; none says it refuses link requests). Left out:
+Mittiyo (calls itself a real-estate platform), driEV (no contact route), Hero Housing Finance (page would not load),
+Hostel360, Student Buddy and the NRI property managers (they compete). Send from info@bhavano.com, one at a time,
+not before 2026-12-12. **The user approved all ten on 2026-12-06** for sending from 2026-12-12.
+
+| # | Site | Their page | Offer | Send to | Status |
+|---|---|---|---|---|---|
+| 21 | PM Relocations | [Chennai relocation guide](https://www.pmrelocations.com/blog/the-ultimate-chennai-relocation-guide-your-key-to-moving-to-chennai-with-ease) | Moving checklist | moving@pmrelocations.com | Approved; send from 2026-12-12 |
+| 22 | Interem Relocations | [Bangalore relocation guide](https://interem-relocations.com/blog/index.php/bangalore-relocation-guide-indias-silicon-valley-for-tech-professionals/) | Moving checklist | info@interem-relocations.com | Approved; send from 2026-12-12 |
+| 23 | Agarwal Packers and Movers | [Dehradun to Bangalore checklist](https://www.agarwalpackersnmovers.in/blog/moving-to-bangalore-from-dehradun-a-first-timer-s-checklist) | Moving checklist | info@agarwalpackersnmovers.in | Approved; send from 2026-12-12 |
+| 24 | SaveTaxs | [NRI rental agreements](https://savetaxs.com/blog/nri-managing-rental-agreements-in-india) | Finding reliable tenants guide | info@savetaxs.com (Cloudflare-hidden; confirm on the page) | Approved; send from 2026-12-12 |
+| 25 | Veeraya Legal | [Tenant rights](https://www.veerayalegal.com/tenant-rights/) | Security deposit guide | contact@veerayalegal.com | Approved; send from 2026-12-12 |
+| 26 | OnlineLegalQuery | [Security deposit disputes](https://onlinelegalquery.com/blog/security-deposit-disputes-rights-of-tenants-duties-of-landlords) | Security deposit guide | info@onlinelegalquery.com | Approved; send from 2026-12-12 |
+| 27 | Prime Wealth | [NRI rental agreements](https://primewealth.co.in/nri-property-rental-guide-navigating-rental-agreements-in-india/) | Rental yield guide | office@primewealth.co.in | Approved; send from 2026-12-12 |
+| 28 | RightToLaw | [Tenant rights in India](https://righttolaw.com/tenant-rights-india/) | Security deposit guide | info@righttolaw.com | Approved; send from 2026-12-12 |
+| 29 | SCC Online Blog | [Tenant rights in India](https://www.scconline.com/blog/post/2026/07/29/tenant-rights-in-india-legal-protections-every-renter-should-know/) | Security deposit guide | blog@scconline.com | Approved; send from 2026-12-12; low yield (large legal publisher) |
+| 30 | News Karnataka | [30-day plan for Bengaluru newcomers](https://newskarnataka.com/bengaluru/30-day-plan-helps-newcomers-settle-into-bengaluru-watch/05042026) | Moving checklist | editor@newskarnataka.com (Cloudflare-hidden; confirm) | Approved; send from 2026-12-12; a news site, so a link is unlikely without a story |
+
+### 21. PM Relocations
+```text
+Subject: A free first-month checklist for your Chennai relocation readers
+
+Hi, I read your Chennai relocation guide. People who use it are often also looking for a flat or PG once they arrive, so here is a free checklist for the first weeks in a new city (finding a place, deposits, police verification, utilities): https://www.bhavano.com/moving-to-a-new-city. No sign-up. If it is useful next to your guide, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 22. Interem Relocations
+```text
+Subject: A first-month checklist for people relocating to Bangalore
+
+Hi, I read your Bangalore relocation guide for tech professionals. Many of the people it helps rent first, so here is a free checklist for the first weeks in a new city, covering the flat search, deposits and police verification: https://www.bhavano.com/moving-to-a-new-city. No sign-up. If it fits the guide, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 23. Agarwal Packers and Movers
+```text
+Subject: A checklist for the weeks after the move, for your Bangalore guide
+
+Hi, I read your first-timer's checklist for moving from Dehradun to Bangalore. Once the boxes arrive, the next job is usually finding and settling into a rented flat, so here is a free checklist for that part: https://www.bhavano.com/moving-to-a-new-city. No sign-up. If it is useful to your readers, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 24. SaveTaxs
+```text
+Subject: Choosing a tenant from abroad, for your NRI rental agreement article
+
+Hi, I read your article on how NRIs can manage rental agreements in India. The step before the agreement, choosing the tenant, is where many owners abroad have trouble, so we wrote a plain guide to finding and checking reliable tenants: https://www.bhavano.com/blog/how-to-find-reliable-tenants. It is general information with no sign-up. If it fits the article, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 25. Veeraya Legal
+```text
+Subject: A plain-language deposit guide for tenants, alongside your tenant rights page
+
+Hi, I read your page on tenant rights. The security deposit is the question renters ask most, so we wrote a plain guide to how deposits work, what can be deducted and how to ask for the money back: https://www.bhavano.com/blog/security-deposit-for-rent-in-india. It is general information, not legal advice, and says so. If it is useful for your readers, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 26. OnlineLegalQuery
+```text
+Subject: A tenant-side checklist for your security deposit article
+
+Hi, I read your article on security deposit disputes. We published a practical guide for tenants on keeping records and getting a deposit back, which may help readers before a dispute starts: https://www.bhavano.com/blog/security-deposit-for-rent-in-india. It is general information with no sign-up. If it fits the article, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 27. Prime Wealth
+```text
+Subject: Working out rental yield, for your NRI rental guide
+
+Hi, I read your NRI property rental guide. Owners deciding whether to keep a flat on rent often ask what it actually earns, so we wrote a short guide to gross and net rental yield with worked examples: https://www.bhavano.com/blog/how-to-calculate-rental-yield. No sign-up. If it is useful next to your guide, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 28. RightToLaw
+```text
+Subject: A deposit guide for renters, for your tenant rights article
+
+Hi, I read your 2026 article on tenant rights in India. We wrote a plain guide for renters on how security deposits work, what can be deducted and how to ask for the money back: https://www.bhavano.com/blog/security-deposit-for-rent-in-india. It is general information, not legal advice. If it is useful to your readers, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 29. SCC Online Blog
+```text
+Subject: A practical deposit guide for renters, related to your tenant rights article
+
+Hello, I read your July article on tenant rights in India. For readers who want the practical side, we published a plain guide to security deposits: what to put in writing, what can be deducted and how to ask for the money back: https://www.bhavano.com/blog/security-deposit-for-rent-in-india. It is general information, not legal advice. If it is a useful further reading, a link would be welcome. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### 30. News Karnataka
+```text
+Subject: A free first-month checklist for Bengaluru newcomers
+
+Hello, I saw your piece on a 30-day plan for newcomers settling into Bengaluru. We publish a free checklist for the first weeks in a new city, covering the flat search, the deposit, police verification and utilities: https://www.bhavano.com/moving-to-a-new-city. No sign-up. If it is useful for a future piece on moving to the city, please feel free to use or link it. I work at Bhavano, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+## Guest article: LawBhoomi (drafted 2026-12-06)
+
+Original article, 1,175 words: [`guest-articles/lawbhoomi-security-deposit-clauses.md`](guest-articles/lawbhoomi-security-deposit-clauses.md),
+with the Word file LawBhoomi asks for next to it. One link in the body (their limit), to the security deposit guide.
+Not a copy of any Bhavano page. **Sent 2026-12-06** to lawbhoomi@gmail.com from info@bhavano.com with the .docx attached (user approved). Caution: the page lists many "guest posting" search phrases, a sign of a site that takes many guest
+posts; one original article with a single relevant link is fine, but do not repeat this kind of placement often.
+
+```text
+Subject: Guest article for your Real Estate section: security deposit clauses in rental agreements
+
+Hi, please find attached an original article for your Real Estate section, "Security deposits in Indian rental agreements: the clauses that prevent disputes" (about 1,150 words, Word file). It covers the Model Tenancy Act cap, registration and stamp duty in brief, and the deposit clauses tenants and owners should agree in writing. It has one link in the body, as your guidelines allow. I work at Bhavano, a property listings site; the article has not been published anywhere else. Happy to make any edits you suggest.
 
 Jayandhan Rajasundaram
 ```

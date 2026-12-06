@@ -108,6 +108,50 @@ waiting for their review, with updates by email.
 - **Medium:** the deposit guide is republished through Medium's import, which sets the canonical link to the original.
   The Medium account is `@bhavano`. Its "Originally published" date shows October 2026.
 
+### Quora drafts (2026-12-06)
+All three **posted 2026-12-06** (user approved each); links in the Log. Quora links are `nofollow`: these are for
+reach and referral, not ranking. Disclose where there is a link.
+
+**1. [What is the importance of visiting a PG accommodation before paying the booking amount?](https://www.quora.com/unanswered/What-is-the-importance-of-visiting-a-PG-accommodation-before-paying-the-booking-amount)** (no answers yet)
+> Visiting is the only way to check the things that cause most PG regrets, and photos hide all of them:
+>
+> - **The actual bed.** Photos are often of the best room. Ask to see the exact bed and cupboard you would get.
+> - **Bathrooms and water.** How many people share each bathroom, and whether water runs all day.
+> - **Food.** If meals are included, eat one there, or at least see the kitchen.
+> - **Safety and rules.** Locks, lighting on the stairs, who can enter, and the gate closing time. A 9 pm gate matters if you work late.
+> - **The commute.** Walk or ride to your office or college at the time you would really travel.
+> - **The people.** Ask a current resident how long they have stayed and what they would change.
+>
+> Paying a booking amount for a room you have not seen is also how most PG scams work: the place does not exist, or is not the one in the photos. If you truly cannot visit, ask a friend to go, or do a live video call where they walk you to the room, and pay only after that. Either way, get the rent, deposit, notice period and refund terms in writing, and pay by a traceable method.
+>
+> I work at Bhavano, a property listings site; we keep a fuller checklist here: https://www.bhavano.com/blog/pg-hunting-checklist
+
+**2. [Do you prefer paying a higher monthly rent to avoid a large upfront security deposit?](https://www.quora.com/unanswered/Do-you-prefer-paying-a-higher-monthly-rent-to-avoid-a-large-upfront-security-deposit)** (no answers yet; no link)
+> It depends on how long you will stay and what the deposit would otherwise earn, so it is worth doing the sum rather than going by feel.
+>
+> Take a flat at ₹25,000 a month. A 10-month deposit (still common in Bengaluru) is ₹2.5 lakh locked up. If the owner offers a 3-month deposit for ₹1,500 more a month, you free ₹1.75 lakh and pay ₹18,000 a year extra. At about 7% in a fixed deposit, ₹1.75 lakh earns roughly ₹12,000 a year, so the higher rent costs you more, unless you need that cash for something else (furniture, a loan, an emergency fund).
+>
+> Two things change the answer:
+>
+> - **Risk of not getting the deposit back.** A large deposit is money you have to recover from one person when you leave. If the owner seems careless with paperwork, a smaller deposit is worth some extra rent.
+> - **How long you stay.** The extra rent adds up every month; the opportunity cost of the deposit is similar every year. For a stay under a year, a smaller deposit usually wins; for several years it usually loses.
+>
+> Whichever you choose, write the deposit amount, what can be deducted, and when it is returned in the agreement.
+
+**3. [How can you protect yourself from unfair security deposit deductions when renting an apartment?](https://www.quora.com/How-can-you-protect-yourself-from-unfair-security-deposit-deductions-when-renting-an-apartment)** (6 answers)
+> Most deposit disputes are won or lost on paperwork done at move-in, long before anyone argues about money. What works, wherever you rent:
+>
+> 1. **Agree what can be deducted, in writing.** Unpaid rent and bills, and damage beyond normal wear and tear. If the owner wants a fixed painting or cleaning charge, get the amount written in before you sign.
+> 2. **Make an inventory and photograph everything on day one.** Every room, fittings, existing marks and stains, with dates. Send the photos to the owner by email or message so there is a timestamped copy on both sides.
+> 3. **Pay traceably and keep receipts** for the deposit and every month's rent.
+> 4. **Agree when and how the deposit comes back** (on handover, or within a set number of days) and to which account.
+> 5. **At move-out, do a joint inspection** against the inventory, take the same photos again, and hand over keys against a written acknowledgement.
+> 6. **If deductions look unfair, ask for an itemised list with bills.** A round-figure deduction with no breakdown is hard for an owner to justify. Reply in writing with what you accept and what you do not, and give a date.
+>
+> If that fails, the route depends on where you are: a legal notice and then the rent authority or court in India, small claims in many US states.
+>
+> I work at Bhavano, a property listings site; we wrote up the India specifics (caps, receipts, what counts as wear and tear) here: https://www.bhavano.com/blog/security-deposit-for-rent-in-india
+
 ## Order of work
 | # | Task | Time | Notes |
 |---|---|---|---|
@@ -258,4 +302,10 @@ to mean something.
 | 2026-12-06 | Expat.com (contact form) | /blog/security-deposit-for-rent-in-india | Sent; waiting |  |
 | 2026-12-06 | Belong (email) | /tools/rent-vs-buy-calculator | Sent; waiting |  |
 | 2026-12-06 | Medium (import, account @bhavano) | /blog/security-deposit-for-rent-in-india | Published; canonical points to bhavano.com, links are `nofollow` | https://medium.com/@bhavano/security-deposit-for-rent-in-india-how-it-works-and-how-to-get-it-back-5e022443c28b |
+| 2026-12-06 | Medium (import, account @bhavano) | /blog/pg-hunting-checklist | Published; canonical points to bhavano.com, links are `nofollow` | https://medium.com/@bhavano/pg-hunting-checklist-what-to-check-before-you-pay-c04eee561d01 |
+| 2026-12-06 | Medium (import, account @bhavano) | /blog/verify-property-owner-before-paying-token | Published; canonical points to bhavano.com, links are `nofollow` | https://medium.com/@bhavano/how-to-verify-a-property-owner-before-you-pay-a-token-amount-b13e6656fcd8 |
+| 2026-12-06 | Quora (answer) | /blog/pg-hunting-checklist | Posted; link is `nofollow` | https://www.quora.com/What-is-the-importance-of-visiting-a-PG-accommodation-before-paying-the-booking-amount/answer/Jayandhan-Rajasundaram-1 |
+| 2026-12-06 | Quora (answer) | none (no link) | Posted | https://www.quora.com/Do-you-prefer-paying-a-higher-monthly-rent-to-avoid-a-large-upfront-security-deposit/answer/Jayandhan-Rajasundaram-1 |
+| 2026-12-06 | Quora (answer) | /blog/security-deposit-for-rent-in-india | Posted; link is `nofollow` | https://www.quora.com/How-can-you-protect-yourself-from-unfair-security-deposit-deductions-when-renting-an-apartment/answer/Jayandhan-Rajasundaram-1 |
+| 2026-12-06 | LawBhoomi (guest article by email) | /blog/security-deposit-for-rent-in-india | Sent; waiting (they say accepted articles go up within 24 hours) |  |
 |  |  |  |  |  |
