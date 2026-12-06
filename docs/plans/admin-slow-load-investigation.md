@@ -56,6 +56,24 @@ Page visits load on the new build, 1-day window, nothing cached, from the bff lo
 **428 ms** (was 817-846 ms). One sample. Loki had not ingested those lines ~10 min later, so read
 `/app/apps/bff/logs/bff.*.log` in the bff container when Loki looks empty.
 
+### Page path filter (2026-12-06)
+
+The "Pages" column filter (`pagePath`, "any page view anywhere in the session") is `path ILIKE '%text%'` over
+all of PageView, with no date bound: ~0.8 s for a 1-day window, ~1.6 s for 16 days (every real use in Loki
+was the same `/post/field?event=details_exit&field=location` link). A date bound was rejected because it
+would change the meaning. Instead there's a trigram GIN index, `PageView_path_trgm_idx` (migration
+`20261206100000_page_view_path_trgm`), the same pattern as `Listing_title_trgm_idx`; `pg_trgm` was
+already installed.
+
+On prod it was built **by hand first with `CREATE INDEX CONCURRENTLY`** (via `pg` in the bff container),
+so live page tracking was never blocked. Prisma runs a migration file as one script, where a plain
+`CREATE INDEX` would lock PageView writes during the build. The migration's `IF NOT EXISTS` is then a
+no-op there. India: 6.7 s to build, valid, 27 MB, DB host disk 68% (2.2 GB free) before. The filter's
+plan went from a parallel seq scan (~22.5k) to a bitmap index scan (~0.6k). US: built (160 kB); its table
+is still too small for the planner to use it. No application code changed: Prisma's insensitive
+`contains` is `ILIKE`, which the index serves. Not covered: a negated filter (`!text`), and fragments
+under 3 characters, still scan.
+
 **Fix (bff, #221):** `src/admin/shared-query-cache.ts` (`SharedQueryCache`). `listPageVisits` now gets its
 average (keyed on from/to/traffic) and total (keyed on every filter, minus offset/limit/sort/groupBy)
 through it. Identical in-flight requests share one query, results are reused for 60 s, and at most
