@@ -27,8 +27,6 @@ export interface PostAdDraft {
   description: string;
   attributes: Record<string, string | string[]>;
   selectedBoostPlan: BoostPlanSelection | null;
-  /** The seller chose to post without Featured. Missing from older drafts, whose null plan was never a choice, so Featured 15 days starts selected again. */
-  boostSkipped?: boolean;
   /** The owner/agent answer, for categories without a "Posted by" field. Missing from older drafts, which ask again. */
   postedAs?: SellerType | null;
 }
