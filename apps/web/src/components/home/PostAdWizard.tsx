@@ -723,9 +723,9 @@ export function PostAdWizard({
     setPin(draft.pin);
     setDescription(draft.description);
     setAttributes(draft.attributes);
-    // A draft with no id predates this form and carries a Featured default its seller may never have seen. One that was on
-    // Preview holds the seller's own choice there, a skip included, so the 15-day default does not come back over it.
-    featuredChoiceMadeRef.current = !!draft.listingId && draft.step === "review";
+    // A draft with no id predates this form and carries a Featured default its seller may never have seen. A saved empty
+    // choice only counts as a skip when the draft says so (older drafts did not), so the 15-day default comes back otherwise.
+    featuredChoiceMadeRef.current = !!draft.listingId && draft.step === "review" && !!draft.boostSkipped;
     setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
     if (draft.listingId) setListingId(draft.listingId);
     if (draft.postedAs) setPostedAs(draft.postedAs);
@@ -908,6 +908,7 @@ export function PostAdWizard({
         description,
         attributes,
         selectedBoostPlan,
+        boostSkipped: !selectedBoostPlan && featuredChoiceMadeRef.current,
         postedAs,
       });
       setDraftSavedAt(Date.now());
