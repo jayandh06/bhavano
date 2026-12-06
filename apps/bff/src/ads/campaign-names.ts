@@ -89,7 +89,7 @@ export const AD_GROUP_NAMES: Record<string, string> = {
   '200422013893': 'Ad Group 1.4 — Sell Plot/Land', // Other-Metro-Sell Property (Owners/Agents)
   '200422014133': 'Ad Group 1.5 — Sell Commercial Property', // Other-Metro-Sell Property (Owners/Agents)
   '201226778629': 'Star - free property listing site', // Other-Metro-Sell Property (Owners/Agents)
-  // US account 936-837-8142, US-Owners-Post: one ad group per city and intent.
+  // US account 936-837-8142, US-Owners-Post: one ad group per city and intent, plus two for keywords that name no city (2026-12-06).
   '205686075547': 'Atlanta Rent Out', // US-Owners-Post
   '205686076467': 'Atlanta Sell', // US-Owners-Post
   '202503130733': 'Austin Rent Out', // US-Owners-Post
@@ -120,6 +120,8 @@ export const AD_GROUP_NAMES: Record<string, string> = {
   '206226519081': 'Seattle Sell', // US-Owners-Post
   '201965029905': 'Washington DC Rent Out', // US-Owners-Post
   '205338299449': 'Washington DC Sell', // US-Owners-Post
+  '202706172717': 'All Cities Rent Out', // US-Owners-Post
+  '202706173117': 'All Cities Sell', // US-Owners-Post
   '6781072718': 'Asset Group 1', // US-Campaign #1 (Performance Max asset group)
 };
 
@@ -159,6 +161,8 @@ export const US_ACCOUNT_AD_IDS: ReadonlySet<string> = new Set([
   '24588483090',
   '24588718248',
   '6781072718',
+  '202706172717',
+  '202706173117',
 ]);
 
 /** Whether a known campaign or ad group id belongs to this market's Google Ads account. */
