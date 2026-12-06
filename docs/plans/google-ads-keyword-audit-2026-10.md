@@ -343,7 +343,8 @@ and portal names were left out. Added as **exact** only, 176 in all, enabled and
   terms ("how to sell land online" 3, "sell land online" 3, "i want to sell my land urgently").
 - **Lease 3.1** (Metro): how to rent your house to corporate companies in bangalore (3), i want to rent my commercial
   property, want to rent out my property.
-- Not added: "post shop for rent" — Google's keyword policy check flagged it as "Recreational drugs" (a false positive,
-  exemptible); add it with an exemption request in the UI if wanted.
+- "post shop for rent" (2 conv) was flagged by Google's keyword policy check as "Recreational drugs" (a false positive).
+  Added the same day, exact, to Rent Out 2.4 in both campaigns with an exemption request for that policy
+  (`exempt_policy_violation_keys`); under review when read back. If Google rejects it, it simply won't serve.
 - Each was checked against campaign, ad group and shared negative lists; none is blocked. Rollback: pause the 176 exact
   keywords created 2026-12-06 in these ad groups.
