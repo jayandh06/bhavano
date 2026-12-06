@@ -234,4 +234,6 @@ to mean something.
 | 2026-12-05 | Quora (answer) | /blog/verify-property-owner-before-paying-token | Posted; link is `nofollow` | https://www.quora.com/How-can-tenants-in-India-check-that-someone-asking-for-a-rental-advance-really-owns-the-flat/answer/Jayandhan-Rajasundaram-1 |
 | 2026-12-05 | Quora (answer) | none (no link) | Posted | https://www.quora.com/What-questions-should-I-ask-a-PG-owner-before-paying-the-deposit/answer/Jayandhan-Rajasundaram-1 |
 | 2026-12-05 | Quora (answer) | /blog/security-deposit-for-rent-in-india | Posted; link is `nofollow` | https://www.quora.com/How-can-landlords-and-tenants-avoid-disputes-over-rent-shared-expenses-and-security-deposits-in-India/answer/Jayandhan-Rajasundaram-1 |
+| 2026-12-06 | Think Out Loud (contact form) | /tools/rent-vs-buy-calculator | Sent; waiting |  |
+| 2026-12-06 | Expat Arrivals (contact form) | /blog/security-deposit-for-rent-in-india | Sent; waiting |  |
 |  |  |  |  |  |
