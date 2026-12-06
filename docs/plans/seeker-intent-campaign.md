@@ -278,8 +278,24 @@ goals ("Save a search", "Post ad success") don't include that step.
   strategy, make this action primary (or a campaign goal) so it optimises on it. The campaigns use
   Maximise Clicks today, which ignores conversions.
 
-### Metro-Seeker Intent paused again, 2026-12-06
-Found **ENABLED** on 2026-12-06; the docs do not record who turned it back on or when. Last 30 days: Rs 1,984, 1,547
-clicks, 1 conversion. Paused through the API at the owner's request, and the status was read back as PAUSED. Nothing else
-changed. `Other-Metro-Seeker Intent` was not in the enabled list and was not touched. To resume: re-enable it in the Ads UI,
-after the conversion-goal step above.
+### Metro-Seeker Intent paused and re-enabled, 2026-12-06
+Found **ENABLED** on 2026-12-06. It had been switched back on on 2026-11-21, the same day the "Seeker unlocked owner
+contact" conversion and owner-side seeker contact went live, so that was most likely deliberate. It was paused at the
+owner's request after a report of "Rs 1,984, 1,547 clicks, 1 conversion" for the last 30 days. **That figure was
+misleading:** it counted only the primary goal ("Save a search"). Counting all conversions, 6 Nov to 6 Dec (about
+Rs 2,095 for Metro, Rs 2,280 with Other-Metro):
+
+| Conversion (all conversions) | Metro | Other-Metro |
+|---|---|---|
+| New registration | 99 | 10 |
+| Seeker unlocked owner contact | 30 | 0 |
+| Post ad success | 8 | 1 |
+| Boost purchase | 1 | 1 |
+| Save a search (primary) | 1 | 0 |
+
+About Rs 21 per sign-up and Rs 70 per unlock, at about Rs 1 a click. Search terms were clean (city rent searches such
+as "house for rent chennai", "flat for rent in kolkata"; off-target "rental app" and brand terms about Rs 20). Chennai
+spent most (Rs 873), then Bengaluru (Rs 503) and Kolkata (Rs 300). **Re-enabled the same day** at the owner's request,
+status read back as ENABLED. Other-Metro-Seeker Intent stays paused (since 2026-11-10). The next step above still
+stands: move to a conversion-based bid strategy with "Seeker unlocked owner contact" as the goal.
+**Lesson:** when judging a campaign, read `metrics.all_conversions` by conversion action, not only `metrics.conversions`.
