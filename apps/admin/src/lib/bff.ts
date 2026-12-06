@@ -681,7 +681,7 @@ export function fetchUserLoginHistory(
 
 export interface PageVisitsQuery {
   offset?: number;
-  /** Full ISO instants — the page turns its IST date pickers into `+05:30` day bounds. */
+  /** Full ISO instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India). */
   from?: string;
   to?: string;
   userId?: string;
@@ -754,7 +754,7 @@ export function fetchPageVisitSummary(accessToken: string, query: PageVisitsQuer
 }
 
 /** docs/plans/admin-listing-performance-screen.md. `createdFrom`/`createdTo` are full ISO
- * instants — the page turns its IST date pickers into `+05:30` day bounds, same as PageVisitsQuery
+ * instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India), same as PageVisitsQuery
  * does for `from`/`to`. */
 export interface ListingPerformanceQuery {
   cityId?: string;
@@ -782,7 +782,7 @@ export function fetchSessionTrail(accessToken: string, sessionId: string): Promi
 }
 
 export interface PostFunnelQuery {
-  /** Full ISO instants — the page turns its IST date pickers into `+05:30` day bounds, same
+  /** Full ISO instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India), same
    * convention as PageVisitsQuery. */
   from?: string;
   to?: string;
@@ -813,7 +813,7 @@ export function fetchPostDetailsBlockers(accessToken: string, query: PostFunnelQ
 
 export interface PaymentsQuery {
   offset?: number;
-  /** Full ISO instants — the page turns its IST date pickers into `+05:30` day bounds. */
+  /** Full ISO instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India). */
   from?: string;
   to?: string;
   userId?: string;

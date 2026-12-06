@@ -325,6 +325,10 @@
       "types": "./dist/market.d.ts",
       "default": "./dist/market.js"
     },
+    "./zonedTime": {
+      "types": "./dist/zonedTime.d.ts",
+      "default": "./dist/zonedTime.js"
+    },
     "./listingStatusInfo": {
       "types": "./dist/listingStatusInfo.d.ts",
       "default": "./dist/listingStatusInfo.js"

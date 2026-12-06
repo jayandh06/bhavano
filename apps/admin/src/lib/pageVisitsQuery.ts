@@ -1,5 +1,5 @@
 import type { AdminPageVisitIdentity, AdminPageVisitSort, AdminPageVisitTraffic, PageVisitsQuery } from "./bff";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "./dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "./dateRangeDefaults";
 import { resolveDeviceFilter } from "./pageVisitDeviceFilter";
 import { CLEAR_FILTERS_PARAM } from "./rememberedFilters";
 import { str, type SearchParams } from "./searchParams";
@@ -29,8 +29,8 @@ export function pageVisitsFilters(sp: SearchParams): Omit<PageVisitsQuery, "offs
   const group = str(sp.group);
   const { deviceType, os } = resolveDeviceFilter(str(sp.deviceType), str(sp.os));
   return {
-    from: istDayStart(str(sp.from) ?? daysAgoIST(1)),
-    to: istDayEnd(str(sp.to) ?? todayIST()),
+    from: marketDayStart(str(sp.from) ?? marketDaysAgo(1)),
+    to: marketDayEnd(str(sp.to) ?? marketToday()),
     userId: str(sp.userId),
     identity: str(sp.identity) as AdminPageVisitIdentity | undefined,
     traffic: (str(sp.traffic) as AdminPageVisitTraffic | undefined) ?? DEFAULT_TRAFFIC,

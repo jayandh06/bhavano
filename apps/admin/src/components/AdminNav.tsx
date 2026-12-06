@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOutAction } from "@/app/actions/auth";
 import type { AdminTheme } from "@/lib/theme";
+import { MarketClock } from "./MarketClock";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_GROUPS: { label: string; links: { href: string; label: string }[] }[] = [
@@ -212,6 +213,7 @@ export function AdminNav({ theme }: { theme: AdminTheme }) {
             );
           })}
         </nav>
+        <MarketClock />
         <ThemeToggle initial={theme} />
         <form action={signOutAction}>
           <button type="submit" className="admin-nav-logout">Logout</button>

@@ -1,9 +1,10 @@
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchAdminConversations } from "@/lib/bff";
 import Link from "next/link";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
 import { buildPageHref, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { FullPageLink } from "@/components/FullPageLink";
 import { MessagesTable } from "@/components/MessagesTable";
@@ -14,7 +15,7 @@ import { UserPicker } from "@/components/UserPicker";
 /** Who messaged whom, across the whole platform: every buyer enquiry by default, with the listing it was about,
  * and optionally the staff moderation and announcement threads. Read-only: opening a thread never marks anything
  * read. Linked from Users (the Enquiries count) and from a listing's own Messages box. Dates are the day the
- * conversation started, in IST; the default window is the last 7 days, and a link with empty `from`/`to` shows
+ * conversation started, in the market's zone; the default window is the last 7 days, and a link with empty `from`/`to` shows
  * all time. */
 export default async function MessagesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { accessToken } = await requireAdmin();
@@ -22,8 +23,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   const currentPage = parsePage(str(sp.page));
   const limit = parsePageSize(str(sp.limit));
-  const from = str(sp.from) ?? daysAgoIST(7);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(7);
+  const to = str(sp.to) ?? marketToday();
   const rawType = str(sp.type);
   const type = rawType === "any" || rawType === "moderation" || rawType === "announcement" ? rawType : "inquiry";
   const q = str(sp.q)?.trim() || undefined;
@@ -33,8 +34,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   const result = await fetchAdminConversations(accessToken, {
     type,
-    from: istDayStart(from),
-    to: istDayEnd(to),
+    from: marketDayStart(from),
+    to: marketDayEnd(to),
     q,
     userId,
     listingId,
@@ -74,12 +75,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               background: "var(--surface)",
             }}
           >
-            <Field label="Started (IST)">
+            <Field label={`Started (${marketZoneLabel()})`}>
               <DateRangeFilter basePath="/messages" sp={sp} currentFrom={from} currentTo={to}>
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="from" defaultValue={from} style={inputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="to" defaultValue={to} style={inputStyle} />
                 </Field>
               </DateRangeFilter>

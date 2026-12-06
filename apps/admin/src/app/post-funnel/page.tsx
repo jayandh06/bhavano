@@ -1,10 +1,11 @@
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import type { PostEntrySource } from "@bhavano/types/postEntry";
 import { POST_ENTRY_SOURCES } from "@bhavano/types/postEntry";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchPostDetailsBlockers, fetchPostFunnel, type PostFunnelQuery } from "@/lib/bff";
 import { postFieldTargetLabel } from "@bhavano/types/postFieldEvents";
 import { str, type SearchParams } from "@/lib/searchParams";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { POST_ENTRY_LABELS } from "@/lib/pageTrail";
 import { SelectField } from "@/components/SelectField";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
@@ -46,8 +47,8 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
   const { accessToken } = await requireAdmin();
   const sp = await searchParams;
 
-  const from = str(sp.from) ?? daysAgoIST(7);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(7);
+  const to = str(sp.to) ?? marketToday();
   // "any" is this page's own sentinel for "no filter" (the <select>'s own default option) — the
   // BFF's PostFunnelQueryDto only accepts a real entry/platform/loggedIn value or nothing at all.
   const rawEntry = str(sp.entry);
@@ -63,8 +64,8 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
 
   const [result, details] = await Promise.all([
     fetchPostFunnel(accessToken, {
-      from: istDayStart(from),
-      to: istDayEnd(to),
+      from: marketDayStart(from),
+      to: marketDayEnd(to),
       entry,
       platform,
       loggedIn,
@@ -72,7 +73,7 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
       variant,
     }),
     // The field-level view of Details. Only the date range, platform, country and form version apply to it.
-    fetchPostDetailsBlockers(accessToken, { from: istDayStart(from), to: istDayEnd(to), platform, country, variant }).catch(() => null),
+    fetchPostDetailsBlockers(accessToken, { from: marketDayStart(from), to: marketDayEnd(to), platform, country, variant }).catch(() => null),
   ]);
 
   const topOfFunnel = result.steps[0]?.sessions ?? 0;
@@ -85,7 +86,7 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
         </FullPageLink>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 6px" }}>Post-ad funnel</h1>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 20px" }}>
-          Each step counts distinct sessions that reached it. The date range is IST. Filtering by
+          Each step counts distinct sessions that reached it. The date range is {marketZoneLabel()}. Filtering by
           entry point or logged-in state can undercount the &ldquo;Arrived at /post&rdquo; row
           slightly &mdash; see docs/plans/post-ad-funnel-step-tracking-and-entry-attribution.md
           for why.
@@ -156,12 +157,12 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
               </SelectField>
             </Field>
 
-            <Field label="Date range (IST)">
+            <Field label={`Date range (${marketZoneLabel()})`}>
               <DateRangeFilter basePath="/post-funnel" sp={sp} currentFrom={from} currentTo={to}>
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="from" defaultValue={from} style={dateInputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="to" defaultValue={to} style={dateInputStyle} />
                 </Field>
               </DateRangeFilter>

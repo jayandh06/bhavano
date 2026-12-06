@@ -12,7 +12,7 @@ import { AdminListingSort, fetchAdminListings, fetchAllCitiesCached, fetchAreas,
 import { buildPageHref, carriedValue, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
 import { bulkImportChoice, bulkImportQueryValue } from "@/lib/bulkImportFilter";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
 import { AdminListingsTable } from "@/components/AdminListingsTable";
@@ -74,8 +74,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Awaiting claim is a short list (unclaimed ads are deleted after 14 days) that staff need in
   // full, so it gets no default window. Neither do unpaid ads or the ones that are about to go live.
   const noDefaultWindow = tab === "awaitingClaim" || tab === "awaitingPayment" || tab === "scheduled";
-  const createdFrom = str(sp.createdFrom) ?? (noDefaultWindow ? undefined : daysAgoIST(1));
-  const createdTo = str(sp.createdTo) ?? (noDefaultWindow ? undefined : todayIST());
+  const createdFrom = str(sp.createdFrom) ?? (noDefaultWindow ? undefined : marketDaysAgo(1));
+  const createdTo = str(sp.createdTo) ?? (noDefaultWindow ? undefined : marketToday());
   const updatedFrom = str(sp.updatedFrom);
   const updatedTo = str(sp.updatedTo);
   // Bulk imports are hidden unless the admin chose otherwise (see lib/bulkImportFilter.ts).
@@ -104,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       cityId,
       areaId,
       userId,
-      // Widened to full IST-day instants here, same as page-visits/page.tsx already does for
+      // Widened to full market-zone day instants here, same as page-visits/page.tsx already does for
       // from/to — the BFF does `new Date(createdFrom)` directly on whatever it's given, and a
       // bare "YYYY-MM-DD" parses as UTC midnight. For a single-day range (the "1 day" preset
       // sends the *same* date string for both ends) that made gte and lte the exact same instant
@@ -112,10 +112,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       // millisecond, i.e. none. createdFrom/createdTo (the bare strings) stay as they are for the
       // <input> defaultValue and DateRangeFilter's preset-matching, which both need the
       // unwidened YYYY-MM-DD form.
-      createdFrom: istDayStart(createdFrom),
-      createdTo: istDayEnd(createdTo),
-      updatedFrom: istDayStart(updatedFrom),
-      updatedTo: istDayEnd(updatedTo),
+      createdFrom: marketDayStart(createdFrom),
+      createdTo: marketDayEnd(createdTo),
+      updatedFrom: marketDayStart(updatedFrom),
+      updatedTo: marketDayEnd(updatedTo),
       sort,
       offset: (currentPage - 1) * limit,
       limit,

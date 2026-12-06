@@ -1,3 +1,4 @@
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import Link from "next/link";
 import { DEVICE_FILTER_OPTIONS } from "@/lib/pageVisitDeviceFilter";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -22,7 +23,7 @@ import {
   type SearchParams,
 } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
-import { daysAgoIST, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketToday } from "@/lib/dateRangeDefaults";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
 import { SelectField } from "@/components/SelectField";
@@ -86,8 +87,8 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
   // Same silent-default pattern as DEFAULT_TRAFFIC above: absent from/to defaults to a 1-day
   // window rather than unbounded history, but doesn't redirect the URL to show it — the URL only
   // gains ?from=&to= once the visitor actually picks a range (a preset or Custom).
-  const from = str(sp.from) ?? daysAgoIST(1);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(1);
+  const to = str(sp.to) ?? marketToday();
   const source = str(sp.source);
   const medium = str(sp.medium);
   const ip = str(sp.ip);
@@ -145,7 +146,7 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
       case "time":
         return (
           <>
-            {sortable("Last active (IST)", "lastActivity")}
+            {sortable(`Last active (${marketZoneLabel()})`, "lastActivity")}
             <div style={{ fontSize: 10.5, fontWeight: 400, color: "var(--muted)" }}>{sortable("started", "createdAt")}</div>
           </>
         );
@@ -237,7 +238,7 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 6px" }}>Page visits</h1>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 8px" }}>
           One row per browser session. {result.total.toLocaleString()} match the current filters. Times and the
-          date range are IST.
+          date range are {marketZoneLabel()}.
           {result.avgPageViewsPerSession !== null && (
             <>
               {" "}
@@ -322,12 +323,12 @@ export default async function PageVisitsPage({ searchParams }: { searchParams: P
               </SelectField>
             </Field>
 
-            <Field label="Active in range (IST)">
+            <Field label={`Active in range (${marketZoneLabel()})`}>
               <DateRangeFilter basePath="/page-visits" sp={sp} currentFrom={from} currentTo={to}>
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="from" defaultValue={from} style={dateInputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="to" defaultValue={to} style={dateInputStyle} />
                 </Field>
               </DateRangeFilter>

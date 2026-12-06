@@ -351,6 +351,25 @@ button {
   min-width: 440px;
 }
 
+/* The US admin's live Eastern clock (MarketClock). Tabular figures so the seconds don't make it jitter. */
+.admin-nav-clock {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-nav-clock strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .admin-nav-clock-day {
+    display: none;
+  }
+}
+
 @media (min-width: 960px) {
   .admin-nav-menu-button,
   .admin-nav-menu {
