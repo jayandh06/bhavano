@@ -51,3 +51,13 @@ To undo, enable the paused keywords and remove those negatives. Review search te
 groups, which keep only keywords that name their city (135). Both new ads were in review when applied. Their names for admin
 are in `apps/bff/src/ads/campaign-names.ts` (shows after the next US server deploy). To undo: pause the two groups and enable
 the paused keywords other than the 75 phrase ones above.
+
+**Owners only (2026-12-06, owner's request: ignore seekers for now).** Paused the keywords seekers also type (`rental listing sites`,
+`for sale by owner listing`, `... sites`, and the city versions; 18 entries). Added 52 phrase and 36 exact seeker negatives
+(145 campaign negatives in all). 149 keyword entries stay enabled, all worded as an owner's search. Checked that no enabled
+keyword and none of 19 sample owner searches is blocked; `find`, `looking`, `rooms`, `realtor`, `furnished` and `studio` were
+left out because owners type them too.
+
+Of 267 search terms seen so far, 198 would now be blocked by a negative. Most of the rest are shapes such as
+"house for rent los angeles" or "for sale by owner chicago", which cannot be blocked without also blocking owner searches
+("list my house for rent in austin"); they came from keywords that are now paused. Review new terms weekly and add negatives.
