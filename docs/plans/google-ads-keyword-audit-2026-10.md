@@ -309,3 +309,14 @@ Most of that came through phrase `lease property online` (paused earlier the sam
 "home lease app". Both match types **paused** at the owner's request. 3.2 now runs on the "my" keywords (`lease my house`,
 `lease out my house`, `lease my flat`, `lease my apartment`), `lease flat online` and the new exact `lease property online`;
 watch what close variants the exact one picks up. Rollback: enable the two `lease house online` keywords.
+
+### Rent Out search terms (30 days), 2026-12-06
+After the pauses above, the still-enabled Rent Out keywords bring mostly owners ("post property for rent" Rs 542 / 4 conv,
+"how to get tenants for rental property"). Two small leaks remained: owners searching for quick-commerce dark-store
+programs ("flipkart minutes rent your property", "blinkit rent your property", "rent your property to zepto"; about
+Rs 300, 0 conv) and seekers (PG, warehouse and shop-rent apps; about Rs 200). Added at the owner's request, on **both**
+Metro and Other-Metro Rent Out (18 each, 36 in all): phrase `flipkart`, `blinkit`, `zepto`, `instamart`, `swiggy`,
+`amazon`, `myntra`, `pg near`, `pg rent in`, `paying guest app`, `pg app`, `pg finding`, `shop rent app`,
+`commercial rental app`, `app for shop rent`, `warehouse rent in`, `need warehouse`; exact `how to rent a property`.
+None blocks an enabled keyword. Left alone: "rent my property to brands" (1 conv) and "shop for rent" style terms that
+converted, since blocking them would also block "post shop for rent". Rollback: remove the 36 negatives.
