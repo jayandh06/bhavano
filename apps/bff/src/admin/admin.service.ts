@@ -434,6 +434,8 @@ export class AdminService {
   /** Page visits' window-wide average and total, shared between identical requests, kept for a minute, and computed by at most
    * two queries at a time (see SharedQueryCache). Bursts of these used to hold every pooled DB connection for up to 75 s. */
   private readonly pageVisitTotals = new SharedQueryCache(60_000, 2);
+  /** The session sets behind Page visits' highlight filters and summary counts (see highlightWhere). */
+  private readonly pageVisitHighlightSets = new SharedQueryCache(60_000, 3);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -1440,36 +1442,51 @@ export class AdminService {
       featured: () => bySessions({ listingBoosts: { some: {} } }),
       requirement: async () => {
         // A requirement belongs to the visit its seeker was logged into when it was created (no session id is stored on it).
+        // Driven from the few requirements to their seekers' visits (Visit.userId, or a session they logged into), not from
+        // all of Visit: the old `Visit JOIN Requirement ON <time range> AND (userId OR EXISTS login)` probed every visit
+        // (plan cost 90M, ~20 s on India's 700k visits; this one ~6k). Same rows: the same window, the same two ways in.
         const rows = await this.prisma.$queryRaw<{ sessionId: string }[]>`
-          SELECT DISTINCT v."sessionId"
-          FROM "Requirement" r
-          JOIN "Visit" v
-            ON r."createdAt" >= v."createdAt" - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
-           AND r."createdAt" <= COALESCE(v."lastActivityAt", v."createdAt") + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')
-           AND (v."userId" = r."seekerId"
-                OR EXISTS (SELECT 1 FROM "LoginEvent" le WHERE le."sessionId" = v."sessionId" AND le."userId" = r."seekerId"))`;
+          WITH r AS (SELECT "createdAt", "seekerId" AS uid FROM "Requirement"),
+          cand AS (
+            SELECT r."createdAt" AS at, v."sessionId", v."createdAt" AS vc, v."lastActivityAt" AS vl
+            FROM r JOIN "Visit" v ON v."userId" = r.uid
+            UNION ALL
+            SELECT r."createdAt", v."sessionId", v."createdAt", v."lastActivityAt"
+            FROM r JOIN "LoginEvent" le ON le."userId" = r.uid JOIN "Visit" v ON v."sessionId" = le."sessionId"
+          )
+          SELECT DISTINCT "sessionId" FROM cand
+          WHERE at >= vc - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
+            AND at <= COALESCE(vl, vc) + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')`;
         return { sessionId: { in: rows.map((r) => r.sessionId) } };
       },
       purchased: async () => byUsers(await this.usersWithPurchase()),
       purchased_here: async () => {
         // A session in which one of its accounts opened a checkout that was paid (the same window as sessionWindow()).
+        // Driven from the paid payments, like `requirement` above (old plan cost 264M; this one ~6k).
         const rows = await this.prisma.$queryRaw<{ sessionId: string }[]>`
-          SELECT DISTINCT v."sessionId"
-          FROM "Payment" p
-          JOIN "Visit" v
-            ON p."createdAt" >= v."createdAt" - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
-           AND p."createdAt" <= COALESCE(v."lastActivityAt", v."createdAt") + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')
-           AND (v."userId" = p."userId"
-                OR EXISTS (SELECT 1 FROM "LoginEvent" le WHERE le."sessionId" = v."sessionId" AND le."userId" = p."userId"))
-          WHERE p."status" = 'paid' AND p."amount" > 0`;
+          WITH r AS (SELECT "createdAt", "userId" AS uid FROM "Payment" WHERE "status" = 'paid' AND "amount" > 0),
+          cand AS (
+            SELECT r."createdAt" AS at, v."sessionId", v."createdAt" AS vc, v."lastActivityAt" AS vl
+            FROM r JOIN "Visit" v ON v."userId" = r.uid
+            UNION ALL
+            SELECT r."createdAt", v."sessionId", v."createdAt", v."lastActivityAt"
+            FROM r JOIN "LoginEvent" le ON le."userId" = r.uid JOIN "Visit" v ON v."sessionId" = le."sessionId"
+          )
+          SELECT DISTINCT "sessionId" FROM cand
+          WHERE at >= vc - (${REQUIREMENT_SESSION_LEAD_MS} * interval '1 millisecond')
+            AND at <= COALESCE(vl, vc) + (${REQUIREMENT_SESSION_SLACK_MS} * interval '1 millisecond')`;
         return { sessionId: { in: rows.map((r) => r.sessionId) } };
       },
       active: async () => byUsers(await this.usersWithActivePurchase(now)),
     };
-    if (highlight !== 'any') return clauses[highlight]();
+    // None of these depends on the date window, and the summary needs every one twice (this period and the previous), so
+    // each set is shared and kept for a minute (SharedQueryCache), instead of being rebuilt for every count on every load.
+    const cached = (key: Exclude<PageVisitHighlightFilter, 'any'>) =>
+      this.pageVisitHighlightSets.get(`highlight:${key}`, clauses[key]);
+    if (highlight !== 'any') return cached(highlight);
     // `purchased_here` is a subset of `purchased`, so "any highlight" doesn't need it (or its query).
-    const anyOf = Object.entries(clauses).filter(([key]) => key !== 'purchased_here');
-    return { OR: await Promise.all(anyOf.map(([, build]) => build())) };
+    const anyOf = (Object.keys(clauses) as Exclude<PageVisitHighlightFilter, 'any'>[]).filter((key) => key !== 'purchased_here');
+    return { OR: await Promise.all(anyOf.map((key) => cached(key))) };
   }
 
   /** Highlights for the page of visits on screen, in five small queries scoped to those sessions and accounts:
