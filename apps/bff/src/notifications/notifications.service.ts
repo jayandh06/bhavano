@@ -24,6 +24,13 @@ function pluralDays(days: number): string {
   return `${days} day${days === 1 ? '' : 's'}`;
 }
 
+/** The interest email's closing line: the number when the owner may see it (Featured ad, person shareable), else the old "message them" line. */
+function interestNextStep(phone?: string | null): string {
+  return phone
+    ? `Call or WhatsApp them on ${phone}, or open My listings to message them.`
+    : 'Open My listings to message them.';
+}
+
 @Injectable()
 export class NotificationsService {
   constructor(
@@ -72,8 +79,10 @@ export class NotificationsService {
     user: NotifiableUser,
     listingTitle: string,
     likerName: string,
+    /** Set only when the owner may see this person's number (Featured ad, person shareable). */
+    phone?: string | null,
   ): Promise<'email' | 'whatsapp' | null> {
-    const vars = { title: listingTitle, likerName };
+    const vars = { title: listingTitle, likerName, nextStep: phone ? `Call or WhatsApp them on ${phone}.` : '' };
     const { subject, text, html } = this.renderPurchaseEmail('email/listing-liked', vars);
 
     return this.dispatchEmailPreferWhatsapp(user, { subject, text, html });
@@ -85,9 +94,9 @@ export class NotificationsService {
    * `notifyListingFlagged`'s comment. */
   async notifyListingInterest(
     user: NotifiableUser,
-    params: { interestedName: string; listingTitle: string },
+    params: { interestedName: string; listingTitle: string; phone?: string | null },
   ): Promise<'email' | 'whatsapp' | null> {
-    const vars = { title: params.listingTitle, interestedName: params.interestedName };
+    const vars = { title: params.listingTitle, interestedName: params.interestedName, nextStep: interestNextStep(params.phone) };
     const { subject, text, html } = this.renderPurchaseEmail('email/listing-interest', vars);
 
     return this.dispatchEmailPreferWhatsapp(user, { subject, text, html });
@@ -98,7 +107,7 @@ export class NotificationsService {
   async sendOwnerAlertEmail(
     user: NotifiableUser,
     kind: 'message' | 'interest' | 'reveal',
-    vars: { title: string; name?: string },
+    vars: { title: string; name?: string; phone?: string | null },
     conversationId?: string,
   ): Promise<boolean> {
     if (!user.email) return false;
@@ -106,7 +115,12 @@ export class NotificationsService {
     const linkPath = kind === 'message' && conversationId ? `/messages/${conversationId}` : '/my-listings';
     const { subject, text, html } = this.renderPurchaseEmail(
       template,
-      { title: vars.title, senderName: vars.name ?? 'Someone', interestedName: vars.name ?? 'Someone' },
+      {
+        title: vars.title,
+        senderName: vars.name ?? 'Someone',
+        interestedName: vars.name ?? 'Someone',
+        nextStep: interestNextStep(vars.phone),
+      },
       linkPath,
     );
     return this.emailProvider.send(user.email, subject, text, { html });
@@ -624,7 +638,8 @@ export class NotificationsService {
     const site = this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const link = `${site}${linkPath}`;
     const tpl = loadTemplate(templateName);
-    const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
+    // A paragraph that is only an optional variable (listing-liked's {{nextStep}}) renders empty when there is nothing to say: drop it.
+    const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars)).filter((p) => p.trim() !== '');
     const buttonLabel = tpl.buttonLabel ? renderTemplate(tpl.buttonLabel, vars) : undefined;
     const html = renderEmail({
       heading: renderTemplate(tpl.heading, vars),

@@ -193,13 +193,13 @@ export class PushService {
       listingTitle: string;
       interestedName: string;
       imageUrl?: string;
-      /** The owner can see this person's number free in My listings (Featured ad, Seeker contact on): say so. */
-      canCall?: boolean;
+      /** This person's number, set only when the owner may see it free (Featured ad or Agent Pro, Seeker contact on, person shareable). */
+      phone?: string | null;
     },
   ): Promise<boolean> {
     return this.sendToUser(recipientId, {
       title: params.listingTitle,
-      body: `👀 ${params.interestedName} viewed your ad${params.canCall ? ' · open My listings to call them' : ''}`,
+      body: `👀 ${params.interestedName} viewed your ad${params.phone ? ` · call ${params.phone}` : ''}`,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
       priority: 'high',
       interruptionLevel: 'active',
@@ -243,11 +243,13 @@ export class PushService {
       listingTitle: string;
       likerName: string;
       imageUrl?: string;
+      /** Same rule as `notifyListingInterest`'s `phone`. */
+      phone?: string | null;
     },
   ): Promise<boolean> {
     return this.sendToUser(recipientId, {
       title: params.listingTitle,
-      body: `❤️ ${params.likerName} favourited your ad`,
+      body: `❤️ ${params.likerName} favourited your ad${params.phone ? ` · call ${params.phone}` : ''}`,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
       priority: 'high',
       interruptionLevel: 'active',

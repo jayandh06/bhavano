@@ -20,6 +20,9 @@ export interface OwnerAlert {
   listingTitle: string;
   /** The other person's first name; absent for a reveal (the owner is not told who looked). */
   name?: string;
+  /** The interested person's number, when the owner may see it (see ListingsService.leadPhoneForOwner). Email only: the WhatsApp and SMS templates are
+   * approved with name only. */
+  phone?: string | null;
   conversationId?: string;
   /** The ad has Instant Alerts running (every boost includes it). WhatsApp and SMS cost per message, so they are used for Featured ads only; push and email are free for all. */
   featured: boolean;
@@ -111,7 +114,7 @@ export class OwnerAlertsService {
       case 'sms':
         return user.phone && paidChannelOpen('sms', a.featured, freeAds) ? this.msg91.sendOwnerAlertSms(user.phone, a.kind, vars) : false;
       case 'email':
-        return this.notifications.sendOwnerAlertEmail(user, a.kind, vars, a.conversationId);
+        return this.notifications.sendOwnerAlertEmail(user, a.kind, { ...vars, phone: a.phone }, a.conversationId);
     }
   }
 }
