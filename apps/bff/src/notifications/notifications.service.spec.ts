@@ -616,6 +616,28 @@ describe('NotificationsService — branded HTML + no support BCC for the former 
     expect(options.html).toContain('Priya');
   });
 
+  it('notifyListingLiked adds the call line only when given a number', async () => {
+    const { service, emailSend } = make();
+
+    await service.notifyListingLiked(OWNER, 'Nice flat', 'Priya', '9876543210');
+    await service.notifyListingLiked(OWNER, 'Nice flat', 'Priya');
+
+    expect(emailSend.mock.calls[0][2]).toContain('Call or WhatsApp them on 9876543210.');
+    expect(emailSend.mock.calls[1][2]).not.toContain('Call or WhatsApp');
+    expect(emailSend.mock.calls[1][2]).not.toContain('{{');
+  });
+
+  it('sendOwnerAlertEmail puts the number in an interest email, and keeps the old line without one', async () => {
+    const { service, emailSend } = make();
+
+    await service.sendOwnerAlertEmail(OWNER, 'interest', { title: 'Nice flat', name: 'Priya', phone: '9876543210' });
+    await service.sendOwnerAlertEmail(OWNER, 'interest', { title: 'Nice flat', name: 'Priya' });
+
+    expect(emailSend.mock.calls[0][2]).toContain('Call or WhatsApp them on 9876543210, or open My listings to message them.');
+    expect(emailSend.mock.calls[1][2]).toContain('Open My listings to message them.');
+    expect(emailSend.mock.calls[1][2]).not.toContain('Call or WhatsApp');
+  });
+
   it('notifyListingInterest sends branded HTML naming the interested buyer without BCCing support@', async () => {
     const { service, emailSend } = make();
 
