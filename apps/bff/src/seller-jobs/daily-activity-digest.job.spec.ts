@@ -64,6 +64,21 @@ describe('DailyActivityDigestJob', () => {
     expect(notifications.notifyDailyActivityDigest).not.toHaveBeenCalled();
   });
 
+  it('skips an owner with views but no new favourites or messages', async () => {
+    const prisma = makePrisma({
+      listingView: {
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ listingId: 'listing1', _count: { _all: 12 } }]),
+      },
+    });
+    const { job, notifications } = makeJob(prisma);
+    const sent = await job.sendDigests(now);
+    expect(sent).toBe(0);
+    expect(notifications.notifyDailyActivityDigest).not.toHaveBeenCalled();
+    expect(prisma.userNotificationLog.create).not.toHaveBeenCalled();
+  });
+
   it('aggregates activity for currently Featured listings and dispatches', async () => {
     const prisma = makePrisma({
       listingView: {
@@ -172,7 +187,7 @@ describe('DailyActivityDigestJob', () => {
           },
         ]),
       },
-      listingView: {
+      favourite: {
         groupBy: jest.fn().mockResolvedValue([
           { listingId: 'listing1', _count: { _all: 1 } },
           { listingId: 'listing2', _count: { _all: 1 } },
