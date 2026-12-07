@@ -311,9 +311,11 @@ A's (recurring per-user digest, not a once-ever per-listing reminder):
   "last digest sent at" field needed — a fixed trailing-24h window, run once daily, is simpler than
   tracking per-user digest state and self-corrects if a run is ever missed (next day's window just
   starts from "yesterday" again, not from whenever the last successful run was).
-- Skip entirely (no notification, no log row) when all three counts are zero — most days for most
-  listings, matching the "don't notify about nothing" principle `notifyListingExpiryReminder`
-  already follows for its own trigger condition.
+- Skip entirely (no notification, no log row) when there are no new favourites and no received
+  messages — views alone don't trigger a send (changed 2026-12-07: owners were getting a
+  "N views, 0 favourites, 0 messages" digest most mornings, which they can't act on). The views
+  count still appears in the digest when it does send. Matches the "don't notify about nothing"
+  principle `notifyListingExpiryReminder` already follows for its own trigger condition.
 - Dispatch via the same `dispatchPushPreferEmailPreferWhatsapp` helper from Part A. Log via
   `UserNotificationLog` (not `ListingNotificationLog` — this is user-scoped, aggregated across
   potentially several listings, not any one listing's own event), `kind: 'daily_activity_digest'`.
