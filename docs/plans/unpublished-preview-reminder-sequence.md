@@ -58,7 +58,8 @@ Rules for all touches:
   (section 7), owner's call.
 - WhatsApp copy stays **status-only** (no price, no benefits, no "pay"): three of our templates were reclassified
   MARKETING for exactly that. Price wording lives in push/email only. If R2/R3 need WhatsApp, they reuse the approved
-  status-only `preview_saved_reminder_v1` rather than new templates.
+  status-only `preview_saved_reminder_v1` rather than new templates (**owner confirmed 2026-12-07**; v1 is APPROVED as
+  UTILITY in Meta).
 
 ## 4. Build steps
 
