@@ -1721,6 +1721,25 @@ describe('ListingsService', () => {
       );
     });
 
+    it('refuses to renew a listing that already has more than 30 days left, and writes nothing', async () => {
+      const { service, prisma } = setup(listingRow({ expiresAt: future(31 * 24) }));
+
+      await expect(service.renew('listing1', 'owner1')).rejects.toThrow(
+        /renewed recently/,
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('allows renewing at exactly 29 days left, landing under 60 days out', async () => {
+      const { service, prisma } = setup(listingRow({ expiresAt: future(29 * 24) }));
+
+      await service.renew('listing1', 'owner1');
+
+      const { newExpiresAt } = (prisma.listingRenewal.create as jest.Mock).mock
+        .calls[0][0].data;
+      expect(newExpiresAt.getTime() - Date.now()).toBeLessThanOrEqual(60 * DAY_MS);
+    });
+
     it('propagates the slot-cap rejection and writes nothing', async () => {
       const { service, prisma, listingSlotsService } = setup(listingRow());
       (listingSlotsService.assertCanRenew as jest.Mock).mockRejectedValue(

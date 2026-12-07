@@ -3082,12 +3082,15 @@ export class ListingsService {
     return this.toDetailDto(listing, undefined, true);
   }
 
-  /** Pushes expiresAt forward by the same duration a fresh post gets — available from 7 days
-   * before expiry (an early renewal stacks onto the remaining time) through any time after it has
-   * already lapsed (where `max(now, expiresAt)` falls back to counting from today instead of the
-   * past date). Gated by assertCanRenew rather than assertCanPublish: renewing a still-active
-   * listing must not be blocked by a cap that listing is already counted inside. See
-   * docs/plans/listing-expiry-renew-past-listings.md. */
+  /** Pushes expiresAt forward by the same duration a fresh post gets. There is no "only near expiry"
+   * window any more — the Renew button shows on every active listing (see
+   * docs/plans/explicit-close-not-auto-expire.md) — so the server holds the only limit: a listing
+   * that already has more than one full duration (30 days) left is refused, which caps expiresAt at
+   * now + 60 days. Without it every tap stacked another 30 days (one listing reached 2029), which
+   * pushes the stale-listing reminder (keyed on expiresAt) out of reach. A lapsed listing counts
+   * from today via `max(now, expiresAt)`. Gated by assertCanRenew rather than assertCanPublish:
+   * renewing a still-active listing must not be blocked by a cap that listing is already counted
+   * inside. See docs/plans/listing-expiry-renew-past-listings.md. */
   async renew(id: string, ownerId: string): Promise<ListingDetailDto> {
     const existing = await this.prisma.listing.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Listing ${id} not found`);
@@ -3097,11 +3100,17 @@ export class ListingsService {
       throw new BadRequestException('Only an active listing can be renewed');
     }
 
+    const durationMs = DEFAULT_LISTING_DURATION_DAYS * 24 * 60 * 60 * 1000;
+    if (existing.expiresAt.getTime() - Date.now() > durationMs) {
+      throw new BadRequestException(
+        `This listing was renewed recently. You can renew it again once it has less than ${DEFAULT_LISTING_DURATION_DAYS} days left.`,
+      );
+    }
+
     await this.listingSlotsService.assertCanRenew(ownerId, id);
 
     const newExpiresAt = new Date(
-      Math.max(Date.now(), existing.expiresAt.getTime()) +
-        DEFAULT_LISTING_DURATION_DAYS * 24 * 60 * 60 * 1000,
+      Math.max(Date.now(), existing.expiresAt.getTime()) + durationMs,
     );
     // Transactional so the audit row can never diverge from the expiry it claims to record.
     // The create is sequenced first so the update's include picks it up — otherwise the returned
