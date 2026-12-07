@@ -1,0 +1,7 @@
+Hi {{name}},
+
+Your ad "{{title}}" is saved, but the payment wasn't completed, so it isn't live yet.
+
+If a payment failed, try again with another method: UPI, card and net banking all work. Featured is optional, you can publish without it.
+
+If money left your account but the ad still isn't live, tell us and we'll sort it out: {{helpUrl}}
