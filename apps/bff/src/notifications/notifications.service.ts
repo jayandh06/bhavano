@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ListingDetailDto } from '@bhavano/types';
+import { POST_FOR_ME_PATH } from '@bhavano/types/support';
 import { buildListingPath } from '@bhavano/types/listingPath';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
@@ -890,11 +891,15 @@ export class NotificationsService {
     listingId: string,
     // The seller saw the Preview step and never asked to post, so there is no payment to speak of failing.
     previewOnly = false,
+    // 1 = the 3h reminder; 2 and 3 = the 24h and 72h follow-ups
+    // (docs/plans/unpublished-preview-reminder-sequence.md), each with its own email copy.
+    stage: 1 | 2 | 3 = 1,
   ): Promise<Array<{ channel: 'push' | 'email' | 'whatsapp'; messageId?: string | null }>> {
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
-    const tpl = loadTemplate(previewOnly ? 'email/preview-saved-reminder' : 'email/pending-checkout-reminder');
-    const vars = { name: user.name ?? 'there', title: listingTitle };
+    const base = previewOnly ? 'email/preview-saved-reminder' : 'email/pending-checkout-reminder';
+    const tpl = loadTemplate(stage === 1 ? base : `${base}-${stage}`);
+    const vars = { name: user.name ?? 'there', title: listingTitle, helpUrl: `${site}${POST_FOR_ME_PATH}` };
     const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
     const buttonLabel = tpl.buttonLabel
       ? renderTemplate(tpl.buttonLabel, vars)
@@ -919,7 +924,7 @@ export class NotificationsService {
       select: { id: true },
     });
     if (hasPush) {
-      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly);
+      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly, stage);
       channels.push({ channel: 'push' });
     }
 
@@ -931,7 +936,9 @@ export class NotificationsService {
     }
 
     // The approved WhatsApp template says a payment was not received, which is not true of a preview.
-    if (user.phone && !previewOnly) {
+    // Follow-ups (stage 2 and 3) reuse the same approved templates, but only when push and email both
+    // did not go: three WhatsApp messages in three days to someone we also reach by email is too many.
+    if (user.phone && !previewOnly && (stage === 1 || channels.length === 0)) {
       const result = await this.msg91.sendPendingCheckoutReminder(
         user.phone,
         { name: vars.name, title: vars.title },

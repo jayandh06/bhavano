@@ -1,6 +1,6 @@
 # Remind sellers who saw the fee and Featured price on Preview but never published
 
-Status: **proposal (2026-12-07)**. Builds on [`pending-checkout-payment-reminder.md`](pending-checkout-payment-reminder.md)
+Status: **R2 and R3 (4.2) built 2026-12-07, with quiet hours; not deployed.** 4.3–4.5 still proposals. See section 9 for what was built. Builds on [`pending-checkout-payment-reminder.md`](pending-checkout-payment-reminder.md)
 (the one reminder that exists today), [`consolidate-fee-and-featured-placement.md`](consolidate-fee-and-featured-placement.md)
 (Preview saves the ad as `pending_checkout` + `previewOnly`, Featured 15 days pre-selected) and
 [`recover-sellers-who-leave-without-posting.md`](recover-sellers-who-leave-without-posting.md) (sellers who leave *before*
@@ -147,3 +147,22 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
 1. 4.1 (WhatsApp fix + backlog cap) and the queries in 5 — this week.
 2. 4.2 + 4.3 together (sequence + attribution), then measure 2 weeks.
 3. 4.4 with the next app store build; 4.5 whenever staff time allows.
+
+## 9. As built (2026-12-07): the 24 h and 72 h follow-ups
+
+- `PendingCheckoutReminderJob` (same hourly run) now sends three stages. Stage 1 is unchanged (3 h to 7 days after
+  `createdAt`). **Stage 2** (`pending_checkout_reminder_2`) goes when the stage-1 log row is 21–48 h old; **stage 3**
+  (`pending_checkout_reminder_3`) when the stage-2 row is 48–96 h old. So a stage only follows one that actually
+  reached the seller, and ads reminded long ago (before this existed) get no follow-up. Ad still `pending_checkout`
+  is the only stop condition; publishing or deleting it ends the sequence.
+- **Quiet hours:** no stage sends before 09:00 or from 21:00 market time; the next daytime run catches up.
+- **Email:** new folders `preview-saved-reminder-2/-3` and `pending-checkout-reminder-2/-3`. Stage 2: "Featured is
+  optional" for a preview, "try UPI, card or net banking" after a started payment. Stage 3: last reminder, with the
+  post-it-for-you contact link (`POST_FOR_ME_PATH`) and "delete it from My listings". No price amounts quoted.
+- **Push:** `pendingCheckoutPushCopy` in `push.service.ts`, one title/body per stage.
+- **WhatsApp:** stages 2 and 3 reuse the approved templates (`preview_saved_reminder_v1` for previews,
+  `pending_checkout_reminder_v3` after a started payment) and go **only when push and email both did not**. Stage 1
+  is unchanged (payment-started always gets WhatsApp; preview only as fallback).
+- **Not built:** stop when the owner posted a different ad since, channel opt-out checks, the `src=` attribution
+  param, R1 WhatsApp-for-everyone (still an open decision). Measure follow-up effect from the log: ads published
+  after a `_2` / `_3` row.

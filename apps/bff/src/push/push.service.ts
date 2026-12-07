@@ -317,10 +317,12 @@ export class PushService {
     listingTitle: string,
     listingId: string,
     previewOnly = false,
+    stage: 1 | 2 | 3 = 1,
   ): Promise<void> {
+    const { title, body } = pendingCheckoutPushCopy(listingTitle, previewOnly, stage);
     await this.sendToUser(recipientId, {
-      title: previewOnly ? 'Finish posting your ad' : 'Complete payment to publish',
-      body: `"${listingTitle}" isn't live yet — finish posting it.`,
+      title,
+      body,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
       priority: 'default',
       interruptionLevel: 'active',
@@ -465,4 +467,24 @@ export class PushService {
       return false;
     }
   }
+}
+
+/** Push copy per reminder stage — see docs/plans/unpublished-preview-reminder-sequence.md. */
+export function pendingCheckoutPushCopy(
+  listingTitle: string,
+  previewOnly: boolean,
+  stage: 1 | 2 | 3,
+): { title: string; body: string } {
+  if (stage === 2) {
+    return previewOnly
+      ? { title: 'Your ad is still waiting', body: `"${listingTitle}" is saved. Featured is optional — post it now.` }
+      : { title: 'Your ad is waiting to go live', body: `Payment for "${listingTitle}" wasn't completed. Try UPI, card or net banking.` };
+  }
+  if (stage === 3) {
+    return { title: 'Last reminder', body: `"${listingTitle}" still isn't live. Finish posting in a minute, or ask us to help.` };
+  }
+  return {
+    title: previewOnly ? 'Finish posting your ad' : 'Complete payment to publish',
+    body: `"${listingTitle}" isn't live yet — finish posting it.`,
+  };
 }

@@ -29,7 +29,8 @@ describe('PendingCheckoutReminderJob', () => {
 
   function makeJob(listings: ReturnType<typeof stubListing>[]) {
     const prisma = {
-      listing: { findMany: jest.fn().mockResolvedValue(listings) },
+      // First call is stage 1 (the 3h reminder); the follow-up stages find nothing unless a test says so.
+      listing: { findMany: jest.fn().mockResolvedValueOnce(listings).mockResolvedValue([]) },
       listingNotificationLog: { createMany: jest.fn().mockResolvedValue({}) },
     };
     const notifications = {
@@ -67,6 +68,7 @@ describe('PendingCheckoutReminderJob', () => {
       'Nice flat',
       'listing1',
       false,
+      1,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
       data: [
@@ -136,5 +138,75 @@ describe('PendingCheckoutReminderJob', () => {
     expect(where.createdAt.lte.toISOString()).toBe(new Date(now.getTime() - 3 * hour).toISOString());
     expect(where.createdAt.lt).toBeUndefined();
     expect(where.createdAt.gte?.toISOString()).toBe(new Date(now.getTime() - 7 * 24 * hour).toISOString());
+  });
+
+  it('sends nothing at night (before 09:00 or from 21:00 market time)', async () => {
+    const { job, prisma } = makeJob([stubListing()]);
+    await job.sendReminders(new Date('2026-10-09T20:30:00Z')); // 02:00 IST
+    await job.sendReminders(new Date('2026-10-10T15:30:00Z')); // 21:00 IST
+    expect(prisma.listing.findMany).not.toHaveBeenCalled();
+  });
+
+  it('sends at 20:59 IST, the last daytime minute', async () => {
+    const { job, prisma } = makeJob([]);
+    await job.sendReminders(new Date('2026-10-10T15:29:00Z'));
+    expect(prisma.listing.findMany).toHaveBeenCalled();
+  });
+
+  it('queries the 24h and 72h follow-ups from the previous stage log row, each sent once', async () => {
+    const { job, prisma } = makeJob([]);
+    await job.sendReminders(now);
+    const calls = (prisma.listing.findMany as jest.Mock).mock.calls.map((args: unknown[]) => args[0] as { where: unknown });
+    expect(calls).toHaveLength(3);
+    expect(calls[1].where).toEqual({
+      publishState: 'pending_checkout',
+      AND: [
+        {
+          notificationLogs: {
+            some: {
+              kind: 'pending_checkout_reminder',
+              sentAt: { lte: new Date(now.getTime() - 21 * hour), gte: new Date(now.getTime() - 48 * hour) },
+            },
+          },
+        },
+        { notificationLogs: { none: { kind: 'pending_checkout_reminder_2' } } },
+      ],
+    });
+    expect(calls[2].where).toEqual({
+      publishState: 'pending_checkout',
+      AND: [
+        {
+          notificationLogs: {
+            some: {
+              kind: 'pending_checkout_reminder_2',
+              sentAt: { lte: new Date(now.getTime() - 48 * hour), gte: new Date(now.getTime() - 96 * hour) },
+            },
+          },
+        },
+        { notificationLogs: { none: { kind: 'pending_checkout_reminder_3' } } },
+      ],
+    });
+  });
+
+  it('sends a follow-up with its stage number and logs it under that stage kind', async () => {
+    const { job, prisma, notifications } = makeJob([]);
+    (prisma.listing.findMany as jest.Mock)
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([stubListing({ id: 'l2', previewOnly: true })])
+      .mockResolvedValueOnce([stubListing({ id: 'l3' })]);
+    await job.sendReminders(now);
+    expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
+      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2,
+    );
+    expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
+      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3,
+    );
+    expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(1, {
+      data: [{ listingId: 'l2', kind: 'pending_checkout_reminder_2', channel: 'email', providerMessageId: null }],
+    });
+    expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(2, {
+      data: [{ listingId: 'l3', kind: 'pending_checkout_reminder_3', channel: 'email', providerMessageId: null }],
+    });
   });
 });
