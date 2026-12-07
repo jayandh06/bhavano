@@ -200,6 +200,10 @@ The app now routes this reminder through MSG91 like welcome and ad-posted notifi
 template approval does not automatically provide an MSG91 template namespace; the MSG91 dashboard
 template configuration is still required before this route can send.
 
+**Change (2026-12-07): 7-day floor.** The window is now `createdAt` between 7 days and 3 h ago (`MAX_AGE_DAYS`),
+still self-healing for missed runs, but an ad no channel could reach no longer gets its first reminder weeks later
+when a channel starts working.
+
 **Fix (2026-12-05): doubled button URL.** The approved `pending_checkout_reminder_v3` button is
 `https://www.bhavano.com/my-listings?openPublishCheckout={{1}}` (checked against Meta's API), but
 `Msg91Provider.sendPendingCheckoutReminder` filled `{{1}}` with `my-listings?openPublishCheckout=<id>`,

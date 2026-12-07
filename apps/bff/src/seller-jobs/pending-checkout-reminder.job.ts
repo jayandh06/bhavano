@@ -20,6 +20,10 @@ import { MARKET_TIME_ZONE } from '../market/market-config';
  * to — self-heals instead: any still-pending, never-notified listing is caught on the very next
  * run no matter how long it's been stuck. */
 const MIN_AGE_HOURS = 3;
+/** Older ads are left alone. Without this, an ad nobody could reach (a phone-only seller while the
+ * preview WhatsApp template was unconfigured) would get its first reminder weeks later, the moment
+ * a channel starts working. A week still leaves room for missed runs. */
+const MAX_AGE_DAYS = 7;
 const REMINDER_KIND = 'pending_checkout_reminder';
 
 @Injectable()
@@ -53,15 +57,16 @@ export class PendingCheckoutReminderJob {
    * window for one specific listing without faking the system clock or its `createdAt`. */
   async sendReminders(now: Date = new Date()): Promise<void> {
     const cutoff = new Date(now.getTime() - MIN_AGE_HOURS * 60 * 60 * 1000);
+    const oldest = new Date(now.getTime() - MAX_AGE_DAYS * 24 * 60 * 60 * 1000);
 
     const listings = await this.prisma.listing.findMany({
       where: {
         // Current state, not a snapshot — a listing paid for in the meantime is naturally
         // excluded without this job needing to know anything about Payment rows.
         publishState: 'pending_checkout',
-        // Open-ended, not also `lt` some upper bound — see MIN_AGE_HOURS's own comment on why
-        // the dedup check below is what prevents a double-send, not this filter.
-        createdAt: { lte: cutoff },
+        // The dedup check below prevents a double-send, not this filter; the 7-day floor only
+        // stops a late first reminder for a long-abandoned ad (see MAX_AGE_DAYS).
+        createdAt: { lte: cutoff, gte: oldest },
         notificationLogs: { none: { kind: REMINDER_KIND } },
       },
       include: {
