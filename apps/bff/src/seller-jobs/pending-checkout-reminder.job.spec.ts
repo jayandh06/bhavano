@@ -42,15 +42,16 @@ describe('PendingCheckoutReminderJob', () => {
     return { job, prisma, notifications };
   }
 
-  it('looks only at currently-pending-checkout listings at least 3h old with no existing reminder log — open-ended, no upper bound', async () => {
+  it('looks only at currently-pending-checkout listings between 3h and 7 days old with no existing reminder log', async () => {
     const { job, prisma } = makeJob([]);
     await job.sendReminders(now);
     const cutoff = new Date(now.getTime() - MIN_AGE_HOURS * hour);
+    const oldest = new Date(now.getTime() - 7 * 24 * hour);
     expect(prisma.listing.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           publishState: 'pending_checkout',
-          createdAt: { lte: cutoff },
+          createdAt: { lte: cutoff, gte: oldest },
           notificationLogs: { none: { kind: 'pending_checkout_reminder' } },
         },
       }),
@@ -125,16 +126,15 @@ describe('PendingCheckoutReminderJob', () => {
     });
   });
 
-  it('the cutoff is exactly 3h with no upper bound: a missed hourly run is still caught on the next one', async () => {
-    // Pins the single boundary timestamp explicitly so a future edit to MIN_AGE_HOURS, or a
-    // regression back to a closed band, is caught by a changed assertion here rather than only a
-    // passing mock.
+  it('the window runs from 3h to 7 days: a missed hourly run is still caught, a weeks-old ad is not', async () => {
+    // Pins both boundary timestamps explicitly so a future edit to MIN_AGE_HOURS / MAX_AGE_DAYS,
+    // or a regression back to a 1-hour closed band, is caught by a changed assertion here.
     const { job, prisma } = makeJob([]);
     await job.sendReminders(now);
     const [[call]] = (prisma.listing.findMany as jest.Mock).mock.calls.map((args: unknown[]) => args);
     const where = (call as { where: { createdAt: { lte: Date; lt?: Date; gte?: Date } } }).where;
     expect(where.createdAt.lte.toISOString()).toBe(new Date(now.getTime() - 3 * hour).toISOString());
     expect(where.createdAt.lt).toBeUndefined();
-    expect(where.createdAt.gte).toBeUndefined();
+    expect(where.createdAt.gte?.toISOString()).toBe(new Date(now.getTime() - 7 * 24 * hour).toISOString());
   });
 });
