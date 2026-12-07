@@ -107,3 +107,22 @@ from renewing any of their own still-active listings — even though renewing do
   confirm that one is blocked with the same upsell message `ListingSlotMeter` already shows.
 - Manual/curl: attempt `PATCH :id/renew` directly on a `deactivated`/`sold` listing — confirm
   `BadRequestException`, independent of the UI gating.
+
+## Update 2026-12-07: server-side renewal cap
+
+The 7-day window above was only ever enforced by the client (`canRenew = active && daysLeft <= 7`).
+`ListingsService.renew()` never checked it, and commit `84f1c4ea` (explicit-close-not-auto-expire)
+removed the client gate on purpose, so Renew shows on every active listing. Each tap stacked another
+30 days: one listing renewed 32 times in four minutes (expiry Aug 2029) and 191 renewals across 75
+listings happened more than 7 days before expiry.
+
+`expiresAt` is no longer a deadline, but `listing-expiry-reminder.job.ts` still keys the one-time
+"30 days old" nudge on it, so stacking it years out silences that reminder.
+
+- `renew()` now rejects with `BadRequestException` when the listing already has **more than 30 days**
+  left (`DEFAULT_LISTING_DURATION_DAYS`). That caps `expiresAt` at about now + 60 days: a listing can
+  be renewed once right after posting, then again once under 30 days remain. The message surfaces in
+  both web (`RenewButton`) and mobile my-listings.
+- The "7 days before expiry" wording in this doc and in the old `renew()` comment is superseded by the
+  rule above; the comment was rewritten.
+- Existing far-future expiries (Balaji Makam's listing, Ishani Biswas's) were left as they are.
