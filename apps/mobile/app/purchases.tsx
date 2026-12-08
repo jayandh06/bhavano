@@ -71,7 +71,7 @@ function PurchasesContent() {
           contentContainerStyle={{ padding: 16 }}
           refreshControl={<RefreshControl
             refreshing={isRefetching}
-            onRefresh={refetch}
+            onRefresh={() => void refetch()}
             // tintColor is iOS-only and `colors` is the Android equivalent — set both, or the
             // Android spinner falls back to its stock blue. progressBackgroundColor keeps the
             // circle it sits in from staying light against a dark theme.

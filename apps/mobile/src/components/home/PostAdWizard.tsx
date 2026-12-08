@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useRouter } from "expo-router";
 import { PHOTO_LIMITS } from "@bhavano/types/photoLimits";
 import { audienceFor } from "@bhavano/types/audience";
@@ -375,7 +375,7 @@ export function PostAdWizard({
     const raf = requestAnimationFrame(() => setDetailsReady(true));
     return () => cancelAnimationFrame(raf);
   }, [step]);
-  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // Mirrors the web wizard's StepTracker — scroll reset, a `post_step_view` Firebase event, and a
   // synthetic PageView for every step (not just Preview, as before this doc), which keeps the
   // route at /post so SoftNavAppPageViews never sees any of it. `entry` rides along on every one,
@@ -1556,10 +1556,10 @@ export function PostAdWizard({
   }
 
   // Scroll to a target: each one has a small anchor view (or its own field cell) registered here.
-  const targetRefs = useRef<Record<string, View | null>>({});
+  const targetRefs = useRef<Record<string, ViewInstance | null>>({});
   /** The first thing in the scroll content (the step indicator), the zero point scrollToTarget measures from. */
-  const contentTopRef = useRef<View | null>(null);
-  const anchor = (target: string) => (el: View | null) => {
+  const contentTopRef = useRef<ViewInstance | null>(null);
+  const anchor = (target: string) => (el: ViewInstance | null) => {
     targetRefs.current[target] = el;
   };
   function scrollToTarget(target: string) {
@@ -2126,7 +2126,7 @@ export function PostAdWizard({
       }
     />
     <KeyboardAwareScrollView
-      ref={scrollRef}
+      ref={scrollRef as never /* the library types this ref as `never` on React Native 0.88 */}
       style={{ flex: 1 }}
       contentContainerStyle={styles.container}
     >

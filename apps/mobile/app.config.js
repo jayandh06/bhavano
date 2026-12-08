@@ -172,10 +172,19 @@ module.exports = {
         ? []
         : [
             "expo-iap",
-            // expo-iap needs iOS 16.4+ on Expo SDK 57. Only the iOS option is set, so the Android
-            // build is untouched by this plugin.
-            ["expo-build-properties", { ios: { deploymentTarget: "16.4" } }],
           ]),
+      [
+        "expo-build-properties",
+        {
+          // expo-iap needs iOS 16.4+.
+          ios: { deploymentTarget: "16.4" },
+          // SDK 58 turns code shrinking (R8) on for release builds. Kept off: Razorpay, Firebase, Google
+          // sign-in and our billing module are found by reflection and would need keep rules first.
+          android: { enableMinifyInReleaseBuilds: false },
+        },
+      ],
+      "expo-localization",
+      "expo-status-bar",
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
