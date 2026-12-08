@@ -1,6 +1,6 @@
 # Desktop split map view on browse pages
 
-Status: **built 2026-12-08, not yet deployed** (see "What was built" below). Provider decided:
+Status: **deployed to India and US on 2026-12-08, image `sha-5cb05660`** (PR #262; see "What was built" below). Provider decided:
 Google Maps (decision 3). Pin coverage measured (decision 1): 97 % of live India listings have their
 own pin; the US has no listings yet. The second half of phase 6 in
 [responsive-layout-space-use.md](responsive-layout-space-use.md); the first half, the phone list
@@ -125,8 +125,13 @@ Verified locally at 1440 (against the live India API, with a temporary stub supp
 a fake `google.maps`, both removed before commit): toggle on/off, 2-column results beside a 536px map,
 10 pins for 10 points, hover highlight and reset, popup content, marker cleanup on Hide map, no Maps
 script with the map off or at 1024px, layout shift 0.00003 (the click only). **Not verified:** the real
-Google map, because the browser key is referrer-restricted and refuses localhost. Check it on
-www.bhavano.com after deploying (BFF first, then web).
+Google map, because the browser key is referrer-restricted and refuses localhost.
+
+**Live check after deploy (2026-12-08, 1440×900):** `/bengaluru/rent-lease/apartment` shows "Show
+map"; with the map off no Maps script loads; on, the real Google map renders 12 pins over Bengaluru
+("12 on the map"), no Maps errors in the console, layout shift 0.00003 (the click only). The India API
+returns `mapPoint` on all 12 cards of that page and no raw `lat`/`lng`. US: `/us/atlanta-ga` renders
+with no toggle (no listings) and no errors.
 
 Still to do: the Maps quota or budget alert (decision 3), and the measurement in step 4 of the sketch.
 
