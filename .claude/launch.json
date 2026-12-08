@@ -84,16 +84,6 @@
         "dev"
       ],
       "port": 3001
-    },
-    {
-      "name": "web-layout-prod-api",
-      "runtimeExecutable": "powershell",
-      "runtimeArgs": [
-        "-NoProfile",
-        "-Command",
-        "$env:BFF_INTERNAL_URL='https://api.bhavano.com'; $env:NEXT_PUBLIC_BFF_URL='https://api.bhavano.com'; pnpm -C D:/Repo/bhavano-layout --filter @bhavano/web dev"
-      ],
-      "port": 3000
     }
   ]
 }
