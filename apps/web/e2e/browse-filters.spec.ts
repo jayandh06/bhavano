@@ -10,6 +10,11 @@ const BROWSE_PATH = "/bengaluru/buy/apartment";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe("browse filters", () => {
+  // Below 1280px the filters are a Filters button and a panel that opens under it; from 1280px they are an always-open rail (phase 5 of
+  // docs/plans/responsive-layout-space-use.md, covered by "browse filters rail" below). Playwright's Desktop Chrome is exactly 1280 wide, so these
+  // run at 1024 to test the button-and-panel flow.
+  test.use({ viewport: { width: 1024, height: 768 } });
+
   // Every filter dropdown only changes a draft; the filter section's own Apply searches once and its Reset clears them all (FilterSection.tsx).
   const apply = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "Apply", exact: true });
   // The filter panel is closed until the Filters button (before Sort) is pressed; the button shows "Filters (n)" once n filters are applied.
@@ -176,6 +181,28 @@ test.describe("browse filters", () => {
     await page.getByText("Price: Low to High", { exact: true }).click();
 
     await expect(page).toHaveURL(/[?&]sort=price_asc/);
+    await expect(page.getByText(LISTING_TITLE).first()).toBeVisible();
+  });
+});
+
+test.describe("browse filters rail", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("from 1280px the filters are an always-open rail: no Filters button, Apply searches and the rail stays", async ({ page }) => {
+    await page.goto(BROWSE_PATH);
+    await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);
+    // The rail's heading carries the count the button used to (the apartment type counts as one).
+    await expect(page.getByText("Filters (1)", { exact: true })).toBeVisible();
+    const apply = page.getByRole("button", { name: "Apply", exact: true });
+    await expect(apply).toBeDisabled();
+
+    await page.getByRole("button", { name: "Furnishing" }).click();
+    await page.getByText("Semi-furnished", { exact: true }).click();
+    await apply.click();
+
+    await expect(page).toHaveURL(/[?&]furnished=semi/);
+    await expect(page.getByText("Filters (2)", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Apply", exact: true })).toBeVisible();
     await expect(page.getByText(LISTING_TITLE).first()).toBeVisible();
   });
 });
