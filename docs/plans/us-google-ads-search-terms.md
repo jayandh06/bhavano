@@ -98,3 +98,11 @@ Applied, owner approved:
 
 Judge after 3–4 days (the 13 Dec check): impressions, spend, average CPC, share lost to rank, and whether the searches are still
 from owners.
+
+### Competitor sites added as negatives (2026-12-09, owner's request)
+
+63 phrase negatives for rival listing, rental-software and home-selling sites (148 → 211 campaign negatives), among them
+byowner, spokanebyowner, forsalebyowner, zumper, hotpads, rentlinx, turbotenant, avail, facebook, houzeo, opendoor and offerpad.
+None blocks an enabled keyword. Of the searches seen 1–9 Dec they catch "byowner com", "firstkey homes rentals", "for rent com",
+"hot pads rentals by owner", "rentlinx", "spokanebyowner com", "turbotenant rental listings" and "zumper rentals". A negative on
+"facebook" and similar also drops owners comparing us with that site; revisit if volume stays low.
