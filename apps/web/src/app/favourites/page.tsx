@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/home/PageHeader";
 import { GuestFavourites } from "@/components/home/GuestFavourites";
 import { sessionAccessToken } from "@/lib/session";
 import { spell } from "@/lib/marketCopy";
+import { LISTING_GRID_CLASS } from "@/lib/listingGrid";
 
 export default async function FavouritesPage({
   searchParams,
@@ -49,7 +50,7 @@ async function FavouritesGrid({ accessToken }: { accessToken: string }) {
   }
 
   return (
-    <div className="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))]">
+    <div className={LISTING_GRID_CLASS}>
       {favourites.map((item) => (
         <ListingCard key={item.id} item={item} />
       ))}

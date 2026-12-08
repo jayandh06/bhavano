@@ -7,6 +7,7 @@ import { Footer } from "@/components/home/Footer";
 import { PageHeader } from "@/components/home/PageHeader";
 import { ListingCard } from "@/components/home/ListingCard";
 import { Icon } from "@/components/home/Icon";
+import { LISTING_GRID_CLASS } from "@/lib/listingGrid";
 
 export default async function AgentStorefrontPage({
   params,
@@ -50,7 +51,7 @@ export default async function AgentStorefrontPage({
         ) : (
           // Not ListingGrid (which applies one cityName to every card) — an agent's listings
           // can genuinely span multiple cities, same reasoning as favourites/page.tsx.
-          <div className="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))]">
+          <div className={LISTING_GRID_CLASS}>
             {agent.listings.map((item) => (
               <ListingCard key={item.id} item={item} />
             ))}
