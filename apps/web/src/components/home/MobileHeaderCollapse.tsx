@@ -29,8 +29,12 @@ export function MobileHeaderCollapse({
   collapsedBar,
   drawer,
   searchBar,
+  phoneRow,
 }: {
   children: ReactNode;
+  /** Phones only: the in-flow one-row header shown at the top of the page (logo, city, search,
+   * Post ad), after the menu button this component adds. Replaces the full header's rows there. */
+  phoneRow: ReactNode;
   /** Sits to the right of the hamburger (and search icon) in the collapsed bar — logo + spacer +
    * Post ad. */
   collapsedBar: ReactNode;
@@ -53,12 +57,9 @@ export function MobileHeaderCollapse({
       // not merely whenever the sentinel is out of view.
       const nextCollapsed = !entry.isIntersecting && entry.boundingClientRect.top < 0;
       setCollapsed(nextCollapsed);
-      // The drawer/search panel only live inside the collapsed bar, so scrolling back up must
-      // dismiss them.
-      if (!nextCollapsed) {
-        setMenuOpen(false);
-        setSearchOpen(false);
-      }
+      // The search panel only lives inside the collapsed bar, so scrolling back up dismisses it.
+      // The drawer opens from either bar, so it stays.
+      if (!nextCollapsed) setSearchOpen(false);
     });
     io.observe(el);
     return () => io.disconnect();
@@ -115,6 +116,15 @@ export function MobileHeaderCollapse({
         * to this wrapper's ~150px height and unpinning it as soon as you scroll (the util bar
         * scrolling away while identity/search/tabs stay put is the behaviour this restores on
         * desktop). On a phone the header is not sticky at all (see Header.tsx). */}
+      {/* Phones: the whole header in one in-flow row. `relative` positions MobileInlineSearch's
+        * expanded field over the row. 56px tall, the same at first paint and after hydration. */}
+      <div className="sm:hidden bg-[image:var(--trellis-head),linear-gradient(180deg,var(--surface),var(--bg))]">
+        <div className="relative px-4 h-14 flex items-center gap-1.5">
+          <MenuButton open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+          {phoneRow}
+        </div>
+      </div>
+
       <div className="contents">{children}</div>
 
       {/* Marks the bottom of the header: when it scrolls above the viewport the bar takes over. */}
@@ -126,18 +136,13 @@ export function MobileHeaderCollapse({
         }`}
       >
         <div className="max-w-[1280px] mx-auto px-4 flex items-center gap-2.5 h-[52px]">
-          <button
-            type="button"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
+          <MenuButton
+            open={menuOpen}
             onClick={() => {
               setMenuOpen((o) => !o);
               setSearchOpen(false);
             }}
-            className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-border bg-surface-alt text-text text-[19px] cursor-pointer"
-          >
-            <Icon name={menuOpen ? "close" : "menu"} />
-          </button>
+          />
           <button
             type="button"
             aria-label={searchOpen ? "Close search" : "Search"}
@@ -157,32 +162,50 @@ export function MobileHeaderCollapse({
           <div className="border-t border-border px-4 py-2.5">{searchBar}</div>
         )}
 
-        {menuOpen && (
-          <>
-            {/* Scrim — dims the page and is the tap target to dismiss. Starts under the 52px bar
-              * so the bar and its ✕ stay visible and tappable above it. */}
-            <div
-              aria-hidden
-              onClick={() => setMenuOpen(false)}
-              className="fixed inset-x-0 top-[52px] bottom-0 z-40 bg-black/35 animate-[scrimIn_0.2s_ease-out]"
-            />
-            {/* A panel, not a takeover — ~84vw capped at 19rem, so a strip of the page stays
-              * visible and it reads as a menu over content. Height follows its content (it only
-              * scrolls if that would overflow the viewport), so it ends where the menu ends
-              * rather than running a bare column to the bottom of the screen. Delegated close:
-              * activating any link inside navigates, so the panel goes with it; the city picker
-              * / account rows are buttons, not <a>, so those leave it open. */}
-            <div
-              onClick={(e) => {
-                if ((e.target as HTMLElement).closest("a")) setMenuOpen(false);
-              }}
-              className="fixed left-0 top-[52px] z-40 w-[19rem] max-w-[84vw] max-h-[calc(100dvh-52px)] overflow-y-auto overscroll-contain bg-surface border-r border-b border-border rounded-br-2xl shadow-[6px_8px_28px_rgba(0,0,0,0.18)] px-3 py-3 flex flex-col gap-0.5 animate-[drawerInLeft_0.2s_ease-out] motion-reduce:animate-none"
-            >
-              {drawer}
-            </div>
-          </>
-        )}
       </div>
+
+      {/* Opens from either the in-flow phone row or the collapsed bar, so it is outside both and
+        * full height from the top, with its own close button. */}
+      {menuOpen && (
+        <div className="sm:hidden">
+          <div
+            aria-hidden
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 z-50 bg-black/35 animate-[scrimIn_0.2s_ease-out]"
+          />
+          {/* Delegated close: activating any link inside navigates, so the panel goes with it; the
+            * city picker / account rows are buttons, not <a>, so those leave it open. */}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a")) setMenuOpen(false);
+            }}
+            className="fixed left-0 top-0 z-50 w-[19rem] max-w-[84vw] h-dvh overflow-y-auto overscroll-contain bg-surface border-r border-border shadow-[6px_8px_28px_rgba(0,0,0,0.18)] px-3 pb-4 flex flex-col gap-0.5 animate-[drawerInLeft_0.2s_ease-out] motion-reduce:animate-none"
+          >
+            <div className="flex items-center justify-between h-14 px-1 shrink-0">
+              <span className="font-lora font-bold text-xl text-green">Bhavano</span>
+              <MenuButton open onClick={() => setMenuOpen(false)} />
+            </div>
+            {drawer}
+          </div>
+        </div>
+      )}
     </>
+  );
+}
+
+function MenuButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={open ? "Close menu" : "Open menu"}
+      aria-expanded={open}
+      onClick={onClick}
+      className="shrink-0 w-10 h-10 flex items-center justify-center rounded-lg border border-border bg-surface-alt text-text text-[19px] cursor-pointer"
+    >
+      <Icon name={open ? "close" : "menu"} />
+    </button>
   );
 }

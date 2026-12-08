@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Area, ListingCategory } from "@bhavano/types";
 import type { HomeTabValue } from "@/lib/homeCategories";
@@ -150,7 +150,7 @@ export function FilterPanel({ children }: { children: ReactNode }) {
 
   return (
     // Its own surface-alt panel rather than sitting directly on the page bg — this is a distinct control surface (narrowing the results below), not page content.
-    <div className="flex gap-2.5 mb-3 flex-wrap items-start bg-surface-alt border border-border rounded-xl p-2.5">
+    <PanelBox>
       <div className="flex gap-2.5 flex-wrap">{children}</div>
       <div className="ml-auto flex items-center gap-2 self-center">
         {issue && <span className="text-[12px] text-muted">{issue}</span>}
@@ -172,6 +172,24 @@ export function FilterPanel({ children }: { children: ReactNode }) {
           Apply
         </button>
       </div>
+    </PanelBox>
+  );
+}
+
+/** The panel opens in the flow, under the Filters row. On a phone that row can be pinned to the
+ * top while the page is scrolled far down, so the panel would open above the screen; scroll it
+ * into view (below the 52px bar and the pinned row) when that happens. */
+function PanelBox({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top;
+    if (top < 110) window.scrollBy({ top: top - 116 });
+  }, []);
+  return (
+    <div ref={ref} className="flex gap-2.5 mb-3 flex-wrap items-start bg-surface-alt border border-border rounded-xl p-2.5">
+      {children}
     </div>
   );
 }
