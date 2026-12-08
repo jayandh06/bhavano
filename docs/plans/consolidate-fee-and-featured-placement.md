@@ -30,7 +30,8 @@ options, but the choice was thrown away and only the fee charged.
   featuring", confirmed in the recovery dialog). **A skip lasts only for that visit to Preview (changed 2026-12-06,
   owner's decision):** every time the seller arrives on Preview, from a new form, a category change, a restored draft or
   after going back to edit, Featured 15 days is selected again with the platform fee, and the Pay button sums both. Drafts
-  therefore do not record a skip. With `allowSkippingBoost` off, the
+  therefore do not record a skip. Deployed to India web 2026-12-08, `sha-cea6246a`;
+  not checked in a browser after the deploy; US web not deployed. With `allowSkippingBoost` off, the
   default duration is selected and cannot be removed, as before. **The apps do the same from the next store
   release** (Android and iPhone; on iPhone only where the category has an App Store Featured product, and the
   combined fee-and-Featured products must be submitted with that build).
