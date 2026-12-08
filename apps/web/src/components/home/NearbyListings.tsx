@@ -2,6 +2,7 @@ import type { NearbyListingsDto } from "@bhavano/types";
 import { formatDistance, nearbyFacts } from "@/lib/nearbyCopy";
 import { buildMarket } from "@/lib/marketRobots";
 import { ListingCard } from "./ListingCard";
+import { LISTING_GRID_CLASS } from "@/lib/listingGrid";
 
 /** What is on offer around an area that has few listings of its own. Server-rendered, and kept apart from the area's own grid: these
  * homes are somewhere else, and each card says how far. No structured data, and the page stays `noindex` (docs/plans/area-nearby-listings.md). */
@@ -19,7 +20,7 @@ export function NearbyListings({ nearby, areaName }: { nearby: NearbyListingsDto
           </p>
         ))}
       </div>
-      <div className="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))]">
+      <div className={LISTING_GRID_CLASS}>
         {nearby.items.map(({ listing, distanceKm }) => (
           <div key={listing.id}>
             <div className="text-[12px] font-bold text-muted mb-1.5">
