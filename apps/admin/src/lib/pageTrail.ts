@@ -338,6 +338,14 @@ export function publicPath(path: string, marketId: MarketId = "in"): string {
   return marketPath(marketId, path);
 }
 
+/** The public site's address on this machine: PUBLIC_SITE_URL (server-only; e.g.
+ * http://localhost:3000 in development) or the live site. For links the admin must open on the
+ * right environment, such as "View as user", where a dev admin would otherwise land on production. */
+export function publicSiteUrl(path: string, marketId: MarketId = "in"): string {
+  const base = (typeof process !== "undefined" && process.env.PUBLIC_SITE_URL) || SITE_URL;
+  return `${base.replace(/\/$/, "")}${publicPath(path, marketId)}`;
+}
+
 /** The address of a stored path on this market's public site. */
 export function publicUrl(path: string, marketId: MarketId = "in"): string {
   return `${SITE_URL}${publicPath(path, marketId)}`;

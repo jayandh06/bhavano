@@ -2591,3 +2591,46 @@ export interface ClientErrorInput {
    * `CreateClientErrorDto.ip` for why. Mobile calls the BFF directly and never sets this. */
   ip?: string;
 }
+
+/** "View as user": staff seeing the web site or app exactly as one user does, read-only. See
+ * docs/plans/admin-view-as-user.md. */
+export type ImpersonationPlatform = "web" | "app";
+
+/** The `code` of the 403 a viewing session gets for anything but a read. */
+export const IMPERSONATION_READ_ONLY_CODE = "IMPERSONATION_READ_ONLY";
+
+/** Answer to `POST /admin/users/:id/impersonate`: a one-time code, valid ~2 minutes, that the web
+ * site or app exchanges for the session. Never the token itself, so nothing long-lived ends up in
+ * a URL, browser history or a photo of a QR code. */
+export interface StartImpersonationResponse {
+  sessionId: string;
+  code: string;
+  codeExpiresAt: string;
+}
+
+/** Answer to `POST /auth/impersonation/exchange`. */
+export interface ImpersonationExchangeResponse {
+  accessToken: string;
+  user: AuthUser;
+  sessionId: string;
+  /** The staff member viewing, for the banner. */
+  adminName: string | null;
+  expiresAt: string;
+}
+
+/** One row of the admin user page's "Viewed by staff" list. */
+export interface ImpersonationSessionDto {
+  id: string;
+  adminId: string;
+  adminName: string | null;
+  reason: string;
+  platform: ImpersonationPlatform;
+  createdAt: string;
+  /** Null while the handoff code has not been used. */
+  startedAt: string | null;
+  expiresAt: string | null;
+  endedAt: string | null;
+  endedBy: string | null;
+  /** Started, not ended, not expired. */
+  active: boolean;
+}

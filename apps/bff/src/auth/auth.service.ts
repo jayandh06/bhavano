@@ -33,6 +33,7 @@ import type {
 import { PrismaService } from '../prisma/prisma.service';
 import { hashIdentifier } from '../common/identifier-hash';
 import type { User } from '@prisma/client';
+import { toAuthUser } from './auth-user';
 import { OtpService } from './otp.service';
 import { Msg91Provider } from '../notifications/providers/msg91.provider';
 import { MARKET } from '../market/market-config';
@@ -120,15 +121,7 @@ function acquisitionCreateFields(visit?: VisitContext) {
   };
 }
 
-function toAuthUser(user: User): AuthUser {
-  return {
-    id: user.id,
-    phone: user.phone ?? undefined,
-    email: user.email ?? undefined,
-    name: user.name ?? undefined,
-    role: user.role,
-  };
-}
+export { toAuthUser };
 
 /** Comma-separated allowlist env vars — there's no admin invite/signup flow, so matching
  * one of these on login is how the first (and any subsequent) admin accounts get created. */

@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
-import { loginWithGoogle, refreshSession, verifyOtp, type VisitContext } from "@/lib/bff";
+import { exchangeImpersonation, loginWithGoogle, refreshSession, verifyOtp, type VisitContext } from "@/lib/bff";
 import { isAccessTokenDueForRenewal } from "@/lib/session";
 
 /** Pulls VisitContext fields back out of a Credentials provider's `credentials` — the flat
@@ -41,16 +41,33 @@ declare module "next-auth" {
     // in AuthGateProvider) from ones that don't (Google's redirect flow has no such moment on the
     // client — see SignupConversionTracker).
     provider?: string;
+    /** Set while staff are viewing the site as this user ("View as user"): every BFF call is
+     * read-only and the session ends at `expiresAt`. See docs/plans/admin-view-as-user.md. */
+    impersonation?: Impersonation;
   }
   interface User {
     accessToken?: string;
     isNewUser?: boolean;
+    impersonation?: Impersonation;
   }
+}
+
+export interface Impersonation {
+  sessionId: string;
+  adminName: string | null;
+  /** Epoch ms. */
+  expiresAt: number;
 }
 
 // The "next-auth/jwt" subpath's types pull in a currently-mismatched @auth/core
 // version in this workspace — avoid importing it and just extend the token shape locally.
-type TokenWithAccessToken = { sub?: string; accessToken?: string; isNewUser?: boolean; provider?: string };
+type TokenWithAccessToken = {
+  sub?: string;
+  accessToken?: string;
+  isNewUser?: boolean;
+  provider?: string;
+  impersonation?: Impersonation;
+};
 
 /** The US build shares the host www.bhavano.com with India, so its sign-in cookies get their own names; otherwise signing in on one
  * would be sent to (and rejected by) the other. India keeps Auth.js's defaults. Set AUTH_URL to the /us auth route for the US build. */
@@ -118,6 +135,29 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         };
       },
     }),
+    // "View as user": the admin site hands staff a one-time code; the BFF swaps it for a 60-minute,
+    // read-only token as the user. See docs/plans/admin-view-as-user.md.
+    Credentials({
+      id: "impersonation",
+      name: "View as user",
+      credentials: { code: { label: "Code", type: "text" } },
+      async authorize(credentials) {
+        const code = credentials?.code as string | undefined;
+        if (!code) return null;
+        const session = await exchangeImpersonation(code);
+        return {
+          id: session.user.id,
+          name: session.user.name ?? session.user.phone ?? session.user.email,
+          email: session.user.email,
+          accessToken: session.accessToken,
+          impersonation: {
+            sessionId: session.sessionId,
+            adminName: session.adminName,
+            expiresAt: new Date(session.expiresAt).getTime(),
+          },
+        };
+      },
+    }),
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
@@ -127,10 +167,15 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
     async jwt({ token, user, account, trigger }) {
       const t = token as TokenWithAccessToken;
 
+      // A viewing session ends with its token: drop the whole session rather than keep a cookie
+      // whose BFF token now gets 401s. Returning null clears the session cookie.
+      if (t.impersonation && t.impersonation.expiresAt <= Date.now()) return null;
+
       // Only on an explicit update (renewSessionAction): a server component's auth() call runs this
       // callback too, but can't write the renewed token back to the cookie.
       if (trigger === "update") {
-        if (t.accessToken && isAccessTokenDueForRenewal(t.accessToken)) {
+        // A viewing session is never renewed; it just ends after its hour.
+        if (t.accessToken && !t.impersonation && isAccessTokenDueForRenewal(t.accessToken)) {
           try {
             t.accessToken = (await refreshSession(t.accessToken)).accessToken;
           } catch {
@@ -148,6 +193,7 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         t.accessToken = user.accessToken;
         t.sub = user.id;
         t.isNewUser = user.isNewUser;
+        t.impersonation = user.impersonation;
         return token;
       }
 
@@ -175,6 +221,7 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
       session.accessToken = t.accessToken;
       session.isNewUser = t.isNewUser;
       session.provider = t.provider;
+      session.impersonation = t.impersonation;
       if (t.sub) session.user.id = t.sub;
       return session;
     },

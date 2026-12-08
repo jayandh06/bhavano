@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
+import { ImpersonationModule } from './impersonation/impersonation.module';
 import { ListingsModule } from './listings/listings.module';
 import { SchoolsModule } from './schools/schools.module';
 import { LocationsModule } from './locations/locations.module';
@@ -53,6 +54,7 @@ import { LoggingModule } from './logging/logging.module';
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 20 }]),
     PrismaModule,
+    ImpersonationModule,
     ListingsModule,
     LocationsModule,
     SchoolsModule,

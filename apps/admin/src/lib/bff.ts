@@ -29,6 +29,9 @@ import type { PostEntrySource } from "@bhavano/types/postEntry";
 import type { NotificationDaySummaryDto, NotificationLogEntryDto } from "@bhavano/types/notificationLog";
 import type {
   AdminConversationRowsPage,
+  ImpersonationPlatform,
+  ImpersonationSessionDto,
+  StartImpersonationResponse,
   AdminConversationsPage,
   AdminDiscountCodesPage,
   AdminListingsPage,
@@ -423,6 +426,28 @@ export function deleteListing(accessToken: string, id: string): Promise<void> {
  * BFF AdminService.deleteUser. Rejected for admin accounts. */
 export function deleteUser(accessToken: string, id: string): Promise<void> {
   return authedBffFetch(accessToken, `/admin/users/${id}`, { method: "DELETE" });
+}
+
+/** "View as user": a one-time code (2 minutes) the public site exchanges for a read-only,
+ * 60-minute session as this user. See docs/plans/admin-view-as-user.md. */
+export function startImpersonation(
+  accessToken: string,
+  userId: string,
+  input: { reason: string; platform: ImpersonationPlatform },
+): Promise<StartImpersonationResponse> {
+  return authedBffFetch(accessToken, `/admin/users/${encodeURIComponent(userId)}/impersonate`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+/** The user page's "Viewed by staff" list, newest first. */
+export function fetchImpersonations(accessToken: string, userId: string): Promise<ImpersonationSessionDto[]> {
+  return authedBffFetch(accessToken, `/admin/users/${encodeURIComponent(userId)}/impersonations`);
+}
+
+export function endImpersonation(accessToken: string, sessionId: string): Promise<void> {
+  return authedBffFetch(accessToken, `/admin/impersonations/${encodeURIComponent(sessionId)}/end`, { method: "POST" });
 }
 
 /** Combines two accounts an admin has judged to belong to the same person — see BFF

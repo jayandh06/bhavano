@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { sessionCookieOptions } from "@/lib/sessionCookie";
 import { cookieName } from "@/lib/cookieNames";
+import { VIEWING_AS_COOKIE } from "@/lib/viewingAs";
 
 const SESSION_COOKIE = cookieName("bhavano_sid");
 const BFF_URL = process.env.BFF_INTERNAL_URL ?? "http://localhost:4000";
@@ -16,7 +17,10 @@ const BFF_URL = process.env.BFF_INTERNAL_URL ?? "http://localhost:4000";
  * Always 204: a dropped analytics write must never surface on the visitor's screen.
  */
 export async function POST(request: Request): Promise<NextResponse> {
-  const sessionId = (await cookies()).get(SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  // Staff viewing as a user: not a page view by anyone (see lib/viewingAs.ts).
+  if (jar.has(VIEWING_AS_COOKIE)) return new NextResponse(null, { status: 204 });
+  const sessionId = jar.get(SESSION_COOKIE)?.value;
   if (!sessionId) return new NextResponse(null, { status: 204 });
 
   let body: { path?: unknown; query?: unknown };

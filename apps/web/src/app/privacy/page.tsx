@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
   const metaAds = !!process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="6 December 2026">
+    <StaticPageLayout title="Privacy Policy" updated="8 December 2026">
       <PageSection heading="Who processes your data">
         <p className="m-0">
           {entityOperatorSentence()} {LEGAL_ENTITY.legalName} is the data fiduciary responsible for the personal
@@ -130,7 +130,12 @@ export default async function PrivacyPage() {
             ask how posting an ad went and keep your answer, with the ad it is about, to improve the posting form (we contact you
             about it only if you tick the box that allows it);
           </li>
-          <li>moderate content, prevent fraud and abuse, and enforce our Terms of Service.</li>
+          <li>moderate content, prevent fraud and abuse, and enforce our Terms of Service;</li>
+          <li>
+            look into a problem you report, or one we notice with your account: authorised Bhavano staff can view the
+            website as you see it, including your listings, messages, saved items and purchases. They can only look, not
+            change, send or buy anything as you, and we keep a record of who viewed your account, when and why.
+          </li>
         </ul>
       </PageSection>
 
