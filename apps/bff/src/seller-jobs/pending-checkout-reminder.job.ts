@@ -37,6 +37,15 @@ export const FOLLOW_UP_STAGES = [
   { stage: 3, kind: 'pending_checkout_reminder_3', after: 'pending_checkout_reminder_2', minHours: 48, maxHours: 96 },
 ] as const;
 
+/** Every stage re-checks this at send time. An ad an admin published is no longer
+ * `pending_checkout`; one an admin flagged (rejected) or deactivated, or that the owner marked
+ * sold/rented, is not something to ask the seller to finish. */
+const STILL_WAITING = {
+  publishState: 'pending_checkout',
+  status: 'active',
+  moderationState: 'approved',
+} satisfies Prisma.ListingWhereInput;
+
 /** Reminders go out between 09:00 and 21:00 market time only; a run outside that sends nothing, and
  * the next daytime run picks the same ads up (every stage's window is wider than the night). */
 const SEND_FROM_HOUR = 9;
@@ -87,9 +96,9 @@ export class PendingCheckoutReminderJob {
 
     // Stage 1: the first reminder, 3h after the ad was saved.
     await this.sendStage(1, REMINDER_KIND, {
-      // Current state, not a snapshot — a listing paid for in the meantime is naturally
-      // excluded without this job needing to know anything about Payment rows.
-      publishState: 'pending_checkout',
+      // Current state, not a snapshot — a listing paid for (or published by an admin) in the
+      // meantime is naturally excluded without this job needing to know anything about Payment rows.
+      ...STILL_WAITING,
       // The dedup check below prevents a double-send, not this filter; the 7-day floor only
       // stops a late first reminder for a long-abandoned ad (see MAX_AGE_DAYS).
       createdAt: { lte: cutoff, gte: oldest },
@@ -98,7 +107,7 @@ export class PendingCheckoutReminderJob {
 
     for (const s of FOLLOW_UP_STAGES) {
       await this.sendStage(s.stage, s.kind, {
-        publishState: 'pending_checkout',
+        ...STILL_WAITING,
         AND: [
           {
             notificationLogs: {

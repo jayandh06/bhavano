@@ -52,6 +52,8 @@ describe('PendingCheckoutReminderJob', () => {
       expect.objectContaining({
         where: {
           publishState: 'pending_checkout',
+          status: 'active',
+          moderationState: 'approved',
           createdAt: { lte: cutoff, gte: oldest },
           notificationLogs: { none: { kind: 'pending_checkout_reminder' } },
         },
@@ -160,6 +162,8 @@ describe('PendingCheckoutReminderJob', () => {
     expect(calls).toHaveLength(3);
     expect(calls[1].where).toEqual({
       publishState: 'pending_checkout',
+      status: 'active',
+      moderationState: 'approved',
       AND: [
         {
           notificationLogs: {
@@ -174,6 +178,8 @@ describe('PendingCheckoutReminderJob', () => {
     });
     expect(calls[2].where).toEqual({
       publishState: 'pending_checkout',
+      status: 'active',
+      moderationState: 'approved',
       AND: [
         {
           notificationLogs: {

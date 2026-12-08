@@ -153,8 +153,10 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
 - `PendingCheckoutReminderJob` (same hourly run) now sends three stages. Stage 1 is unchanged (3 h to 7 days after
   `createdAt`). **Stage 2** (`pending_checkout_reminder_2`) goes when the stage-1 log row is 21–48 h old; **stage 3**
   (`pending_checkout_reminder_3`) when the stage-2 row is 48–96 h old. So a stage only follows one that actually
-  reached the seller, and ads reminded long ago (before this existed) get no follow-up. Ad still `pending_checkout`
-  is the only stop condition; publishing or deleting it ends the sequence.
+  reached the seller, and ads reminded long ago (before this existed) get no follow-up. Each stage re-checks at
+  send time that the ad is still `pending_checkout`, `status: active` and `moderationState: approved`: publishing
+  (by the seller or an admin's force-publish), deleting, an admin flag (reject) or deactivation, or the owner marking it
+  sold/rented ends the sequence (stop rule added 2026-12-08).
 - **Quiet hours:** no stage sends before 09:00 or from 21:00 market time; the next daytime run catches up.
 - **Email:** new folders `preview-saved-reminder-2/-3` and `pending-checkout-reminder-2/-3`. Stage 2: "Featured is
   optional" for a preview, "try UPI, card or net banking" after a started payment. Stage 3: last reminder, with the
