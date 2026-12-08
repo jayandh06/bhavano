@@ -1,6 +1,15 @@
 # Desktop and mobile web layout: using the space better
 
-Status: **Phase 1 (PR #242) and phase 3 built 2026-12-08, neither merged nor deployed yet.** Phases 2, 4, 5, 6 are proposals. See "Phase 1 results" and "Phase 3 results".
+Status: **Phases 1 (PR #242) and 3 (PR #245) deployed to India and US on 2026-12-08, image `sha-9320965e`.**
+Phases 2, 4, 5, 6 are proposals. See "Phase 1 results" and "Phase 3 results".
+
+Deploy note: master at the time also had #243 (owner channel off switches), which needs a bff migration
+first, so the web image was built from branch `deploy/responsive-layout-web` = master before #243
+(4eb3db6b) + #242 + #245. The next web deploy from master brings #243's web part along; deploy its bff
+and migration first. Checked live after the deploy: India and US home, browse and API health 200;
+`/bengaluru/buy/apartment` has the 4-column grid; a listing page shows the mosaic and sticky panel at
+1440×900 with CLS 0. Fixed after: wide mosaic tiles (2–4 photos) asked for a 320px image for a ~600px
+slot (PR "Sharper wide tiles…"); not in `sha-9320965e`.
 
 Builds on, and must not contradict:
 - [homepage-modernization.md](homepage-modernization.md): SEO guardrails and the performance budget
