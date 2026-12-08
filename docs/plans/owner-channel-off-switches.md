@@ -1,6 +1,9 @@
 # Owner on/off switches for WhatsApp, SMS and email
 
-Status: **built 2026-12-08, not yet deployed.** Extends [`owner-notification-channel-preferences.md`](owner-notification-channel-preferences.md)
+Status: **built 2026-12-08 (PR 243, `56524fcd`). India: bff (with the migration) and web deployed 2026-12-08 about 08:13 IST, `sha-56524fcd`.
+US: bff deployed with the migration 2026-12-08 about 08:16 IST, `sha-56524fcd`; US web was not redeployed for this (it runs `9320965e`,
+deployed minutes earlier for the listing-page layout, which predates this change; the US has no alert card, so nothing is missing). Admin not
+redeployed on either stack (no admin change).** Extends [`owner-notification-channel-preferences.md`](owner-notification-channel-preferences.md)
 (which listed "a way to switch a channel off entirely" as not built) and applies to the reminders in
 [`unpublished-preview-reminder-sequence.md`](unpublished-preview-reminder-sequence.md). No URL or SEO change (Profile and Account are signed-in pages).
 

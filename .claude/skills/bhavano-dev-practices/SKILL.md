@@ -61,7 +61,10 @@ Migrations must be additive/backward-compatible with the running code; there is 
 - Images are built by GitHub Actions (`build-images.yml`, native arm64) and pulled by the server via
   `scripts/deploy-from-registry.ps1`. **Never `docker build` / `compose up --build` on a prod host** (took India down 2026-10-14).
 - India: `.\scripts\deploy-from-registry.ps1 -Services web -SkipMigrate` (env `BHAVANO_EC2_HOST`, `BHAVANO_EC2_SSH_KEY`).
-- US: same script with `-Stack us -Ec2Host <US app EIP> -SshKey <US pem>`. US `web` = image `bhavano-web-us`; `bff`/`admin` shared.
+- US: same script with `-Stack us -Ec2Host <US app EIP> -SshKey <US pem>`. US `web` = image `bhavano-web-us` (build it with
+  `-f services=web-us`); `bff`/`admin` shared. Deploy India first, then the US; each stack migrates its own database. Full steps:
+  "US deploy, step by step" in deploy.md.
+- Check what is live on each stack before deploying; the US often lags and a deploy may carry more than your change.
 - Deploy what is on `master` (or a pushed commit via `-Tag sha-<8>`); uncommitted work is never deployed.
 - Afterwards verify health (`https://api.bhavano.com/health`, the changed page) and report tag, services, and result.
 
