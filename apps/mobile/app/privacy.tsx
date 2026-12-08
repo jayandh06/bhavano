@@ -31,7 +31,7 @@ function PrivacyContent() {
   );
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="6 December 2026">
+    <StaticPageLayout title="Privacy Policy" updated="8 December 2026">
       <PageSection heading="Who processes your data">
         <P>
           {entityOperatorSentence()} {LEGAL_ENTITY.legalName} is the data fiduciary responsible for the personal
@@ -121,7 +121,12 @@ function PrivacyContent() {
             us;
           </Bullet>
           <Bullet>understand how the Platform is used and measure how well our advertising works;</Bullet>
-          <Bullet>moderate content, prevent fraud and abuse, and enforce our Terms of Service.</Bullet>
+          <Bullet>moderate content, prevent fraud and abuse, and enforce our Terms of Service;</Bullet>
+          <Bullet>
+            look into a problem you report, or one we notice with your account: authorised Bhavano staff can view the
+            website as you see it, including your listings, messages, saved items and purchases. They can only look, not
+            change, send or buy anything as you, and we keep a record of who viewed your account, when and why.
+          </Bullet>
         </View>
       </PageSection>
 

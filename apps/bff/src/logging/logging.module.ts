@@ -42,6 +42,11 @@ function istTimestamp(): string {
           customProps: (req: RequestWithUser) => ({
             userId: req.user?.id ?? null,
             role: req.user?.role ?? null,
+            // Staff viewing as this user: every request they make is attributable to them.
+            // See docs/plans/admin-view-as-user.md.
+            ...(req.user?.impersonatedBy
+              ? { impersonatedBy: req.user.impersonatedBy, impersonationSessionId: req.user.impersonationSessionId }
+              : {}),
           }),
           customLogLevel: (_req: IncomingMessage, res: ServerResponse, err?: Error) => {
             if (err || res.statusCode >= 500) return 'error';

@@ -22,6 +22,8 @@ import type {
   FetchedPairDto,
   PlacesFetchLogPage,
   ImportOutreachContactsResult,
+  ImpersonationSessionDto,
+  StartImpersonationResponse,
   ListingDetailDto,
   ListingEditLogPage,
   ListingEngagementPage,
@@ -57,6 +59,8 @@ import { AdminGuard } from '../auth/guards/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/guards/auth.guard';
 import { AdminService } from './admin.service';
+import { ImpersonationService } from '../impersonation/impersonation.service';
+import { StartImpersonationDto } from '../impersonation/dto/impersonation.dto';
 import { GrantBoostDto } from './dto/grant-boost.dto';
 import { PaymentsService } from '../payments/payments.service';
 import { ListAdminListingsDto } from './dto/list-admin-listings.dto';
@@ -157,6 +161,7 @@ export class AdminController {
     private readonly postForm: PostFormService,
     private readonly referralsAdmin: ReferralsAdminService,
     private readonly payments: PaymentsService,
+    private readonly impersonation: ImpersonationService,
   ) {}
 
   @Get('listings')
@@ -485,6 +490,30 @@ export class AdminController {
   @Get('users/search')
   searchUsers(@Query() query: SearchUsersDto): Promise<ListingOwnerDto[]> {
     return this.adminService.searchUsers(query.q, query.limit);
+  }
+
+  /** "View as user": a one-time code the web site or app exchanges for a read-only, 60-minute
+   * session as this user. See docs/plans/admin-view-as-user.md. */
+  @Post('users/:id/impersonate')
+  startImpersonation(
+    @Param('id') id: string,
+    @Body() dto: StartImpersonationDto,
+    @CurrentUser() admin: RequestUser,
+  ): Promise<StartImpersonationResponse> {
+    return this.impersonation.start(admin.id, id, dto.reason, dto.platform);
+  }
+
+  /** The user page's "Viewed by staff" list, newest first. */
+  @Get('users/:id/impersonations')
+  listImpersonations(@Param('id') id: string): Promise<ImpersonationSessionDto[]> {
+    return this.impersonation.listForUser(id);
+  }
+
+  @Post('impersonations/:sessionId/end')
+  @HttpCode(200)
+  async endImpersonation(@Param('sessionId') sessionId: string): Promise<{ success: true }> {
+    await this.impersonation.end(sessionId, 'admin');
+    return { success: true };
   }
 
   @Get('users/:id/activity')

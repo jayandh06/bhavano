@@ -24,6 +24,7 @@ import type {
   AgentStorefrontDto,
   Area,
   AuthSession,
+  ImpersonationExchangeResponse,
   BoostPricingPreviewDto,
   City,
   ClaimSource,
@@ -906,6 +907,17 @@ export function linkPhone(accessToken: string, phone: string, code: string): Pro
 /** A fresh BFF token for a still-valid one (see docs/plans/more-login-conversion.md). */
 export function refreshSession(accessToken: string): Promise<AuthSession> {
   return authedBffFetch(accessToken, "/auth/refresh", { method: "POST" });
+}
+
+/** "View as user": swaps the one-time code from the admin site for a read-only session as that
+ * user. See docs/plans/admin-view-as-user.md. */
+export function exchangeImpersonation(code: string): Promise<ImpersonationExchangeResponse> {
+  return bffFetch("/auth/impersonation/exchange", { method: "POST", body: JSON.stringify({ code }) });
+}
+
+/** "End" in the viewing banner. */
+export function endImpersonation(accessToken: string): Promise<{ success: true }> {
+  return authedBffFetch(accessToken, "/auth/impersonation/end", { method: "POST" });
 }
 
 /** No server-side session to end — this only exists so the BFF gets a logout signal to log
