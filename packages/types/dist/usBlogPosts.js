@@ -12,6 +12,7 @@ exports.newestFirst = newestFirst;
 const blogPosts_1 = require("./blogPosts");
 const PUBLISHED = "2026-12-01";
 const FSBO_PUBLISHED = "2026-12-08";
+const LANDLORD_PUBLISHED = "2026-12-08";
 const NOT_ADVICE = "General information, not legal or financial advice. Rules differ by state and city, so check the ones where the property is.";
 exports.US_POSTS = [
     {
@@ -1043,6 +1044,495 @@ exports.US_POSTS = [
             {
                 type: "p",
                 text: "For the rest of the process, see [how to review offers](/blog/reviewing-offers-when-selling-by-owner) and [how to sell a house without a realtor](/blog/how-to-sell-a-house-without-a-realtor).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    // For landlords, added 2026-12-08. Sources for the federal points (fair housing, reasonable accommodations, lead paint,
+    // IRS Publication 527) are in docs/plans/us-blog.md.
+    {
+        slug: "how-to-rent-out-your-house-first-time-landlord",
+        title: "How to rent out your house: a guide for first-time landlords",
+        description: "The steps to renting out a home for the first time: rules to check, getting the home ready, finding a tenant, the lease and running the rental.",
+        published: LANDLORD_PUBLISHED,
+        format: "Guide",
+        readingMinutes: 5,
+        body: [
+            {
+                type: "p",
+                text: "Renting out a home makes you a landlord, with legal duties that start before the first tenant moves in. Work through these steps in order and you will avoid most of the problems new landlords run into.",
+            },
+            { type: "h2", text: "1. Check what is allowed" },
+            {
+                type: "ul",
+                items: [
+                    "Your mortgage: some loans require you to live in the home or to tell the lender before renting it out.",
+                    "Your HOA or condo rules, which may limit rentals, lease lengths or the number of rented units.",
+                    "Your city or county: some require a rental license, registration or inspection before you rent.",
+                    "Your insurance: a homeowners policy usually does not cover a home rented to others. See [insurance, records and taxes](/blog/landlord-insurance-records-and-taxes).",
+                ],
+            },
+            { type: "h2", text: "2. Get the home ready" },
+            {
+                type: "ul",
+                items: [
+                    "Make it safe: working smoke and carbon monoxide alarms, locks on doors and windows, and safe heating, wiring and plumbing.",
+                    "Fix what a tenant would otherwise report in their first week.",
+                    "For a home built before 1978, prepare the federal lead paint disclosure. See [lead paint disclosure](/blog/lead-paint-disclosure-pre-1978-homes).",
+                ],
+            },
+            { type: "h2", text: "3. Set the rent and advertise" },
+            {
+                type: "p",
+                text: "Compare similar rentals nearby to set a fair rent, see [how to set the rent](/blog/how-to-set-the-rent-for-a-rental-property), then write an accurate listing and [post it](/post). Keep the wording about the home, not about who should live there. See [how to write a clear and fair listing](/blog/write-a-fair-and-clear-home-listing).",
+            },
+            { type: "h2", text: "4. Choose a tenant" },
+            {
+                type: "p",
+                text: "Write down your screening standards before the first inquiry and apply them to everyone. See [screening tenants fairly](/blog/screening-tenants-fairly).",
+            },
+            { type: "h2", text: "5. Sign the lease and hand over the keys" },
+            {
+                type: "ul",
+                items: [
+                    "Use a written lease that follows your state's rules. See [what to put in a residential lease](/blog/what-to-put-in-a-residential-lease).",
+                    "Collect the deposit and first rent as your state allows. See [security deposits](/blog/security-deposits-a-landlords-guide).",
+                    "Walk through the home together and record its condition. See [move-in and move-out inspections](/blog/move-in-and-move-out-inspections-for-landlords).",
+                ],
+            },
+            { type: "h2", text: "6. Run the rental" },
+            {
+                type: "p",
+                text: "Answer repair requests promptly, give notice before you enter, collect rent the same way every month and keep records of everything. If you cannot do this yourself, a licensed property manager can, for a fee; read their contract and how you can end it.",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "how-to-set-the-rent-for-a-rental-property",
+        title: "How to set the rent for your rental property",
+        description: "How landlords can set a fair, competitive rent from nearby rentals, the home's features and the costs of owning it, and when to review it.",
+        published: LANDLORD_PUBLISHED,
+        format: "How-to",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "The right rent fills the home quickly with a tenant who can afford it. Too high and the home sits empty, which costs you more than a slightly lower rent would. Too low and you lose income for the whole lease.",
+            },
+            { type: "h2", text: "Compare similar rentals" },
+            {
+                type: "ul",
+                items: [
+                    "Look at homes for rent nearby with the same type, bedrooms, bathrooms and size.",
+                    "Compare features: parking, laundry, outdoor space, heating and cooling, and condition.",
+                    "Note which utilities and services each rent includes, so you compare like with like.",
+                    "Watch how long listings stay up. A home still listed after several weeks is probably priced too high.",
+                ],
+            },
+            { type: "h2", text: "Know your costs" },
+            {
+                type: "ul",
+                items: [
+                    "Mortgage, property tax, insurance and HOA dues.",
+                    "Repairs and maintenance, and money set aside for big items like a roof or water heater.",
+                    "Utilities you pay, lawn care, snow removal and any management fees.",
+                    "Weeks with no tenant between leases.",
+                ],
+            },
+            {
+                type: "p",
+                text: "Your costs do not decide what renters will pay, but they tell you whether renting out the home makes sense at the rent the market supports.",
+            },
+            { type: "h2", text: "Check the rules" },
+            {
+                type: "ul",
+                items: [
+                    "Some cities and states limit how much or how often rent can be raised. Check before you set or raise it.",
+                    "If you accept housing vouchers, the housing agency reviews the rent for that unit.",
+                    "Charge the same rent and fees to every applicant for the same home.",
+                ],
+            },
+            { type: "h2", text: "Review it" },
+            {
+                type: "p",
+                text: "If inquiries are slow after the first couple of weeks, look again at the price and the listing. Before each renewal, compare rents again and give the notice of any increase that your lease and state law require.",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "what-to-put-in-a-residential-lease",
+        title: "What to put in a residential lease: a landlord's checklist",
+        description: "The terms a landlord's lease should cover, from rent and deposit to repairs, entry, pets and ending the lease, and what to leave out.",
+        published: LANDLORD_PUBLISHED,
+        format: "Checklist",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "A clear lease prevents most disputes. Many states publish rules on what a lease must include and what it may not, and some cities add their own. Start from a form written for your state, or have a local attorney prepare one, then check it covers the items below.",
+            },
+            { type: "h2", text: "The basics" },
+            {
+                type: "ul",
+                items: [
+                    "The names of the landlord and every adult tenant, and the address and unit.",
+                    "Start and end dates, or month-to-month terms, and what happens when the lease ends.",
+                    "Who may live in the home, and your rules on guests.",
+                ],
+            },
+            { type: "h2", text: "Money" },
+            {
+                type: "ul",
+                items: [
+                    "Rent, the due date, how to pay and where.",
+                    "Late fees and returned-payment fees, only as your state allows.",
+                    "The security deposit, where it is held and how it will be returned.",
+                    "Which utilities and services the tenant pays and which you pay.",
+                ],
+            },
+            { type: "h2", text: "Living in the home" },
+            {
+                type: "ul",
+                items: [
+                    "How to request repairs, and who handles which kinds of maintenance, such as lawn care, filters and snow.",
+                    "How much notice you give before entering, and for what reasons.",
+                    "Pets, smoking, noise, parking, subletting and changes to the home.",
+                    "Required disclosures, such as lead paint for homes built before 1978, and any your state or city adds.",
+                ],
+            },
+            { type: "h2", text: "Ending the lease" },
+            {
+                type: "ul",
+                items: [
+                    "The notice each side must give, and whether the lease renews automatically.",
+                    "What it costs to leave early, within what your state permits.",
+                    "Move-out condition and cleaning expectations.",
+                ],
+            },
+            { type: "h2", text: "Leave out" },
+            {
+                type: "p",
+                text: "Clauses your state does not allow, such as waiving the tenant's right to repairs or to a court hearing, usually cannot be enforced and can count against you. Treat all tenants the same way, and give each a signed copy.",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "security-deposits-a-landlords-guide",
+        title: "Security deposits: a landlord's guide to collecting and returning them",
+        description: "How landlords should take, hold, use and return a security deposit, and how to itemize deductions so that disputes are less likely.",
+        published: LANDLORD_PUBLISHED,
+        format: "Guide",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Security deposits cause more landlord and tenant disputes than almost anything else. Most states set rules on how much you may take, where you hold it, how fast you return it and what you may deduct, and the penalties for getting it wrong can be more than the deposit itself.",
+            },
+            { type: "h2", text: "Taking the deposit" },
+            {
+                type: "ul",
+                items: [
+                    "Check your state's limit on the amount, and whether pet deposits or last month's rent count toward it.",
+                    "Charge the same deposit to every tenant for the same home under the same standards.",
+                    "Give a written receipt, and the notice of where the deposit is held if your state requires one.",
+                    "Some states require a separate account or interest paid to the tenant. Check yours.",
+                ],
+            },
+            { type: "h2", text: "What you can usually deduct" },
+            {
+                type: "ul",
+                items: [
+                    "Unpaid rent and other charges due under the lease.",
+                    "Damage beyond normal wear and tear, such as holes in walls, broken fixtures or pet damage.",
+                    "Cleaning to return the home to its move-in condition, where your state allows it.",
+                ],
+            },
+            {
+                type: "p",
+                text: "Normal wear and tear, such as faded paint, light scuffs or carpet worn by ordinary use, generally cannot be charged to the tenant.",
+            },
+            { type: "h2", text: "Returning it" },
+            {
+                type: "ol",
+                items: [
+                    "Inspect the home soon after the tenant leaves, against your move-in record. See [move-in and move-out inspections](/blog/move-in-and-move-out-inspections-for-landlords).",
+                    "Ask the tenant for a forwarding address in writing.",
+                    "Return the deposit, or send an itemized list of deductions with receipts or estimates and the balance, within your state's deadline.",
+                    "Keep copies of everything you send and the proof it was sent.",
+                ],
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "move-in-and-move-out-inspections-for-landlords",
+        title: "Move-in and move-out inspections: how landlords should record condition",
+        description: "How to document a rental's condition at move-in and move-out with a checklist and photos, so that deposit decisions are fair and clear.",
+        published: LANDLORD_PUBLISHED,
+        format: "Checklist",
+        readingMinutes: 3,
+        body: [
+            {
+                type: "p",
+                text: "A good record of the home's condition on the day a tenant moves in is the best protection for both of you when they move out. Some states require a written move-in checklist; even where they do not, it is worth doing every time.",
+            },
+            { type: "h2", text: "At move-in" },
+            {
+                type: "ol",
+                items: [
+                    "Walk through every room with the tenant, using a written checklist.",
+                    "Note the condition of walls, floors, ceilings, windows, doors, appliances, fixtures, cabinets and outdoor areas.",
+                    "Take dated photos and videos, including close-ups of any existing damage.",
+                    "Test smoke and carbon monoxide alarms, locks, faucets, toilets, outlets, heating and cooling.",
+                    "Both sign the checklist, and give the tenant a copy and the photos.",
+                ],
+            },
+            { type: "h2", text: "During the tenancy" },
+            {
+                type: "p",
+                text: "Keep records of repair requests and the work done. If you inspect during the tenancy, give the notice your lease and state law require and record what you find the same way.",
+            },
+            { type: "h2", text: "At move-out" },
+            {
+                type: "ol",
+                items: [
+                    "Invite the tenant to walk through with you, if your state does not already require a pre-move-out inspection.",
+                    "Use the same checklist and take photos from the same angles.",
+                    "Compare each item with the move-in record and separate damage from normal wear and tear.",
+                    "Use the result for the deposit return. See [security deposits](/blog/security-deposits-a-landlords-guide).",
+                ],
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "landlord-repairs-and-tenant-repair-requests",
+        title: "Repairs and tenant requests: a landlord's responsibilities",
+        description: "What landlords usually must repair, how to handle repair requests and emergencies, and the notice to give before entering a rented home.",
+        published: LANDLORD_PUBLISHED,
+        format: "Guide",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "In most states, landlords must keep a rented home safe and fit to live in, whatever the lease says. Responding to repairs quickly also keeps good tenants and stops small problems from becoming expensive ones.",
+            },
+            { type: "h2", text: "What landlords usually must keep working" },
+            {
+                type: "ul",
+                items: [
+                    "The roof, walls, floors and structure, kept weathertight.",
+                    "Heat, hot and cold running water, plumbing and electrical systems.",
+                    "Smoke and carbon monoxide alarms, as your state and city require.",
+                    "Locks on doors and windows, and safe stairs and railings.",
+                    "Freedom from pests and hazards such as mold or lead paint, as local law defines them.",
+                ],
+            },
+            { type: "h2", text: "Handling requests" },
+            {
+                type: "ol",
+                items: [
+                    "Give tenants one clear way to report problems, and a separate number for emergencies.",
+                    "Acknowledge each request and say when it will be looked at.",
+                    "Deal with emergencies, such as no heat in winter, a major leak, a gas smell or no water, at once.",
+                    "Use licensed contractors where the work requires it, and keep invoices.",
+                    "Record what was reported, when, and what was done.",
+                ],
+            },
+            { type: "h2", text: "Entering the home" },
+            {
+                type: "p",
+                text: "Tenants have a right to privacy. Most states require reasonable notice before a landlord enters for repairs, inspections or showings, except in an emergency. Follow your state's rules and the notice terms in your lease.",
+            },
+            { type: "h2", text: "Never retaliate" },
+            {
+                type: "p",
+                text: "Raising the rent, cutting services or ending a tenancy because a tenant asked for repairs or complained to a housing inspector is against the law in most states.",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "assistance-animals-and-reasonable-accommodation-requests",
+        title: "Assistance animals and accommodation requests: what landlords should know",
+        description: "How a landlord should handle a tenant's request for a disability-related accommodation, including an animal in a no-pets home.",
+        published: LANDLORD_PUBLISHED,
+        format: "Explainer",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "The federal Fair Housing Act requires most housing providers to make reasonable accommodations in rules and policies when a person with a disability needs them to use and enjoy the home. A common example is allowing an animal that assists a tenant with a disability in a building that does not allow pets.",
+            },
+            { type: "h2", text: "Federal guidance has changed" },
+            {
+                type: "p",
+                text: "HUD withdrew its earlier guidance documents on assistance animals in 2025 and 2026. The Fair Housing Act itself has not changed, and many states have their own laws on assistance animals, some stricter than the federal rules. Check the current federal and state rules, or ask an attorney, before deciding a request.",
+            },
+            { type: "h2", text: "Handling a request" },
+            {
+                type: "ol",
+                items: [
+                    "Accept requests made in any form, spoken or written, by the tenant or someone acting for them.",
+                    "Respond promptly. A long delay can itself be treated as a denial.",
+                    "If the disability or the need is not obvious, you may generally ask for reliable information about the need, but not for a diagnosis or medical records.",
+                    "Consider each request on its own facts.",
+                    "Keep the information you receive confidential, and keep a record of the request and your decision.",
+                ],
+            },
+            { type: "h2", text: "When a request can be refused" },
+            {
+                type: "p",
+                text: "A request may be refused when it would impose an undue burden or fundamentally change your operations, or when a specific animal poses a direct threat or would cause serious damage, judged from its actual behavior rather than fears about its breed or type. Offer to talk about alternatives before saying no.",
+            },
+            {
+                type: "p",
+                text: "Accommodation requests are part of fair housing. See [screening tenants fairly](/blog/screening-tenants-fairly).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "collecting-rent-and-handling-late-payments",
+        title: "Collecting rent and handling late payments",
+        description: "How landlords can set up rent collection, keep records, apply late fees fairly and what to do, and not do, when rent is late.",
+        published: LANDLORD_PUBLISHED,
+        format: "How-to",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Clear, consistent rent collection makes late rent less likely and easier to deal with when it happens. Set the process out in the lease and run it the same way for every tenant.",
+            },
+            { type: "h2", text: "Set up collection" },
+            {
+                type: "ul",
+                items: [
+                    "State the due date, the accepted ways to pay and any grace period in the lease.",
+                    "Offer an electronic option so payments arrive on time and leave a record.",
+                    "Give receipts for every payment, and always for cash. Some states require them.",
+                    "Keep a ledger for each tenant showing every charge and payment.",
+                ],
+            },
+            { type: "h2", text: "When rent is late" },
+            {
+                type: "ol",
+                items: [
+                    "Contact the tenant early and politely. Often there is a simple reason.",
+                    "Charge a late fee only if the lease provides for it and only as your state allows.",
+                    "If the tenant is having trouble, consider a written payment plan.",
+                    "If rent stays unpaid, give the written notice your state requires before any further step.",
+                ],
+            },
+            { type: "h2", text: "What not to do" },
+            {
+                type: "ul",
+                items: [
+                    "Do not change the locks, remove the tenant's belongings, or shut off utilities to force payment or a move-out. This is illegal in most states.",
+                    "Do not threaten or harass the tenant, or tell others about their debt.",
+                    "Do not treat some tenants differently from others in how you enforce the rules.",
+                ],
+            },
+            {
+                type: "p",
+                text: "Removing a tenant who does not pay requires a court process. See [renewing or ending a tenancy](/blog/renewing-or-ending-a-tenancy).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "renewing-or-ending-a-tenancy",
+        title: "Renewing or ending a tenancy: notices, move-outs and evictions",
+        description: "How landlords renew a lease, give notice to end a tenancy, handle a move-out, and why an eviction must go through the courts.",
+        published: LANDLORD_PUBLISHED,
+        format: "Guide",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Every tenancy ends at some point. The rules on notice and eviction are set by state and sometimes city law, and getting them wrong can delay the outcome or lead to penalties.",
+            },
+            { type: "h2", text: "Renewing" },
+            {
+                type: "ul",
+                items: [
+                    "Check whether your lease renews automatically, converts to month-to-month, or simply ends.",
+                    "Offer the renewal and any new terms in writing, well before the end date.",
+                    "Give the notice of any rent increase that your lease and state law require.",
+                ],
+            },
+            { type: "h2", text: "Ending a tenancy" },
+            {
+                type: "ul",
+                items: [
+                    "Give written notice in the form, delivery method and time your state requires. The period often depends on the kind of tenancy.",
+                    "Some cities and states allow a landlord to end a tenancy only for reasons listed in the law. Check before you give notice.",
+                    "Never end a tenancy, or refuse to renew, for a discriminatory or retaliatory reason.",
+                ],
+            },
+            { type: "h2", text: "The move-out" },
+            {
+                type: "ol",
+                items: [
+                    "Confirm the move-out date and ask for a forwarding address.",
+                    "Do the move-out inspection and compare with your move-in record. See [move-in and move-out inspections](/blog/move-in-and-move-out-inspections-for-landlords).",
+                    "Return the deposit or itemized deductions on time. See [security deposits](/blog/security-deposits-a-landlords-guide).",
+                    "Follow your state's rules for anything the tenant leaves behind.",
+                ],
+            },
+            { type: "h2", text: "Evictions" },
+            {
+                type: "p",
+                text: "If a tenant will not leave or pay, only a court can order an eviction, and only a law enforcement officer carries it out. Locking a tenant out, removing their belongings or cutting off utilities is illegal in most states. Many landlords hire an attorney for an eviction, and local mediation programs can sometimes settle the matter sooner.",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "landlord-insurance-records-and-taxes",
+        title: "Landlord insurance, records and taxes: the basics",
+        description: "The insurance a rental home needs, the records a landlord should keep, and where to start with taxes on rental income.",
+        published: LANDLORD_PUBLISHED,
+        format: "Checklist",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Running a rental is a small business. The right insurance protects you from large losses, and good records make taxes, disputes and selling the home much easier.",
+            },
+            { type: "h2", text: "Insurance" },
+            {
+                type: "ul",
+                items: [
+                    "A landlord or dwelling policy, since a standard homeowners policy usually does not cover a home rented to others.",
+                    "Liability cover for injuries on the property, and loss-of-rent cover if the home becomes unlivable after a covered loss.",
+                    "Flood or earthquake cover where the area needs it; standard policies usually exclude them.",
+                    "Consider requiring tenants to carry renters insurance for their own belongings and liability, if your state allows it.",
+                ],
+            },
+            { type: "h2", text: "Records to keep" },
+            {
+                type: "ul",
+                items: [
+                    "Leases, applications, screening decisions and the standards you applied.",
+                    "Rent ledgers, receipts, deposit records and deposit returns.",
+                    "Move-in and move-out checklists and photos.",
+                    "Repair requests, invoices and contractor details.",
+                    "Notices sent to tenants and proof of delivery.",
+                    "Purchase records and the cost of improvements to the home.",
+                ],
+            },
+            { type: "h2", text: "Taxes" },
+            {
+                type: "p",
+                text: "Rental income is generally taxable, and many costs of running the rental, such as repairs, insurance, property tax and management fees, can usually be deducted. The cost of the building itself is usually recovered through depreciation over several years. IRS Publication 527 explains the federal rules; a tax professional can apply them to your situation, including state and local taxes.",
+            },
+            {
+                type: "p",
+                text: "New to renting out a home? Start with [how to rent out your house](/blog/how-to-rent-out-your-house-first-time-landlord).",
             },
             { type: "note", text: NOT_ADVICE },
         ],

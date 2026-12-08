@@ -1,7 +1,7 @@
 # Blog on the US website
 
 ## Status: built (2026-12-01)
-`www.bhavano.com/us/blog` with twelve articles (twenty-two from 2026-12-08, see "Topics"). Until now the US answered 404 for the blog, which was all India content.
+`www.bhavano.com/us/blog` with twelve articles (thirty-two from 2026-12-08, see "Topics"). Until now the US answered 404 for the blog, which was all India content.
 
 ## As built
 - Articles are in `packages/types/src/usBlogPosts.ts`, the same shape as India's (`blogPosts.ts`). A web build serves only its own
@@ -29,6 +29,14 @@ National Association of Realtors). Not reviewed by a lawyer, like the first twel
 2026-12-08, image `sha-4ce72dca` (PR #270): `/us/blog` lists 22 articles and all ten new pages answer 200 with no console
 errors. The phone apps show them after the next app build.
 
+**For landlords (added 2026-12-08, ten articles):** renting out a home for the first time, setting the rent, what to put
+in a lease, security deposits, move-in and move-out inspections, repairs and entry, assistance animals and accommodation
+requests, collecting rent and late payments, renewing or ending a tenancy (evictions only through a court), and insurance,
+records and taxes. Same rules. The assistance-animal article states only what the Fair Housing Act itself requires and says
+that HUD withdrew its earlier guidance (FHEO-2013-01 and FHEO-2020-01) in 2025 and 2026, without repeating that guidance
+as current; re-check this one first when revising. Taxes point to IRS Publication 527 and a tax professional. Not reviewed
+by a lawyer.
+
 ## Sources for the federal rules stated (searched 2026-12-01; re-check when revising)
 - Loan Estimate and Closing Disclosure timing:
   https://www.consumerfinance.gov/about-us/blog/loan-estimate-and-closing-disclosure-choose-right-home-loans
@@ -43,6 +51,10 @@ errors. The phone apps show them after the next app build.
 - FIRPTA withholding when the seller is a foreign person: https://www.irs.gov/individuals/international-taxpayers/firpta-withholding
 - Buyer agreements and MLS compensation changes from 2024-08-17:
   https://www.nar.realtor/the-facts/what-the-nar-settlement-means-for-home-buyers-and-sellers
+- Rental income and expenses (searched 2026-12-08): https://www.irs.gov/publications/p527
+- Withdrawal of HUD fair housing guidance, including the assistance-animal notices:
+  https://www.nar.realtor/washington-report/hud-withdraws-fair-housing-guidance-documents and
+  https://public-inspection.federalregister.gov/2026-06624.pdf
 
 Checked from search results, not by a lawyer. Have counsel look at the articles with the other US pages
 ([us-legal-pages.md](us-legal-pages.md)).
