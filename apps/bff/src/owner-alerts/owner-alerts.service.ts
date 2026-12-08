@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   DEFAULT_OWNER_ALERT_ORDER,
+  normalizeOffChannels,
   normalizeOwnerAlertOrder,
   type OwnerAlertChannel,
   type OwnerAlertKind,
@@ -20,6 +21,9 @@ export interface OwnerAlert {
   listingTitle: string;
   /** The other person's first name; absent for a reveal (the owner is not told who looked). */
   name?: string;
+  /** The interested person's number, when the owner may see it (see ListingsService.leadPhoneForOwner). Email only: the WhatsApp and SMS templates are
+   * approved with name only. */
+  phone?: string | null;
   conversationId?: string;
   /** The ad has Instant Alerts running (every boost includes it). WhatsApp and SMS cost per message, so they are used for Featured ads only; push and email are free for all. */
   featured: boolean;
@@ -41,7 +45,7 @@ export class OwnerAlertsService {
 
   async getPreference(userId: string): Promise<OwnerAlertPreferenceDto> {
     const [row, user, device, settings] = await Promise.all([
-      this.prisma.ownerAlertPreference.findUnique({ where: { userId }, select: { channels: true } }),
+      this.prisma.ownerAlertPreference.findUnique({ where: { userId }, select: { channels: true, offChannels: true } }),
       this.prisma.user.findUnique({ where: { id: userId }, select: { phone: true, email: true } }),
       this.prisma.pushToken.findFirst({ where: { userId }, select: { id: true } }),
       getOwnerAlertSettings(this.prisma),
@@ -51,15 +55,18 @@ export class OwnerAlertsService {
       channels: row ? normalizeOwnerAlertOrder(row.channels) : [...DEFAULT_OWNER_ALERT_ORDER],
       confirmed: row !== null,
       available: { push: device !== null, whatsapp: !!user?.phone, sms: !!user?.phone, email: !!user?.email },
+      offChannels: normalizeOffChannels(row?.offChannels),
     };
   }
 
-  async setPreference(userId: string, channels: string[]): Promise<OwnerAlertPreferenceDto> {
-    const ordered = normalizeOwnerAlertOrder(channels);
+  /** Either argument left out keeps what is stored: older apps send only the order, the on/off switches send only `offChannels`. */
+  async setPreference(userId: string, channels?: string[], offChannels?: string[]): Promise<OwnerAlertPreferenceDto> {
+    const ordered = channels ? normalizeOwnerAlertOrder(channels) : undefined;
+    const off = offChannels ? normalizeOffChannels(offChannels) : undefined;
     await this.prisma.ownerAlertPreference.upsert({
       where: { userId },
-      create: { userId, channels: ordered },
-      update: { channels: ordered },
+      create: { userId, channels: ordered ?? [...DEFAULT_OWNER_ALERT_ORDER], offChannels: off ?? [] },
+      update: { ...(ordered ? { channels: ordered } : {}), ...(off ? { offChannels: off } : {}) },
     });
     return this.getPreference(userId);
   }
@@ -69,14 +76,17 @@ export class OwnerAlertsService {
   async alert(ownerId: string, alert: OwnerAlert): Promise<OwnerAlertChannel | null> {
     try {
       const [pref, user, settings] = await Promise.all([
-        this.prisma.ownerAlertPreference.findUnique({ where: { userId: ownerId }, select: { channels: true } }),
+        this.prisma.ownerAlertPreference.findUnique({ where: { userId: ownerId }, select: { channels: true, offChannels: true } }),
         this.prisma.user.findUnique({ where: { id: ownerId }, select: { phone: true, email: true } }),
         getOwnerAlertSettings(this.prisma),
       ]);
+      const off = new Set(normalizeOffChannels(pref?.offChannels));
       const freeAds: FreeAdChannels = { whatsapp: settings.whatsappForFreeAds, sms: settings.smsForFreeAds };
       if (!user) return null;
       const order = pref ? normalizeOwnerAlertOrder(pref.channels) : [...DEFAULT_OWNER_ALERT_ORDER];
       for (const channel of order) {
+        // A switched-off channel is passed over, so the next one the owner left on is tried instead.
+        if (off.has(channel)) continue;
         if (await this.trySend(channel, ownerId, user, alert, freeAds)) return channel;
       }
       return null;
@@ -111,7 +121,7 @@ export class OwnerAlertsService {
       case 'sms':
         return user.phone && paidChannelOpen('sms', a.featured, freeAds) ? this.msg91.sendOwnerAlertSms(user.phone, a.kind, vars) : false;
       case 'email':
-        return this.notifications.sendOwnerAlertEmail(user, a.kind, vars, a.conversationId);
+        return this.notifications.sendOwnerAlertEmail(user, a.kind, { ...vars, phone: a.phone }, a.conversationId);
     }
   }
 }

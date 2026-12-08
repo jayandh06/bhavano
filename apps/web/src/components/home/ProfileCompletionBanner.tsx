@@ -49,13 +49,16 @@ export function ProfileCompletionBanner() {
   }, [pathname]);
 
   if (dismissed || !profile) return null;
+  // Not on the posting form: its Back/Preview and Pay bars are fixed to the bottom of a phone screen, right where this pill
+  // sits, and the form asks for a phone number itself when one is needed to publish.
+  if (pathname === "/post" || pathname.startsWith("/post/")) return null;
 
   const missing = [!profile.email && "email", !profile.phone && "phone number"].filter(Boolean) as string[];
   if (missing.length === 0) return null;
 
   return (
     // `profile-completion-banner` lets the "Finish your ad" prompt hide this while it shows (same spot); see globals.css.
-    <div className="profile-completion-banner fixed left-1/2 -translate-x-1/2 bottom-[calc(1rem+var(--app-strip-h,0px))] z-40 max-w-[92vw] bg-surface border border-border rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.14)] text-[13px] text-text-soft pl-4 pr-2 py-2 flex items-center gap-2.5">
+    <div className="profile-completion-banner fixed left-1/2 -translate-x-1/2 bottom-[calc(1rem+var(--app-strip-h,0px)+var(--action-bar-h,0px))] z-40 max-w-[92vw] bg-surface border border-border rounded-full shadow-[0_6px_24px_rgba(0,0,0,0.14)] text-[13px] text-text-soft pl-4 pr-2 py-2 flex items-center gap-2.5">
       <span className="truncate">
         Add your {missing.join(" and ")} to your profile.{" "}
         <Link href="/profile" className="text-green font-bold whitespace-nowrap">

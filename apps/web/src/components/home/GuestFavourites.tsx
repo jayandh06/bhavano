@@ -5,6 +5,7 @@ import { useAuthGate } from "./AuthGateProvider";
 import { ListingCard } from "./ListingCard";
 import { RequireLoginPrompt } from "./RequireLoginPrompt";
 import { spell } from "@/lib/marketCopy";
+import { LISTING_GRID_CLASS } from "@/lib/listingGrid";
 
 /** Favourites for a logged-out visitor: whatever they saved on this device, with the login ask
  * that moves them to their account (GuestSavesSync runs once they're in). */
@@ -29,7 +30,7 @@ export function GuestFavourites() {
           Log in
         </button>
       </div>
-      <div className="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))]">
+      <div className={LISTING_GRID_CLASS}>
         {saves.map((item) => (
           <ListingCard key={item.id} item={item} />
         ))}

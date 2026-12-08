@@ -112,7 +112,11 @@ Related: [`google-ads-performance-analysis-2026-09.md`](google-ads-performance-a
   rank. This depends on principle 1.
 - Tools and calculators (`tools-calculators-section.md`), such as EMI, stamp duty and rent
   agreements, attract searches that don't depend on inventory. Link them to posting.
-- Create a Google Business Profile for Bhavano. It's free and gives branded-search trust.
+- ~~Create a Google Business Profile for Bhavano.~~ Not eligible (decided 2026-12-06): Google only allows profiles for
+  businesses that meet customers in person (a staffed address or visits), and Bhavano is online only, so a profile would
+  risk suspension. Branded-search trust comes instead from the Organization JSON-LD `sameAs` in
+  `apps/web/src/app/layout.tsx` (LinkedIn, Facebook, Instagram, Play Store, App Store) and off-site profiles such as
+  Crunchbase (see `ai-visibility-backlinks-and-articles.md` item 1).
 - Subject to the SEO/URL rules: sitemap and robots changes need confirmation.
 
 ### 6. Referral: "Invite an owner, get a free boost" (small–medium build)

@@ -70,6 +70,9 @@ US DB instance (its own EC2, same region and VPC)
    response (`US_ROBOTS_TAG` in the US `.env`, default noindex). India's layout still says `index, follow`. **Launch** is deliberate and has
    three parts: set `US_ROBOTS_TAG=all`, flip `indexable: true` for the US in `packages/types/src/market.ts` and rebuild the US image, then add the
    US sitemap (see "Not done").
+   - **Opened to search engines 2026-12-03** at the owner's request, with no live US listings yet (the empty city pages are indexable;
+     the owner was told). `indexable: true`, `US_ROBOTS_TAG=all`, and India's `robots.txt` lists `/us/sitemap.xml`. The US sitemap does
+     not list the US blog posts.
 
 ## Provisioned 2026-11-25 (AWS account 122610498860, `us-east-1`)
 
@@ -85,6 +88,10 @@ Created with the `bhavano-us` CLI profile; everything is tagged `Project=bhavano
 
 Both instances are in unlimited credit mode with termination protection on and IMDSv2 required. The SSH rule allows one admin address only, so a changed
 address needs the rule updated. `DATABASE_URL` for the US `.env` uses the DB's private address `10.20.1.10`.
+
+**Reserved Instances (bought 2026-11-26):** 2 x `t4g.medium` Standard, 1 year, Partial Upfront, Linux/UNIX, regional scope: $88 upfront and $0.01 per hour
+each ($176 then about $14.60 a month, $351.20 for the year before tax). Reservation `b98fc9ba-ac2d-4b34-9899-d0ede1873021`, expires 2027-11-26
+(`payment-pending` right after ordering). Replaces the Savings Plan considered earlier; do not buy one for these machines.
 
 **Installed on the hosts (2026-11-25):**
 - **DB instance:** PostgreSQL 16.16 from PGDG (it supports Ubuntu 26.04), role and database `bhavano`, `listen_addresses = '*'` and a `pg_hba.conf`
@@ -155,6 +162,10 @@ address needs the rule updated. `DATABASE_URL` for the US `.env` uses the DB's p
   `US_NEXT_PUBLIC_GOOGLE_MAPS_JS_KEY`, baked into the web image. Rebuilt (`sha-e88538f2`, `web-us` only) and deployed (`-Services web`): the served `/us/post` page carries the US key and not India's, and from the
   `https://us-origin.bhavano.com` origin the Maps JavaScript API loads and Places autocomplete returns predictions. The in-browser Geocoder is refused, as intended (the key has no Geocoding API; the app
   only uses the map, the marker and the Places Autocomplete widget in the browser, and reverse-geocodes on the server). The full map-picker screen has not been exercised (it sits behind the post flow).
+- **US web Maps key corrected (2026-12-01):** the listing page's map did not load on `/us` (Google answered `403`). The page shows a **Maps Static API** picture, which `Bhavano-US-Web` did not allow, and the browser sends
+  Google only the origin (`https://www.bhavano.com/`), which the path rule `https://www.bhavano.com/us/*` does not match. In Google Cloud Console, Maps Static API was added (now four APIs) and `https://www.bhavano.com/*` was
+  added to the referrers; the two earlier referrers remain. Checked live: the listing map loads, the post form's map and address search load, and a request from `example.com` is refused. On saving, Google warned of earlier use of this key with
+  `generativelanguage.googleapis.com` and `geocoding-backend.googleapis.com`; neither was ever allowed on it. The Geocoding use fits the refused browser test above; the other is unexplained.
 - **US plan prices (2026-11-25):** the two settings rows in the US database (`SubscriptionPlanSetting`, `ContactRevealSetting`, id `singleton`) hold the dollar tiers (seller pack $5, Agent Pro $10 per unit, Bhavano Plus $5 / $10 / $15,
   credit pack $5), set with an `UPDATE` in one transaction; they were created with India's numbers when `/premium` was first loaded. A fresh US database gets the same values from the BFF defaults. See `us-market-expansion.md` for the rule.
 - **`/us` routed on India's Caddy (2026-11-25, 13:30 UTC):** on the India host (`~/bhavano`, repo at the PR 61 commit, whose `Caddyfile` and compose file already had the market hook): backed up `.env` (`.env.bak-before-us-route`), added

@@ -52,13 +52,13 @@ import { GoogleIcon } from "../components/GoogleIcon";
 import { ProfileBasicsStep, basicsFromProfile, canDismissBasics, profileNeedsBasics, profileNeedsMandatoryBasics, type ProfileBasicsValues } from "../components/home/ProfileBasicsStep";
 import { appWebUrl } from "../lib/appWebUrl";
 import { getCurrentMarketId, marketKey, useMarket } from "../lib/market";
-import { beforeMarketLeave } from "../lib/marketState";
+import { beforeMarketLeave, SESSION_TOKEN_NAME } from "../lib/marketState";
 import { getMarket } from "@bhavano/types/market";
 
 // Exported so PostAdWizard can re-read the just-written token directly after a login it
 // triggered mid-submit — see its own onSubmit for why a fresh read beats the accessToken prop.
 /** Where this market's session token is kept: each market has its own accounts. */
-export const tokenKey = () => marketKey("bhavano.accessToken");
+export const tokenKey = () => marketKey(SESSION_TOKEN_NAME);
 /** The city the user last picked, by slug-free name. AsyncStorage rather than SecureStore: this
  * is a preference, not a secret, and SecureStore has no web implementation. Mirrors web's
  * `bhavano_city` cookie — see apps/web/src/lib/defaultCity.ts. */

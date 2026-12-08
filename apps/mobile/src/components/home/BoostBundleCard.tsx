@@ -46,7 +46,6 @@ function BoostBundleCardInner({
   onActivating,
   onCancelled,
   source,
-  ignorePlacementSetting = false,
   effectiveness,
 }: {
   listingId: string;
@@ -56,9 +55,6 @@ function BoostBundleCardInner({
   accessToken: string;
   /** Where this checkout was started from, recorded on the payment. */
   source?: PurchaseSource;
-  /** The admin placement setting (below) only decides where the post-ad screen offers a boost;
-   * a caller outside that flow (the admin Boost message) always shows the picker. */
-  ignorePlacementSetting?: boolean;
   /** Payment succeeded (or a Pro credit activated it directly, no checkout needed) — the caller
    * swaps this card for its own "pending" state while the webhook confirms, same contract
    * BoostModal/InstantAlertsModal already use. */
@@ -136,28 +132,17 @@ function BoostBundleCardInner({
     );
   }
 
-  // Admin has moved this offer onto the ad-preview step instead — see
-  // docs/plans/boost-instant-alerts-preview-selector.md. The two placements are mutually
-  // exclusive, so this post-creation card stays hidden entirely rather than duplicating the offer.
-  // A held referral credit is still offered, though — the preview-step selector can't spend one.
   const referralCredit = pricing?.referralCredit ?? null;
-  const paidOptionsHidden = !!pricing?.showSelectorOnPreview && !ignorePlacementSetting;
-  if (paidOptionsHidden && !referralCredit) return null;
-
   const freeBoost = referralCredit && (
     <ReferralFreeBoost
       credit={referralCredit}
       listingId={listingId}
       accessToken={accessToken}
       source={source}
-      showPaidHint={!paidOptionsHidden}
+      showPaidHint
       onActivated={onActivating}
     />
   );
-
-  if (paidOptionsHidden) {
-    return <View style={[styles.card, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt }]}>{freeBoost}</View>;
-  }
 
   return (
     <View style={[styles.card, { borderColor: colors.gold, backgroundColor: colors.surfaceAlt }]}>

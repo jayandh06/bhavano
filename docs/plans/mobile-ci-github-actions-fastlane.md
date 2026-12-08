@@ -311,6 +311,6 @@ Two workflow files, `.github/workflows/mobile-android.yml` and `mobile-ios.yml`,
 
 ## US store build (2026-12-03)
 
-`production-us` is `production` with `EXPO_PUBLIC_US_ENABLED=1`, so a Play bundle can include the US market (`production` is India only).
+`production-us` was added as `production` with `EXPO_PUBLIC_US_ENABLED=1`. Since 2026-12-03 `production` sets it too, so both include the US market.
 In the Mobile build workflow it gives an `.aab`, and "submit" uploads it to Play internal testing like `production`. US selling in the Android app
 stays off until `androidPaymentsEnabled` is switched on ([US Android payments](us-android-payments.md)).

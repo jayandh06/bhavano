@@ -3,7 +3,7 @@
 # each Visit row with a best-effort city/region/country (docs/plans/visit-ip-city-logging.md).
 # Admin-analytics only — never used to decide what a visitor sees.
 #
-# Run on the app host, not in a container. docker-compose.prod.yml mounts the output directory
+# Run on the app host, not in a container. docker-compose.prod.yml (and docker-compose.us.yml) mounts the output directory
 # read-only into the bff, so the database is NOT baked into the image: it is ~60MB, it has to be
 # refreshed periodically under MaxMind's licence, and the app instance is already at 80% disk.
 # Refreshing therefore needs no rebuild and adds nothing per deploy.
@@ -11,11 +11,14 @@
 # Requires MAXMIND_LICENSE_KEY in .env — free, from a MaxMind account
 # (https://www.maxmind.com/en/geolite2/signup).
 #
-# Suggested monthly cron on the app host:
-#   0 4 1 * * cd ~/bhavano && ./scripts/update-geolite.sh >> /var/log/geolite.log 2>&1
-#
-# The BFF opens the file once at boot, so restart it after a refresh to pick up the new data:
-#   docker compose -f docker-compose.prod.yml restart bff
+# The BFF opens the file once at boot, so restart it after a refresh to pick up the new data.
+# Both app hosts run this monthly from the ubuntu user's crontab (installed 2026-12-05), restarting
+# the bff only when the refresh succeeded. Use the host's compose file (India: docker-compose.prod.yml,
+# US: docker-compose.us.yml) and its local time (India's host is on IST, the US host on UTC):
+#   India: 30 3 1 * * cd /home/ubuntu/bhavano && bash scripts/update-geolite.sh >> /home/ubuntu/geolite.log 2>&1 && docker compose -f docker-compose.prod.yml --env-file .env restart bff >> /home/ubuntu/geolite.log 2>&1
+#   US:    30 8 1 * * cd /home/ubuntu/bhavano && bash scripts/update-geolite.sh >> /home/ubuntu/geolite.log 2>&1 && docker compose -f docker-compose.us.yml --env-file .env restart bff >> /home/ubuntu/geolite.log 2>&1
+# Both are about 03:30 market time on the 1st (US: 03:30 EST, 04:30 EDT). The log is in the home directory because ubuntu can't
+# write /var/log.
 
 set -euo pipefail
 
@@ -45,4 +48,4 @@ mv "$FOUND" "$DEST.tmp"
 mv "$DEST.tmp" "$DEST"
 
 echo "Installed $DEST ($(du -h "$DEST" | cut -f1))"
-echo "Restart the bff to load it: docker compose -f docker-compose.prod.yml restart bff"
+echo "Restart the bff to load it: docker compose -f docker-compose.prod.yml (or docker-compose.us.yml) --env-file .env restart bff"

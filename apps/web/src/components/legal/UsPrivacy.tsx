@@ -10,7 +10,7 @@ export function UsPrivacy() {
   const analytics = !!process.env.NEXT_PUBLIC_GTM_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="30 November 2026">
+    <StaticPageLayout title="Privacy Policy" updated="8 December 2026">
       <DraftNotice />
 
       <PageSection heading="Who we are">
@@ -53,6 +53,11 @@ export function UsPrivacy() {
             and region worked out from your IP address. We use this to run and secure the Platform and to understand how it is used.
           </li>
           <li>
+            <strong>Advertising attribution:</strong> if you reach Bhavano by clicking one of our ads, we store the ad click identifier and
+            the campaign it came from, with your visit and, if you sign up, with your account, so we can tell which ads lead to sign-ups,
+            listings and purchases.
+          </li>
+          <li>
             <strong>Precise location:</strong> collected only if you choose to use your current location, or drop a pin on the map while
             posting. Your device asks permission first. We send the coordinates to Google&apos;s mapping services to work out the city and
             area, and we do not track your location in the background.
@@ -68,8 +73,13 @@ export function UsPrivacy() {
           <li>to show your listings to other people and let them contact you about them;</li>
           <li>to deliver messages between users and keep your saved listings and searches;</li>
           <li>to send you notices about your account, your listings and your messages;</li>
-          <li>to understand how the Platform is used and to improve it;</li>
-          <li>to prevent fraud and abuse, to enforce our Terms and to meet legal obligations.</li>
+          <li>to understand how the Platform is used, to measure how well our advertising works, and to improve both;</li>
+          <li>to prevent fraud and abuse, to enforce our Terms and to meet legal obligations;</li>
+          <li>
+            to look into a problem you report, or one we notice with your account: authorized Bhavano staff can view the
+            website as you see it, including your listings, messages, saved items and purchases. They can only look, not
+            change, send or buy anything as you, and we keep a record of who viewed your account, when and why.
+          </li>
         </ul>
       </PageSection>
 
@@ -84,6 +94,12 @@ export function UsPrivacy() {
             <strong>Service providers</strong> that run parts of the Platform for us, only for that purpose: cloud hosting and database
             (Amazon Web Services, United States), photo storage and delivery (Cloudflare), sign-in (Google), maps and location lookup (Google
             Maps Platform) and email (Zoho Mail).
+          </li>
+          <li>
+            <strong>Advertising and analytics (Google):</strong> when you sign up, post a listing or make a purchase after clicking one of
+            our Google ads, we send Google Ads the ad click identifier together with your email address and/or phone number in hashed
+            (one-way encrypted) form, so Google can attribute that result to the ad. In the iPhone app we do this only if you allow tracking
+            when the app asks.
           </li>
           {MARKETS.us.paymentsEnabled && (
             <li>
@@ -112,7 +128,7 @@ export function UsPrivacy() {
         <p className="m-0">
           We use a session cookie to keep you signed in and a cookie that remembers the city you last browsed.
           {analytics
-            ? " The website also loads Google Tag Manager, which runs analytics tags that may set cookies to measure visits. You can block or delete cookies in your browser settings; the Platform keeps working without them, although you will need to sign in again."
+            ? " The website also loads Google Tag Manager, which runs Google's analytics and advertising measurement tags (Google Analytics and Google Ads). These may set cookies that measure visits and link a sign-up or purchase back to the ad that led to it. We do not use them to show you ads on other websites based on your activity here. You can block or delete cookies in your browser settings; the Platform keeps working without them, although you will need to sign in again."
             : " We do not use advertising cookies. You can block or delete cookies in your browser settings; the Platform keeps working without them, although you will need to sign in again."}
         </p>
       </PageSection>

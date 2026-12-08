@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ListingDetailDto } from '@bhavano/types';
+import { POST_FOR_ME_PATH } from '@bhavano/types/support';
 import { buildListingPath } from '@bhavano/types/listingPath';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
@@ -24,6 +25,13 @@ function pluralDays(days: number): string {
   return `${days} day${days === 1 ? '' : 's'}`;
 }
 
+/** The interest email's closing line: the number when the owner may see it (Featured ad, person shareable), else the old "message them" line. */
+function interestNextStep(phone?: string | null): string {
+  return phone
+    ? `Call or WhatsApp them on ${phone}, or open My listings to message them.`
+    : 'Open My listings to message them.';
+}
+
 @Injectable()
 export class NotificationsService {
   constructor(
@@ -40,6 +48,21 @@ export class NotificationsService {
    * own comment on what an absent `whatsapp` argument means. A phone-only owner gets nothing
    * until one is built and approved. Branded HTML (see emailLayout.ts), not a plain-text
    * paragraph — see `notifyListingBoostActivated`'s comment on why that used to be the norm here. */
+  /** The owner's on/off switches (docs/plans/owner-channel-off-switches.md), applied by blanking the address of each channel they switched off: a
+   * switched-off email reads as "no email", a switched-off WhatsApp as "no phone", so every existing fallback rule still picks the next channel left
+   * on. For alerts and reminders about the owner's ads only, never for account messages (login codes, receipts, moderation). Fails open: if the
+   * lookup errors the message goes out as it did before the switches existed. */
+  async withChannelSwitches<T extends NotifiableUser>(userId: string, user: T): Promise<T> {
+    try {
+      const pref = await this.prisma.ownerAlertPreference.findUnique({ where: { userId }, select: { offChannels: true } });
+      const off = new Set(pref?.offChannels ?? []);
+      if (off.size === 0) return user;
+      return { ...user, email: off.has('email') ? null : user.email, phone: off.has('whatsapp') ? null : user.phone };
+    } catch {
+      return user;
+    }
+  }
+
   async notifyListingFlagged(
     user: NotifiableUser,
     listing: Pick<ListingDetailDto, 'title'>,
@@ -72,8 +95,10 @@ export class NotificationsService {
     user: NotifiableUser,
     listingTitle: string,
     likerName: string,
+    /** Set only when the owner may see this person's number (Featured ad, person shareable). */
+    phone?: string | null,
   ): Promise<'email' | 'whatsapp' | null> {
-    const vars = { title: listingTitle, likerName };
+    const vars = { title: listingTitle, likerName, nextStep: phone ? `Call or WhatsApp them on ${phone}.` : '' };
     const { subject, text, html } = this.renderPurchaseEmail('email/listing-liked', vars);
 
     return this.dispatchEmailPreferWhatsapp(user, { subject, text, html });
@@ -85,9 +110,9 @@ export class NotificationsService {
    * `notifyListingFlagged`'s comment. */
   async notifyListingInterest(
     user: NotifiableUser,
-    params: { interestedName: string; listingTitle: string },
+    params: { interestedName: string; listingTitle: string; phone?: string | null },
   ): Promise<'email' | 'whatsapp' | null> {
-    const vars = { title: params.listingTitle, interestedName: params.interestedName };
+    const vars = { title: params.listingTitle, interestedName: params.interestedName, nextStep: interestNextStep(params.phone) };
     const { subject, text, html } = this.renderPurchaseEmail('email/listing-interest', vars);
 
     return this.dispatchEmailPreferWhatsapp(user, { subject, text, html });
@@ -98,7 +123,7 @@ export class NotificationsService {
   async sendOwnerAlertEmail(
     user: NotifiableUser,
     kind: 'message' | 'interest' | 'reveal',
-    vars: { title: string; name?: string },
+    vars: { title: string; name?: string; phone?: string | null },
     conversationId?: string,
   ): Promise<boolean> {
     if (!user.email) return false;
@@ -106,9 +131,27 @@ export class NotificationsService {
     const linkPath = kind === 'message' && conversationId ? `/messages/${conversationId}` : '/my-listings';
     const { subject, text, html } = this.renderPurchaseEmail(
       template,
-      { title: vars.title, senderName: vars.name ?? 'Someone', interestedName: vars.name ?? 'Someone' },
+      {
+        title: vars.title,
+        senderName: vars.name ?? 'Someone',
+        interestedName: vars.name ?? 'Someone',
+        nextStep: interestNextStep(vars.phone),
+      },
       linkPath,
     );
+    return this.emailProvider.send(user.email, subject, text, { html });
+  }
+
+  /** The email copy of the Featured "ending" and "ended" messages (admin/boost-message.ts builds the wording). In addition to the
+   * in-app message, not instead of it. Returns whether the mail went out; false for an owner with no email. */
+  async sendFeaturedReminderEmail(
+    user: NotifiableUser,
+    email: { subject: string; heading: string; preheader: string; paragraphs: string[]; buttonLabel: string; link: string },
+  ): Promise<boolean> {
+    if (!user.email) return false;
+    const { subject, heading, preheader, paragraphs, buttonLabel, link } = email;
+    const html = renderEmail({ heading, preheader, paragraphs, button: { label: buttonLabel, url: link } });
+    const text = `${paragraphs.join('\n\n')}\n\n${buttonLabel}: ${link}`;
     return this.emailProvider.send(user.email, subject, text, { html });
   }
 
@@ -611,7 +654,8 @@ export class NotificationsService {
     const site = this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const link = `${site}${linkPath}`;
     const tpl = loadTemplate(templateName);
-    const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
+    // A paragraph that is only an optional variable (listing-liked's {{nextStep}}) renders empty when there is nothing to say: drop it.
+    const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars)).filter((p) => p.trim() !== '');
     const buttonLabel = tpl.buttonLabel ? renderTemplate(tpl.buttonLabel, vars) : undefined;
     const html = renderEmail({
       heading: renderTemplate(tpl.heading, vars),
@@ -793,6 +837,7 @@ export class NotificationsService {
     listingTitle: string,
     isBoosted: boolean,
   ): Promise<'push' | 'email' | 'whatsapp' | null> {
+    user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const templateName = isBoosted
@@ -860,11 +905,18 @@ export class NotificationsService {
     user: NotifiableUser & { name?: string | null },
     listingTitle: string,
     listingId: string,
+    // The seller saw the Preview step and never asked to post, so there is no payment to speak of failing.
+    previewOnly = false,
+    // 1 = the 3h reminder; 2 and 3 = the 24h and 72h follow-ups
+    // (docs/plans/unpublished-preview-reminder-sequence.md), each with its own email copy.
+    stage: 1 | 2 | 3 = 1,
   ): Promise<Array<{ channel: 'push' | 'email' | 'whatsapp'; messageId?: string | null }>> {
+    user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
-    const tpl = loadTemplate('email/pending-checkout-reminder');
-    const vars = { name: user.name ?? 'there', title: listingTitle };
+    const base = previewOnly ? 'email/preview-saved-reminder' : 'email/pending-checkout-reminder';
+    const tpl = loadTemplate(stage === 1 ? base : `${base}-${stage}`);
+    const vars = { name: user.name ?? 'there', title: listingTitle, helpUrl: `${site}${POST_FOR_ME_PATH}` };
     const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
     const buttonLabel = tpl.buttonLabel
       ? renderTemplate(tpl.buttonLabel, vars)
@@ -889,7 +941,7 @@ export class NotificationsService {
       select: { id: true },
     });
     if (hasPush) {
-      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId);
+      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly, stage);
       channels.push({ channel: 'push' });
     }
 
@@ -900,8 +952,24 @@ export class NotificationsService {
       if (sent) channels.push({ channel: 'email' });
     }
 
-    if (user.phone) {
+    // The approved WhatsApp template says a payment was not received, which is not true of a preview.
+    // Follow-ups (stage 2 and 3) reuse the same approved templates, but only when push and email both
+    // did not go: three WhatsApp messages in three days to someone we also reach by email is too many.
+    if (user.phone && !previewOnly && (stage === 1 || channels.length === 0)) {
       const result = await this.msg91.sendPendingCheckoutReminder(
+        user.phone,
+        { name: vars.name, title: vars.title },
+        listingId,
+      );
+      if (result.sent) {
+        channels.push({ channel: 'whatsapp', messageId: result.messageId });
+      }
+    }
+
+    // A preview has its own status-only template, sent only when nothing else reached the seller: most sellers who
+    // sign in by WhatsApp have no email and no app, and before this got no reminder at all.
+    if (user.phone && previewOnly && channels.length === 0) {
+      const result = await this.msg91.sendPreviewSavedReminder(
         user.phone,
         { name: vars.name, title: vars.title },
         listingId,
@@ -922,6 +990,7 @@ export class NotificationsService {
     user: NotifiableUser & { name?: string | null },
     counts: { views: number; favourites: number; messages: number },
   ): Promise<'push' | 'email' | 'whatsapp' | null> {
+    user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const tpl = loadTemplate('email/daily-activity-digest');

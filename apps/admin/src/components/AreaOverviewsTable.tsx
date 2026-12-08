@@ -243,4 +243,4 @@ const button: React.CSSProperties = {
   color: "var(--text)",
   cursor: "pointer",
 };
-const primaryButton: React.CSSProperties = { ...button, background: "var(--green)", color: "var(--on-green)", borderColor: "var(--green)" };
+const primaryButton: React.CSSProperties = { ...button, background: "var(--green-fill)", color: "var(--on-green)", borderColor: "var(--green-fill)" };

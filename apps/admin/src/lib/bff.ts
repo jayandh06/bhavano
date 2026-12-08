@@ -29,6 +29,9 @@ import type { PostEntrySource } from "@bhavano/types/postEntry";
 import type { NotificationDaySummaryDto, NotificationLogEntryDto } from "@bhavano/types/notificationLog";
 import type {
   AdminConversationRowsPage,
+  ImpersonationPlatform,
+  ImpersonationSessionDto,
+  StartImpersonationResponse,
   AdminConversationsPage,
   AdminDiscountCodesPage,
   AdminListingsPage,
@@ -64,6 +67,7 @@ import type {
   MessageDto,
   OsFamily,
   PageVisitsPage,
+  PageVisitSummaryDto,
   PaymentPurpose,
   PaymentStatus,
   ModerationState,
@@ -345,6 +349,28 @@ export function fetchCities(q?: string, all?: boolean): Promise<City[]> {
   return bffFetch<City[]>(`/locations/cities?${params.toString()}`, { cache: "no-store" });
 }
 
+/** How long the full city list is reused. A city added since (cities are created when a new
+ * listing resolves one) shows up in the filter dropdowns within this window. */
+const CITY_LIST_TTL_MS = 10 * 60 * 1000;
+let cityListCache: { fetchedAt: number; cities: Promise<City[]> } | null = null;
+
+/** The full city list (758 rows, ~100 KB) for list screens' City filter dropdowns, kept in this
+ * server process for CITY_LIST_TTL_MS instead of fetched from the BFF on every render. It was in
+ * the critical path of every Listings load and filter change (0.2-1 s measured). See
+ * docs/plans/admin-slow-load-investigation.md. The edit-listing form keeps using fetchCities
+ * directly, so it always sees a city created moments ago. A failed fetch is not cached. */
+export function fetchAllCitiesCached(): Promise<City[]> {
+  const now = Date.now();
+  if (cityListCache && now - cityListCache.fetchedAt < CITY_LIST_TTL_MS) return cityListCache.cities;
+  const cities = fetchCities(undefined, true);
+  const entry = { fetchedAt: now, cities };
+  cityListCache = entry;
+  cities.catch(() => {
+    if (cityListCache === entry) cityListCache = null;
+  });
+  return cities;
+}
+
 export function fetchAreas(cityId: string, q?: string, all?: boolean): Promise<Area[]> {
   const params = new URLSearchParams({ cityId });
   if (q) params.set("q", q);
@@ -400,6 +426,28 @@ export function deleteListing(accessToken: string, id: string): Promise<void> {
  * BFF AdminService.deleteUser. Rejected for admin accounts. */
 export function deleteUser(accessToken: string, id: string): Promise<void> {
   return authedBffFetch(accessToken, `/admin/users/${id}`, { method: "DELETE" });
+}
+
+/** "View as user": a one-time code (2 minutes) the public site exchanges for a read-only,
+ * 60-minute session as this user. See docs/plans/admin-view-as-user.md. */
+export function startImpersonation(
+  accessToken: string,
+  userId: string,
+  input: { reason: string; platform: ImpersonationPlatform },
+): Promise<StartImpersonationResponse> {
+  return authedBffFetch(accessToken, `/admin/users/${encodeURIComponent(userId)}/impersonate`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+/** The user page's "Viewed by staff" list, newest first. */
+export function fetchImpersonations(accessToken: string, userId: string): Promise<ImpersonationSessionDto[]> {
+  return authedBffFetch(accessToken, `/admin/users/${encodeURIComponent(userId)}/impersonations`);
+}
+
+export function endImpersonation(accessToken: string, sessionId: string): Promise<void> {
+  return authedBffFetch(accessToken, `/admin/impersonations/${encodeURIComponent(sessionId)}/end`, { method: "POST" });
 }
 
 /** Combines two accounts an admin has judged to belong to the same person — see BFF
@@ -658,7 +706,7 @@ export function fetchUserLoginHistory(
 
 export interface PageVisitsQuery {
   offset?: number;
-  /** Full ISO instants — the page turns its IST date pickers into `+05:30` day bounds. */
+  /** Full ISO instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India). */
   from?: string;
   to?: string;
   userId?: string;
@@ -705,8 +753,33 @@ export function fetchPageVisits(accessToken: string, query: PageVisitsQuery = {}
   return authedBffFetch(accessToken, `/admin/page-visits?${params.toString()}`, { cache: "no-store" });
 }
 
+/** The Page visits CSV export (B7) for these filters, as the BFF's raw streaming response: the admin route passes the
+ * body and its file name straight through rather than reading 50k rows into memory. Paging is ignored; sort is kept. */
+export async function openPageVisitExport(accessToken: string, query: Omit<PageVisitsQuery, "offset" | "limit">): Promise<Response> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (key === "groupBy") continue; // the export is always one row per session
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const ip = await clientIp();
+  return fetch(`${BFF_URL}/admin/page-visits/export?${params.toString()}`, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${accessToken}`, ...(ip ? { "X-Forwarded-For": ip } : undefined) },
+  });
+}
+
+/** The figures above the Page visits table, for the same filters as `fetchPageVisits` (paging and sort are ignored). */
+export function fetchPageVisitSummary(accessToken: string, query: PageVisitsQuery = {}): Promise<PageVisitSummaryDto> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (key === "offset" || key === "limit" || key === "sort") continue;
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  return authedBffFetch(accessToken, `/admin/page-visits/summary?${params.toString()}`, { cache: "no-store" });
+}
+
 /** docs/plans/admin-listing-performance-screen.md. `createdFrom`/`createdTo` are full ISO
- * instants — the page turns its IST date pickers into `+05:30` day bounds, same as PageVisitsQuery
+ * instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India), same as PageVisitsQuery
  * does for `from`/`to`. */
 export interface ListingPerformanceQuery {
   cityId?: string;
@@ -734,7 +807,7 @@ export function fetchSessionTrail(accessToken: string, sessionId: string): Promi
 }
 
 export interface PostFunnelQuery {
-  /** Full ISO instants — the page turns its IST date pickers into `+05:30` day bounds, same
+  /** Full ISO instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India), same
    * convention as PageVisitsQuery. */
   from?: string;
   to?: string;
@@ -765,7 +838,7 @@ export function fetchPostDetailsBlockers(accessToken: string, query: PostFunnelQ
 
 export interface PaymentsQuery {
   offset?: number;
-  /** Full ISO instants — the page turns its IST date pickers into `+05:30` day bounds. */
+  /** Full ISO instants — the page turns its date pickers into day bounds in the market's zone (`+05:30` for India). */
   from?: string;
   to?: string;
   userId?: string;

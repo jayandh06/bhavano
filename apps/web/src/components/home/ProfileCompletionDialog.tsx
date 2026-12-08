@@ -237,7 +237,7 @@ export function ProfileCompletionDialog() {
               onChange={(e) => setPhone(e.target.value)}
               className={inputClass}
             />
-            {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+            {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
             <button onClick={onSendOtp} disabled={pending || phone.trim().length < 10} className={`${primaryClass} mt-3`}>
               {pending ? "Sending…" : "Send OTP"}
             </button>
@@ -264,7 +264,7 @@ export function ProfileCompletionDialog() {
               onChange={(e) => setOtp(e.target.value)}
               className={inputClass}
             />
-            {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+            {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
             <button onClick={onVerifyOtp} disabled={pending || otp.trim().length < 4} className={`${primaryClass} mt-3`}>
               {pending ? "Verifying…" : "Verify & add"}
             </button>
@@ -284,7 +284,7 @@ export function ProfileCompletionDialog() {
               onChange={(e) => setEmail(e.target.value)}
               className={inputClass}
             />
-            {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+            {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
             <button
               onClick={onSendEmailCode}
               disabled={pending || !email.includes("@")}
@@ -309,7 +309,7 @@ export function ProfileCompletionDialog() {
               onChange={(e) => setCode(e.target.value)}
               className={inputClass}
             />
-            {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+            {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
             <button onClick={onVerifyEmailCode} disabled={pending || code.trim().length < 4} className={`${primaryClass} mt-3`}>
               {pending ? "Verifying…" : "Verify & add"}
             </button>
@@ -334,7 +334,7 @@ export function ProfileCompletionDialog() {
                 .join(", ") || "some activity"}
               . Merging brings it all onto one account.
             </p>
-            {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-2">{error}</p>}
+            {error && <p className="text-danger text-[13px] mt-2 mb-2">{error}</p>}
             <button onClick={onConfirmMerge} disabled={pending} className={primaryClass}>
               {pending ? "Merging…" : "Merge the accounts"}
             </button>

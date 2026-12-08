@@ -31,6 +31,11 @@ export interface PostDetailsExitDto {
     sessions: number;
     /** Median seconds spent on Details by those sessions. */
     medianSeconds: number | null;
+    /** How many of those sessions had set the map pin (a `pin_set` event), so "location" exits can be told apart:
+     * stuck on the map, or past it. Sessions from before the event existed count as without. */
+    withPin: number;
+    /** Median number of problems still left when they went (from the release that sends it; null before). */
+    medianLeft: number | null;
 }
 /** Field-level view of the Details step (docs/plans/post-details-step-experience.md, Phase 0), built from the
  * `/post/field` events the wizards write. */
@@ -44,6 +49,12 @@ export interface PostDetailsBlockersDto {
     sessionsBlocked: number;
     /** Median seconds from opening Details to the first field touched. */
     medianSecondsToFirstTouch: number | null;
+    /** Sessions that set the map pin, and how: search, tap, drag or gps (a session can use more than one). */
+    sessionsPinSet: number;
+    pinMethods: {
+        method: string;
+        sessions: number;
+    }[];
     blockers: PostDetailsBlockerDto[];
     exits: PostDetailsExitDto[];
 }
@@ -58,4 +69,5 @@ export declare function summarizePostFieldEvents(events: {
     field: string | null;
     category: string | null;
     ms: number | null;
-} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "blockers" | "exits">;
+    left?: number | null;
+} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits">;

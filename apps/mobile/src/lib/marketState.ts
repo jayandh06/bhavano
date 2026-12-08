@@ -7,7 +7,7 @@ import { DEFAULT_MARKET_ID, type MarketId } from "@bhavano/types/market";
  * while still on the old market, then enters "switching", in which the root layout removes the app's screens; `completeMarketSwitch`, called once
  * they are gone, changes the market, resets module state and returns to "ready". See docs/plans/mobile-market-switch.md ("Switching").
  *
- * "choosing" is the first launch of a new install that has to ask which country (phase "choosing", then "ready").
+ * "choosing" is a launch that has to ask which country (phase "choosing", then "ready"): `market.ts` decides when.
  */
 export type MarketPhase = "loading" | "choosing" | "ready" | "switching";
 
@@ -60,6 +60,9 @@ export function subscribeMarket(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
+/** The secure-storage name of the session token, before the market suffix. */
+export const SESSION_TOKEN_NAME = "bhavano.accessToken";
 
 /** The name a stored value goes under. India keeps today's names, so updating the app signs nobody out; another market gets a suffix. */
 export function marketKey(name: string, id: MarketId = current): string {

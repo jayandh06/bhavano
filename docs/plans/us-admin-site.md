@@ -83,8 +83,8 @@ India is not touched.
 **Done when:** an `ADMIN_EMAILS` account signs in with Google at the new address, sees US data, and another Google
 account is refused.
 
-Until phase B the screens show India's conventions: times in IST, date filters on Indian days, rupees, and India-only
-screens that stay empty. Links from visit trails and requirements open India's site. Use it for moderation; **do not
+Until phase B the screens show India's conventions: date filters on Indian days (times are now Eastern, see "Eastern
+time" below), rupees, and India-only screens that stay empty. Links from visit trails and requirements open India's site. Use it for moderation; **do not
 change prices or send outreach from the US admin.**
 
 ## Dollar prices (built 2026-11-27, ahead of the rest of phase B)
@@ -112,13 +112,44 @@ UPDATE "InstantAlertsPriceSetting" SET "instantAlertsPrice" = 5, "updatedAt" = n
 
 Still rupees in the US admin: the ad-campaign analytics (India's Google Ads spend).
 
+## Eastern time (built 2026-12-06, ahead of the rest of phase B)
+
+The owner asked for US admin times in US Eastern time, with the current Eastern time in the top bar. India stays on IST.
+
+- **One image still.** Phase B below planned a second `admin-us` image so plain formatting functions could know the
+  market in the browser. Instead the root layout writes the market id into the page with a small inline script
+  (`window.__BHAVANO_ADMIN_MARKET__`, `ADMIN_MARKET_GLOBAL` in `apps/admin/src/lib/market.ts`), which runs before
+  hydration. `currentAdminMarket()` reads `MARKET` on the server and that global in the browser, so a shared helper
+  renders the same zone in both places and hydration matches. No build-time flag, no second image.
+- **Shared day math** in `packages/types/src/zonedTime.ts`: `dayInZone`, `zonedDayStart`/`zonedDayEnd` (the offset in
+  force at that wall-clock time, so `2026-03-08` runs from `-05:00` to `-04:00`), `todayInZone`, `daysAgoInZone`,
+  `zoneAbbreviation`. India's strings are exactly the old hard-coded ones (`…T00:00:00.000+05:30`).
+- **Admin:** `formatDate`/`formatDateTime`/`formatShortDate` use the market's locale and zone; the suffix is IST, or
+  EST/EDT for the timestamp's own date. The date-range helpers are `marketDayStart`/`marketDayEnd`/`marketToday`/
+  `marketDaysAgo` (were `istDayStart`/… with `+05:30`), used by every filter page, the quick presets and the
+  subscriptions page (which had its own copy). Filter labels and headings say `marketZoneLabel()` instead of "(IST)".
+  Two date-only spots that had no zone at all (Grant Featured, the listing row panel) now use `formatShortDate`. The
+  reminder settings text names the market's zone, since those jobs run on `MARKET_TIME_ZONE`.
+- **Top bar:** `MarketClock` shows the live Eastern time (day, time with seconds, EST/EDT) on the US admin only; the day
+  is hidden below 768px. It renders after mount, so the server's and browser's clocks can't mismatch.
+- **BFF** (used by the admin endpoints): the notification log's daily buckets and day drill-down, the page-visits
+  "per user per day" grouping, and the area-overview updated-date filter used fixed `+05:30`; they now use
+  `MARKET_TIME_ZONE`. A US day on which the clocks change is 23 or 25 hours, so the drill-down uses the zoned day end
+  rather than start + 24 h.
+
+Still India-specific on the US admin, on purpose or for later: number grouping and the ₹ on campaign analytics (India's
+Google Ads), `en-IN` money on the payments lists, the MSG91 delivery report (`+05:30`, India SMS only), the outreach
+send window (`Asia/Kolkata`, outreach is India-only), the referrals month (IST), and the BFF's log timestamps (IST).
+
 ## Phase B: make the admin app fit the US
 
 Build a second image, `admin-us`, with `NEXT_PUBLIC_MARKET=us` (as `web-us` is built), because dates and money are
-formatted by plain functions in server and browser code.
+formatted by plain functions in server and browser code. (Superseded for dates by the inline market global above; the
+same approach should serve the rest of phase B, so a second image may not be needed.)
 
 - Login: Google only.
-- Times, date ranges and "today" in the US business zone (`America/New_York`); `en-US` dates. (Dollar prices are done.)
+- Times, date ranges and "today" in the US business zone (`America/New_York`); `en-US` dates. (Done 2026-12-06, see
+  "Eastern time". Dollar prices are done.)
 - Hide: Outreach, Billing and promotions, Referrals, and the settings for plans, contact reveal, referral rewards,
   featured prompt, featured reminders, owner alerts and seeker contact. Hide the phone code button.
 - India stays byte-for-byte the same; tests pin its formatting.
@@ -157,6 +188,19 @@ The US admin reads only the US database, so it holds no visits to the India site
 
 Not changed: rows recorded before the fix keep India's address (the real one was never stored), and the US server has no
 GeoIP database, so city and country stay blank.
+
+**2026-12-05: GeoIP and campaign names on US.**
+- City, region and country now fill in on US visits recorded from the deploy onward. Older US visits stay blank.
+  - `docker-compose.us.yml` gives the US bff `GEOIP_DB_PATH` and the `./data/geoip` mount, as India's has.
+  - The GeoLite2-City file was copied from India's server to `~/bhavano/data/geoip/` on the US server (same checksum).
+  - That copy was the 2026-08-28 build. Later the same day both servers were refreshed to the 2026-12-04 build: the US
+    `.env` now has India's `MAXMIND_LICENSE_KEY`, and both hosts run `scripts/update-geolite.sh` from a monthly cron,
+    then restart the bff. The cron lines are in the script's header.
+- The US Google Ads campaigns and ad groups (account 936-837-8142) are in `apps/bff/src/ads/campaign-names.ts`, so
+  US Page visits show names, not numbers.
+  - `US_ACCOUNT_AD_IDS` / `isMarketAdId()` keep each admin's Campaign and Ad group dropdowns to its own market's
+    known ids.
+  - New US campaigns or ad groups need adding there; the file says how.
 
 Deployed 2026-11-28 07:32 UTC (pull request 120, image `sha-76307221`: US `web` and `admin`). A test visit through
 `www.bhavano.com/us` straight after recorded the caller's own address, not India's server. The US admin screens were not

@@ -16,7 +16,20 @@ export interface OwnerAlertPreferenceDto {
     freeAdChannels: FreeAdChannels;
     /** Which channels can reach this account right now (an app install, a phone, an email address). Unavailable ones are shown but cannot be the top pick. */
     available: Record<OwnerAlertChannel, boolean>;
+    /** Channels the owner switched off: never used for alerts and reminders about their ads. Absent from servers before 2026-12-08 (read as none). */
+    offChannels?: OwnerAlertChannel[];
 }
+/** The channels an owner can switch off in Bhavano. App notifications are switched off in the phone's own settings, so they are not listed here.
+ * See docs/plans/owner-channel-off-switches.md. */
+export declare const SWITCHABLE_OWNER_CHANNELS: readonly OwnerAlertChannel[];
+/** The channels a market can alert on: all four where WhatsApp and SMS alerts exist (`MarketConfig.phoneAlerts`, India), else the app and email (US). */
+export declare function ownerAlertChannelsFor(phoneAlerts: boolean): OwnerAlertChannel[];
+/** The on/off switches a market shows: WhatsApp, SMS and email where phone alerts exist, else email only. */
+export declare function switchableChannelsFor(phoneAlerts: boolean): OwnerAlertChannel[];
+/** The card's one-line note: the paid-channel explanation where WhatsApp and SMS exist, a plain one elsewhere. */
+export declare function ownerAlertNoteFor(phoneAlerts: boolean, freeAds?: FreeAdChannels): string;
+/** Keeps only switchable channel names, once each, in a fixed order. */
+export declare function normalizeOffChannels(input: readonly string[] | null | undefined): OwnerAlertChannel[];
 /** Puts `primary` first and keeps everyone else in the order they already had, so choosing a primary never scrambles the fallbacks. */
 export declare function withPrimaryChannel(current: readonly OwnerAlertChannel[], primary: OwnerAlertChannel): OwnerAlertChannel[];
 /** Drops unknown and repeated entries, then appends the channels that were left out, so a stored order is always complete. */
@@ -26,7 +39,7 @@ export declare const PAID_OWNER_ALERT_CHANNELS: readonly OwnerAlertChannel[];
 export declare function isPaidOwnerAlertChannel(channel: OwnerAlertChannel): boolean;
 /** The channel an alert about one ad actually goes out on: the first of the owner's order that can reach them and that this ad is allowed to use
  * (a paid channel only while the ad is Featured). Null when none can, which the Preview step treats as "choose or add one before posting". */
-export declare function effectiveOwnerAlertChannel(order: readonly OwnerAlertChannel[], available: Record<OwnerAlertChannel, boolean>, featured: boolean, freeAds?: FreeAdChannels): OwnerAlertChannel | null;
+export declare function effectiveOwnerAlertChannel(order: readonly OwnerAlertChannel[], available: Record<OwnerAlertChannel, boolean>, featured: boolean, freeAds?: FreeAdChannels, off?: readonly OwnerAlertChannel[]): OwnerAlertChannel | null;
 /** Which paid channels an admin has also opened to ads that are not Featured (Admin -> Settings -> Owner alerts). */
 export interface FreeAdChannels {
     whatsapp: boolean;

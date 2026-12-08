@@ -20,11 +20,13 @@ export default async function PrivacyPage() {
   const addressLines = entityAddressLines();
   // The paragraph about owners seeing a verified number is shown only while it is true (Admin -> Settings -> Seeker contact).
   const seekerContact = await fetchSeekerContactSettings();
-  // Shown only once the Meta Pixel / Conversions API is switched on (the dataset id is set at build time), so the policy never claims something that is not happening.
+  // The Meta wording shows only where the site's own pixel is switched on (NEXT_PUBLIC_META_PIXEL_ID). Tag Manager no longer loads a
+  // Meta Pixel: its Meta tags were removed when Meta ads stopped (docs/plans/gtm-container-trim.md). If Meta comes back through Tag
+  // Manager instead, this condition has to include it again.
   const metaAds = !!process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="2 November 2026">
+    <StaticPageLayout title="Privacy Policy" updated="8 December 2026">
       <PageSection heading="Who processes your data">
         <p className="m-0">
           {entityOperatorSentence()} {LEGAL_ENTITY.legalName} is the data fiduciary responsible for the personal
@@ -93,9 +95,9 @@ export default async function PrivacyPage() {
             time. It is never used to choose what you see on the home page.
           </li>
           <li>
-            <strong>Advertising attribution:</strong> if you reach Bhavano by clicking one of our Google ads, we store
-            the ad click identifier and the campaign source with your account, so we can tell which ads lead to
-            sign-ups, listings and purchases.
+            <strong>Advertising attribution:</strong> if you reach Bhavano by clicking one of our Google or Meta
+            (Facebook and Instagram) ads, we store the ad click identifier and the campaign source with your account, so
+            we can tell which ads lead to sign-ups, listings and purchases.
           </li>
           <li>
             <strong>Location data:</strong> precise location is only collected if you tap &quot;Auto-detect my
@@ -128,7 +130,12 @@ export default async function PrivacyPage() {
             ask how posting an ad went and keep your answer, with the ad it is about, to improve the posting form (we contact you
             about it only if you tick the box that allows it);
           </li>
-          <li>moderate content, prevent fraud and abuse, and enforce our Terms of Service.</li>
+          <li>moderate content, prevent fraud and abuse, and enforce our Terms of Service;</li>
+          <li>
+            look into a problem you report, or one we notice with your account: authorised Bhavano staff can view the
+            website as you see it, including your listings, messages, saved items and purchases. They can only look, not
+            change, send or buy anything as you, and we keep a record of who viewed your account, when and why.
+          </li>
         </ul>
       </PageSection>
 
@@ -175,12 +182,14 @@ export default async function PrivacyPage() {
           </li>
           {metaAds && (
             <li>
-              <strong>Advertising and analytics (Meta):</strong> our website uses the Meta Pixel to count page views from
-              Facebook and Instagram ads. When you arrive from one of those ads and then sign up, post an ad or make a
-              purchase, we send Meta (Facebook and Instagram) the ad click identifier, the Pixel&apos;s browser
-              identifier, your account id in hashed form, and your email address and/or phone number in hashed (one-way
-              encrypted) form, so Meta can attribute that result to the ad. We do not send these details for visitors who
-              did not arrive from a Meta ad.
+              <strong>Advertising and analytics (Meta):</strong> our website loads the Meta Pixel for every visitor. It
+              tells Meta (Facebook and Instagram) that a page was opened: the page&apos;s address, the page you came from,
+              the usual details a browser sends (such as your IP address and browser type) and a cookie identifier the
+              Pixel sets. We use this to measure visits from our Meta ads, and Meta may use it under its own privacy
+              policy. If you arrive from Facebook or Instagram and then sign up, post an ad or make a purchase, we may
+              also send Meta the click identifier, the Pixel&apos;s browser identifier, your account id in hashed form,
+              and your email address and/or phone number in hashed (one-way encrypted) form, so Meta can attribute that
+              result to an ad. We do not send these account details for other visitors.
             </li>
           )}
           <li>
@@ -199,8 +208,10 @@ export default async function PrivacyPage() {
           On the website, we use a session cookie to keep you signed in and a cookie that remembers the city you last
           browsed. The website also loads Google Tag Manager, which runs Google&apos;s analytics and advertising
           measurement tags (Google Analytics and Google Ads). These may set cookies that measure visits and link a
-          sign-up or purchase back to the ad that led to it. You can block or delete cookies in your browser
-          settings. The Platform keeps working without them, although you will need to sign in again.
+          sign-up or purchase back to the ad that led to it.
+          {metaAds && " It also loads the Meta Pixel, which sets a cookie to measure visits for Meta (see section 3)."}{" "}
+          You can block or delete cookies in your browser settings. The Platform keeps working without them, although
+          you will need to sign in again.
         </p>
         <p className="m-0 mt-2">
           In the apps, your session is stored securely on your device instead of in a cookie. The apps do not use

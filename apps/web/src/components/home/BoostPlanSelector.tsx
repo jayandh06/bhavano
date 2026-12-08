@@ -33,16 +33,11 @@ function PriceDisplay({ opt }: { opt: BoostPricingPreviewDto["boost7"] }) {
  * Ad-preview-step counterpart to BoostBundlePicker — same duration-rows + Instant-Alerts-toggle
  * visual language and the same `optionKey` indexing into `BoostPricingPreviewDto`, but no Pay
  * button: this only ever reports the advertiser's choice back via `onChange`, and the actual
- * checkout happens after "Post ad" is clicked (PostAdWizard.tsx). Only rendered when the admin has
- * moved the offer here (`pricing.showSelectorOnPreview`) — see
- * docs/plans/boost-instant-alerts-preview-selector.md.
+ * checkout happens after the publish button is clicked (PostAdWizard.tsx). The one place, with the
+ * platform fee, where a new ad is charged for — see docs/plans/consolidate-fee-and-featured-placement.md.
  *
- * `value === null` means the advertiser has explicitly skipped it, unlike BoostBundlePicker where
- * "skip" is simply never opening the picker. The wizard pre-fills a default (15-day boost +
- * Instant Alerts) the moment a category is picked, so this renders as an already dimmed-in choice
- * — "Skip" is what backs out of that default. The skip/"Add it back" link itself only renders when
- * `pricing.allowSkippingBoost` is not `false` (admin → Plans) — a standalone admin switch, not
- * derived from `showSelectorOnPreview` or whether a platform fee applies.
+ * `value === null` means no Featured, which is how it starts. The skip button appears once a duration
+ * is chosen, and only when `pricing.allowSkippingBoost` is not `false` (admin → Plans).
  */
 export function BoostPlanSelector({
   pricing,
@@ -100,7 +95,7 @@ export function BoostPlanSelector({
 
   return (
     <div
-      className={`w-full rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5 ${showBoostOptions && !value ? "opacity-60" : ""}`}
+      className="w-full rounded-2xl border border-[color:var(--gold)]/40 bg-surface-alt/60 p-4 sm:p-5"
     >
       {platformFeeRupees > 0 && (
         <div className="flex justify-between items-center border-[1.5px] border-green bg-green/10 rounded-[10px] px-4 py-3 text-sm font-bold text-text mb-3">
@@ -114,7 +109,7 @@ export function BoostPlanSelector({
       <div className="flex items-center gap-2 mb-3">
         <Icon name="boost" className="text-[color:var(--gold)] text-lg" />
         <span className="font-lora font-bold text-[15px] text-text">
-          Feature this ad
+          Feature this ad{pricing.allowSkippingBoost !== false && <span className="font-normal text-muted"> (optional)</span>}
           {/* Computed from the option's own amount/originalAmount rather than hardcoded — the
             * real percent lives on an admin-edited DiscountCode row, so this can't go stale. */}
           {option.discountApplied && (
@@ -214,17 +209,17 @@ export function BoostPlanSelector({
         </p>
       )}
 
-      {pricing.allowSkippingBoost !== false && (
+      {value && pricing.allowSkippingBoost !== false && (
         // A real bordered button, not bare underlined text — this used to be sized no bigger
         // than its own words, sitting right under several bold bordered buttons above it, and
         // got missed. Deliberately neutral (no green, no fill) rather than styled like the
         // Feature options above: still the de-emphasized choice, just no longer an invisible one.
         <button
           type="button"
-          onClick={() => (value ? (onSkipAttempt ? onSkipAttempt() : onChange(null)) : onChange(effective))}
+          onClick={() => (onSkipAttempt ? onSkipAttempt() : onChange(null))}
           className="mt-2.5 w-full border-[1.5px] border-border rounded-[10px] px-4 py-2.5 text-[13px] font-bold text-muted bg-surface-alt cursor-pointer"
         >
-          {value ? "Skip — post without featuring" : "Add it back"}
+          Skip — post without featuring
         </button>
       )}
         </>

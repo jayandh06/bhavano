@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShortDate } from "@/lib/formatDateTime";
 import type { ListingDetailDto } from "@bhavano/types";
 import { ListingDescription } from "./ListingDescription";
 
@@ -108,7 +109,7 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 }
 
 function formatShort(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return formatShortDate(iso);
 }
 
 const pillStyle: React.CSSProperties = {

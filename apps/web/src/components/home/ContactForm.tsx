@@ -26,7 +26,7 @@ const inputClass =
   "w-full bg-surface border border-border rounded-lg px-3 py-2 text-base sm:text-sm text-text placeholder:text-muted";
 const labelClass = "block text-[13px] font-bold text-text mb-1.5";
 // Same error red the rest of the app uses (see ProfileForm.tsx).
-const errorClass = "text-[#b3413a] text-[13px] font-bold m-0";
+const errorClass = "text-danger text-[13px] font-bold m-0";
 
 function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;

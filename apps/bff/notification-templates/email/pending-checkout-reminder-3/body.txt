@@ -1,0 +1,7 @@
+Hi {{name}},
+
+This is our last reminder about your ad "{{title}}". It's saved, but it won't be seen until the payment is completed.
+
+Stuck on something? Tell us and we'll help: {{helpUrl}}
+
+Not selling or renting any more? You can delete the saved ad from My listings.

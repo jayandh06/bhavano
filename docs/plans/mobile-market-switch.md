@@ -44,7 +44,7 @@ registration and consent wording), then set the flag back to `true`.
 | # | Question | Decision | Why |
 |---|---|---|---|
 | 1 | Market per account or per install? | **Per install**, changeable in Account and the home drawer | Accounts live in separate databases, so the market must be known before sign-in |
-| 2 | How is it first chosen? | Upgrades stay India silently. Fresh install with device region US **and an American time zone**: ask once, US preselected. Otherwise India, no question | Keeps India unchanged; US-region India users (NRIs) with the app are not moved |
+| 2 | How is it first chosen? | Device region US **and an American time zone**: ask once, US preselected, on a fresh install or an update with nobody signed in. Signed in to India, or any other phone: India, no question (updates changed 2026-12-03) | Keeps India unchanged and moves nobody away from an account; staying silently on India looked wrong to people in the US |
 | 3 | Sessions when switching | Keep one session per market; switching does not sign you out of the other | Switching back is instant |
 | 4 | US paid features | Hide every purchase entry point until US payments exist | No working payment path |
 | 5 | US legal, help, blog, tools | Legal and help open the US web pages; hide blog and calculators (India content) | One copy of legal text |
@@ -53,14 +53,18 @@ registration and consent wording), then set the flag back to `true`.
 ## Design
 
 ### 1. Market selection (built in phase 4)
-**Release gate:** a build offers the US only with `EXPO_PUBLIC_US_ENABLED=1`. `eas.json` sets it for development and
-preview builds and **not for production**, so an India release can be cut at any time; the US launch adds it there.
-The `testflight-us` profile (2026-11-30) is the production profile with the US on, for TestFlight testing.
+**Release gate:** a build offers the US only with `EXPO_PUBLIC_US_ENABLED=1`. `eas.json` sets it for development,
+preview and, **since 2026-12-03, production** builds: the US is launched, and a release without it would show India to
+every US user. `production-us` and `testflight-us` now match `production`.
+**Over-the-air updates do not read `eas.json`'s build settings:** `eas update` must be run with the variable set.
 Without it there is no first-launch question, no Country setting, no Switch button, and a saved US choice is ignored.
 
-- First launch (`market.ts`): a stored value wins. Otherwise, on a new install (no stored data at all) on a phone set
-  up for the US, `FirstMarketChooser` asks once with the US preselected and saves the answer. An update (any stored
-  data) stays on India and is remembered; every other phone is India without a question.
+- Launch (`market.ts`): a saved US choice wins. On a phone set up for the US, `FirstMarketChooser` asks once, US
+  preselected, on a new install (no stored data) and on an update with nobody signed in to India. A signed-in account,
+  an unreadable sign-in, or stored US data keeps India without a question. Every other phone is India (or its saved choice).
+- **Changed 2026-12-03:** until then every update stayed on India, and 1.6.0 saved "in" while doing so. A saved "in" is
+  therefore only final once `bhavano.market.asked` is set (written when the question is answered or ruled out, and on a
+  switch). Someone who chose India on 1.6.0 on a US phone, signed out, is asked once more.
 - **"Set up for the US" means region `US` and an American time zone** (`deviceRegion.ts`, changed 2026-11-27). The
   region alone was wrong: on Android `expo-localization` takes `regionCode` from the language's country (checked in its
   source; MIUI has its own region setting), so a phone in India set to "English (United States)" reports `US`. Someone
@@ -69,8 +73,8 @@ Without it there is no first-launch question, no Country setting, no Switch butt
 - The app draws nothing else until the market is known or chosen.
 - A "Country" row in the menu and on the Account screen opens `CountryPicker`, which confirms before switching and
   starts from Home.
-- **To confirm:** tapping the header flag opens the picker. Today a signed-out visitor reaches the menu only from the
-  collapsed header, after scrolling.
+- **Built 2026-12-03:** the current country's flag (`MarketFlagButton`) sits beside the wordmark in the header and beside
+  the logo in the collapsed bar; tapping it opens the same picker. Screens with only a title bar have no flag.
 
 ### 2. Server and site addresses
 - New `src/lib/marketEndpoints.ts`: `apiUrl()` and `siteUrl()` for the current market. India keeps

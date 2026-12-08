@@ -55,6 +55,10 @@ __pycache__/
 # "EPERM: operation not permitted, symlink ...". Reinstall with `npx skills@latest add`.
 .agents/
 **/.claude/skills/
+# Exception: the repo's own project skill (plain files, no symlinks). Every other pack stays ignored.
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/bhavano-dev-practices/
 
 # MaxMind GeoLite2 database, downloaded by scripts/update-geolite.sh and bind-mounted into the
 # bff. ~60MB, refreshed periodically under MaxMind's licence, and redistributing it is not ours
@@ -67,3 +71,6 @@ data/geoip/
 # case one ever lands here by accident, not the actual storage location.
 *.p8
 
+
+# Local image archives from the old tar deploy; EAS would otherwise upload them with a build.
+bhavano-images-*.tar.gz

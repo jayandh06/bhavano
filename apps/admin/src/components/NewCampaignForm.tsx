@@ -170,7 +170,7 @@ export function NewCampaignForm({ categories, cities }: { categories: string[]; 
         </label>
       </div>
 
-      {error && <span style={{ fontSize: 12, color: "#b3413a" }}>{error}</span>}
+      {error && <span style={{ fontSize: 12, color: "var(--danger)" }}>{error}</span>}
 
       <div style={{ display: "flex", gap: 8 }}>
         <button
@@ -179,8 +179,8 @@ export function NewCampaignForm({ categories, cities }: { categories: string[]; 
           style={{
             fontSize: 13,
             fontWeight: 700,
-            color: "#fff",
-            background: "var(--green)",
+            color: "var(--on-green)",
+            background: "var(--green-fill)",
             border: "none",
             borderRadius: 8,
             padding: "8px 16px",

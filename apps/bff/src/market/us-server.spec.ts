@@ -117,6 +117,7 @@ describe('paid offers by market', () => {
     const boost = AdminService.prototype.sendBoostPromotion.call(untouchable, ['l1']);
     await expect(boost).rejects.toMatchObject(PAYMENTS_UNAVAILABLE);
     await expect(AdminService.prototype.sendFeaturedExpiryReminder.call(untouchable, 'l1', 1, 'admin1')).resolves.toBe(false);
+    await expect(AdminService.prototype.sendFeaturedEndedMessage.call(untouchable, 'l1', 'admin1')).resolves.toBe(false);
   });
 
   it.each<[Id, boolean, string]>([

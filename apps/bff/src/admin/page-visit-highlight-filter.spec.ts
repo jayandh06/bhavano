@@ -66,6 +66,26 @@ describe('page visits highlight filter', () => {
     expect(await where('requirement')).toEqual({ sessionId: { in: ['s3'] } });
   });
 
+  it.each(['requirement', 'purchased_here'] as const)(
+    '%s: drives from the few rows to their accounts’ visits, never probing all of Visit',
+    async (h) => {
+      const { prisma, where } = makeService({ requirementSessions: ['s3'] });
+      await (where as (x: string) => Promise<unknown>)(h);
+      const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join('?');
+      expect(sql).toContain('JOIN "Visit" v ON v."userId" = r.uid');
+      expect(sql).toContain('JOIN "Visit" v ON v."sessionId" = le."sessionId"');
+      // The old shape: a range join from every visit with a per-row EXISTS, ~20 s on India's data.
+      expect(sql).not.toContain('EXISTS');
+    },
+  );
+
+  it('reuses a highlight set for a minute instead of rebuilding it for every count', async () => {
+    const { prisma, where } = makeService({ requirementSessions: ['s3'] });
+    await where('requirement');
+    expect(await where('requirement')).toEqual({ sessionId: { in: ['s3'] } });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
   it('any: all five rules ORed together', async () => {
     const { where } = makeService({ adSessions: ['s1'], paid: ['u1'], subscriptions: ['u1'] });
     const clause = (await where('any')) as { OR: unknown[] };

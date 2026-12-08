@@ -7,6 +7,7 @@ import { shouldReplaceAcquisition } from "@/lib/acquisitionCookie";
 import { sessionCookieOptions } from "@/lib/sessionCookie";
 import { cookieName } from "@/lib/cookieNames";
 import { visitorIp } from "@/lib/clientIp";
+import { VIEWING_AS_COOKIE } from "@/lib/viewingAs";
 
 const ACQUISITION_COOKIE = cookieName("bhavano_acq");
 const SESSION_COOKIE = cookieName("bhavano_sid");
@@ -178,6 +179,9 @@ export function middleware(request: NextRequest, event: NextFetchEvent): NextRes
   // stops it now is the navigation gate below (a prefetch is `sec-fetch-dest: empty`). Kept
   // anyway: it costs one header read, and it starts working again the day Next stops stripping it.
   if (request.headers.get('next-router-prefetch')) return NextResponse.next();
+  // Staff viewing the site as a user ("View as user", lib/viewingAs.ts): not a visit by anyone,
+  // and logging it would put staff browsing in that user's trail. See docs/plans/admin-view-as-user.md.
+  if (request.cookies.has(VIEWING_AS_COOKIE) || request.nextUrl.pathname.endsWith('/impersonate')) return NextResponse.next();
   // A second, independent prefetch source: Chrome's own "Preload pages" setting (the Privacy
   // Preserving Prefetch Proxy) speculatively fetches links in the background through an
   // anonymizing Google-operated proxy — visible server-side only as a `Sec-Purpose: prefetch` (or
@@ -397,5 +401,7 @@ export function middleware(request: NextRequest, event: NextFetchEvent): NextRes
 export const config = {
   // Skip API routes, Next internals, and anything that looks like a static file (has a dot in
   // the last path segment) — only real page navigations need first-touch/session capture.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
+  // "/" is listed by itself for a build with a base path: there the pattern below needs something after "/us/", so the US home page
+  // alone ran no middleware and started no visit.
+  matcher: ["/", "/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

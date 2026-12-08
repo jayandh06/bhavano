@@ -12,13 +12,17 @@ describe("siteRobots", () => {
     expect(siteRobots("zz")).toEqual({ index: true, follow: true });
   });
 
-  it("noindexes the US until it is launched", () => {
-    expect(siteRobots("us")).toEqual({ index: false, follow: false });
+  it("lets search engines index the US", () => {
+    expect(siteRobots("us")).toEqual({ index: true, follow: true });
   });
 });
 
 describe("robotsSitemaps", () => {
-  it("lists only India's sitemap while the US is not launched", () => {
-    expect(robotsSitemaps("https://www.bhavano.com", "in")).toEqual(["https://www.bhavano.com/sitemap.xml"]);
+  it("lists the US sitemap too in India's robots.txt, the only one crawlers read for /us", () => {
+    expect(robotsSitemaps("https://www.bhavano.com", "in")).toEqual(["https://www.bhavano.com/sitemap.xml", "https://www.bhavano.com/us/sitemap.xml"]);
+  });
+
+  it("lists only its own sitemap on the US build", () => {
+    expect(robotsSitemaps("https://www.bhavano.com/us", "us")).toEqual(["https://www.bhavano.com/us/sitemap.xml"]);
   });
 });

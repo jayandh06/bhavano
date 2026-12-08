@@ -2,12 +2,20 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
 import { FaqGroup, type Faq } from "@/components/home/FaqGroup";
 import { JsonLd } from "@/components/JsonLd";
 import { faqPageJsonLd } from "@/lib/faqJsonLd";
+import { marketCopy } from "@/lib/marketCopy";
+import { UsRentAffordabilityPage } from "@/components/tools/us/UsRentAffordabilityPage";
 import { RentAffordabilityForm } from "@/components/tools/RentAffordabilityForm";
 
-export const metadata = {
-  title: "Rent Affordability Calculator",
-  description: "Get a suggested maximum monthly rent based on your income, using the common 30-40% rule of thumb.",
-};
+/** The same address serves each market its own calculator. */
+export const metadata = marketCopy().indiaContent
+  ? {
+      title: "Rent Affordability Calculator",
+      description: "Get a suggested maximum monthly rent based on your income, using the common 30-40% rule of thumb.",
+    }
+  : {
+      title: "Rent Affordability Calculator",
+      description: "How much rent can you afford? Work it out from your income, and see the three-times-rent figure landlords often use.",
+    };
 
 const FAQS: Faq[] = [
   {
@@ -25,6 +33,7 @@ const FAQS: Faq[] = [
 ];
 
 export default function RentAffordabilityCalculatorPage() {
+  if (!marketCopy().indiaContent) return <UsRentAffordabilityPage />;
   return (
     <StaticPageLayout title="Rent Affordability Calculator">
       <PageSection heading="How much rent can you afford?">

@@ -176,7 +176,8 @@ export const MARKETS: Record<MarketId, MarketConfig> = {
       "brokerageFee",
       "brokerageCommissionPercent",
     ],
-    indexable: false,
+    // Opened to search engines 2026-12-03 (docs/plans/us-stack-setup.md).
+    indexable: true,
   },
 };
 

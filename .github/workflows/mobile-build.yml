@@ -15,7 +15,7 @@ on:
       profile:
         description: EAS build profile (apps/mobile/eas.json)
         type: choice
-        # production-us is the store build with the US market in it; plain production is India only.
+        # production and production-us are both the store build, India and the US; the second name predates the US being in the first.
         options: [development, preview, production, production-us]
         default: development
       submit:

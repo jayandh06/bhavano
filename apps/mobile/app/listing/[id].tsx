@@ -20,6 +20,7 @@ import { ListingAttributeSections } from "../../src/components/home/ListingAttri
 import { ScreenHeader } from "../../src/components/home/ScreenHeader";
 import { ListingPrice } from "../../src/components/home/PriceWithWords";
 import { ReportSheet } from "../../src/components/home/ReportSheet";
+import { ContactSharePrompt } from "../../src/components/home/ContactSharePrompt";
 import { useMarket } from "../../src/lib/market";
 import { mayPointToWebsiteToBuy } from "../../src/lib/storeSale";
 import { Trellis } from "../../src/components/Trellis";
@@ -318,6 +319,7 @@ export default function ListingDetailScreen() {
               The owner may be notified that you viewed this ad and can message you on Bhavano.
             </Text>
           )}
+          {!listing.isOwner && !listing.ownerUnverified && !!accessToken && <ContactSharePrompt accessToken={accessToken} />}
           {revealError && <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{revealError}</Text>}
           {insufficientCredits && (!market.paymentsEnabled || (Platform.OS !== "ios" && !mayPointToWebsiteToBuy(market, Platform.OS))) && (
             <Text style={{ color: colors.muted, fontSize: 13, marginTop: 8 }}>You&rsquo;ve used your free reveals.</Text>

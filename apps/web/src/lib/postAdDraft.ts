@@ -1,4 +1,4 @@
-import type { BoostPlanSelection, City, ListingCategory, TransactionType } from "@bhavano/types";
+import type { BoostPlanSelection, City, ListingCategory, SellerType, TransactionType } from "@bhavano/types";
 
 /**
  * The post-ad form, saved on this device while it is filled in, so a page reload (a sign-in that
@@ -9,6 +9,9 @@ import type { BoostPlanSelection, City, ListingCategory, TransactionType } from 
  */
 export interface PostAdDraft {
   step: "category" | "transactionType" | "details" | "review";
+  /** The ad's id, kept so a reload saves over the ad already saved at Preview instead of making a second one. Drafts
+   * from before this was kept have none. */
+  listingId?: string;
   category: ListingCategory;
   transactionType: TransactionType | null;
   price: string;
@@ -24,6 +27,8 @@ export interface PostAdDraft {
   description: string;
   attributes: Record<string, string | string[]>;
   selectedBoostPlan: BoostPlanSelection | null;
+  /** The owner/agent answer, for categories without a "Posted by" field. Missing from older drafts, which ask again. */
+  postedAs?: SellerType | null;
 }
 
 const FIELDS_KEY = "bhavano:post-ad-draft";

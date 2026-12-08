@@ -25,7 +25,7 @@ const PURPOSE_LABELS: Record<PaymentPurpose, string> = {
 const STATUS_STYLE: Record<PaymentStatus, string> = {
   paid: "text-green",
   created: "text-muted",
-  failed: "text-[#b3413a]",
+  failed: "text-danger",
   refunded: "text-muted",
 };
 

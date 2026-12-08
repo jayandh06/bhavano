@@ -200,7 +200,7 @@ export function UserSavedSearchesPanel({
                       {isDeleted && ` · soft-deleted ${new Date(search.deletedAt!).toLocaleString()}`}
                     </div>
                   </div>
-                  <span style={{ color: isDeleted ? "#9b3c36" : "var(--green)", fontSize: 11.5, fontWeight: 700 }}>
+                  <span style={{ color: isDeleted ? "var(--danger)" : "var(--green)", fontSize: 11.5, fontWeight: 700 }}>
                     {isDeleted ? "Deleted" : "Active"}
                   </span>
                 </div>
@@ -214,7 +214,7 @@ export function UserSavedSearchesPanel({
                       type="button"
                       disabled={pending}
                       onClick={() => void remove(search)}
-                      style={{ ...buttonStyle, color: "#a23832" }}
+                      style={{ ...buttonStyle, color: "var(--danger)" }}
                     >
                       Soft-delete
                     </button>
@@ -322,7 +322,7 @@ export function UserSavedSearchesPanel({
           })}
         </div>
       )}
-      {error && <p role="alert" style={{ color: "#a23832", fontSize: 12.5, margin: "10px 0 0" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "var(--danger)", fontSize: 12.5, margin: "10px 0 0" }}>{error}</p>}
     </section>
   );
 }

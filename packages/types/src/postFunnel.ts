@@ -34,6 +34,11 @@ export interface PostDetailsExitDto {
   sessions: number;
   /** Median seconds spent on Details by those sessions. */
   medianSeconds: number | null;
+  /** How many of those sessions had set the map pin (a `pin_set` event), so "location" exits can be told apart:
+   * stuck on the map, or past it. Sessions from before the event existed count as without. */
+  withPin: number;
+  /** Median number of problems still left when they went (from the release that sends it; null before). */
+  medianLeft: number | null;
 }
 
 /** Field-level view of the Details step (docs/plans/post-details-step-experience.md, Phase 0), built from the
@@ -48,6 +53,9 @@ export interface PostDetailsBlockersDto {
   sessionsBlocked: number;
   /** Median seconds from opening Details to the first field touched. */
   medianSecondsToFirstTouch: number | null;
+  /** Sessions that set the map pin, and how: search, tap, drag or gps (a session can use more than one). */
+  sessionsPinSet: number;
+  pinMethods: { method: string; sessions: number }[];
   blockers: PostDetailsBlockerDto[];
   exits: PostDetailsExitDto[];
 }
@@ -64,14 +72,21 @@ function median(values: number[]): number | null {
  * reached Preview (`previewSessionIds`). */
 export function summarizePostFieldEvents(
   events: { sessionId: string; path: string }[],
-  parse: (path: string) => { event: string; field: string | null; category: string | null; ms: number | null } | null,
+  parse: (
+    path: string,
+  ) => { event: string; field: string | null; category: string | null; ms: number | null; left?: number | null } | null,
   previewSessionIds: ReadonlySet<string>,
-): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "blockers" | "exits"> {
+): Pick<
+  PostDetailsBlockersDto,
+  "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits"
+> {
   const touched = new Set<string>();
   const blocked = new Set<string>();
   const firstTouchMs: number[] = [];
   const blockerMap = new Map<string, { field: string; category: string | null; sessions: Set<string>; taps: number }>();
-  const exitMap = new Map<string, { field: string | null; sessions: Set<string>; ms: number[] }>();
+  const exitMap = new Map<string, { field: string | null; sessions: Set<string>; ms: number[]; left: number[] }>();
+  const pinSessions = new Set<string>();
+  const pinMethodMap = new Map<string, Set<string>>();
 
   for (const { sessionId, path } of events) {
     const e = parse(path);
@@ -89,10 +104,17 @@ export function summarizePostFieldEvents(
       blockerMap.set(key, row);
     } else if (e.event === "details_exit" && !previewSessionIds.has(sessionId)) {
       const key = e.field ?? "";
-      const row = exitMap.get(key) ?? { field: e.field, sessions: new Set<string>(), ms: [] };
+      const row = exitMap.get(key) ?? { field: e.field, sessions: new Set<string>(), ms: [], left: [] };
       row.sessions.add(sessionId);
       if (e.ms !== null) row.ms.push(e.ms);
+      if (e.left !== undefined && e.left !== null) row.left.push(e.left);
       exitMap.set(key, row);
+    } else if (e.event === "pin_set") {
+      pinSessions.add(sessionId);
+      const method = e.field ?? "(unknown)";
+      const set = pinMethodMap.get(method) ?? new Set<string>();
+      set.add(sessionId);
+      pinMethodMap.set(method, set);
     }
   }
 
@@ -101,6 +123,10 @@ export function summarizePostFieldEvents(
     sessionsTouched: touched.size,
     sessionsBlocked: blocked.size,
     medianSecondsToFirstTouch: firstTouch === null ? null : Math.round(firstTouch / 1000),
+    sessionsPinSet: pinSessions.size,
+    pinMethods: [...pinMethodMap.entries()]
+      .map(([method, sessions]) => ({ method, sessions: sessions.size }))
+      .sort((a, b) => b.sessions - a.sessions),
     blockers: [...blockerMap.values()]
       .map((r) => ({ field: r.field, category: r.category, sessions: r.sessions.size, taps: r.taps }))
       .sort((a, b) => b.sessions - a.sessions || b.taps - a.taps)
@@ -108,7 +134,13 @@ export function summarizePostFieldEvents(
     exits: [...exitMap.values()]
       .map((r) => {
         const m = median(r.ms);
-        return { field: r.field, sessions: r.sessions.size, medianSeconds: m === null ? null : Math.round(m / 1000) };
+        return {
+          field: r.field,
+          sessions: r.sessions.size,
+          medianSeconds: m === null ? null : Math.round(m / 1000),
+          withPin: [...r.sessions].filter((id) => pinSessions.has(id)).length,
+          medianLeft: median(r.left),
+        };
       })
       .sort((a, b) => b.sessions - a.sessions)
       .slice(0, 20),

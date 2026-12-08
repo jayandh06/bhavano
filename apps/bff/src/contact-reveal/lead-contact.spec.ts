@@ -1,6 +1,7 @@
 import { buildLeadContactView, leadPhoneIfShareable, ownerSeesLeadsFree, unlockLeadContact, type LeadSeeker } from './lead-contact';
 import { InsufficientContactRevealCreditsException } from './contact-reveal.service';
 import { BULK_IMPORT_OWNER_PHONE } from '../listings/bulk-import-owner';
+import { shouldAskContactShare } from '@bhavano/types/seekerContact';
 
 const NOW = new Date('2026-10-29T10:00:00Z').getTime();
 const DAY = 24 * 60 * 60 * 1000;
@@ -178,5 +179,28 @@ describe('unlockLeadContact', () => {
   it('refuses a caller who does not own the ad, and does nothing while the feature is off', async () => {
     await expect(unlockLeadContact(prismaFor({ ownerId: 'someone-else' }).prisma, 'owner', 'l', 'a')).rejects.toThrow('Not your listing');
     await expect(unlockLeadContact(prismaFor({ settings: null }).prisma, 'owner', 'l', 'a')).rejects.toThrow('Not available');
+  });
+});
+
+describe('shouldAskContactShare', () => {
+  const base = { enabled: true, mode: 'opt_in' as const, choice: 'unset' as const, sharing: false, phoneVerified: true };
+
+  it('asks in opt-in mode someone who has not chosen and has a verified phone', () => {
+    expect(shouldAskContactShare(base)).toBe(true);
+  });
+
+  it.each([
+    ['the feature is off', { enabled: false }],
+    ['notice mode', { mode: 'notice' as const }],
+    ['they already said yes', { choice: 'yes' as const, sharing: true }],
+    ['they already said no', { choice: 'no' as const }],
+    ['they have no verified phone', { phoneVerified: false }],
+    ['an older server sent no phoneVerified', { phoneVerified: undefined }],
+  ])('does not ask when %s', (_label, change) => {
+    expect(shouldAskContactShare({ ...base, ...change })).toBe(false);
+  });
+
+  it('does not ask without a preference', () => {
+    expect(shouldAskContactShare(null)).toBe(false);
   });
 });

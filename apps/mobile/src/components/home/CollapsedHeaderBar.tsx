@@ -5,6 +5,7 @@ import { useHomeSheets } from "../../context/HomeSheetsProvider";
 import { Icon } from "../Icon";
 
 import { HeaderSearchInput } from "./HeaderSearchInput";
+import { MarketFlagButton } from "../MarketFlagButton";
 import { Trellis } from "../Trellis";
 /** The bar's own height (its one row only — the search-reveal row is a separate, optional
  * extension, and the two are mutually exclusive with the drawer this bar's hamburger opens, so
@@ -70,6 +71,7 @@ export function CollapsedHeaderBar({
         <Pressable onPress={goHome} accessibilityRole="button" accessibilityLabel="Bhavano home, all cities">
           <Image source={require("../../../assets/logo.png")} style={styles.logoMark} />
         </Pressable>
+        <MarketFlagButton size={36} />
         <View style={{ flex: 1 }} />
         <Pressable onPress={onPostAd} style={[styles.postAdButton, { backgroundColor: colors.green }]}>
           <Icon name="postAd" size={15} color={colors.onGreen} />

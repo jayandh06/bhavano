@@ -56,6 +56,11 @@ reaches about a third of US adults, Google / Apple / email stay open; closing th
 - **Not built:** US SMS (a provider account, sender registration and consent wording, all the owner's), per-number limits, closing Google / Apple / email in the US,
   and any change to the prompts that ask for a phone number (`phoneOtpAvailable` stays false in the US).
 
+### Switched on 2026-12-02
+PRs 141 and 142 deployed to the US (`sha-1dc89f09`). With the owner's approval, `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` were copied from India's `.env` to the US `.env`
+host to host without being printed (the earlier file is `.env.bak-before-whatsapp`) and `bff` recreated. From the US server Meta reports the number `CONNECTED`, `CLOUD_API`, quality
+GREEN; `login-methods` offers `["whatsapp"]` and the live `/us` login dialog shows the WhatsApp option. A test send of `whatsapp_otp` from the US server (a dummy code, to the owner's Indian number) arrived, so the US keys, sender and template work. Delivery to a US number and a real sign-in on the US screen are still untested.
+
 ### To switch it on (owner-approved steps, after the deploy)
 1. Put `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` from India's `.env` into the US `.env` (host to host, never printed), then recreate the US `bff`.
 2. Sign in on the US site with a real WhatsApp number and confirm the code arrives. Delivery reports for US sends go to India's webhook, which ignores them.

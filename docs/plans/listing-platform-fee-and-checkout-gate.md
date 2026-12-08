@@ -1,5 +1,7 @@
 # Platform fee (admin) + checkout gate when paid add-ons are selected
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): ads are also saved as pending_checkout when the seller reaches Preview (previewOnly).
+
 ## Status: implemented (2026-09-23) — Phase 1
 
 Supersedes the **accepted failure mode** in
@@ -11,6 +13,16 @@ or cancelled payment must **not** result in a live posted ad.
 Related: [`monetization-boosted-listings-premium-tiers.md`](monetization-boosted-listings-premium-tiers.md),
 [`product-pricing-tiers.md`](product-pricing-tiers.md), implemented preview-step selector
 [`boost-instant-alerts-preview-selector.md`](boost-instant-alerts-preview-selector.md).
+
+---
+
+## Wording that no longer says posting is free (2026-12-05)
+
+Ahead of charging a fee, the claim was removed from the India home page intro, the description of the all-cities browse
+pages, and the web and app help answers, which now say a category's fee is shown before payment. The ad landing card's
+"Free to post" already follows the configured fee. The app help text reaches users with the next app update. Not changed:
+the terms (section 9) and the refund policy do not name the platform fee; the 2026 Diwali banner says "Post a free ad"
+but its dates have passed.
 
 ---
 
@@ -293,6 +305,10 @@ Rename/evolve the selector conceptually to **“Publish options”** (implementa
   `pending_checkout` when they click Pay (see “Phasing” below).
 
 ### iOS (mobile)
+
+> **Changed 2026-12-05:** iPhone no longer sends people to the website: it buys the fee through Apple In-App Purchase,
+> and an unpaid fee can no longer be skipped by dropping or buying Featured. See
+> [In-App Purchase for iOS](ios-in-app-purchase.md#platform-fee-on-iphone-2026-12-05-built-not-yet-released-or-tested-against-apple).
 
 - No in-app Razorpay for digital goods (unchanged).
 - For pending checkout: open the same website URL with query params (`openPublishCheckout=<listingId>`

@@ -57,7 +57,8 @@ export class ListingExpiryReminderJob {
 
     for (const listing of listings) {
       try {
-        const channel = await this.notifications.notifyListingExpiryReminder(listing.owner, listing.title);
+        const owner = await this.notifications.withChannelSwitches(listing.ownerId, listing.owner);
+        const channel = await this.notifications.notifyListingExpiryReminder(owner, listing.title);
         if (!channel) continue;
         await this.prisma.listingNotificationLog.create({
           data: { listingId: listing.id, kind: REMINDER_KIND, channel },

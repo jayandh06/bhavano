@@ -92,7 +92,7 @@ export function CreateDiscountCodeForm() {
         onClick={onCreate}
         disabled={saving || !code.trim() || !discountPercent}
         style={{
-          background: "var(--green)",
+          background: "var(--green-fill)",
           color: "var(--on-green)",
           border: "none",
           borderRadius: 8,

@@ -13,15 +13,26 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CONTACT_REVEAL_SETTINGS_ID, DEFAULT_CONTACT_REVEAL_SETTINGS } from '../../contact-reveal/contact-reveal.constants';
 import { PaymentsService } from '../payments.service';
 import { assertIosPaymentsEnabled } from '../../market/payments-available';
+import { assertNoUnpaidFee, owesPlatformFee } from '../../listings/holds-for-payment';
 import { appleRootCertificates } from './apple-root-certificates';
-import { APPLE_PRODUCT_PREFIX, appleProductById, boostProductId, boostTierFor, type AppleProduct } from './apple-products';
+import {
+  APPLE_PRODUCT_PREFIX,
+  appleProductById,
+  boostProductId,
+  boostTierFor,
+  feeAndBoostProductId,
+  listingFeeProductId,
+  type AppleProduct,
+} from './apple-products';
 
 /** What the app asks to buy. The server turns it into a concrete product: the client never names a
  * boost product itself, so it cannot buy the cheap tier for an expensive listing. */
 export type CreateAppleIntentInput =
   | { type: 'subscription'; productId: string }
   | { type: 'boost'; listingId: string; boostDays: number }
-  | { type: 'credits' };
+  | { type: 'credits' }
+  | { type: 'listing_fee'; listingId: string }
+  | { type: 'listing_fee_boost'; listingId: string; boostDays: number };
 
 export interface AppleIntentResult {
   /** Handed to StoreKit as the `appAccountToken`. */
@@ -121,16 +132,37 @@ export class AppleIapService {
       return this.saveIntent(userId, product, { creditPackSize: settings.creditPackSize });
     }
 
+    // Its own type rather than `listing_fee` with days: an older server rejects it instead of selling the fee alone.
+    if (input.type === 'listing_fee' || input.type === 'listing_fee_boost') {
+      const boostDays = input.type === 'listing_fee_boost' ? (input.boostDays as BoostDurationDays) : undefined;
+      if (boostDays !== undefined && !BOOST_DURATIONS.includes(boostDays)) throw new BadRequestException('Unsupported boost duration');
+      const held = await this.ownListing(userId, input.listingId);
+      if (!(await owesPlatformFee(this.prisma, held))) throw new BadRequestException('No platform fee is due for this ad.');
+      const feeTier = boostTierFor(held.category as ListingCategory);
+      const feeProduct = feeTier
+        ? appleProductById(boostDays ? feeAndBoostProductId(feeTier, boostDays) : listingFeeProductId(feeTier))
+        : undefined;
+      if (!feeProduct) throw new BadRequestException('This ad cannot be paid for on iOS');
+      return this.saveIntent(userId, feeProduct, { listingId: held.id, boostDays });
+    }
+
     const boostDays = input.boostDays as BoostDurationDays;
     if (!BOOST_DURATIONS.includes(boostDays)) throw new BadRequestException('Unsupported boost duration');
-    const listing = await this.prisma.listing.findUnique({ where: { id: input.listingId } });
-    if (!listing) throw new NotFoundException(`Listing ${input.listingId} not found`);
-    if (listing.ownerId !== userId) throw new ForbiddenException("You don't own this listing");
+    const listing = await this.ownListing(userId, input.listingId);
+    // Refused before StoreKit takes any money: a paid boost would publish a held ad without its fee.
+    await assertNoUnpaidFee(this.prisma, listing);
     const tier = boostTierFor(listing.category as ListingCategory);
     if (!tier) throw new BadRequestException('Boosts are not available for this category on iOS');
     const product = appleProductById(boostProductId(tier, boostDays));
     if (!product) throw new BadRequestException('Unsupported boost duration');
     return this.saveIntent(userId, product, { listingId: listing.id, boostDays });
+  }
+
+  private async ownListing(userId: string, listingId: string) {
+    const listing = await this.prisma.listing.findUnique({ where: { id: listingId } });
+    if (!listing) throw new NotFoundException(`Listing ${listingId} not found`);
+    if (listing.ownerId !== userId) throw new ForbiddenException("You don't own this listing");
+    return listing;
   }
 
   private async saveIntent(
@@ -207,7 +239,7 @@ export class AppleIapService {
         purpose: product.purpose,
         listingId: intent.listingId,
         boostDays: intent.boostDays,
-        boostIncludesInstantAlerts: product.purpose === 'listing_boost',
+        boostIncludesInstantAlerts: product.purpose === 'listing_boost' || (product.purpose === 'listing_publish' && !!intent.boostDays),
         subscriptionMonths: intent.subscriptionMonths,
         agentProUnits: product.purpose === 'agent_pro' ? 1 : null,
         creditPackSize: intent.creditPackSize,

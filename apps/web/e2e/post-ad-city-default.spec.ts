@@ -43,6 +43,14 @@ test.describe("post-ad city default", () => {
     // Back to the homepage via an in-app link (not page.goto — a hard reload would remount everything regardless, defeating the point of
     // this test), switch city, and revisit /post: same route, only ?city= differs, which is the client-side-nav case.
     await page.getByRole("link", { name: "← Back to listings" }).click();
+    // Wait for the homepage to have actually arrived before switching city. selectCity's own
+    // `networkidle` wait can return before this soft navigation has even started, and picking a city
+    // while the homepage is still mounting (its header fires several server actions) made the
+    // switch to /hyderabad land and then fall back to "/" in CI, after which "+ Post ad" carried no
+    // city at all.
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
     await selectCity(page, "Hyderabad");
     await openPostAdFromHeader(page, "hyderabad");
     await expectCityChip(page, "Hyderabad");

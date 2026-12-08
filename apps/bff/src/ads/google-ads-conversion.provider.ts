@@ -4,7 +4,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { createHash } from 'crypto';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { logThirdPartyCall } from '../logging/thirdPartyCallLogger';
-import { toE164 } from '../outreach/phone';
+import { adsDestination, adsPhone } from './ads-destination';
 
 /** Fixed, permanent conversion action ids for this account's two UPLOAD_CLICKS actions —
  * created once by ads_create_offline_conversion_actions.py, not worth re-resolving on every
@@ -74,7 +74,6 @@ interface UploadClickConversionInput {
   eventSource?: 'WEB' | 'APP';
 }
 
-const AW_CUSTOMER_ID = '4214066478';
 const INGEST_URL = 'https://datamanager.googleapis.com/v1/events:ingest';
 
 /** gRPC-style status codes (google.rpc.Code) that mean the request or current state was
@@ -127,6 +126,8 @@ export class GoogleAdsConversionProvider {
   async uploadClickConversion(input: UploadClickConversionInput): Promise<void> {
     const userIdentifiers = buildUserIdentifiers(input.email, input.phone);
     if (!input.gclid && !userIdentifiers) return;
+    const destination = adsDestination(input.conversionActionId, (name) => this.config.get<string>(name));
+    if (!destination) return;
 
     let accessToken: string | null | undefined;
     try {
@@ -142,8 +143,8 @@ export class GoogleAdsConversionProvider {
     const body = {
       destinations: [
         {
-          operatingAccount: { accountType: 'GOOGLE_ADS', accountId: AW_CUSTOMER_ID },
-          productDestinationId: input.conversionActionId,
+          operatingAccount: { accountType: 'GOOGLE_ADS', accountId: destination.customerId },
+          productDestinationId: destination.conversionActionId,
         },
       ],
       encoding: 'HEX',
@@ -182,7 +183,7 @@ export class GoogleAdsConversionProvider {
         method: 'uploadClickConversion',
         url: INGEST_URL,
         request: {
-          conversionActionId: input.conversionActionId,
+          conversionActionId: destination.conversionActionId,
           hasGclid: !!input.gclid,
           hasUserIdentifiers: !!userIdentifiers,
           eventSource: input.eventSource ?? 'WEB',
@@ -226,14 +227,14 @@ export class GoogleAdsConversionProvider {
  * silently fails matching rather than erroring — exactly the kind of "not well-formed" data
  * https://support.google.com/google-ads/answer/13812240 flags in a Google Ads account's offline
  * conversion diagnostics. A phone that can't normalize (not a real Indian mobile number) is
- * dropped rather than hashed raw and sent anyway. */
+ * dropped rather than hashed raw and sent anyway. Other markets use their own format (adsPhone). */
 function buildUserIdentifiers(
   email?: string | null,
   phone?: string | null,
 ): Array<{ emailAddress: string } | { phoneNumber: string }> | undefined {
   const identifiers: Array<{ emailAddress: string } | { phoneNumber: string }> = [];
   if (email) identifiers.push({ emailAddress: sha256(email.trim().toLowerCase()) });
-  const e164Phone = toE164(phone);
+  const e164Phone = adsPhone(phone);
   if (e164Phone) identifiers.push({ phoneNumber: sha256(e164Phone) });
   return identifiers.length ? identifiers : undefined;
 }

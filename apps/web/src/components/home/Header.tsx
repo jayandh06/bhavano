@@ -10,8 +10,10 @@ import { ThemeToggle } from "./ThemeToggle";
 import { HeaderAuthButtons } from "./HeaderAuthButtons";
 import { HOME_TABS, type HomeTabValue } from "@/lib/homeCategories";
 import { CategoryTabs } from "./CategoryTabs";
+import { HeaderCompactOnScroll } from "./HeaderCompactOnScroll";
 import { MobileHeaderCollapse } from "./MobileHeaderCollapse";
 import { MobileInlineSearch } from "./MobileInlineSearch";
+import { MessagesNavItem, UnreadCountProvider } from "./MessagesNavItem";
 import { HeaderDrawer } from "./HeaderDrawer";
 import { Icon } from "./Icon";
 import { MarketFlag } from "./MarketFlag";
@@ -86,9 +88,43 @@ export function Header({
     </Suspense>
   );
 
+  const cityQuery = cityName ? `?city=${toCitySlug(cityName)}` : "";
+
   return (
+    // Around the whole header so the phone row's Messages badge and HeaderAuthButtons share one
+    // unread count and one socket subscription.
+    <UnreadCountProvider accessToken={accessToken}>
     <MobileHeaderCollapse
       searchBar={searchBarElement}
+      // Phones only (< sm): the whole header in one 56px row instead of the utility bar plus two
+      // rows (docs/plans/responsive-layout-space-use.md, phase 2). The menu button that opens the
+      // drawer is added by MobileHeaderCollapse. Login, theme and the utility links are in that
+      // drawer; the rows below still render (hidden) on phones, so every link stays in the HTML.
+      phoneRow={
+        <>
+          <Link href="/" aria-label="Bhavano — home" className="relative flex shrink-0">
+            <Image src={LOGO_SRC} alt="Bhavano" width={32} height={32} className="rounded-lg w-8 h-8" />
+            <span className="absolute -bottom-1 -right-1.5 flex origin-bottom-right scale-75">
+              <MarketFlag />
+            </span>
+          </Link>
+          {/* Measured size of the compact chip, so nothing beside it moves when it streams in. */}
+          <Suspense fallback={<div aria-hidden className="min-w-0 w-[104px] h-10" />}>
+            <LocationPicker compact currentCityName={cityName} popularCities={popularCities} currentSegments={currentSegments} />
+          </Suspense>
+          <span className="flex-1" />
+          <MobileInlineSearch>{searchBarElement}</MobileInlineSearch>
+          {userName && (
+            <MessagesNavItem href={`/messages${cityQuery}`} showLabel={false} className="shrink-0 text-text text-[19px] inline-flex items-center" />
+          )}
+          <Link
+            href={postHref(cityName, "header_mobile")}
+            className="shrink-0 inline-flex items-center gap-1 bg-green text-on-green rounded-lg px-2.5 h-10 text-[13px] font-bold whitespace-nowrap shadow-[0_1px_4px_rgba(0,0,0,0.18)]"
+          >
+            <Icon name="postAd" /> Post ad
+          </Link>
+        </>
+      }
       collapsedBar={
         <>
           <Link href="/" aria-label="Bhavano — home" className="flex items-center shrink-0">
@@ -119,8 +155,10 @@ export function Header({
         />
       }
     >
-      <div className="bg-green trellis-band text-on-green text-[13px] py-1.5 border-b border-[color:var(--gold)]/30">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 sm:gap-0">
+      {/* Not on phones: For Owners, Tools, Plans and Help are all in the drawer there, and this bar
+        * cost a line of the first screen. Still in the HTML (display:none). */}
+      <div className="max-sm:hidden bg-green trellis-band text-on-green text-[13px] py-1.5 border-b border-[color:var(--gold)]/30">
+        <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 sm:gap-0">
           {/* Hidden on phones, where it cost a whole line of a small screen to say something a
             * visitor who just tapped an ad does not need. Deliberately `hidden` rather than
             * removed: `display:none` still leaves it in the HTML, so it remains the earliest
@@ -142,11 +180,9 @@ export function Header({
             <Link href={postHref(cityName, "utility_bar")} prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
               For Owners
             </Link>
-            {COPY.indiaContent && (
-              <Link href="/tools" prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
-                Tools
-              </Link>
-            )}
+            <Link href="/tools" prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
+              Tools
+            </Link>
             {SERVER_MARKET.paymentsEnabled && (
               <Link href={cityName ? `/premium?city=${toCitySlug(cityName)}` : "/premium"} prefetch={false} className="text-inherit transition-colors hover:text-[color:var(--gold)]">
                 Plans
@@ -165,18 +201,20 @@ export function Header({
         * tone — a soft downward shadow gives it the separation the sticky position implies.
         * Dropped on mobile only (`max-sm:`): the sub-category chip row (CategoryTabs) is the
         * last thing inside this header there, and this line sat directly under it. */}
-      <header className="bg-[image:var(--trellis-head),linear-gradient(180deg,var(--surface),var(--bg))] max-sm:border-b-0 border-b border-border sm:sticky sm:top-0 z-40 max-sm:shadow-none shadow-[0_2px_8px_rgba(11,61,46,0.09)]">
+      <header data-site-header className="bg-[image:var(--trellis-head),linear-gradient(180deg,var(--surface),var(--bg))] max-sm:border-b-0 border-b border-border sm:sticky sm:top-0 z-40 max-sm:shadow-none shadow-[0_2px_8px_rgba(11,61,46,0.09)]">
         {/* Two explicit rows. The first is identity — logo and account — and the second is what
           * a visitor acts on. This started as one row that wrapped on a phone, which worked but
           * left the layout dependent on how the widths happened to add up; stating the rows means
           * desktop and phone differ only in what each row holds, not in how it is built. The
           * original single row summed to roughly twice a 360px viewport and pushed the page into
           * horizontal scroll, which is what made everything else look misaligned. */}
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+        {/* Hidden on phones, where MobileHeaderCollapse's one-row header replaces both rows. Hidden,
+          * not removed: HeaderAuthButtons also mounts the session keep-alive and guest-save sync. */}
+        <div className="max-sm:hidden max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8">
           {/* On a 360px phone the Google Play icon, Messages icon and account name are all on this row
             * too. The logo side is the one that gives way (the wordmark truncates) and the theme button is
             * shrink-0, so the button can never be pushed past the screen edge and clipped. */}
-          <div className="flex items-center gap-2 sm:gap-3 py-2.5 sm:py-3">
+          <div data-hdr-row1 className="flex items-center gap-2 sm:gap-3 py-2.5 sm:py-3">
             <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <span className="relative flex shrink-0">
                 <Image src={LOGO_SRC} alt="" width={38} height={38} className="rounded-[10px] w-8 h-8 sm:w-[38px] sm:h-[38px]" priority />
@@ -212,8 +250,7 @@ export function Header({
               * icon (no room beside the city picker and Post-ad button) that expands to cover
               * this row on tap — see MobileInlineSearch, which needs this row's `relative` above
               * to position itself over it. */}
-            <div className="hidden sm:block flex-1 min-w-0">{searchBarElement}</div>
-            <MobileInlineSearch>{searchBarElement}</MobileInlineSearch>
+            <div className="flex-1 min-w-0">{searchBarElement}</div>
             {/* One element at every size now, since it sits on this row in both layouts — only
               * the label shortens. */}
             {/* Filled rather than outlined. It is the action the ad campaigns pay for and the
@@ -234,14 +271,19 @@ export function Header({
         {/* A distinct warm-sand band rather than a continuation of the header ground — the
           * category row reads as its own strip, and the gold accents in CategoryTabs sit on a
           * tone that isn't the same near-white as everything above. */}
-        <div className="bg-surface-alt border-t border-border">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+        {/* From sm up, HeaderCompactOnScroll hides the row above and this band while you scroll
+          * down and brings them back on scroll-up (globals.css, phase 4 of
+          * docs/plans/responsive-layout-space-use.md). */}
+        <div data-hdr-tabs className="bg-surface-alt border-t border-border">
+          <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8">
             <Suspense fallback={categoryTabsFallback}>
               <CategoryTabs active={activeCategory} cityName={cityName} currentSegments={currentSegments} />
             </Suspense>
           </div>
         </div>
+        <HeaderCompactOnScroll />
       </header>
     </MobileHeaderCollapse>
+    </UnreadCountProvider>
   );
 }

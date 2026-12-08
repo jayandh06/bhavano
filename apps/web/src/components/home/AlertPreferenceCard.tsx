@@ -3,14 +3,15 @@
 import { useState, useTransition } from "react";
 import {
   OWNER_ALERT_CHANNEL_LABELS,
-  OWNER_ALERT_CHANNELS,
+  ownerAlertChannelsFor,
+  ownerAlertNoteFor,
+  switchableChannelsFor,
   isPaidOwnerAlertChannel,
-  ownerAlertPricingNote,
   paidChannelOpen,
   type OwnerAlertChannel,
   type OwnerAlertPreferenceDto,
 } from "@bhavano/types/ownerAlerts";
-import { getAlertPreferencesAction, saveAlertPrimaryChannelAction } from "@/app/actions/users";
+import { getAlertPreferencesAction, saveAlertOffChannelsAction, saveAlertPrimaryChannelAction } from "@/app/actions/users";
 import { Icon } from "./Icon";
 import { InstallAppAlertBanner } from "./InstallAppAlertBanner";
 import { AddEmailForAlerts } from "./AddEmailForAlerts";
@@ -41,11 +42,25 @@ export function AlertPreferenceCard({ preference }: { preference: OwnerAlertPref
     });
   }
 
-  const primary = current.confirmed ? current.channels[0] : null;
-  const fallbacks = current.channels.filter((c) => c !== current.channels[0] && current.available[c]);
+  function toggleOff(channel: OwnerAlertChannel, turnOff: boolean) {
+    setError(null);
+    const next = turnOff ? [...off, channel] : off.filter((c) => c !== channel);
+    startTransition(async () => {
+      const result = await saveAlertOffChannelsAction(next);
+      if (result.success && result.preference) setCurrent(result.preference);
+      else setError(result.error ?? "Could not save");
+    });
+  }
 
-  // The choice is between channels a Featured ad unlocks, where there are such channels and something is sold.
-  if (!market.paymentsEnabled || !market.phoneAlerts) return null;
+  const off = current.offChannels ?? [];
+  const primary = current.confirmed ? current.channels[0] : null;
+  const marketChannels = ownerAlertChannelsFor(market.phoneAlerts);
+  const fallbacks = current.channels.filter(
+    (c) => c !== current.channels[0] && marketChannels.includes(c) && current.available[c] && !off.includes(c),
+  );
+
+  // Shown in every market: where there are no WhatsApp / SMS alerts (US) it offers the app and email, with an email switch.
+  const switchable = switchableChannelsFor(market.phoneAlerts);
   return (
     <section className="border border-border rounded-2xl p-6 bg-surface">
       {!current.available.push && <InstallAppAlertBanner campaign="profile" />}
@@ -53,11 +68,12 @@ export function AlertPreferenceCard({ preference }: { preference: OwnerAlertPref
         <Icon name="bell" /> How should we alert you?
       </div>
       <p className="text-[13px] text-muted m-0 mb-3">
-        When someone messages you, shows interest or views your number, we tell you here first. {ownerAlertPricingNote(current.freeAdChannels)}
+        When someone messages you, shows interest or views your number, we tell you here first. {ownerAlertNoteFor(market.phoneAlerts, current.freeAdChannels)}
       </p>
       <div className="flex flex-col gap-2" role="radiogroup" aria-label="First alert channel">
-        {OWNER_ALERT_CHANNELS.map((channel) => {
-          const usable = current.available[channel];
+        {marketChannels.map((channel) => {
+          const switchedOff = off.includes(channel);
+          const usable = current.available[channel] && !switchedOff;
           const selected = primary === channel;
           return (
             <label
@@ -83,7 +99,11 @@ export function AlertPreferenceCard({ preference }: { preference: OwnerAlertPref
                 ) : (
                   <span className="text-muted"> (free{channel === "push" ? ", fastest" : ""})</span>
                 )}
-                {!usable && <span className="block text-muted">{UNAVAILABLE_HINT[channel]}</span>}
+                {switchedOff ? (
+                  <span className="block text-muted">Switched off below</span>
+                ) : (
+                  !usable && <span className="block text-muted">{UNAVAILABLE_HINT[channel]}</span>
+                )}
               </span>
             </label>
           );
@@ -94,6 +114,31 @@ export function AlertPreferenceCard({ preference }: { preference: OwnerAlertPref
           If that cannot reach you, we try {fallbacks.map((c) => OWNER_ALERT_CHANNEL_LABELS[c]).join(", then ")}.
         </p>
       )}
+      <div className="mt-4 border-t border-border pt-3">
+        <div className="text-[13px] font-semibold text-text">Messages about your ads</div>
+        <p className="text-[12px] text-muted m-0 mb-2">
+          Switch a channel off and we won&apos;t use it for alerts and reminders about your ads. Login codes, receipts and messages about your
+          account still arrive. To stop app notifications, turn them off in your phone&apos;s settings.
+        </p>
+        <div className="flex flex-col gap-1.5">
+          {switchable.map((channel) => (
+            <label key={channel} className="flex items-center justify-between gap-3 text-[13px] cursor-pointer">
+              <span className="text-text">{OWNER_ALERT_CHANNEL_LABELS[channel]}</span>
+              <span className="flex items-center gap-2 text-muted">
+                {off.includes(channel) ? "Off" : "On"}
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label={`${OWNER_ALERT_CHANNEL_LABELS[channel]} messages about your ads`}
+                  checked={!off.includes(channel)}
+                  disabled={pending}
+                  onChange={(e) => toggleOff(channel, !e.target.checked)}
+                />
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
       {!current.available.email && (
         <AddEmailForAlerts
           onAdded={() =>

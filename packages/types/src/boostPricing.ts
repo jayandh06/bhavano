@@ -84,8 +84,8 @@ export const DEFAULT_VALUE_BAND_RULES: BoostPricingRule[] = [
     transactionTypes: ["sell", "buy"],
     bands: [
       { maxValue: 50_00_000, price7d: 149, price15d: 249, price30d: 449 },
-      { maxValue: 2_00_00_000, price7d: 199, price15d: 349, price30d: 599 },
-      { maxValue: null, price7d: 349, price15d: 599, price30d: 999 },
+      { maxValue: 2_00_00_000, price7d: 249, price15d: 399, price30d: 699 },
+      { maxValue: null, price7d: 399, price15d: 699, price30d: 1199 },
     ],
   },
   {
@@ -93,8 +93,8 @@ export const DEFAULT_VALUE_BAND_RULES: BoostPricingRule[] = [
     transactionTypes: ["rent", "lease"],
     bands: [
       { maxValue: 15_000, price7d: 99, price15d: 179, price30d: 299 },
-      { maxValue: 50_000, price7d: 199, price15d: 349, price30d: 599 },
-      { maxValue: null, price7d: 299, price15d: 499, price30d: 849 },
+      { maxValue: 50_000, price7d: 229, price15d: 399, price30d: 699 },
+      { maxValue: null, price7d: 349, price15d: 599, price30d: 999 },
     ],
   },
   {
@@ -123,9 +123,9 @@ export const DEFAULT_VALUE_BAND_RULES: BoostPricingRule[] = [
     categories: ["pg"],
     transactionTypes: ["rent", "lease"],
     bands: [
-      { maxValue: 6_000, price7d: 49, price15d: 89, price30d: 149 },
-      { maxValue: 15_000, price7d: 99, price15d: 179, price30d: 299 },
-      { maxValue: null, price7d: 149, price15d: 259, price30d: 429 },
+      { maxValue: 6_000, price7d: 79, price15d: 129, price30d: 199 },
+      { maxValue: 15_000, price7d: 129, price15d: 229, price30d: 379 },
+      { maxValue: null, price7d: 179, price15d: 299, price30d: 499 },
     ],
   },
   {
@@ -164,16 +164,18 @@ export const DEFAULT_BOOST_PRICE_SETTINGS: BoostPriceSettings = {
   valueBandRules: DEFAULT_VALUE_BAND_RULES,
 };
 
-/** The US market's Feature prices (US dollars, in the same fields): `usdTierFromInr` applied to the India flat prices, which a test keeps true.
+/** The US market's Feature prices (US dollars, in the same fields): `usdTierFromInr` applied to the India flat prices, except that where
+ * that made 15 and 30 days cost the same (storage), 30 days is double, and property is $10 / $20 / $30 (the owner, 2026-12-05).
+ * A test keeps this true.
  * No price-by-value bands: India's cut-offs are rupee amounts, and dollar ones have not been chosen. */
 export const US_BOOST_PRICE_SETTINGS: BoostPriceSettings = {
   ...DEFAULT_BOOST_PRICE_SETTINGS,
-  propertyBoostPrice7d: 5,
-  propertyBoostPrice15d: 10,
-  propertyBoostPrice30d: 10,
+  propertyBoostPrice7d: 10,
+  propertyBoostPrice15d: 20,
+  propertyBoostPrice30d: 30,
   coworkingPgStorageBoostPrice7d: 5,
   coworkingPgStorageBoostPrice15d: 5,
-  coworkingPgStorageBoostPrice30d: 5,
+  coworkingPgStorageBoostPrice30d: 10,
   furnitureInteriorsBoostPrice7d: 5,
   furnitureInteriorsBoostPrice15d: 5,
   furnitureInteriorsBoostPrice30d: 5,

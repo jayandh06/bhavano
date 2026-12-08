@@ -121,6 +121,26 @@ export async function ListingDetailView({
   // The owner's own page only, and only while the ad is not Featured; a failed read just means no card.
   const featuredUpsell = listing.isOwner && !listing.isBoosted ? await fetchFeaturedUpsellSettings() : null;
 
+  // Shown once per breakpoint: under the photos below lg, at the top of the sticky panel from lg.
+  const priceBlock = (
+    <>
+      <div className="flex justify-between items-start gap-4 mb-2">
+        <div className="font-lora text-[28px] font-bold text-green">
+          <ListingPrice item={listing} />
+        </div>
+        {listing.priceQualifier && (
+          <div className="text-[13px] font-bold text-muted bg-surface-alt px-3 py-[5px] rounded-md whitespace-nowrap">
+            {listing.priceQualifier}
+          </div>
+        )}
+      </div>
+      {listing.annualRate && <p className="text-[13px] font-semibold text-text-soft mb-2">{listing.annualRate}</p>}
+      {listing.priceOnRequest && !listing.ownerUnverified && (
+        <p className="text-[13px] text-muted mb-2">Plans and pricing vary — reach out to the owner for a quote.</p>
+      )}
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-bg text-text">
       <Header
@@ -168,41 +188,28 @@ export async function ListingDetailView({
           ← Back to listings
         </Link>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-          <div className="min-w-0">
-            <ListingMediaGallery
-              photosFull={listing.photosFull}
-              videos={listing.videos}
-              title={listing.title}
-              tag={listing.tag}
-              closedLabel={listing.status !== "active" ? STATUS_LABELS[listing.status] : null}
-              imgColors={listing.imgColors}
-              imgLabel={listing.imgLabel}
-            >
-              {/* Passed as children so the thumbnail strip renders below this rather than pinned
-                * under the hero — the strip and the hero share a selected index, so they have to stay
-                * in one component even though the page wants something between them. */}
-              <div className="flex justify-between items-start gap-4 mb-2">
-                <div className="font-lora text-[28px] font-bold text-green">
-                  <ListingPrice item={listing} />
-                </div>
-                {listing.priceQualifier && (
-                  <div className="text-[13px] font-bold text-muted bg-surface-alt px-3 py-[5px] rounded-md whitespace-nowrap">
-                    {listing.priceQualifier}
-                  </div>
-                )}
-              </div>
-              {listing.annualRate && <p className="text-[13px] font-semibold text-text-soft mb-2">{listing.annualRate}</p>}
-              {listing.priceOnRequest && !listing.ownerUnverified && (
-                <p className="text-[13px] text-muted mb-2">
-                  Plans and pricing vary — reach out to the owner for a quote.
-                </p>
-              )}
+        {/* Full container width above both columns: below lg a full-bleed swipe strip, from lg
+          * a mosaic (docs/plans/responsive-layout-space-use.md, phase 3). */}
+        <ListingMediaGallery
+          photosFull={listing.photosFull}
+          videos={listing.videos}
+          title={listing.title}
+          tag={listing.tag}
+          closedLabel={listing.status !== "active" ? STATUS_LABELS[listing.status] : null}
+          imgColors={listing.imgColors}
+          imgLabel={listing.imgLabel}
+        />
 
-              <h1 className="font-lora text-[22px] font-semibold m-0 mb-2">
+        <div className="grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
+          <div className="min-w-0">
+            {/* From lg the price moves to the sticky panel on the right, so it stays on screen
+              * while the visitor reads; below lg it leads the page under the photos. */}
+            <div className="lg:hidden">{priceBlock}</div>
+
+              <h1 className="font-lora text-[22px] lg:text-[26px] font-semibold m-0 mb-2">
                 {listing.title}
               </h1>
-              <div className="flex items-center justify-between gap-3 text-sm text-muted mb-3">
+              <div className="flex items-center justify-between gap-3 text-sm text-muted mb-2">
                 <div>
                   <Icon name="pin" /> {listing.area}, {listing.cityName}
                   {postedBy && <span className="ml-2 font-semibold text-text-soft">· {postedBy}</span>}
@@ -215,29 +222,7 @@ export async function ListingDetailView({
                   />
                 )}
               </div>
-            </ListingMediaGallery>
-            {listing.lat !== undefined && listing.lng !== undefined && (
-              <div className="mb-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={staticMapUrl(listing.lat, listing.lng)}
-                  alt={`Approximate location of ${listing.title}`}
-                  // Below the fold on a phone: do not let it compete with the hero photo for the first bytes.
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-[180px] object-cover rounded-xl"
-                />
-                <a
-                  href={directionsUrl(listing.lat, listing.lng)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 mt-2 w-full bg-green text-on-green border-0 rounded-lg p-[13px] text-[15px] font-extrabold tracking-[0.01em] cursor-pointer shadow-[0_1px_4px_rgba(0,0,0,0.18)] transition-[filter] hover:brightness-110 active:brightness-95"
-                >
-                  <Icon name="compass" /> Get directions
-                </a>
-              </div>
-            )}
-            <div className="text-xs text-muted mb-4 flex gap-3.5">
+            <div className="text-xs text-muted mb-5 flex gap-3.5">
               <span className="flex items-center gap-1"><Icon name="eye" /> {listing.viewCount} views</span>
             </div>
 
@@ -300,12 +285,43 @@ export async function ListingDetailView({
               ))}
             </div>
           )}
+            {/* After the description and details rather than straight under the photos: the map
+              * answers "where exactly" once someone is interested, and above the description it
+              * pushed what the listing is about a full screen down on a phone. Directions is a
+              * secondary button now so it does not compete with Contact. */}
+            {listing.lat !== undefined && listing.lng !== undefined && (
+              <div className="mb-6">
+                <div className="font-bold text-sm mb-3">Location</div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={staticMapUrl(listing.lat, listing.lng)}
+                  alt={`Approximate location of ${listing.title}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-[180px] object-cover rounded-xl"
+                />
+                <a
+                  href={directionsUrl(listing.lat, listing.lng)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 mt-2 bg-surface text-green border-[1.5px] border-green rounded-lg px-4 py-2.5 text-[14px] font-bold no-underline"
+                >
+                  <Icon name="compass" /> Get directions
+                </a>
+              </div>
+            )}
           </div>
 
-          {/* Card styling only from lg: below that this is still the plain run of content at the
-            * bottom of the page it has always been, in the same order. A phone was never the
-            * problem here — 880px does not constrain a 390px screen — so nothing changes. */}
-          <aside className="lg:border lg:border-border lg:rounded-2xl lg:p-5 lg:bg-surface">
+          {/* Sticky from lg, below the full sticky header (165px). While the header is compact
+            * (phase 4 of docs/plans/responsive-layout-space-use.md) globals.css moves it up with the
+            * header, by transform, with its own scroll if a revealed
+            * contact makes it taller than the screen. Below lg it is the plain run of content at
+            * the end of the page, and ListingDetailActions adds the pinned bottom bar instead. */}
+          <aside data-sticky-aside className="lg:sticky lg:top-[181px] lg:max-h-[calc(100vh-197px)] lg:overflow-y-auto lg:border lg:border-border lg:rounded-2xl lg:p-5 lg:bg-surface lg:shadow-card">
+            <div className="hidden lg:block">
+              {priceBlock}
+              {postedBy && <div className="text-[13px] font-semibold text-text-soft mb-3">Posted by {postedBy}</div>}
+            </div>
             {listing.status !== "active" ? (
               <p className="text-[13px] text-muted">
                 This ad has been marked {STATUS_LABELS[listing.status]} and is no longer accepting responses.
@@ -327,6 +343,8 @@ export async function ListingDetailView({
                 revealMethod={listing.revealMethod}
                 creditPackSize={listing.creditPackSize}
                 creditPackPriceRupees={listing.creditPackPriceRupees}
+                barPrice={<ListingPrice item={listing} compact />}
+                barPriceQualifier={listing.priceQualifier}
               />
             )}
           </aside>

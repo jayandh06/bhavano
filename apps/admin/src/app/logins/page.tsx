@@ -12,7 +12,7 @@ import {
   type SearchParams,
 } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
 import { SelectField } from "@/components/SelectField";
@@ -50,8 +50,8 @@ export default async function LoginsPage({ searchParams }: { searchParams: Promi
   // Same silent-default pattern as page-visits/page.tsx's DEFAULT_TRAFFIC — absent from/to
   // defaults to a 1-day window (now enforced at the DB level in listRecentLogins, not just
   // applied afterward) rather than every user who has ever logged in.
-  const from = str(sp.from) ?? daysAgoIST(1);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(1);
+  const to = str(sp.to) ?? marketToday();
   const search = str(sp.search);
   const method = str(sp.method) as LoginMethod | undefined;
   const isNewUserParam = str(sp.isNewUser);
@@ -60,13 +60,13 @@ export default async function LoginsPage({ searchParams }: { searchParams: Promi
 
   const result = await fetchRecentLogins(accessToken, {
     offset: (currentPage - 1) * limit,
-    // Widened to full IST-day instants, same as page-visits/page.tsx and now page.tsx — see
+    // Widened to full market-zone day instants, same as page-visits/page.tsx and now page.tsx — see
     // page.tsx's comment on the same fix for why: a bare "YYYY-MM-DD" passed straight through
     // parses as UTC midnight, and the "1 day" preset sends the *same* date for both ends, making
     // an unwidened gte/lte a zero-width window that matches nothing. `from`/`to` (the bare
     // strings) stay as they are for the <input> defaultValue and DateRangeFilter's preset match.
-    from: istDayStart(from),
-    to: istDayEnd(to),
+    from: marketDayStart(from),
+    to: marketDayEnd(to),
     userId,
     search,
     method,
@@ -97,7 +97,7 @@ export default async function LoginsPage({ searchParams }: { searchParams: Promi
             autocomplete, and the dates bound the range "last login" describes, not a column of
             its own. Sorting is the exception: those are plain links (SortableHeader), so
             clicking a column doesn't require pressing Apply. */}
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",
@@ -243,7 +243,7 @@ const dateInputStyle: React.CSSProperties = {
 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

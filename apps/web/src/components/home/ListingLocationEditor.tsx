@@ -161,7 +161,7 @@ export function ListingLocationEditor({
         </div>
       )}
       {unreadable && (
-        <p className="text-xs text-[#b3413a] mt-1.5 mb-0">
+        <p className="text-xs text-danger mt-1.5 mb-0">
           We couldn&apos;t read an area for that spot. Move the pin a little or search the address.
         </p>
       )}

@@ -465,6 +465,11 @@ export function saveAlertPreferences(accessToken: string, channels: OwnerAlertCh
   return authedBffFetch(accessToken, "/users/me/alert-preferences", { method: "PUT", body: JSON.stringify({ channels }) });
 }
 
+/** The on/off switches only; the stored order is kept. See docs/plans/owner-channel-off-switches.md. */
+export function saveAlertOffChannels(accessToken: string, offChannels: OwnerAlertChannel[]): Promise<OwnerAlertPreferenceDto> {
+  return authedBffFetch(accessToken, "/users/me/alert-preferences", { method: "PUT", body: JSON.stringify({ offChannels }) });
+}
+
 export function fetchContactRevealBalance(accessToken: string): Promise<ContactRevealBalanceDto> {
   return authedBffFetch(accessToken, "/users/me/contact-reveal-credits");
 }
@@ -567,6 +572,16 @@ export function deletePushToken(accessToken: string, token: string): Promise<voi
 // TEMP(auth-gate): posting is open without login for now.
 export function createListing(input: CreateListingInput, accessToken: string): Promise<ListingDetailDto> {
   return authedBffFetch<ListingDetailDto>(accessToken, "/listings", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** The seller reached the Preview step: save the ad, hidden, until they post it. A server without this route answers 404. */
+export function savePreviewListing(input: CreateListingInput, accessToken: string): Promise<ListingDetailDto> {
+  return authedBffFetch<ListingDetailDto>(accessToken, "/listings/preview", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** Publishes a held ad that owes nothing (refused by the server while a platform fee is unpaid). */
+export function publishWithoutPayment(accessToken: string, listingId: string): Promise<ListingDetailDto> {
+  return authedBffFetch<ListingDetailDto>(accessToken, `/payments/listing-publish-order/${listingId}/cancel`, { method: "POST" });
 }
 
 /** The wizard reached the live screen: send the held-back "your ad is posted" message now. */
@@ -1125,6 +1140,8 @@ export function createAppleIntent(
   request:
     | { type: "subscription"; productId: string }
     | { type: "boost"; listingId: string; boostDays: number }
+    | { type: "listing_fee"; listingId: string }
+    | { type: "listing_fee_boost"; listingId: string; boostDays: number }
     | { type: "credits" },
 ): Promise<{ intentId: string; productId: string }> {
   return authedBffFetch(accessToken, "/payments/apple/intent", { method: "POST", body: JSON.stringify(request) });

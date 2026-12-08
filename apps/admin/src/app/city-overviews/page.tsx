@@ -34,7 +34,7 @@ export default async function CityOverviewsPage({ searchParams }: { searchParams
           </FullPageLink>
           .
         </p>
-        <form method="get" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 16 }}>
+        <form method="get" autoComplete="off" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", marginBottom: 16 }}>
           <select name="status" defaultValue={status} style={inputStyle}>
             {STATUS_FILTERS.map(([value, label]) => (
               <option key={value} value={value}>

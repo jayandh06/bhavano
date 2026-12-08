@@ -1,6 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, type Transporter } from 'nodemailer';
+import { PrismaService } from '../../prisma/prisma.service';
+import { blocksAccountEmail } from '../email-bounces';
 
 export interface EmailAttachment {
   filename: string;
@@ -16,6 +18,10 @@ export interface SendEmailOptions {
    * is sent alongside it: a message with no text/plain part scores worse with spam filters and
    * is unreadable in clients that prefer text, so HTML is an addition, never a replacement. */
   html?: string;
+  /** Send even to an address that has bounced. For mail the person is waiting on right now (a
+   * verification code): they may have just fixed their inbox, and a skipped send would leave them
+   * stuck. Everything else — alerts, reminders, notices — skips a bounced address. */
+  ignoreBounces?: boolean;
 }
 
 /**
@@ -36,6 +42,11 @@ export interface SendEmailOptions {
  * Note Zoho Mail is a mailbox product, so its SMTP carries a daily send cap in the hundreds.
  * That comfortably covers support tickets and moderation notices; if saved-search alerts ever
  * grow into bulk volume, this wants moving to a transactional service (ZeptoMail is Zoho's).
+ *
+ * Bounces: SMTP accepts a message and any failure comes back later as a report in the sending
+ * mailbox. EmailBounceJob reads those into SuppressionEntry, and `send` skips an address whose
+ * latest bounce still applies (docs/plans/email-bounce-suppression.md). Repeatedly mailing a full
+ * or non-existent inbox hurts bhavano.com's sender reputation for everyone else's mail.
  */
 @Injectable()
 export class EmailProvider {
@@ -43,7 +54,12 @@ export class EmailProvider {
   private readonly transporter: Transporter | null;
   private readonly from: string;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    // Optional so the many unit tests that build this provider by hand keep working; in the app
+    // PrismaModule is global, so it is always there.
+    @Optional() private readonly prisma?: PrismaService,
+  ) {
     const host = this.config.get<string>('SMTP_HOST');
     const user = this.config.get<string>('SMTP_USER');
     const pass = this.config.get<string>('SMTP_PASS');
@@ -84,6 +100,13 @@ export class EmailProvider {
       return false;
     }
 
+    if (!options?.ignoreBounces && (await this.hasBounced(to))) {
+      this.logger.log(
+        `Skipping email to ${to} ("${subject}"): the address has bounced recently`,
+      );
+      return false;
+    }
+
     try {
       await this.transporter.sendMail({
         from: this.from,
@@ -100,6 +123,23 @@ export class EmailProvider {
     } catch (error) {
       this.logger.error(
         `Failed to send email to ${to}: ${error instanceof Error ? error.message : error}`,
+      );
+      return false;
+    }
+  }
+
+  /** Fails open: if the lookup errors, the mail goes out as it did before this check existed. */
+  private async hasBounced(to: string): Promise<boolean> {
+    if (!this.prisma) return false;
+    try {
+      const entry = await this.prisma.suppressionEntry.findUnique({
+        where: { value: to.trim().toLowerCase() },
+        select: { reason: true, createdAt: true },
+      });
+      return !!entry && blocksAccountEmail(entry);
+    } catch (error) {
+      this.logger.warn(
+        `Bounce check failed for ${to}, sending anyway: ${error instanceof Error ? error.message : error}`,
       );
       return false;
     }

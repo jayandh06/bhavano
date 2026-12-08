@@ -10,8 +10,8 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchAdminPostFeedback } from "@/lib/bff";
 import { CLEAR_FILTERS_PARAM, SKIP_REMEMBER_PARAM } from "@/lib/rememberedFilters";
 import { buildPageHref, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
-import { formatDateTime } from "@/lib/formatDateTime";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
+import { formatDateTime, marketZoneLabel } from "@/lib/formatDateTime";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { FullPageLink } from "@/components/FullPageLink";
 import { Pagination } from "@/components/Pagination";
@@ -28,7 +28,7 @@ const RATING_OPTIONS = [
 ];
 
 /** The answers posters gave about filling in the post-ad form (docs/plans/post-ad-experience-feedback.md): average rating, how
- * many answered, what they found hard, and every written suggestion. Dates are when the answer was first saved, in IST; the default
+ * many answered, what they found hard, and every written suggestion. Dates are when the answer was first saved, in the market's zone (IST or Eastern); the default
  * window is the last 30 days. */
 export default async function PostFeedbackPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { accessToken } = await requireAdmin();
@@ -36,8 +36,8 @@ export default async function PostFeedbackPage({ searchParams }: { searchParams:
 
   const currentPage = parsePage(str(sp.page));
   const limit = parsePageSize(str(sp.limit));
-  const from = str(sp.from) ?? daysAgoIST(30);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(30);
+  const to = str(sp.to) ?? marketToday();
   const ratingRaw = str(sp.rating) ?? "";
   const rating = /^[1-5]$/.test(ratingRaw) ? Number(ratingRaw) : undefined;
   const band = ratingRaw === "low" ? "low" : undefined;
@@ -52,8 +52,8 @@ export default async function PostFeedbackPage({ searchParams }: { searchParams:
   const listingId = str(sp.listingId)?.trim() || undefined;
 
   const result = await fetchAdminPostFeedback(accessToken, {
-    from: istDayStart(from),
-    to: istDayEnd(to),
+    from: marketDayStart(from),
+    to: marketDayEnd(to),
     rating,
     band,
     difficulty,
@@ -98,7 +98,7 @@ export default async function PostFeedbackPage({ searchParams }: { searchParams:
                 <div key={stars} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, marginBottom: 4 }}>
                   <span style={{ width: 44 }}>{stars} star{stars === 1 ? "" : "s"}</span>
                   <span style={{ flex: 1, background: "var(--border)", borderRadius: 4, height: 10, minWidth: 140 }}>
-                    <span style={{ display: "block", height: 10, borderRadius: 4, background: stars <= 2 ? "#c0392b" : "var(--green)", width: `${(count / maxStar) * 100}%` }} />
+                    <span style={{ display: "block", height: 10, borderRadius: 4, background: stars <= 2 ? "var(--danger)" : "var(--green)", width: `${(count / maxStar) * 100}%` }} />
                   </span>
                   <span style={{ width: 36, textAlign: "right" }}>{count}</span>
                 </div>
@@ -126,7 +126,7 @@ export default async function PostFeedbackPage({ searchParams }: { searchParams:
           </div>
         </div>
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",
@@ -140,12 +140,12 @@ export default async function PostFeedbackPage({ searchParams }: { searchParams:
               background: "var(--surface)",
             }}
           >
-            <Field label="Answered (IST)">
+            <Field label={`Answered (${marketZoneLabel()})`}>
               <DateRangeFilter basePath="/feedback" sp={sp} currentFrom={from} currentTo={to}>
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="from" defaultValue={from} style={inputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="to" defaultValue={to} style={inputStyle} />
                 </Field>
               </DateRangeFilter>
@@ -256,7 +256,7 @@ function FeedbackRow({ row }: { row: AdminPostFeedbackRowDto }) {
   const low = row.rating !== null && row.rating <= 2;
   const poster = row.userName ?? row.userPhone ?? row.userEmail ?? "Unknown";
   return (
-    <tr style={{ borderTop: "1px solid var(--border)", verticalAlign: "top", ...(low ? { background: "rgba(192, 57, 43, 0.07)", boxShadow: "inset 4px 0 0 #c0392b" } : {}) }}>
+    <tr style={{ borderTop: "1px solid var(--border)", verticalAlign: "top", ...(low ? { background: "color-mix(in srgb, var(--danger) 8%, transparent)", boxShadow: "inset 4px 0 0 var(--danger)" } : {}) }}>
       <td style={td}>{formatDateTime(row.createdAt)}</td>
       <td style={{ ...td, whiteSpace: "nowrap", fontWeight: 700 }}>{row.rating === null ? <Dash /> : `${"★".repeat(row.rating)}${"☆".repeat(5 - row.rating)}`}</td>
       <td style={td}>
@@ -325,7 +325,7 @@ const inputStyle: React.CSSProperties = {
 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

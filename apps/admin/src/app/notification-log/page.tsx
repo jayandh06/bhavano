@@ -1,7 +1,8 @@
+import { marketZoneLabel } from "@/lib/formatDateTime";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchNotificationDailySummary, fetchNotificationKinds } from "@/lib/bff";
 import { str, type SearchParams } from "@/lib/searchParams";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { NotificationLogTable } from "@/components/NotificationLogTable";
 import { FullPageLink } from "@/components/FullPageLink";
@@ -18,8 +19,8 @@ export default async function NotificationLogPage({ searchParams }: { searchPara
   const { accessToken } = await requireAdmin();
   const sp = await searchParams;
 
-  const from = str(sp.from) ?? daysAgoIST(7);
-  const to = str(sp.to) ?? todayIST();
+  const from = str(sp.from) ?? marketDaysAgo(7);
+  const to = str(sp.to) ?? marketToday();
   // "any" is this page's own sentinel for "no filter" (the <select>'s own default option) — see
   // post-funnel/page.tsx's identical convention.
   const rawChannel = str(sp.channel);
@@ -31,8 +32,8 @@ export default async function NotificationLogPage({ searchParams }: { searchPara
 
   const [items, kinds] = await Promise.all([
     fetchNotificationDailySummary(accessToken, {
-      from: istDayStart(from),
-      to: istDayEnd(to),
+      from: marketDayStart(from),
+      to: marketDayEnd(to),
       channel,
       kind,
       userId,
@@ -48,11 +49,11 @@ export default async function NotificationLogPage({ searchParams }: { searchPara
         </FullPageLink>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 6px" }}>Notification log</h1>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 20px" }}>
-          One row per IST calendar day. Click a day to load which users and listings were notified
+          One row per {marketZoneLabel()} calendar day. Click a day to load which users and listings were notified
           on each channel.
         </p>
 
-        <form method="get">
+        <form method="get" autoComplete="off">
           <div
             style={{
               display: "flex",
@@ -66,12 +67,12 @@ export default async function NotificationLogPage({ searchParams }: { searchPara
               background: "var(--surface)",
             }}
           >
-            <Field label="Date range (IST)">
+            <Field label={`Date range (${marketZoneLabel()})`}>
               <DateRangeFilter basePath="/notification-log" sp={sp} currentFrom={from} currentTo={to}>
-                <Field label="From (IST)">
+                <Field label={`From (${marketZoneLabel()})`}>
                   <input type="date" name="from" defaultValue={from} style={dateInputStyle} />
                 </Field>
-                <Field label="To (IST)">
+                <Field label={`To (${marketZoneLabel()})`}>
                   <input type="date" name="to" defaultValue={to} style={dateInputStyle} />
                 </Field>
               </DateRangeFilter>
@@ -111,7 +112,7 @@ export default async function NotificationLogPage({ searchParams }: { searchPara
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
               <thead>
                 <tr style={{ background: "var(--surface-alt)", textAlign: "left" }}>
-                  <th style={thStyle}>Date (IST)</th>
+                  <th style={thStyle}>Date ({marketZoneLabel()})</th>
                   <th style={thStyle}>Email</th>
                   <th style={thStyle}>WhatsApp</th>
                   <th style={thStyle}>Push</th>
@@ -149,7 +150,7 @@ const dateInputStyle: React.CSSProperties = {
 const selectStyle: React.CSSProperties = { ...dateInputStyle, minWidth: 150 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

@@ -40,7 +40,7 @@ const STATUS_COLORS: Record<ListingStatus, string> = {
   active: "var(--green)",
   sold: "var(--muted)",
   rented: "var(--muted)",
-  deactivated: "#b3413a",
+  deactivated: "var(--danger)",
 };
 
 export default async function MyListingsPage({
@@ -268,24 +268,26 @@ function MyListingRow({
             {ownerStatusLabel(item.status)}
           </span>
           {isPendingPublish && (
-            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-[#b3413a] text-[#b3413a]">
-              Not live — payment pending
+            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-danger text-danger">
+              {item.previewOnly ? "Not posted yet" : "Not live — payment pending"}
             </span>
           )}
           {item.publishState === "scheduled" && item.publishAt && (
-            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-gold text-gold">
+            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-gold text-gold-ink">
               Going live at {goLiveTimeText(item.publishAt)}
             </span>
           )}
           {item.isBoosted && (
-            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-gold text-gold inline-flex items-center gap-1"><Icon name="featured" filled /> Featured</span>
+            <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-gold text-gold-ink inline-flex items-center gap-1"><Icon name="featured" filled /> Featured</span>
           )}
         </div>
         <div className="text-[13px] text-muted mt-1">
           {listingPriceText(item, "full")} {item.priceQualifier} · {item.area}, {item.cityName}
         </div>
         {isPendingPublish && (
-          <p className="text-[12.5px] text-[#b3413a] m-0 mt-1.5">Not visible to buyers until you complete payment.</p>
+          <p className="text-[12.5px] text-danger m-0 mt-1.5">
+            Not visible to buyers until you {item.previewOnly ? "post it" : "complete payment"}.
+          </p>
         )}
         <div className="flex gap-3 text-[11.5px] text-muted mt-1.5">
           <span className="flex items-center gap-1"><Icon name="eye" /> {item.viewCount}</span>

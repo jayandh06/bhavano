@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { City } from "@bhavano/types";
 import { autoDetectCityAction, listAllCitiesAction, searchCitiesAction } from "@/app/actions/locations";
@@ -12,6 +13,7 @@ export function LocationPicker({
   currentCityName,
   popularCities,
   currentSegments,
+  compact = false,
 }: {
   /** Undefined means every city — the chip reads "All cities" and the national routes are in
    * play. Distinct from a city that failed to resolve, which never reaches here. */
@@ -22,6 +24,9 @@ export function LocationPicker({
    * equivalent page instead of always bouncing to `/`. Locality/listing never carry across a
    * city switch, so only these three are preserved. */
   currentSegments?: ParsedSegments;
+  /** The phone header's one-row variant: smaller and allowed to shrink, the name truncating, so
+   * it fits beside the menu, logo, search and Post ad on a 360px screen. */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -137,14 +142,22 @@ export function LocationPicker({
       <button
         onClick={openModal}
         aria-label="Change city"
-        className="flex items-center gap-2 bg-surface-alt border border-border rounded-[10px] px-3.5 py-3 cursor-pointer shrink-0"
+        className={
+          compact
+            ? "flex items-center gap-1 min-w-0 bg-surface-alt border border-border rounded-[10px] px-2 h-10 cursor-pointer"
+            : "flex items-center gap-2 bg-surface-alt border border-border rounded-[10px] px-3.5 py-3 cursor-pointer shrink-0"
+        }
       >
-        <Icon name="pin" className="text-base" />
-        <span className="text-sm font-bold text-text">{currentCityName ?? "All cities"}</span>
-        <span className="text-[11px] text-muted ml-0.5">▾</span>
+        <Icon name="pin" className={compact ? "text-[15px] shrink-0" : "text-base"} />
+        <span className={`font-bold text-text ${compact ? "text-[13px] truncate" : "text-sm"}`}>{currentCityName ?? "All cities"}</span>
+        {!compact && <span className="text-[11px] text-muted ml-0.5">▾</span>}
       </button>
 
-      {open && (
+      {/* Portaled to <body>: from sm up the sticky header can carry a transform (see
+        * HeaderCompactOnScroll), which would make it the containing block for this `fixed` scrim
+        * and pin the modal inside the header instead of over the page. `open` only becomes true
+        * after a click, so `document` always exists here. */}
+      {open && createPortal(
         <div
           onClick={() => setOpen(false)}
           className="fixed inset-0 bg-[var(--modal-scrim)] z-[100] flex items-center justify-center p-5"
@@ -179,7 +192,7 @@ export function LocationPicker({
             >
               <Icon name="pin" /> {detecting ? "Detecting…" : "Auto-detect my current location"}
             </button>
-            {detectError && <p className="text-[#b3413a] text-[12px] mt-1.5">{detectError}</p>}
+            {detectError && <p className="text-danger text-[12px] mt-1.5">{detectError}</p>}
 
             <div className="text-xs text-muted font-bold mt-3.5 mb-2">OR SEARCH CITY / AREA / PINCODE</div>
             <input
@@ -222,7 +235,8 @@ export function LocationPicker({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -26,10 +26,11 @@ export const COOKIE_NAME = "bhavano_admin_filters";
  * if id-suffixed detail routes ever start carrying their own persisted query params too. */
 export const MAX_REMEMBERED_PATHS = 40;
 
-/** Paths whose query string is never "a screen's filters" — NextAuth's own callback/error params
- * — so they must never be written to or restored from. */
+/** Paths whose query string is never "a screen's filters" — NextAuth's own callback/error params, and file downloads
+ * such as the Page visits CSV export, whose query is the filters of the screen it was clicked on — so they must never be
+ * written to or restored from (a restore or redirect would download the wrong rows, or none). */
 export function isExcludedPath(pathname: string): boolean {
-  return pathname === "/login" || pathname.startsWith("/auth/");
+  return pathname === "/login" || pathname.startsWith("/auth/") || pathname.endsWith("/export");
 }
 
 /** Safe parse of the cookie's stored value. Never throws: a corrupted or tampered cookie (this is
