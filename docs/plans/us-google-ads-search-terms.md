@@ -61,3 +61,24 @@ left out because owners type them too.
 Of 267 search terms seen so far, 198 would now be blocked by a negative. Most of the rest are shapes such as
 "house for rent los angeles" or "for sale by owner chicago", which cannot be blocked without also blocking owner searches
 ("list my house for rent in austin"); they came from keywords that are now paused. Review new terms weekly and add negatives.
+
+**Phrase close variants (2026-12-06, later).** After the cleanup, phrase `sell my house by owner` (All Cities Sell) still drew
+a buyer click on "house for sell by owner", and `list my house for sale by owner` showed for "sale by owner"; Google treats
+them as the same meaning. Added three campaign negatives: exact `house for sell by owner`, exact `sale by owner`, phrase
+`homes` (148 in all). None blocks an enabled keyword; owner keywords say "home", and negatives do not match plurals or close
+variants. If buyer terms keep coming through phrase Sell keywords, the next step is to pause the phrase versions of the Sell
+keywords and keep only the exact ones.
+
+**More owner keywords (2026-12-06, owner's request).** After the cleanup the campaign had 8 impressions by 1 pm New York time
+(622 on 5 Dec), and 96 of 149 enabled keywords showed "low search volume". Added 23 owner-worded keywords, phrase and exact
+(46 entries; 195 enabled now), to the two All Cities groups. Search volumes could not be checked: Keyword Planner is refused
+for this API token (explorer access) and the Semrush account had no units left, so these are picked by wording.
+- **All Cities Rent Out:** find tenants for my rental, how to find tenants, find a tenant for my house, advertise my rental,
+  where to advertise rental property, list rental property online, post my rental online, rent my house, rent my home,
+  rent out my home, rent out my apartment, rent out my condo, how to rent out my house, renting out my house,
+  landlord listing site, list my rental property.
+- **All Cities Sell:** sell my house myself, sell my home by owner, how to sell my house by owner, sell my house without a
+  realtor, list my home by owner, post my house for sale, advertise my house for sale.
+- Skipped `fsbo listing site`: the campaign negative `fsbo` blocks it. No keyword is blocked by a negative.
+- Watch: "how to find tenants" may draw property-management searches (`property management` is a negative), and "sell my
+  house without a realtor" may draw cash-buyer searches (`cash offer`, `we buy houses` are negatives). Rollback: pause the 46.
