@@ -119,8 +119,13 @@ export function ListingMediaGallery({
                 alt={i === 0 ? title : `${title} ${item.kind} ${i + 1}`}
                 fill
                 priority={i === 0}
-                // The large slot is ~half the 1216px content width on desktop; tiles a quarter.
-                sizes={i === 0 ? "(max-width: 1023px) 100vw, 640px" : "(max-width: 1023px) 100vw, 320px"}
+                // The large slot and a tile spanning two columns (2–4 items) are ~600px on desktop;
+                // a single tile ~300px.
+                sizes={
+                  i === 0 || mosaicCellClass(i, n).includes("col-span-2")
+                    ? "(max-width: 1023px) 100vw, 640px"
+                    : "(max-width: 1023px) 100vw, 320px"
+                }
                 className="object-cover"
               />
               {item.kind === "video" && (
