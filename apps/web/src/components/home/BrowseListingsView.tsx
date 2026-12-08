@@ -185,7 +185,7 @@ export async function BrowseListingsView({
         {/* The heading has the line to itself. Sharing it with the count squeezed a long one —
           * "2 BHK Apartments in HSR Layout, Bengaluru" — into a narrow column on a phone and
           * wrapped it to three lines beside a number. */}
-        <h1 className="font-lora text-[26px] font-semibold m-0 mb-3 text-text">{filteredHeading ?? heading}</h1>
+        <h1 className="font-lora text-[22px] leading-[1.25] sm:text-[26px] sm:leading-normal font-semibold m-0 mb-2 sm:mb-3 text-text">{filteredHeading ?? heading}</h1>
         {page === 1 && cityName && (
           <BrowseSeoIntro
             heading={heading}
@@ -217,7 +217,11 @@ export async function BrowseListingsView({
           {/* Filters, the count and Sort share the line directly above the grid: the count reflects whatever the filters have narrowed it to, and sort is the one control that
             * acts on the results rather than defining them. */}
           {!noAreaSelected && (
-            <div className="flex items-center justify-between gap-3 mb-3">
+            // Pinned under the collapsed phone header bar (52px) once scrolled to, so Filters and
+            // Sort stay a tap away through a long list (docs/plans/responsive-layout-space-use.md,
+            // phase 2). Full-bleed band on phones; plain row from sm. Sticky, not fixed, so it
+            // keeps its place in the flow and nothing shifts.
+            <div className="flex items-center justify-between gap-3 mb-3 max-sm:sticky max-sm:top-[52px] max-sm:z-30 max-sm:-mx-4 max-sm:px-4 max-sm:py-2 max-sm:bg-bg/95 max-sm:backdrop-blur-sm">
               {/* Filters and the count on the left, Sort alone on the right: the panel opens under the Filters button, and filtering (which listings) is a different job from sorting (what order). */}
               <div className="flex items-center gap-3">
                 <FiltersButton />
