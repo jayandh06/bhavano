@@ -11,6 +11,7 @@ exports.newestFirst = newestFirst;
  * docs/plans/us-blog.md. Re-check them when a post is revised. Written in US spelling. */
 const blogPosts_1 = require("./blogPosts");
 const PUBLISHED = "2026-12-01";
+const FSBO_PUBLISHED = "2026-12-08";
 const NOT_ADVICE = "General information, not legal or financial advice. Rules differ by state and city, so check the ones where the property is.";
 exports.US_POSTS = [
     {
@@ -528,6 +529,520 @@ exports.US_POSTS = [
             {
                 type: "p",
                 text: "Browse [rooms for rent](/room), and read [how to spot rental scams](/blog/rental-listing-scams-how-to-spot-them) before you send money.",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    // Selling by owner (for sale by owner, FSBO), added 2026-12-08. Sources for the federal points (lead paint, Form 1099-S,
+    // FIRPTA, the 2024 buyer-agent changes) are in docs/plans/us-blog.md.
+    {
+        slug: "how-to-sell-a-house-without-a-realtor",
+        title: "How to sell a house without a realtor: a step-by-step guide",
+        description: "The steps of selling your own home, from setting a price and listing it to showings, offers and closing, and where to get professional help.",
+        published: FSBO_PUBLISHED,
+        format: "Guide",
+        readingMinutes: 5,
+        body: [
+            {
+                type: "p",
+                text: "Selling a home without a listing agent, often called for sale by owner, means you do the agent's work yourself: pricing, marketing, showing the home, negotiating and seeing the sale through to closing. Many owners do it well. The key is to know each step in advance and to bring in professionals for the parts that carry legal risk.",
+            },
+            { type: "h2", text: "1. Get ready" },
+            {
+                type: "ul",
+                items: [
+                    "Ask your lender for a payoff statement so you know what you owe on the mortgage and any home equity loan.",
+                    "Gather the documents you will need: the deed, recent tax bills, HOA papers, permits and records of repairs. See [the paperwork checklist](/blog/paperwork-to-sell-a-house-without-a-realtor).",
+                    "Decide who will handle the contract and closing: a title or escrow company, a real estate attorney, or both. Some states expect an attorney at closing.",
+                ],
+            },
+            { type: "h2", text: "2. Set the price" },
+            {
+                type: "p",
+                text: "Look at homes like yours that sold recently nearby, not only at asking prices. A licensed appraiser can give you an independent opinion of value before you list. See [how to price your home](/blog/how-to-price-a-house-for-sale-by-owner).",
+            },
+            { type: "h2", text: "3. Prepare and list the home" },
+            {
+                type: "ul",
+                items: [
+                    "Clean, declutter and fix small problems a buyer would notice on a first visit.",
+                    "Take bright, honest photos of every main room, the outside and the parking.",
+                    "Write a clear listing with the facts buyers ask about first, and [post it](/post). See [how to write a clear and fair listing](/blog/write-a-fair-and-clear-home-listing).",
+                    "Fill in your state's seller disclosure form, and the federal lead paint disclosure if the home was built before 1978.",
+                ],
+            },
+            { type: "h2", text: "4. Show the home" },
+            {
+                type: "p",
+                text: "Answer inquiries quickly, ask for a name and contact before a visit, and keep a simple log of who came and when. See [showings and open houses](/blog/showing-your-home-when-selling-by-owner).",
+            },
+            { type: "h2", text: "5. Review offers and sign a contract" },
+            {
+                type: "p",
+                text: "Compare offers on more than price: financing, earnest money, contingencies and the closing date matter just as much. Put every offer, counteroffer and acceptance in writing, and have a real estate attorney draft or review the purchase contract. See [how to review offers](/blog/reviewing-offers-when-selling-by-owner).",
+            },
+            { type: "h2", text: "6. Get to closing" },
+            {
+                type: "p",
+                text: "Once the contract is signed, the buyer's inspection, appraisal and loan approval run on the dates the contract sets. The title or escrow company or attorney searches the title, prepares the deed and settlement statement, pays off your mortgage and sends you the rest. See [closing a sale without an agent](/blog/closing-a-house-sale-without-a-realtor).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "best-way-to-sell-a-house-by-owner",
+        title: "What is the best way to sell a house by owner?",
+        description: "The ways to sell your own home, from listing it yourself to a flat-fee MLS listing or paying for help by the hour, and how to choose.",
+        published: FSBO_PUBLISHED,
+        format: "Guide",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "There is no single best way to sell by owner. The right choice depends on how much time you have, how quickly you need to sell and how comfortable you are negotiating. Most owners mix and match from the options below.",
+            },
+            { type: "h2", text: "List it yourself" },
+            {
+                type: "p",
+                text: "You post the listing, answer buyers, run showings and negotiate, then hand the signed contract to a title company or attorney to close. You keep the most control and pay the least in fees, and you put in the most time.",
+            },
+            { type: "h2", text: "A flat-fee MLS listing" },
+            {
+                type: "p",
+                text: "A licensed broker puts your home on the local multiple listing service for a set fee, so it reaches the agents and home search sites that draw from it. You still handle showings and negotiation. Read what the fee covers, how long the listing runs and how you can cancel it.",
+            },
+            { type: "h2", text: "Pay for help by the task" },
+            {
+                type: "ul",
+                items: [
+                    "A real estate attorney to draft or review the contract and, in some states, to handle the closing.",
+                    "A licensed appraiser for an independent price.",
+                    "A pre-listing inspection, so you can fix problems or disclose them up front.",
+                    "A photographer for the listing photos.",
+                ],
+            },
+            { type: "h2", text: "Sell to a cash buyer or investor" },
+            {
+                type: "p",
+                text: "Some companies buy homes as they are and close quickly. It can suit a home that needs a lot of work or a seller who needs speed, but offers are often lower than an open-market sale. Get more than one offer, read the contract closely and check the buyer's proof of funds.",
+            },
+            { type: "h2", text: "What works best for most sellers" },
+            {
+                type: "ol",
+                items: [
+                    "Price from recent nearby sales, not from what you hope to get.",
+                    "Make the listing complete, with good photos and the disclosures ready.",
+                    "Reach as many buyers as you can: online listings, a yard sign and, if you like, a flat-fee MLS listing.",
+                    "Respond quickly and be flexible about showing times.",
+                    "Have an attorney or title company lined up before the first offer arrives.",
+                ],
+            },
+            {
+                type: "p",
+                text: "Ready to start? Read [how to sell a house without a realtor](/blog/how-to-sell-a-house-without-a-realtor) for the full process, then [post your home](/post).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "paperwork-to-sell-a-house-without-a-realtor",
+        title: "What paperwork do I need to sell my house without a realtor?",
+        description: "A checklist of the documents an owner selling without an agent gathers before listing, signs with the buyer, and receives at closing.",
+        published: FSBO_PUBLISHED,
+        format: "Checklist",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Without an agent, it is up to you to have the paperwork ready. Requirements vary by state, county and city, so use this list as a starting point and confirm it with your title company or a real estate attorney.",
+            },
+            { type: "h2", text: "Before you list" },
+            {
+                type: "ul",
+                items: [
+                    "Your deed, or a copy from the county recorder, to confirm exactly whose names are on the title.",
+                    "A mortgage payoff statement from each lender with a loan on the home.",
+                    "Recent property tax bills and, if you have one, your homeowners insurance policy.",
+                    "HOA documents: rules, budget, recent minutes and any notice of special assessments. See [what to check in an HOA](/blog/what-to-check-in-an-hoa).",
+                    "Permits and final inspections for additions, remodels, roofs and systems, plus repair receipts and warranties.",
+                    "Utility bills, so buyers can see typical running costs.",
+                    "A survey or plat map, if you have one.",
+                ],
+            },
+            { type: "h2", text: "Disclosures" },
+            {
+                type: "ul",
+                items: [
+                    "Your state's seller disclosure form, where one is required. See [seller disclosures](/blog/seller-disclosures-what-to-tell-buyers).",
+                    "The federal lead-based paint disclosure and pamphlet for most homes built before 1978. See [lead paint disclosure](/blog/lead-paint-disclosure-pre-1978-homes).",
+                    "Any other state or local disclosures, such as flood zone, natural hazards or a septic system.",
+                ],
+            },
+            { type: "h2", text: "With the buyer" },
+            {
+                type: "ul",
+                items: [
+                    "The purchase agreement, drafted or reviewed by a real estate attorney or using your state's standard form.",
+                    "Any counteroffers and addenda, signed by both sides.",
+                    "The earnest money receipt from the escrow holder.",
+                    "The buyer's pre-approval letter or proof of funds.",
+                    "Inspection and repair agreements, if you negotiate repairs.",
+                ],
+            },
+            { type: "h2", text: "At closing" },
+            {
+                type: "ul",
+                items: [
+                    "The deed transferring the home to the buyer, prepared by the title company or attorney.",
+                    "The settlement statement, or Closing Disclosure if the buyer has a mortgage, showing every charge and credit.",
+                    "Affidavits the title company asks for, such as about liens or recent work on the home.",
+                    "Forms for tax reporting. The closing agent usually reports the sale to the IRS on Form 1099-S. Ask a tax professional about any tax on the sale.",
+                    "Keys, codes, garage openers and manuals for the buyer.",
+                ],
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "how-to-price-a-house-for-sale-by-owner",
+        title: "How to price your house when you sell it yourself",
+        description: "How owners selling without an agent can set a realistic asking price from recent sales, an appraisal and the home's condition.",
+        published: FSBO_PUBLISHED,
+        format: "How-to",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Price is the decision that matters most when you sell. Priced too high, a home sits and buyers start wondering what is wrong with it. Priced too low, you give away money. The aim is a price buyers can see is fair when they compare.",
+            },
+            { type: "h2", text: "Start with recent sales nearby" },
+            {
+                type: "ul",
+                items: [
+                    "Look for homes that sold in the last few months, as close to yours as possible.",
+                    "Match the type, size, bedrooms, bathrooms, lot, age and condition as closely as you can.",
+                    "Use sale prices, not asking prices. County records and many home search sites show what homes actually sold for.",
+                    "Note how long each home took to sell. Homes that sat for a long time were probably priced too high.",
+                ],
+            },
+            { type: "h2", text: "Adjust for differences" },
+            {
+                type: "p",
+                text: "No two homes are the same. Adjust up or down for a newer roof, an updated kitchen, an extra bathroom, a garage, a busier street or work the home still needs. Be honest: buyers and their lenders will make the same comparisons.",
+            },
+            { type: "h2", text: "Get an independent opinion" },
+            {
+                type: "ul",
+                items: [
+                    "A licensed appraiser can value the home before you list. A buyer's lender will order its own appraisal, so a pre-listing one also warns you of a gap early.",
+                    "Online estimates are a rough starting point only. They cannot see the inside of your home.",
+                    "Some agents will give a market analysis without asking you to sign with them. Treat it as one more opinion.",
+                ],
+            },
+            { type: "h2", text: "Watch the response" },
+            {
+                type: "p",
+                text: "The first few weeks tell you a lot. Plenty of inquiries and visits but no offers often points to price. Very few inquiries can mean the price or the listing itself needs work. Decide in advance when you will review the price.",
+            },
+            {
+                type: "p",
+                text: "Next: [get the home ready to sell](/blog/get-your-house-ready-to-sell-by-owner).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "seller-disclosures-what-to-tell-buyers",
+        title: "Seller disclosures: what to tell buyers when you sell your home",
+        description: "What a seller disclosure is, what it usually covers, the federal lead paint rule for older homes, and how to fill one in honestly.",
+        published: FSBO_PUBLISHED,
+        format: "Explainer",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "A seller disclosure tells the buyer what you know about the home's condition and history. Most states require one, often on a standard form, and the rules are the same whether or not you use an agent. When you sell by owner, it is your job to know your state's form and deliver it on time.",
+            },
+            { type: "h2", text: "What forms usually cover" },
+            {
+                type: "ul",
+                items: [
+                    "The roof, foundation, plumbing, electrical, heating and cooling.",
+                    "Water damage, leaks, flooding, mold and drainage problems.",
+                    "Pests and termite treatment.",
+                    "Additions or remodeling, and whether permits were pulled.",
+                    "Boundary disputes, easements, HOA rules and pending assessments.",
+                    "Environmental items such as radon, asbestos, underground tanks or a septic system.",
+                ],
+            },
+            { type: "h2", text: "Homes built before 1978" },
+            {
+                type: "p",
+                text: "Federal law requires sellers of most housing built before 1978 to disclose known lead-based paint, share any reports, give the buyer the EPA pamphlet and offer a chance for a lead inspection. See [lead paint disclosure for older homes](/blog/lead-paint-disclosure-pre-1978-homes).",
+            },
+            { type: "h2", text: "How to fill it in" },
+            {
+                type: "ol",
+                items: [
+                    "Find the form your state uses and the deadline for giving it to the buyer.",
+                    "Answer each question from what you actually know. If you do not know, say so rather than guess.",
+                    "Attach repair receipts and inspection reports where they help explain an answer.",
+                    "Update the buyer in writing if something changes before closing.",
+                    "Keep a signed copy with the date the buyer received it.",
+                ],
+            },
+            {
+                type: "p",
+                text: "Hiding a known defect can let a buyer cancel the sale or sue after closing, even in states with lighter disclosure rules. When in doubt, disclose, and ask a real estate attorney about anything you are unsure of.",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "showing-your-home-when-selling-by-owner",
+        title: "Showing your home and holding an open house when you sell by owner",
+        description: "How to schedule showings, run an open house, answer buyers' questions and keep yourself and your belongings safe.",
+        published: FSBO_PUBLISHED,
+        format: "Checklist",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "When you sell by owner, you are the one who opens the door. A little planning makes showings easier for buyers and safer for you.",
+            },
+            { type: "h2", text: "Before anyone visits" },
+            {
+                type: "ul",
+                items: [
+                    "Ask for the visitor's full name and phone number, and whether they have a loan pre-approval or plan to pay cash.",
+                    "Offer set showing windows, and keep a log of who is coming and when.",
+                    "Put away valuables, medications, mail, keys, documents and anything with personal information.",
+                    "Plan for pets to be out of the home or secured.",
+                ],
+            },
+            { type: "h2", text: "During a showing" },
+            {
+                type: "ul",
+                items: [
+                    "Have another adult with you, especially for a first visit or an open house.",
+                    "Keep your phone charged and with you, and tell someone else when the showing is.",
+                    "Walk through with visitors rather than letting people wander alone.",
+                    "Have a sheet ready with the key facts, the disclosures and how to make an offer.",
+                    "Answer questions about the home honestly. Do not describe who the neighborhood or home suits, and do not ask visitors about their family, religion, origin or other personal traits.",
+                ],
+            },
+            { type: "h2", text: "Open houses" },
+            {
+                type: "ul",
+                items: [
+                    "Use a sign-in sheet with names and phone numbers.",
+                    "Lock rooms you are not showing and check every room before you leave.",
+                    "Check that all doors and windows are locked after the last visitor.",
+                ],
+            },
+            { type: "h2", text: "Fair housing" },
+            {
+                type: "p",
+                text: "Federal fair housing rules on advertising and statements apply to owners selling their own homes too. Treat every inquiry the same way and give every buyer the same information. See [how to write a clear and fair listing](/blog/write-a-fair-and-clear-home-listing).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "reviewing-offers-when-selling-by-owner",
+        title: "How to review offers when you sell your house by owner",
+        description: "What to look at in a buyer's offer besides the price: financing, earnest money, contingencies, dates and what to ask before you accept.",
+        published: FSBO_PUBLISHED,
+        format: "How-to",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "The highest offer is not always the best one. An offer that is likely to close on time, with few conditions, can be worth more to you than a higher one that falls apart a few weeks later.",
+            },
+            { type: "h2", text: "What to compare" },
+            {
+                type: "ul",
+                items: [
+                    "Price, and any credits the buyer asks you to pay toward their closing costs.",
+                    "Financing: cash, or the type of loan, and a pre-approval letter from a lender you can call to confirm it.",
+                    "Earnest money: how much, who holds it, and when the buyer can get it back.",
+                    "Contingencies: inspection, appraisal, financing, and the sale of the buyer's current home, each with its deadline.",
+                    "The closing date and when the buyer takes possession.",
+                    "What stays with the home, such as appliances, window treatments and fixtures.",
+                ],
+            },
+            { type: "h2", text: "Check the buyer" },
+            {
+                type: "ul",
+                items: [
+                    "For a loan, call the lender on the pre-approval letter, finding the number yourself, to confirm it is real.",
+                    "For cash, ask for proof of funds from a bank or brokerage.",
+                    "Send earnest money only to a title or escrow company or attorney, never to a person.",
+                ],
+            },
+            { type: "h2", text: "Responding" },
+            {
+                type: "ol",
+                items: [
+                    "Answer every offer in writing: accept, counter or decline.",
+                    "In a counteroffer, change only what you need to and give a clear deadline.",
+                    "Do not accept by phone or text. An agreement is made when the written contract is signed by both sides.",
+                    "Have a real estate attorney read the final contract before you sign it.",
+                    "You can ask to keep a second buyer as a backup offer in case the first sale falls through.",
+                ],
+            },
+            {
+                type: "p",
+                text: "If the buyer has an agent, read [working with buyers' agents](/blog/working-with-buyers-agents-when-selling-by-owner). Once you have a signed contract, see [closing a sale without an agent](/blog/closing-a-house-sale-without-a-realtor).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "closing-a-house-sale-without-a-realtor",
+        title: "Closing a house sale without a realtor: what happens and who does it",
+        description: "What happens between a signed contract and handing over the keys, who handles the closing, and how to protect the money on the day.",
+        published: FSBO_PUBLISHED,
+        format: "Guide",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Closing is the day the home legally changes hands. Without a listing agent, a title company, an escrow company or a real estate attorney does most of the work, and in some states an attorney is expected to run the closing. Choose yours before you accept an offer.",
+            },
+            { type: "h2", text: "From contract to closing" },
+            {
+                type: "ol",
+                items: [
+                    "Send the signed contract to your closing agent, and confirm the buyer's earnest money has been deposited with them.",
+                    "The closing agent searches the title for liens, unpaid taxes, judgments or ownership problems, and arranges title insurance.",
+                    "The buyer's inspection takes place. You may be asked for repairs or a credit; agree any change in writing.",
+                    "If the buyer has a loan, the lender orders an appraisal and finishes underwriting.",
+                    "The closing agent gets payoff figures for your mortgage and prepares the deed and the settlement statement.",
+                    "The buyer does a final walk-through, usually shortly before closing.",
+                ],
+            },
+            { type: "h2", text: "On closing day" },
+            {
+                type: "ul",
+                items: [
+                    "Bring a government photo ID, and any documents your closing agent asks for.",
+                    "Read the settlement statement before you sign. Check the price, credits, prorated taxes and HOA dues, and the payoff amounts.",
+                    "Sign the deed and the other closing papers, usually in front of a notary.",
+                    "Hand over keys, codes, garage openers and manuals as the contract says.",
+                ],
+            },
+            { type: "h2", text: "Protect the money" },
+            {
+                type: "p",
+                text: "Criminals send fake emails that look like they come from a title company, asking for a change of bank details. Confirm any payment instructions by calling the closing agent at a number you found yourself, never one in the email, and give your own bank details only that way.",
+            },
+            { type: "h2", text: "After closing" },
+            {
+                type: "ul",
+                items: [
+                    "Keep copies of the settlement statement and the deed.",
+                    "Cancel your homeowners insurance and utilities from the closing date, not before.",
+                    "Ask a tax professional how to report the sale. The closing agent usually reports it to the IRS on Form 1099-S, and different rules apply when a seller is a foreign person.",
+                ],
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "get-your-house-ready-to-sell-by-owner",
+        title: "How to get your house ready to sell by owner",
+        description: "The repairs, cleaning and photos that help a home sell, and which jobs are worth doing before you list it yourself.",
+        published: FSBO_PUBLISHED,
+        format: "Checklist",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Buyers decide a lot from the photos and the first few minutes inside. You do not need a remodel. Clean, repaired and uncluttered goes a long way.",
+            },
+            { type: "h2", text: "Fix the small things" },
+            {
+                type: "ul",
+                items: [
+                    "Leaky faucets, running toilets, sticking doors, loose handles and burnt-out bulbs.",
+                    "Cracked tiles, torn screens, damaged trim and holes in walls.",
+                    "Fresh paint in neutral colors where walls are marked or bright.",
+                    "Have the heating and cooling serviced, and keep the receipt to show buyers.",
+                ],
+            },
+            { type: "h2", text: "Consider a pre-listing inspection" },
+            {
+                type: "p",
+                text: "An inspection before you list shows you what the buyer's inspector is likely to find. You can fix problems, get repair quotes or price them in, and disclose them up front so there are fewer surprises after you accept an offer. Remember that what you learn must go on your disclosure. See [seller disclosures](/blog/seller-disclosures-what-to-tell-buyers).",
+            },
+            { type: "h2", text: "Clean and declutter" },
+            {
+                type: "ul",
+                items: [
+                    "Deep clean every room, including windows, carpets, the oven and the bathrooms.",
+                    "Clear counters, closets and the garage. Buyers open cupboards.",
+                    "Take down most family photos and personal items so buyers can picture the space.",
+                    "Tidy the outside: mow, trim, clear the gutters and make the entrance welcoming.",
+                ],
+            },
+            { type: "h2", text: "Photos" },
+            {
+                type: "ul",
+                items: [
+                    "Shoot in daylight with lights on and blinds open, holding the camera level.",
+                    "Include every main room, the outside from the street, the yard and the parking.",
+                    "Show the home as it is. Do not edit out defects or use photos from another season that misleads.",
+                ],
+            },
+            {
+                type: "p",
+                text: "When the home is ready, write the listing using [how to write a clear and fair listing](/blog/write-a-fair-and-clear-home-listing) and [post it](/post).",
+            },
+            { type: "note", text: NOT_ADVICE },
+        ],
+    },
+    {
+        slug: "working-with-buyers-agents-when-selling-by-owner",
+        title: "Selling by owner: working with buyers who have an agent",
+        description: "How buyer's agents fit into a sale by owner, how their pay is agreed, and what to put in writing before you agree to anything.",
+        published: FSBO_PUBLISHED,
+        format: "Explainer",
+        readingMinutes: 4,
+        body: [
+            {
+                type: "p",
+                text: "Selling without a listing agent does not mean every buyer will come without one. Many buyers work with an agent, and you should expect calls from agents on behalf of their clients.",
+            },
+            { type: "h2", text: "Who the buyer's agent works for" },
+            {
+                type: "p",
+                text: "A buyer's agent represents the buyer, not you. Their job is to get their client the best terms. Be polite and give them the same information you give any buyer, but negotiate as you would with the buyer directly.",
+            },
+            { type: "h2", text: "How their pay is agreed" },
+            {
+                type: "ul",
+                items: [
+                    "Since August 2024, agents who use a multiple listing service that adopted the new rules must have a written agreement with the buyer before touring a home, stating how much the agent will be paid.",
+                    "Offers to pay a buyer's agent can no longer be shown on those MLS listings, but a seller may still agree to pay part or all of it, or nothing, by negotiating it directly.",
+                    "Agent pay is negotiable and not set by law.",
+                ],
+            },
+            { type: "h2", text: "If an agent asks you to pay them" },
+            {
+                type: "ol",
+                items: [
+                    "Decide in advance whether you are willing to contribute, and how much, before the first call.",
+                    "Ask what the buyer's own agreement already provides, so pay is not counted twice.",
+                    "Consider offering a credit to the buyer toward closing costs instead, written into the offer.",
+                    "Put any agreement in writing, signed before the showing or as part of the purchase contract, and have your attorney review it.",
+                    "Do not sign a listing agreement or exclusive contract with an agent unless that is what you intend.",
+                ],
+            },
+            {
+                type: "p",
+                text: "For the rest of the process, see [how to review offers](/blog/reviewing-offers-when-selling-by-owner) and [how to sell a house without a realtor](/blog/how-to-sell-a-house-without-a-realtor).",
             },
             { type: "note", text: NOT_ADVICE },
         ],
