@@ -246,7 +246,8 @@ Website only (form v1 and v2). No server change.
   It also comes back when the keyboard closes with the box still focused (Android's back gesture or hide-keyboard key
   sends no blur): the visible viewport growing back to at least 85% of the window height counts as keyboard down.
   Added 2026-12-08 after a seller in Kolkata (Android) finished the whole form and never found Preview. Checked by
-  simulating the viewport resize in a 375 px browser view, not on a real Android phone. The
+  simulating the viewport resize in a 375 px browser view, not on a real Android phone. Deployed
+  2026-12-08 (web, sha-be2f4fda) to India and the US; the same simulated check passed on both live post pages. The
   exit question, also fixed to the bottom on phones, now sits above the bar. The "Add your email/phone to your profile"
   pill is no longer shown on `/post`: it sat on top of this bar and of the Preview page's Pay bar (live since section
   9) for anyone with an incomplete profile; the form asks for the phone itself when publishing needs it.
