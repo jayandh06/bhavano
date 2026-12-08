@@ -30,7 +30,7 @@ plan's three starting cities.
 - Locations: the 15 cities below, **presence** only. No age, gender, parental, marital or ZIP targeting (US housing ad rules).
 - Search network only: no search partners, no Display. AI Max off. Language: English.
 - Bidding: **Maximise clicks** since 4 Dec 7:48 pm Eastern, with the click cap above (US$0.50 until 5 Dec). Before that, from switch-on, it was
-  Target CPA US$1 with the same cap (portfolio strategy "US-Owners-Post tCPA"), with no conversion history.
+  Target CPA US$1 with the same cap (portfolio strategy "US-Owners-Post tCPA"), with no conversion history. It got no impressions in its first day, losing about 90% or more of auctions on ad rank.
 - 30 ad groups: each city by intent (Rent Out, Sell), so the ad matches the search. All share the campaign budget.
 - One shared budget across 15 metros is thinly spread: expect few clicks per city, and Google may favour the largest ones. Judge by
   campaign totals first, and check spend by city weekly.
