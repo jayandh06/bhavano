@@ -1,7 +1,7 @@
 # Desktop and mobile web layout: using the space better
 
 Status: **Phases 1 (PR #242) and 3 (PR #245) deployed to India and US on 2026-12-08, image `sha-9320965e`.**
-Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phase 4 (PR #254) deployed to India and US on 2026-12-08, image `sha-c905f476`; checked live at 1440×900 on `/bengaluru` (compacts on scroll-down, full on scroll-up, no layout-shift entries). Phase 5 is implemented on branch `responsive-layout-phase5` (not deployed yet). Phase 6: the phone list view is implemented on branch `responsive-layout-phase6` (not deployed yet); the desktop split map view has its own plan, [desktop-split-map-view.md](desktop-split-map-view.md), and needs decisions first. See the "Phase N results" sections.
+Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phase 4 (PR #254) deployed to India and US on 2026-12-08, image `sha-c905f476`; checked live at 1440×900 on `/bengaluru` (compacts on scroll-down, full on scroll-up, no layout-shift entries). Phases 5 (PR #257) and 6 (PR #258, phone list view) deployed to India and US on 2026-12-08, image `sha-9414be25`; checked live (India: rail + 3 columns at 1440, rail follows the compact header, phone list cards 184 px, no layout shifts; US: browse pages render the rail). Phase 6: the desktop split map view has its own plan, [desktop-split-map-view.md](desktop-split-map-view.md); built 2026-12-08, not yet deployed. See the "Phase N results" sections.
 
 Deploy note: master at the time also had #243 (owner channel off switches), which needs a bff migration
 first, so the web image was built from branch `deploy/responsive-layout-web` = master before #243
@@ -324,9 +324,9 @@ entries, home page grid follows it, desktop unaffected with the cookie set; type
 tests. Not checked: a revealed phone number in a list card (needs login; the action row wraps if it
 is too wide), the US stack, dark mode.
 
-**Desktop split map view: not built.** Cards carry no coordinates, coverage of listing pins is
-unknown, and each map open is a paid Google Maps load. See
-[desktop-split-map-view.md](desktop-split-map-view.md) for the decisions needed.
+**Desktop split map view: built 2026-12-08 (branch `browse-map-view`), not yet deployed.** Google
+Maps, behind a "Show map" toggle from 1280px; cards now carry a public `mapPoint`. See
+[desktop-split-map-view.md](desktop-split-map-view.md).
 
 ## Phases
 
