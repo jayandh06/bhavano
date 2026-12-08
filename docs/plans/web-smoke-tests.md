@@ -137,7 +137,13 @@ build and verify these first.
   mount and pathname change, and under `next dev` in CI they take 200 to 700 ms, which made the
   window wide. Fixed by upgrading web and admin to Next 16.5.1 (2026-12-08): the city tests had
   failed at least once in about 40 % of CI runs before, and 0 of 4 runs after. The same bug could
-  affect visitors on slow connections, so this is also a product fix.
+  affect visitors on slow connections, so this is also a product fix. Merged as #264 and deployed
+  (web and admin) to India and the US on 2026-12-08, image `sha-5e4e114d`, once 16.5.1 was past
+  pnpm's 24-hour release cooldown (the temporary install exemption was dropped before merge). Live
+  checks: both sites report Next 16.5.1; on India a city switch from `/lucknow` to `/hyderabad`
+  holds and the browse map loads with 12 pins; `/us` and `/us/atlanta-ga` render, server actions
+  through India's proxy return 200, no console errors; all health endpoints and both admins 200.
+  The same US web deploy also carried #226 (Featured preview), which was live only in India before.
 
 ## Explicitly out of scope (follow-ups, not built here)
 
