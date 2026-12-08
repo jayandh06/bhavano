@@ -30,6 +30,13 @@ from GTM-N46D868W, published as version 19.
   Performance Max campaign status. Neither should show "missing a Google tag" / "Misconfigured";
   if one does, roll back both as above. The destination shows "External account link: Not
   linked" in the Google tag settings, which is not required for tracking.
+- **2026-12-08 check (scheduled, read-only): OK.** Live site loads `gtm.js` and
+  `gtag/js?id=G-XZ2TDGSKMS` only (no `gtag/js?id=AW-`); `viewthroughconversion`, `rmkt/collect`
+  and `1p-user-list` hits for 18351718445 still go out. Ads API: conversions 25 / 24 on 12-06 /
+  12-07 (13–23 a day on 12-01..05), offline uploads still arriving. Leads-Performance Max-1 is
+  paused, so the August "missing a Google tag" status cannot show there. The 8 enabled Search
+  campaigns are "Limited", but the API (v25) returns their reasons as `UNKNOWN`, and the Ads UI
+  needed a sign-in, so the reason text and the Goals → Conversions tag status were not read.
 
 ### Version 18 (2026-12-06)
 
