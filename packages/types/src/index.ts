@@ -1387,6 +1387,9 @@ export interface UserActivityDto {
     acquisitionCampaign: string | null;
     /** Their chosen alert channel order (see UserSummaryDto.alertChannels); null until chosen. */
     alertChannels: OwnerAlertChannel[] | null;
+    /** Channels they switched off for alerts and reminders about their ads (docs/plans/owner-channel-off-switches.md); empty when none.
+     * Absent from servers before 2026-12-08. */
+    offChannels?: OwnerAlertChannel[];
   };
   /** All listings currently associated with this owner, newest first. */
   ownedListings: AdminUserListingDto[];
