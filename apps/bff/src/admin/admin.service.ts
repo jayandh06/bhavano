@@ -96,7 +96,7 @@ import { summarizePostFieldEvents, type PostDetailsBlockersDto, type PostFunnelD
 import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX } from '@bhavano/types/postFieldEvents';
 import { NotificationLogQueryDto } from './dto/notification-log-query.dto';
 import type { NotificationDaySummaryDto, NotificationLogEntryDto } from '@bhavano/types/notificationLog';
-import { normalizeOwnerAlertOrder } from '@bhavano/types/ownerAlerts';
+import { normalizeOffChannels, normalizeOwnerAlertOrder } from '@bhavano/types/ownerAlerts';
 import { ListRequirementsDto } from './dto/list-requirements.dto';
 import { UpdateRequirementDto } from './dto/update-requirement.dto';
 import { UpdateSavedSearchSettingsDto } from './dto/update-saved-search-settings.dto';
@@ -2854,7 +2854,7 @@ export class AdminService {
   async getUserActivity(userId: string): Promise<UserActivityDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: { city: true, ownerAlertPreference: { select: { channels: true } } },
+      include: { city: true, ownerAlertPreference: { select: { channels: true, offChannels: true } } },
     });
     if (!user) throw new NotFoundException(`User ${userId} not found`);
 
@@ -2996,6 +2996,7 @@ export class AdminService {
         acquisitionMedium: user.acquisitionMedium,
         acquisitionCampaign: user.acquisitionCampaign,
         alertChannels: user.ownerAlertPreference ? normalizeOwnerAlertOrder(user.ownerAlertPreference.channels) : null,
+        offChannels: normalizeOffChannels(user.ownerAlertPreference?.offChannels),
       },
       ownedListings: ownedListings.map((listing) => ({
         id: listing.id,

@@ -39,10 +39,14 @@ owner messages sent by SMS. The lookup fails open: if it errors, the message goe
 With email and WhatsApp both off and no app, an unpublished-ad reminder reaches nobody, writes no log row, and is re-checked hourly until the
 ad ages out (cheap; no message is sent).
 
+## Admin (2026-12-08)
+
+The Admin user page shows "Switched off for alerts and reminders: WhatsApp, Email" (red) under "Alerts them by", or "none (WhatsApp, SMS and
+email all on)". From `UserActivityDto.user.offChannels` (`AdminService.getUserActivity`). The Users list is unchanged.
+
 ## Not done / not verified
 
 - Not clicked through in a browser or on a phone: no local database was available (Docker off). Covered by unit tests (bff) and typechecks
   (bff, web, admin, app).
 - The app shows the switches only after the next store build; until then app users can use web Profile.
-- No admin view of who switched what off (the Admin user page still shows only the order).
 - The US app shows the corrected card after the next store build; released apps still list WhatsApp and SMS there.

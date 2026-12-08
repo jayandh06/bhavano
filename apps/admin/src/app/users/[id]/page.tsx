@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ActivityEventDto, AdminUserListingDto, DeviceType, VisitDto } from "@bhavano/types";
 import { postedByLabel } from "@bhavano/types/sellerType";
 import { DEFAULT_OWNER_ALERT_ORDER, OWNER_ALERT_CHANNEL_LABELS } from "@bhavano/types/ownerAlerts";
+import { SwitchedOffChannels } from "@/components/SwitchedOffChannels";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchAdminConversations, fetchCities, fetchPayments, fetchUserActivity, fetchUserSavedSearches } from "@/lib/bff";
 import { formatDate, formatDateTime } from "@/lib/formatDateTime";
@@ -90,6 +91,7 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
               ? user.alertChannels.map((c) => OWNER_ALERT_CHANNEL_LABELS[c]).join(" › ")
               : "not chosen yet (default order: " + DEFAULT_OWNER_ALERT_ORDER.map((c) => OWNER_ALERT_CHANNEL_LABELS[c]).join(" › ") + ")"}
           </div>
+          <SwitchedOffChannels channels={user.offChannels} />
           <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>
             Found via:{" "}
             {user.acquisitionSource
