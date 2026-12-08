@@ -3762,7 +3762,12 @@ export class ListingsService {
     // Email/WhatsApp only while boosted — same gate as before.
     if (!isBoosted) return;
 
-    const channel = await this.notificationsService.notifyListingLiked(owner, listingTitle, likerName, phone);
+    const channel = await this.notificationsService.notifyListingLiked(
+      await this.notificationsService.withChannelSwitches(ownerId, owner),
+      listingTitle,
+      likerName,
+      phone,
+    );
     // Deliberately not gated on "has this listing ever logged a 'liked' row before" — unlike
     // the one-shot kinds, this one is meant to accumulate: one row per person who likes it,
     // for as long as it stays boosted. See ListingNotificationLog's own comment on why it isn't

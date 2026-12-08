@@ -167,6 +167,7 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
 - **WhatsApp:** stages 2 and 3 reuse the approved templates (`preview_saved_reminder_v1` for previews,
   `pending_checkout_reminder_v3` after a started payment) and go **only when push and email both did not**. Stage 1
   is unchanged (payment-started always gets WhatsApp; preview only as fallback).
-- **Not built:** channel opt-out checks, the `src=` attribution
+- **Channel switches (2026-12-08):** an owner who switched email or WhatsApp off in Profile / Account gets no reminder on it; see [owner-channel-off-switches.md](owner-channel-off-switches.md).
+- **Not built:** the `src=` attribution
   param, R1 WhatsApp-for-everyone (still an open decision). Measure follow-up effect from the log: ads published
   after a `_2` / `_3` row.

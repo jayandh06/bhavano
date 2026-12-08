@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   OWNER_ALERT_CHANNEL_LABELS,
   OWNER_ALERT_CHANNELS,
+  SWITCHABLE_OWNER_CHANNELS,
   isPaidOwnerAlertChannel,
   ownerAlertPricingNote,
   paidChannelOpen,
@@ -11,7 +12,7 @@ import {
   type OwnerAlertChannel,
 } from "@bhavano/types/ownerAlerts";
 import { useAppTheme } from "../../theme/ThemeContext";
-import { saveAlertPreferences } from "../../lib/bffClient";
+import { saveAlertOffChannels, saveAlertPreferences } from "../../lib/bffClient";
 import { useAlertPreferencesQuery } from "../../lib/queries";
 import { Icon } from "../Icon";
 import { AddEmailForAlerts } from "./AddEmailForAlerts";
@@ -35,8 +36,9 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
 
   if (!preference) return null;
   const options = [...OWNER_ALERT_CHANNELS];
+  const off = preference.offChannels ?? [];
   const primary = preference.confirmed ? preference.channels[0] : null;
-  const fallbacks = preference.channels.filter((c) => c !== preference.channels[0] && preference.available[c]);
+  const fallbacks = preference.channels.filter((c) => c !== preference.channels[0] && preference.available[c] && !off.includes(c));
 
   async function choose(channel: OwnerAlertChannel) {
     if (!preference || saving) return;
@@ -44,6 +46,21 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
     setError(null);
     try {
       const saved = await saveAlertPreferences(accessToken, withPrimaryChannel(preference.channels, channel));
+      queryClient.setQueryData(["alertPreferences", accessToken], saved);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleOff(channel: OwnerAlertChannel, turnOff: boolean) {
+    if (!preference || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const next = turnOff ? [...off, channel] : off.filter((c) => c !== channel);
+      const saved = await saveAlertOffChannels(accessToken, next);
       queryClient.setQueryData(["alertPreferences", accessToken], saved);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save");
@@ -64,7 +81,8 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
         When someone messages you, shows interest or views your number. {ownerAlertPricingNote(preference.freeAdChannels)}
       </Text>
       {options.map((channel) => {
-        const usable = preference.available[channel];
+        const switchedOff = off.includes(channel);
+        const usable = preference.available[channel] && !switchedOff;
         const selected = primary === channel;
         return (
           <Pressable
@@ -84,7 +102,11 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
                 {isPaidOwnerAlertChannel(channel) ? (paidChannelOpen(channel, false, preference.freeAdChannels) ? " (on for all ads)" : "  Featured ads") : channel === "push" ? " (free, fastest)" : " (free)"}
               </Text>
             </Text>
-            {!usable && <Text style={{ color: colors.muted, fontSize: 12 }}>{UNAVAILABLE_HINT[channel]}</Text>}
+            {switchedOff ? (
+              <Text style={{ color: colors.muted, fontSize: 12 }}>Switched off below</Text>
+            ) : (
+              !usable && <Text style={{ color: colors.muted, fontSize: 12 }}>{UNAVAILABLE_HINT[channel]}</Text>
+            )}
           </Pressable>
         );
       })}
@@ -93,6 +115,24 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
           If that cannot reach you, we try {fallbacks.map((c) => OWNER_ALERT_CHANNEL_LABELS[c]).join(", then ")}.
         </Text>
       )}
+      <View style={[styles.switches, { borderTopColor: colors.border }]}>
+        <Text style={{ color: colors.text, fontSize: 13, fontWeight: "700" }}>Messages about your ads</Text>
+        <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 4 }}>
+          Switch a channel off and we won't use it for alerts and reminders about your ads. Login codes, receipts and messages about your account still
+          arrive. To stop app notifications, turn them off in your phone's settings.
+        </Text>
+        {SWITCHABLE_OWNER_CHANNELS.map((channel) => (
+          <View key={channel} style={styles.switchRow}>
+            <Text style={{ color: colors.text, fontSize: 13 }}>{OWNER_ALERT_CHANNEL_LABELS[channel]}</Text>
+            <Switch
+              value={!off.includes(channel)}
+              disabled={saving}
+              onValueChange={(on) => void toggleOff(channel, !on)}
+              accessibilityLabel={`${OWNER_ALERT_CHANNEL_LABELS[channel]} messages about your ads`}
+            />
+          </View>
+        ))}
+      </View>
       {!preference.available.email && (
         <AddEmailForAlerts
           accessToken={accessToken}
@@ -107,6 +147,8 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 4 },
   option: { borderWidth: 1.5, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, marginTop: 4 },
+  switches: { borderTopWidth: 1, marginTop: 10, paddingTop: 10, gap: 2 },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 2 },
 });
 
 /** Nothing in a market without payments. */

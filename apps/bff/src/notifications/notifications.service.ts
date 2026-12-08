@@ -48,6 +48,21 @@ export class NotificationsService {
    * own comment on what an absent `whatsapp` argument means. A phone-only owner gets nothing
    * until one is built and approved. Branded HTML (see emailLayout.ts), not a plain-text
    * paragraph — see `notifyListingBoostActivated`'s comment on why that used to be the norm here. */
+  /** The owner's on/off switches (docs/plans/owner-channel-off-switches.md), applied by blanking the address of each channel they switched off: a
+   * switched-off email reads as "no email", a switched-off WhatsApp as "no phone", so every existing fallback rule still picks the next channel left
+   * on. For alerts and reminders about the owner's ads only, never for account messages (login codes, receipts, moderation). Fails open: if the
+   * lookup errors the message goes out as it did before the switches existed. */
+  async withChannelSwitches<T extends NotifiableUser>(userId: string, user: T): Promise<T> {
+    try {
+      const pref = await this.prisma.ownerAlertPreference.findUnique({ where: { userId }, select: { offChannels: true } });
+      const off = new Set(pref?.offChannels ?? []);
+      if (off.size === 0) return user;
+      return { ...user, email: off.has('email') ? null : user.email, phone: off.has('whatsapp') ? null : user.phone };
+    } catch {
+      return user;
+    }
+  }
+
   async notifyListingFlagged(
     user: NotifiableUser,
     listing: Pick<ListingDetailDto, 'title'>,
@@ -822,6 +837,7 @@ export class NotificationsService {
     listingTitle: string,
     isBoosted: boolean,
   ): Promise<'push' | 'email' | 'whatsapp' | null> {
+    user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const templateName = isBoosted
@@ -895,6 +911,7 @@ export class NotificationsService {
     // (docs/plans/unpublished-preview-reminder-sequence.md), each with its own email copy.
     stage: 1 | 2 | 3 = 1,
   ): Promise<Array<{ channel: 'push' | 'email' | 'whatsapp'; messageId?: string | null }>> {
+    user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const base = previewOnly ? 'email/preview-saved-reminder' : 'email/pending-checkout-reminder';
@@ -973,6 +990,7 @@ export class NotificationsService {
     user: NotifiableUser & { name?: string | null },
     counts: { views: number; favourites: number; messages: number },
   ): Promise<'push' | 'email' | 'whatsapp' | null> {
+    user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const tpl = loadTemplate('email/daily-activity-digest');

@@ -25,6 +25,18 @@ export interface OwnerAlertPreferenceDto {
   freeAdChannels: FreeAdChannels;
   /** Which channels can reach this account right now (an app install, a phone, an email address). Unavailable ones are shown but cannot be the top pick. */
   available: Record<OwnerAlertChannel, boolean>;
+  /** Channels the owner switched off: never used for alerts and reminders about their ads. Absent from servers before 2026-12-08 (read as none). */
+  offChannels?: OwnerAlertChannel[];
+}
+
+/** The channels an owner can switch off in Bhavano. App notifications are switched off in the phone's own settings, so they are not listed here.
+ * See docs/plans/owner-channel-off-switches.md. */
+export const SWITCHABLE_OWNER_CHANNELS: readonly OwnerAlertChannel[] = ["whatsapp", "sms", "email"];
+
+/** Keeps only switchable channel names, once each, in a fixed order. */
+export function normalizeOffChannels(input: readonly string[] | null | undefined): OwnerAlertChannel[] {
+  const wanted = new Set(input ?? []);
+  return SWITCHABLE_OWNER_CHANNELS.filter((c) => wanted.has(c));
 }
 
 /** Puts `primary` first and keeps everyone else in the order they already had, so choosing a primary never scrambles the fallbacks. */
@@ -59,8 +71,9 @@ export function effectiveOwnerAlertChannel(
   available: Record<OwnerAlertChannel, boolean>,
   featured: boolean,
   freeAds: FreeAdChannels = NO_FREE_AD_CHANNELS,
+  off: readonly OwnerAlertChannel[] = [],
 ): OwnerAlertChannel | null {
-  return order.find((c) => available[c] && paidChannelOpen(c, featured, freeAds)) ?? null;
+  return order.find((c) => available[c] && !off.includes(c) && paidChannelOpen(c, featured, freeAds)) ?? null;
 }
 
 /** Which paid channels an admin has also opened to ads that are not Featured (Admin -> Settings -> Owner alerts). */

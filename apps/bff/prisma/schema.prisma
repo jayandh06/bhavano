@@ -1769,6 +1769,9 @@ model OwnerAlertPreference {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Always all four of push / whatsapp / sms / email, first = tried first (normalizeOwnerAlertOrder in @bhavano/types/ownerAlerts).
   channels  String[]
+  /// Channels the owner switched off (whatsapp / sms / email): never used for alerts and reminders about their ads, whatever the order says.
+  /// Account messages (login codes, receipts, moderation) are not affected. See docs/plans/owner-channel-off-switches.md.
+  offChannels String[] @default([])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

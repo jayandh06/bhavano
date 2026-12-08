@@ -16,6 +16,7 @@ import {
   fetchSellerAttention,
   fetchSuggestedCity,
   requestEmailCode,
+  saveAlertOffChannels,
   saveAlertPreferences,
   saveContactShare,
   snoozeProfileNudge,
@@ -118,6 +119,19 @@ export async function saveAlertPrimaryChannelAction(
     const current = await fetchAlertPreferences(session.accessToken);
     const preference = await saveAlertPreferences(session.accessToken, withPrimaryChannel(current.channels, primary));
     return { success: true, preference };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to save" };
+  }
+}
+
+/** Replaces the set of channels the owner switched off (WhatsApp, SMS, email). */
+export async function saveAlertOffChannelsAction(
+  offChannels: OwnerAlertChannel[],
+): Promise<{ success: boolean; error?: string; preference?: OwnerAlertPreferenceDto }> {
+  const session = await auth();
+  if (!session?.accessToken) return { success: false, error: "Not logged in" };
+  try {
+    return { success: true, preference: await saveAlertOffChannels(session.accessToken, offChannels) };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to save" };
   }
