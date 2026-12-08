@@ -117,7 +117,7 @@ export function FiltersButton() {
       type="button"
       onClick={toggle}
       aria-expanded={open}
-      className={`flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-[13px] font-semibold cursor-pointer ${
+      className={`flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-[13px] font-semibold cursor-pointer whitespace-nowrap ${
         open ? "border-green bg-green text-on-green" : "border-border bg-surface text-text-soft"
       } ${rail ? "xl:hidden" : ""}`}
     >

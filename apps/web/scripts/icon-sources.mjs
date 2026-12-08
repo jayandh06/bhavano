@@ -88,6 +88,8 @@ export const ICON_SOURCES = {
   pantry: 'Coffee',
   user: 'User',
   list: 'List',
+  viewGrid: 'LayoutGrid',
+  viewList: 'LayoutList',
   help: 'HelpCircle',
   logout: 'LogOut',
 };

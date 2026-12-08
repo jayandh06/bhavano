@@ -28,6 +28,9 @@ import { AssetTypeFilter } from "@/components/home/TypeFilters";
 import { BhkFilter } from "@/components/home/BhkFilter";
 import { OwnersOnlyToggle } from "@/components/home/OwnersOnlyToggle";
 import { ListingGrid } from "@/components/home/ListingGrid";
+import { ListViewToggle } from "@/components/home/ListViewToggle";
+import { LIST_VIEW_COOKIE, parseListingView } from "@/lib/listView";
+import { cookies } from "next/headers";
 import { FeaturedRail } from "@/components/home/FeaturedRail";
 import { HomeHero } from "@/components/home/HomeHero";
 import { SearchBar } from "@/components/home/SearchBar";
@@ -120,6 +123,8 @@ export default async function HomePage({
   // Fetched with `all=true` (not just the popular subset) so a tier-2 "more cities" selection
   // still resolves here instead of silently falling back to the default city.
   const [session, allCities] = await Promise.all([auth(), fetchCities(undefined, true)]);
+  // Phone grid/list choice (docs/plans/responsive-layout-space-use.md, phase 6).
+  const listingView = parseListingView((await cookies()).get(LIST_VIEW_COOKIE)?.value);
   const popularCities = allCities.filter((c) => c.isPopular);
   // Slug first — that is what the picker emits and what every other `?city=` in the app uses
   // (/post?city=bengaluru and friends). The id lookup stays as a fallback so links shared or
@@ -380,8 +385,9 @@ export default async function HomePage({
           enabled={activeTab.value !== "all" || (!!resolvedCity && cityAreas.length > 1)}
           defaultOpen={noAreaSelected}
         >
-          <div className="mb-3 flex justify-start">
+          <div className="mb-3 flex items-center justify-between">
             <FiltersButton />
+            {!noAreaSelected && <ListViewToggle initialView={listingView} />}
           </div>
           <FilterPanel>
             {/* Area first when a city is chosen, same reasoning as the browse pages. City itself stays a top-level choice in the header, not a filter. */}
@@ -422,6 +428,7 @@ export default async function HomePage({
         ) : (
         <ListingGrid
           items={gridItems}
+          view={listingView}
           requirement={{
             label: heading,
             criteria: {
