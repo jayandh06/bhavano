@@ -41,6 +41,15 @@ From [the US programme page](https://support.google.com/googleplay/android-devel
 
 ## To switch on
 1. Enrol in alternative billing in Play Console for the US, and ask Google whether Featured ads, plans and credits qualify.
+   - **Enrolled 2026-12-03:** account setup finished, monthly invoicing approved, and Bhavano is on **Alternative billing only** for the **United States**
+     (owner accepted Google's terms). Subscription and order management addresses: `https://www.bhavano.com/us/purchases`. No other country is enrolled.
+     Whether Featured ads, plans and credits qualify has still not been asked. Play lists India only under *user choice billing*; the India app takes
+     Razorpay payments without that enrolment, which the owner should check.
+   - **Service account (2026-12-03):** Google Play Android Developer API enabled in project `bhavano`; `bhavano-play-orders@bhavano.iam.gserviceaccount.com`
+     created with no Cloud roles, invited in Play Console for Bhavano only (view app information, financial data, manage orders). Its key is
+     `GOOGLE_PLAY_SERVICE_ACCOUNT_KEY` on the US server (base64; previous `.env` is `.env.bak-before-play-key`); the downloaded file was deleted. From the US server
+     Google sign-in with the key works, but an `externalTransactions` request still answered `401 insufficient permissions` right after the invitation: check
+     again later before relying on it. Step 2 below is done.
 2. Create a service account with "Manage orders and subscriptions"; put its key file, base64 on one line, in
    `GOOGLE_PLAY_SERVICE_ACCOUNT_KEY` in the US server's `.env`.
 3. In the Razorpay dashboard, add the `refund.processed` event to the US webhook.

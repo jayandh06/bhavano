@@ -162,6 +162,10 @@ The US server had no AI key, so it ran the stub and a live US ad was published e
   earlier shows.
 - Adding a key to that server's `.env` and recreating `bff` turns the writer on; no rebuild is needed.
 
+**US switched on 2026-12-03:** with the owner's approval India's `GEMINI_API_KEY` was copied to the US `.env` host to host, unprinted (earlier file
+`.env.bak-before-gemini`), and `bff` recreated; availability is now true there. One sample on a made-up house gave US wording, dollars and square feet with no
+protected-class or school language. Usage is billed to India's Google account. AI search stays off in the US.
+
 ### The US writer (2026-12-01)
 
 `listing-copy-prompts.ts` follows the server's market. India's instructions are unchanged. The US ones say United States and

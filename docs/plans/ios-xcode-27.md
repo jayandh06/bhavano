@@ -30,6 +30,9 @@ app config resolves.
 - EAS image is left on `auto` (for SDK 58 an Xcode 27 image, a release candidate on 2026-12-03). Pin `image` in `eas.json` if a build or
   submission objects.
 - Do not merge before builds are tested: it changes the Android app too.
+- **R8 must be revisited** (Play Console, seen 2026-12-03 on release 1.3.0): "DEX code optimisation is below our threshold"
+  (obfuscation 1%), to be fixed by February 2027 or the app's visibility and publishing may be affected. Leaving R8 off does not
+  fix this; it needs R8 on with keep rules, tested on a release build.
 
 ## Test on phones (iOS 27 and Android release build)
 Start-up, Google and Apple sign-in, shared links (cold and warm start), Razorpay and UPI return, Apple purchases, push notifications, location,
