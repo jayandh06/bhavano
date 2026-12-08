@@ -33,6 +33,21 @@ export interface OwnerAlertPreferenceDto {
  * See docs/plans/owner-channel-off-switches.md. */
 export const SWITCHABLE_OWNER_CHANNELS: readonly OwnerAlertChannel[] = ["whatsapp", "sms", "email"];
 
+/** The channels a market can alert on: all four where WhatsApp and SMS alerts exist (`MarketConfig.phoneAlerts`, India), else the app and email (US). */
+export function ownerAlertChannelsFor(phoneAlerts: boolean): OwnerAlertChannel[] {
+  return phoneAlerts ? [...OWNER_ALERT_CHANNELS] : OWNER_ALERT_CHANNELS.filter((c) => !isPaidOwnerAlertChannel(c));
+}
+
+/** The on/off switches a market shows: WhatsApp, SMS and email where phone alerts exist, else email only. */
+export function switchableChannelsFor(phoneAlerts: boolean): OwnerAlertChannel[] {
+  return SWITCHABLE_OWNER_CHANNELS.filter((c) => phoneAlerts || !isPaidOwnerAlertChannel(c));
+}
+
+/** The card's one-line note: the paid-channel explanation where WhatsApp and SMS exist, a plain one elsewhere. */
+export function ownerAlertNoteFor(phoneAlerts: boolean, freeAds: FreeAdChannels = NO_FREE_AD_CHANNELS): string {
+  return phoneAlerts ? ownerAlertPricingNote(freeAds) : "App notifications and email are free.";
+}
+
 /** Keeps only switchable channel names, once each, in a fixed order. */
 export function normalizeOffChannels(input: readonly string[] | null | undefined): OwnerAlertChannel[] {
   const wanted = new Set(input ?? []);

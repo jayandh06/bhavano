@@ -10,7 +10,10 @@ In the existing "How should we alert you?" card (web Profile, app Account tab), 
 switch each for WhatsApp, SMS and Email. All start on. A switched-off channel is shown as "Switched off" in the first-channel list (and in the
 Preview step's picker) and cannot be picked as first. App notifications have no switch here: the copy says to turn them off in the phone's settings.
 
-The card only exists where payments are on (India), so the US has no switches yet.
+**Every market (2026-12-08):** the card shows in India and the US. Where `MarketConfig.phoneAlerts` is off (US) it offers only the app and
+email as first channel, an Email switch only, and the note "App notifications and email are free." (`ownerAlertChannelsFor`,
+`switchableChannelsFor`, `ownerAlertNoteFor` in `@bhavano/types/ownerAlerts`). Before this the web card was hidden in the US and the app card
+showed there with WhatsApp and SMS listed.
 
 ## What a switch does
 
@@ -39,4 +42,4 @@ ad ages out (cheap; no message is sent).
   (bff, web, admin, app).
 - The app shows the switches only after the next store build; until then app users can use web Profile.
 - No admin view of who switched what off (the Admin user page still shows only the order).
-- US: no card, so no switches.
+- The US app shows the corrected card after the next store build; released apps still list WhatsApp and SMS there.
