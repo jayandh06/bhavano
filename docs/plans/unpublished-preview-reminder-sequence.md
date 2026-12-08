@@ -1,6 +1,6 @@
 # Remind sellers who saw the fee and Featured price on Preview but never published
 
-Status: **R2 and R3 (4.2) built 2026-12-07, with quiet hours; not deployed.** 4.3–4.5 still proposals. See section 9 for what was built. Builds on [`pending-checkout-payment-reminder.md`](pending-checkout-payment-reminder.md)
+Status: **R2 and R3 (4.2) built 2026-12-07, with quiet hours; deployed to India 2026-12-08 (PR 237, `sha-49367107`).** The India `.env` has `preview_saved_reminder_v1` and the shared MSG91 namespace; the owner confirmed the template exists in MSG91 (its template API refuses our key, so it can't be checked by script). 4.3–4.5 still proposals. See section 9 for what was built. Builds on [`pending-checkout-payment-reminder.md`](pending-checkout-payment-reminder.md)
 (the one reminder that exists today), [`consolidate-fee-and-featured-placement.md`](consolidate-fee-and-featured-placement.md)
 (Preview saves the ad as `pending_checkout` + `previewOnly`, Featured 15 days pre-selected) and
 [`recover-sellers-who-leave-without-posting.md`](recover-sellers-who-leave-without-posting.md) (sellers who leave *before*
