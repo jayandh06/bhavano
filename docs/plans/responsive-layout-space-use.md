@@ -1,7 +1,7 @@
 # Desktop and mobile web layout: using the space better
 
 Status: **Phases 1 (PR #242) and 3 (PR #245) deployed to India and US on 2026-12-08, image `sha-9320965e`.**
-Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phase 4 (PR #254) deployed to India and US on 2026-12-08, image `sha-c905f476`; checked live at 1440×900 on `/bengaluru` (compacts on scroll-down, full on scroll-up, no layout-shift entries). Phase 5 is implemented on branch `responsive-layout-phase5` (not deployed yet). Phase 6 is a proposal. See the "Phase N results" sections.
+Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phase 4 (PR #254) deployed to India and US on 2026-12-08, image `sha-c905f476`; checked live at 1440×900 on `/bengaluru` (compacts on scroll-down, full on scroll-up, no layout-shift entries). Phase 5 is implemented on branch `responsive-layout-phase5` (not deployed yet). Phase 6: the phone list view is implemented on branch `responsive-layout-phase6` (not deployed yet); the desktop split map view has its own plan, [desktop-split-map-view.md](desktop-split-map-view.md), and needs decisions first. See the "Phase N results" sections.
 
 Deploy note: master at the time also had #243 (owner channel off switches), which needs a bff migration
 first, so the web image was built from branch `deploy/responsive-layout-web` = master before #243
@@ -295,6 +295,38 @@ scrolls into view); BHK popover in the rail opens unclipped, Apply navigates
 75/181 px with the header) or on the phone load; typecheck, lint, 401 unit tests. Not checked:
 Save search in the rail (needs login), a 1366×768 laptop with every rent filter showing (rail may be
 taller than the space under the full header), dark mode, the US stack.
+
+## Phase 6 results (2026-12-08, local against the live India API)
+
+**Phone list view (shipped in this phase).**
+- `ListViewToggle` (phones only, `sm:hidden`) beside Sort on browse pages and beside Filters on the
+  home page. It writes the `bh_list_view` cookie (1 year), flips `data-view` on every
+  `[data-listing-grid]` already on the page so the switch is instant, and sends a
+  `listing_view_toggle` dataLayer event.
+- The pages read the cookie on the server (`lib/listView.ts`) and pass `view` to `ListingGrid`, which
+  sets `data-view`. So a reload or the next page is already in the chosen layout: no layout shift.
+  Both pages were already per-request (they call `auth()`), so reading a cookie costs no caching.
+- `globals.css` (below sm only) lays the same `ListingCard` markup out as a row via `data-card*`
+  hooks: a 124 px thumbnail at full card height, price/title/place/facts/actions on the right; the
+  badges and the view/like counts are hidden there (Featured cards keep the gold border). No second
+  card component.
+- In list view the card's `sizes` is `124px` on phones (`LIST_VIEW_IMAGE_SIZES`), so the photo is
+  fetched at 256 w instead of a full-screen width.
+- The Filters/count/Sort row had no room for the button: "Sort by" is now `sr-only` on phones and
+  the Filters button and count do not wrap, so the row stays one line and the first card stays at
+  296 px.
+- Featured rail, nearby listings, favourites and the agent page keep cards (they don't use
+  `ListingGrid`). From sm up the grid is unchanged whatever the cookie says.
+
+Result at 375×812: card **184 px** tall (was ~420), 3–4 listings fully on screen mid-list (was ~1.6).
+Checked: toggle both ways, cookie set, reload renders list from the server with no layout-shift
+entries, home page grid follows it, desktop unaffected with the cookie set; typecheck, lint, unit
+tests. Not checked: a revealed phone number in a list card (needs login; the action row wraps if it
+is too wide), the US stack, dark mode.
+
+**Desktop split map view: not built.** Cards carry no coordinates, coverage of listing pins is
+unknown, and each map open is a paid Google Maps load. See
+[desktop-split-map-view.md](desktop-split-map-view.md) for the decisions needed.
 
 ## Phases
 

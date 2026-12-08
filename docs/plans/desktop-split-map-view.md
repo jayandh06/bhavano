@@ -1,0 +1,75 @@
+# Desktop split map view on browse pages
+
+Status: **proposal, not started (2026-12-08).** The second half of phase 6 in
+[responsive-layout-space-use.md](responsive-layout-space-use.md); the first half, the phone list
+view, shipped separately. This needs the decisions below before any code.
+
+## What it would be
+
+At ≥ 1280 px on browse pages, a "Map" toggle next to Sort. When on, the results take the left
+part of the page (list or 2-column grid) and a sticky map fills the right (about 45 % of the
+width, full height under the compact header). Pins for the listings on the current page; hover a
+card to highlight its pin, click a pin to show a small card. Panning the map does **not** run a new
+search at first ("Search this area" can come later): the page and its URL stay what the filters say.
+
+## SEO and performance constraints (unchanged from the parent plan)
+
+- The list stays server-rendered exactly as today. The map is a client-only island loaded **only
+  when the toggle is on** (dynamic import + the Maps script on demand), so a crawler and a visitor
+  who never opens it pay nothing: no extra JS, no map requests, no LCP change.
+- No URL change for the map's existence. The toggle state is a cookie (like the phone list view),
+  not a query param, so the map never creates new indexable URLs. If "Search this area" comes later,
+  its bounds go in a query param on the existing route with the canonical pointing at the plain path.
+- Reserved space: the map column has a fixed width and height from the first paint after the toggle,
+  so turning it on is a user-initiated change (not counted as CLS) and nothing moves afterwards.
+
+## What exists today
+
+- `Listing.lat/lng` columns exist; the posting flow's pin picker fills them
+  ([google-maps-location-picker.md](google-maps-location-picker.md)). The **detail** DTO exposes a
+  jittered/snapped public point (never the exact pin). **`ListingCardDto` has no coordinates**, so
+  browse results cannot be mapped without a BFF change.
+- `Area.lat/lng` is optional and approximate for curated areas, null for user-submitted ones.
+- `lib/googleMaps.ts` loads the Maps JavaScript API on demand with the existing browser key (used by
+  the posting pin picker). The detail page uses the Static Maps API.
+
+## Decisions needed
+
+1. **Is it worth it now?** Unknown share of listings have a pin. Before building, run a read-only
+   count on each stack: listings active with `lat IS NOT NULL`, and with an area that has a
+   centroid. If most active listings have neither, the map would show a few pins and mislead more
+   than it helps. (Needs approval to query the production databases.)
+2. **Listings without a pin:** leave them off the map (with "12 of 30 shown on the map"), or place
+   them at the area centroid as a translucent "approximate" marker. Recommendation: area centroid,
+   visually distinct, never at a fake precise point.
+3. **Map provider and cost:**
+   - **Google Maps JavaScript API** with the existing key. No new dependency. Each map open is a
+     billable dynamic map load (a monthly free allowance per SKU, then a per-1,000 charge). Check the
+     current price list and set a quota/budget alert in Google Cloud before launch.
+   - **MapLibre GL + an OSM-based tile host**: no per-load Google charge, but a new runtime
+     dependency (~200 KB, loaded only when the map is on) and a tile host with its own pricing and
+     terms. The parent plan's guardrail says no new runtime dependencies, so this needs an explicit OK.
+   - Recommendation: Google, because the key, loader and billing account already exist, behind the
+     toggle so loads stay proportional to real use; revisit if the bill grows.
+4. **Privacy:** cards must carry the same jittered/snapped public point the detail page uses, never
+   the exact pin. The BFF already computes it for detail; reuse that function for cards.
+5. **Clustering:** at 12 listings a page none is needed. If page size grows or "Search this area"
+   arrives, use the Maps marker clusterer (another dependency) or simple server-side grid clustering.
+
+## Implementation sketch (once 1–3 are decided)
+
+1. BFF: add `mapPoint?: { lat; lng; approximate: boolean }` to `ListingCardDto`, from the jittered
+   public point, else the area centroid (`approximate: true`), else absent.
+2. Web: `MapToggle` (client) next to Sort at ≥ 1280, cookie `bh_browse_map=1`; `BrowseListingsView`
+   reads it and switches the results column to the narrower layout (server-rendered, so the first
+   paint is right).
+3. `BrowseMap` client island, `next/dynamic` with `ssr: false`, rendered only when the cookie is on:
+   loads Maps via `loadGoogleMaps()`, fits bounds to the page's points, pins and card popover, and
+   highlights from card hover via a small shared context or `data-listing-id` events.
+4. Measure: map-toggle usage, contact/message rate per session with the map on vs off, Maps load
+   count against the budget.
+
+## Not in scope
+
+- Phones and tablets (a full-screen map toggle is a separate idea).
+- Drawing areas, commute-time search, school overlays.

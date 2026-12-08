@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import type { Area, City, ListingCardDto, ListingCategory, NearbyListingsDto } from "@bhavano/types";
 import { requirementCriteriaFromBrowse } from "@bhavano/types/requirementQuestions";
 import { auth } from "@/auth";
@@ -29,6 +30,8 @@ import { NearbyListings } from "./NearbyListings";
 import { JsonLd } from "@/components/JsonLd";
 import { resolvePopularSearches } from "@/lib/popularSearches";
 import { marketCopy } from "@/lib/marketCopy";
+import { LIST_VIEW_COOKIE, parseListingView } from "@/lib/listView";
+import { ListViewToggle } from "./ListViewToggle";
 
 export const PAGE_SIZE = 12;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
@@ -140,6 +143,8 @@ export async function BrowseListingsView({
   filteredHeading?: string;
 }) {
   const session = await auth();
+  // Phone grid/list choice (phase 6). The page is already per-request (auth reads cookies too).
+  const listingView = parseListingView((await cookies()).get(LIST_VIEW_COOKIE)?.value);
   // The same reverse mapping the tab row uses, so the filter and the highlighted tab can never
   // disagree about which intent this page is. It is also what makes /bengaluru/pg read as "PG"
   // rather than "Any": that path carries no transaction group, only the category.
@@ -235,11 +240,14 @@ export async function BrowseListingsView({
               {/* Filters and the count on the left, Sort alone on the right: the panel opens under the Filters button, and filtering (which listings) is a different job from sorting (what order). */}
               <div className="flex items-center gap-3">
                 <FiltersButton />
-                <span className="text-[13px] text-muted">
+                <span className="text-[13px] text-muted whitespace-nowrap">
                   {listingsPage.total} {listingsPage.total === 1 ? "listing" : "listings"}
                 </span>
               </div>
-              <SortDropdown activeSort={query.sort} />
+              <div className="flex items-center gap-2">
+                <ListViewToggle initialView={listingView} />
+                <SortDropdown activeSort={query.sort} />
+              </div>
             </div>
           )}
           <FilterPanel>
@@ -347,6 +355,7 @@ export async function BrowseListingsView({
               items={listingsPage.items}
               requirement={{ label: requirementLabel, criteria: requirementCriteria, cityName }}
               besideRail={filterRail}
+              view={listingView}
             />
           </>
         )}

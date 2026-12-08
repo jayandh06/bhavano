@@ -26,6 +26,8 @@ const PHOTO_CYCLE_MS = 2500;
  * all of them closely enough. Keep the two in step, or the LCP photo is downloaded at the wrong
  * size. */
 const IMAGE_SIZES = "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 300px";
+/** The same, for the phone list view (phase 6), where the photo is a 124px thumbnail. */
+export const LIST_VIEW_IMAGE_SIZES = "(max-width: 639px) 124px, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 300px";
 
 export function ListingCard({
   item,
@@ -210,7 +212,10 @@ export function ListingCard({
     // photo link is an overlay clipped by the card's overflow-hidden, so its own outline was cut
     // off, and a keyboard user tabbing through a grid needs to see which card they are on.
     // `has-[:focus-visible]` rather than focus-within, so a mouse click does not leave a ring.
+    // The data-card* attributes are hooks for the phone list view (globals.css, phase 6), which
+    // lays this same markup out as a row: thumbnail left, body right.
     <div
+      data-card
       className={`group bg-surface rounded-2xl overflow-hidden flex flex-col ${imageLoading ? "" : "animate-[fadein_0.4s_ease_both]"} transition-[box-shadow,border-color] duration-200 sm:hover:shadow-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-bg ${fixedHeight ? "h-full" : ""} ${
         // Featured cards win attention at rest, not only on hover like every other card —
         // the gold badge alone is easy to miss in a dense grid; a matching border/glow carries
@@ -228,6 +233,7 @@ export function ListingCard({
     >
       <div
         ref={cardPhotoRef}
+        data-card-photo
         // One shape everywhere (grid, rail, favourites): the box's height comes from its width, so
         // it is reserved before the photo loads and nothing below it moves. Was a fixed 200px,
         // which cropped a full-width phone card to a letterbox and a 250px rail card to nearly square.
@@ -288,7 +294,7 @@ export function ListingCard({
             * beside it, not inside it. */}
           <span className="sr-only">{item.title}</span>
         </Link>
-        <div className="absolute top-3 left-3 flex gap-1.5 pointer-events-none">
+        <div data-card-badges className="absolute top-3 left-3 flex gap-1.5 pointer-events-none">
           <span className="bg-green text-on-green text-2xs font-bold px-2.5 py-1 rounded-full">{item.tag}</span>
           {item.isBoosted && (
             <span className="bg-gold text-on-gold text-2xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1"><Icon name="featured" filled /> Featured</span>
@@ -326,7 +332,7 @@ export function ListingCard({
 
       {/* Compact body (docs/plans/responsive-layout-space-use.md, phase 1): tighter padding and
         * gaps, a two-line title, one line each for place and facts, so more listings fit a screen. */}
-      <div className="p-3.5 sm:p-4 flex flex-col gap-2 flex-1">
+      <div data-card-body className="p-3.5 sm:p-4 flex flex-col gap-2 flex-1">
         {/* TEMP(auth-gate): viewing listing details is open without login for now. */}
         {/* prefetch={false}: see the note on the photo link above — same href, same reasoning. */}
         <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" className="flex flex-col gap-1.5 text-inherit">
@@ -369,7 +375,7 @@ export function ListingCard({
         {/* flex-wrap: on a ~290px four-column card a revealed phone number can be wider than the
           * room beside the counts; it drops to its own line instead of being clipped. */}
         <div className={`flex flex-wrap items-center justify-between gap-2 ${fixedHeight ? "mt-auto pt-1" : "mt-auto"}`}>
-          <div className="flex gap-3 text-[11.5px] text-muted shrink-0">
+          <div data-card-counts className="flex gap-3 text-[11.5px] text-muted shrink-0">
             <span className="flex items-center gap-1"><Icon name="eye" /> {item.viewCount}</span>
             <span className="flex items-center gap-1"><Icon name="heart" /> {likeCount}</span>
           </div>
