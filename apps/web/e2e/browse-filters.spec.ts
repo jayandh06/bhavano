@@ -192,7 +192,9 @@ test.describe("browse filters rail", () => {
     await page.goto(BROWSE_PATH);
     await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);
     // The rail's heading carries the count the button used to (the apartment type counts as one).
-    await expect(page.getByText("Filters (1)", { exact: true })).toBeVisible();
+    // Scoped to the rail: the (hidden) Filters button carries the same text.
+    const rail = page.locator("[data-filter-rail]");
+    await expect(rail.getByText("Filters (1)", { exact: true })).toBeVisible();
     const apply = page.getByRole("button", { name: "Apply", exact: true });
     await expect(apply).toBeDisabled();
 
@@ -201,7 +203,7 @@ test.describe("browse filters rail", () => {
     await apply.click();
 
     await expect(page).toHaveURL(/[?&]furnished=semi/);
-    await expect(page.getByText("Filters (2)", { exact: true })).toBeVisible();
+    await expect(rail.getByText("Filters (2)", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Apply", exact: true })).toBeVisible();
     await expect(page.getByText(LISTING_TITLE).first()).toBeVisible();
   });
