@@ -121,6 +121,15 @@ build and verify these first.
   could silently no-op (no navigation, no error) — fixed by pairing every such click with
   `Promise.all([page.waitForURL(...), locator.click()])` instead of asserting the URL
   afterward, which had been silently passing against the *previous* page.
+- A third, found 2026-12-08 in CI traces of the flaky `post-ad-city-default` repeat-visit test:
+  `networkidle` right after clicking a soft-navigation `<Link>` ("← Back to listings") can resolve
+  before that navigation has even started. `selectCity` then switched city while the homepage was
+  still mounting (its header fires several server actions), and the switch to `/hyderabad`
+  committed and then fell back to `/`, so "+ Post ad" carried no `?city=`. Fixed by waiting for the
+  destination URL and its `<h1>` after such a click before calling `selectCity`, and by having
+  `selectCity` assert the city path (`/<slug>`) both straight after the pick and again after
+  settling, so a reverted switch fails there with a clear message. Not reproduced outside CI; the
+  exact Next.js mechanism behind the revert was not pinned down.
 
 ## Explicitly out of scope (follow-ups, not built here)
 
