@@ -108,7 +108,7 @@ export function UnfinishedAdPrompt() {
   return (
     <div
       role="status"
-      className="fixed left-1/2 -translate-x-1/2 bottom-[calc(1rem+var(--app-strip-h,0px))] z-40 w-[calc(100%-24px)] max-w-[440px] bg-surface border border-border rounded-xl shadow-[0_6px_24px_rgba(0,0,0,0.14)] text-[13px] text-text pl-4 pr-2 py-2.5 flex items-center gap-3"
+      className="fixed left-1/2 -translate-x-1/2 bottom-[calc(1rem+var(--app-strip-h,0px)+var(--action-bar-h,0px))] z-40 w-[calc(100%-24px)] max-w-[440px] bg-surface border border-border rounded-xl shadow-[0_6px_24px_rgba(0,0,0,0.14)] text-[13px] text-text pl-4 pr-2 py-2.5 flex items-center gap-3"
     >
       <Icon name="edit" className="text-green shrink-0" />
       <span className="flex-1 min-w-0">

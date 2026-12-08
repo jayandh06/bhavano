@@ -191,8 +191,9 @@ html:root {
 
   body {
     min-height: 100%;
-    /* Set by OpenInAppStrip while it's pinned to the bottom, so it never covers the footer. */
-    padding-bottom: var(--app-strip-h, 0px);
+    /* --app-strip-h: set by OpenInAppStrip while it's pinned to the bottom. --action-bar-h: the
+     * listing page's pinned Message/Contact bar (below). Both so neither covers the footer. */
+    padding-bottom: calc(var(--app-strip-h, 0px) + var(--action-bar-h, 0px));
     color: var(--text);
     background: var(--bg) var(--trellis-body);
     font-family: var(--font-manrope), sans-serif;
@@ -438,4 +439,12 @@ html:root {
  * so the two never stack on top of each other. */
 html[data-unfinished-ad] .profile-completion-banner {
   display: none;
+}
+
+/* The listing page's pinned action bar (ListingDetailActions, below lg only). Set from CSS rather
+ * than by the component so it is right on the first paint, before hydration: no layout shift. */
+@media (max-width: 1023.98px) {
+  :root:has([data-listing-action-bar]) {
+    --action-bar-h: calc(64px + env(safe-area-inset-bottom));
+  }
 }

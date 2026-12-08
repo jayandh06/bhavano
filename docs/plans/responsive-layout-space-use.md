@@ -1,6 +1,6 @@
 # Desktop and mobile web layout: using the space better
 
-Status: **Phase 1 built 2026-12-08 (PR open, not deployed yet).** Phases 2–6 are proposals. See "Phase 1 results".
+Status: **Phase 1 (PR #242) and phase 3 built 2026-12-08, neither merged nor deployed yet.** Phases 2, 4, 5, 6 are proposals. See "Phase 1 results" and "Phase 3 results".
 
 Builds on, and must not contradict:
 - [homepage-modernization.md](homepage-modernization.md): SEO guardrails and the performance budget
@@ -153,6 +153,35 @@ Measured on `/bengaluru/buy/apartment`:
 
 Not verified: Lighthouse/PSI and CLS in production (do after deploy); the US stack; dark mode visually.
 Typecheck, lint and web unit tests (396) pass.
+
+## Phase 3 results (2026-12-08, local against the live India API)
+
+What changed (`ListingDetailView`, `ListingMediaGallery`, `ListingDetailActions`, `globals.css`):
+- **Gallery**: one list of slides laid out by CSS only, so each image is in the HTML once (the first
+  stays `priority`, the LCP image). Below lg: full-bleed swipe strip (scroll-snap, 4:3 on phones,
+  16:9 from sm) with a "2 / 3" counter. From lg: mosaic 440 px tall, `2fr 1fr 1fr` × 2 rows, one large
+  photo plus up to 4 tiles, cells re-spanned for 2–4 items so none is empty, "+N" on the 5th tile and
+  "Show all N photos". Tapping any slide opens `MediaLightbox` there. The 80 px thumbnail row is gone.
+  Gallery now sits above both columns at full container width.
+- **Sticky aside (lg+)**: 360 px, `sticky top-[181px]` (header is 165 px; update in phase 4), own scroll
+  if taller than the screen. Holds price (with qualifier, annual rate), "Posted by", then actions.
+  Below lg the price leads the main column instead (one copy per breakpoint).
+- **Actions**: "View contact" is a full-width primary button; Message and Favourite share the second row.
+- **Bottom bar (< lg)**: compact price + qualifier, Message, Contact; after a reveal, Call / WhatsApp
+  (or Email). Same component and state as the panel. Hidden for the owner and when there is nothing
+  to do. **Differs from the plan:** it sits *above* `OpenInAppStrip` (`bottom: --app-strip-h`) instead
+  of replacing it, so app installs are untouched; replacing it is still the open question 3.
+  `globals.css` sets `--action-bar-h` with `:root:has([data-listing-action-bar])` under 1024 px (CSS,
+  so it is right before hydration); `<body>` padding and the other pinned prompts (login nudge, profile
+  banner, unfinished-ad prompt, post-exit prompt) add it so nothing sits under the bar.
+- **Map**: moved below the description and detail sections under a "Location" label; Get directions is
+  now a secondary (outlined) button.
+- Facts chips were *not* added: the page deliberately has none (they repeated the labelled sections).
+
+Checked: 1440×900 (mosaic, aside sticks while scrolling), 768×1024 and 375×812 (swipe + counter, bar
+61 px above the 56 px app strip, body padding 120 px), no layout-shift entries on a phone load,
+typecheck, lint, 396 unit tests. Not checked: a listing with 5+ photos or a video, a revealed contact
+in the bar (needs login), owner view, the US stack, dark mode, production PSI.
 
 ## Phases
 

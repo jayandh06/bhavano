@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import type { ListingVideoDto } from "@bhavano/types";
 import { MediaLightbox } from "./MediaLightbox";
@@ -15,15 +15,34 @@ function formatDuration(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** The listing-detail hero + thumbnail strip, extracted from ListingDetailView (still a server
- * component) so this piece alone can hold click-to-select state — the thumbnail strip was
- * previously fully inert. Photos come first (existing order), videos (only ever `status: "done"`
- * — ListingsService.toDetailDto already filters this for non-owner/non-admin viewers) appended
- * after. Index 0 defaults to the first photo and is still a `priority` `next/image`: this
- * component is a Client Component, but Next.js still server-renders it for the initial HTML, so
- * the LCP element (this listing-detail page is the highest-traffic, most SEO-load-bearing surface
- * in the product) is unaffected by the "use client" boundary — a <video> is never the default/
- * initial-paint element regardless of selection state. */
+/** How many items the desktop mosaic shows: one large plus up to four tiles. */
+const MOSAIC_ITEMS = 5;
+
+/** Desktop (lg+) placement of item `i` in a mosaic of `n` items, on a 3-column
+ * (`2fr 1fr 1fr`), 2-row grid. Item 0 is always the large one on the left; the rest fill the
+ * right-hand 2×2 so there is never an empty cell, whatever the count. */
+function mosaicCellClass(i: number, n: number): string {
+  if (i === 0) return n === 1 ? "lg:col-span-3 lg:row-span-2" : "lg:row-span-2";
+  if (i >= MOSAIC_ITEMS) return "lg:hidden";
+  if (n === 2) return "lg:col-span-2 lg:row-span-2";
+  if (n === 3) return "lg:col-span-2";
+  if (n === 4 && i === 1) return "lg:col-span-2";
+  return "";
+}
+
+/** The listing-detail media (docs/plans/responsive-layout-space-use.md, phase 3).
+ *
+ * One list of slides, laid out two ways by CSS alone so every image exists once in the HTML
+ * (the first is the page's LCP image and must not be fetched twice):
+ * - below lg: a full-bleed, swipeable strip (CSS scroll-snap, no carousel library) with a "1 / 7"
+ *   counter. Replaces the old fixed 320px hero plus 80px thumbnail row.
+ * - lg and up: a mosaic, one large photo and up to four tiles, with "+N" on the last tile when
+ *   there are more.
+ * Tapping any slide opens MediaLightbox at that item. Videos show their poster with a play mark
+ * and play in the lightbox (preload none, as before).
+ *
+ * Still a Client Component only for the counter and lightbox state; Next server-renders it, so the
+ * first image is in the initial HTML with `priority`, as before. */
 export function ListingMediaGallery({
   photosFull,
   videos,
@@ -32,7 +51,6 @@ export function ListingMediaGallery({
   closedLabel,
   imgColors,
   imgLabel,
-  children,
 }: {
   photosFull: string[];
   videos: ListingVideoDto[];
@@ -45,98 +63,105 @@ export function ListingMediaGallery({
   closedLabel?: string | null;
   imgColors: [string, string];
   imgLabel: string;
-  /** Rendered between the hero and the thumbnail strip — the page passes its price, title and
-   * location block here. The strip belongs under those rather than pinned to the hero, and the
-   * two cannot be separated in the tree because they share the selected index. */
-  children?: ReactNode;
 }) {
   const items: MediaItem[] = [
     ...photosFull.map((url): MediaItem => ({ kind: "photo", url })),
     ...videos.map((v): MediaItem => ({ kind: "video", url: v.url, posterUrl: v.posterUrl, durationSec: v.durationSec })),
   ];
   const [activeIndex, setActiveIndex] = useState(0);
+  const [visibleIndex, setVisibleIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const active = items[activeIndex];
+  const stripRef = useRef<HTMLDivElement>(null);
+  const n = items.length;
+  const hiddenOnDesktop = Math.max(0, n - MOSAIC_ITEMS);
+
+  function open(i: number) {
+    setActiveIndex(i);
+    setLightboxOpen(true);
+  }
+
+  // Only meaningful while the strip scrolls (below lg); on the desktop grid scrollLeft stays 0.
+  function onStripScroll() {
+    const el = stripRef.current;
+    if (!el || el.clientWidth === 0) return;
+    setVisibleIndex(Math.min(n - 1, Math.round(el.scrollLeft / el.clientWidth)));
+  }
 
   return (
     <>
-      <div
-        className={`relative h-[320px] rounded-2xl overflow-hidden flex items-center justify-center ${
-          items.length > 1 ? "mb-2.5" : "mb-6"
-        }`}
-        style={
-          active
-            ? undefined
-            : { background: `repeating-linear-gradient(135deg, ${imgColors[0]}, ${imgColors[0]} 14px, ${imgColors[1]} 14px, ${imgColors[1]} 28px)` }
-        }
-      >
-        {active?.kind === "photo" && (
-          // A button, not a bare image: the hero is cropped to a fixed band, so tapping it to
-          // see the whole frame is the obvious thing to try and previously did nothing.
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(true)}
-            aria-label="View full size"
-            className="absolute inset-0 border-0 p-0 bg-transparent cursor-zoom-in"
-          >
-            <Image src={active.url} alt={title} fill priority={activeIndex === 0} sizes="(max-width: 880px) 100vw, 880px" className="object-cover" />
-          </button>
-        )}
-        {active?.kind === "video" && (
-          // preload="none", no autoplay: this page pays per-view for what it loads, and a
-          // hero video that auto-fetches on every crawl/bounce would be a real bandwidth cost.
-          <video src={active.url} poster={active.posterUrl} controls preload="none" playsInline className="w-full h-full object-cover">
-            <track kind="captions" />
-          </video>
-        )}
-        {!active && (
-          <span className="font-mono text-[13px] text-[#ffffffcc] bg-[#00000030] px-3 py-1.5 rounded-md">{imgLabel}</span>
-        )}
-        <span className="absolute top-4 left-4 bg-green text-on-green text-xs font-bold px-3 py-[5px] rounded-md">{tag}</span>
-        {closedLabel && (
-          <span className="absolute top-4 right-4 bg-[#242420] text-[#F5F1E6] text-xs font-bold px-3 py-[5px] rounded-md">
-            {closedLabel}
-          </span>
-        )}
-      </div>
-
-      {children}
-
-      {items.length > 1 && (
-        <div className="flex gap-2.5 mb-6 overflow-x-auto scrollbar-none">
+      {/* Full bleed below sm (the page pads 16px, so -mx-4 reaches the screen edges); rounded,
+        * in-column from sm. Height comes from the aspect ratio below lg and is fixed on the
+        * mosaic, so the box is reserved before any image loads (no layout shift). */}
+      <div className="relative -mx-4 sm:mx-0 mb-5">
+        <div
+          ref={stripRef}
+          onScroll={onStripScroll}
+          className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none aspect-[4/3] sm:aspect-[16/9] sm:rounded-2xl lg:aspect-auto lg:h-[440px] lg:overflow-hidden lg:grid lg:grid-cols-[2fr_1fr_1fr] lg:grid-rows-2 lg:gap-2"
+          style={
+            n > 0
+              ? undefined
+              : { background: `repeating-linear-gradient(135deg, ${imgColors[0]}, ${imgColors[0]} 14px, ${imgColors[1]} 14px, ${imgColors[1]} 28px)` }
+          }
+        >
+          {n === 0 && (
+            <span className="m-auto font-mono text-[13px] text-[#ffffffcc] bg-[#00000030] px-3 py-1.5 rounded-md">{imgLabel}</span>
+          )}
           {items.map((item, i) => (
             <button
               key={item.kind === "photo" ? item.url : item.url + item.posterUrl}
               type="button"
-              onClick={() => {
-                // Selecting and opening in one tap. The strip now sits below the title, far
-                // enough from the hero that "select, then look up" is a poor trade.
-                setActiveIndex(i);
-                setLightboxOpen(true);
-              }}
-              className={`relative shrink-0 w-20 h-20 rounded-lg overflow-hidden border-0 p-0 cursor-pointer ${
-                i === activeIndex ? "outline outline-2 outline-green" : ""
-              }`}
+              onClick={() => open(i)}
+              aria-label={i === 0 ? "View full size" : `View ${item.kind} ${i + 1} of ${n}`}
+              className={`relative shrink-0 w-full h-full snap-start border-0 p-0 bg-surface-alt cursor-zoom-in overflow-hidden lg:w-auto lg:rounded-xl ${mosaicCellClass(i, n)}`}
             >
               <Image
                 src={item.kind === "photo" ? item.url : item.posterUrl}
-                alt={`${title} ${item.kind} ${i + 1}`}
-                width={80}
-                height={80}
-                className="object-cover w-full h-full"
+                alt={i === 0 ? title : `${title} ${item.kind} ${i + 1}`}
+                fill
+                priority={i === 0}
+                // The large slot is ~half the 1216px content width on desktop; tiles a quarter.
+                sizes={i === 0 ? "(max-width: 1023px) 100vw, 640px" : "(max-width: 1023px) 100vw, 320px"}
+                className="object-cover"
               />
               {item.kind === "video" && (
                 <>
-                  <span className="absolute inset-0 flex items-center justify-center bg-[#00000033] text-white text-lg">▶</span>
-                  <span className="absolute bottom-1 right-1 bg-[#000000aa] text-white text-[10px] font-bold px-1 rounded">
+                  <span className="absolute inset-0 flex items-center justify-center bg-[#00000033] text-white text-3xl">▶</span>
+                  <span className="absolute bottom-2 left-2 bg-[#000000aa] text-white text-[11px] font-bold px-1.5 rounded">
                     {formatDuration(item.durationSec)}
                   </span>
                 </>
               )}
+              {i === MOSAIC_ITEMS - 1 && hiddenOnDesktop > 0 && (
+                <span className="hidden lg:flex absolute inset-0 items-center justify-center bg-[#00000066] text-white text-lg font-bold">
+                  +{hiddenOnDesktop}
+                </span>
+              )}
             </button>
           ))}
         </div>
-      )}
+        <span className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-green text-on-green text-xs font-bold px-3 py-[5px] rounded-md pointer-events-none">
+          {tag}
+        </span>
+        {closedLabel && (
+          <span className="absolute top-3 right-3 sm:top-4 sm:right-4 bg-[#242420] text-[#F5F1E6] text-xs font-bold px-3 py-[5px] rounded-md pointer-events-none">
+            {closedLabel}
+          </span>
+        )}
+        {n > 1 && (
+          <span className="lg:hidden absolute bottom-3 right-3 bg-[#000000a6] text-white text-[12px] font-bold px-2 py-1 rounded-md pointer-events-none tabular-nums">
+            {visibleIndex + 1} / {n}
+          </span>
+        )}
+        {n > 1 && (
+          <button
+            type="button"
+            onClick={() => open(0)}
+            className="hidden lg:flex absolute bottom-4 left-4 items-center gap-1.5 bg-surface text-text border border-border rounded-lg px-3 py-1.5 text-[13px] font-bold cursor-pointer shadow-card"
+          >
+            Show all {n} {videos.length > 0 ? "photos and videos" : "photos"}
+          </button>
+        )}
+      </div>
 
       {lightboxOpen && (
         <MediaLightbox
