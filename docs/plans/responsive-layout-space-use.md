@@ -1,7 +1,7 @@
 # Desktop and mobile web layout: using the space better
 
 Status: **Phases 1 (PR #242) and 3 (PR #245) deployed to India and US on 2026-12-08, image `sha-9320965e`.**
-Phase 2 built 2026-12-08 (PR open, not deployed). Phases 4, 5, 6 are proposals. See "Phase 1 results", "Phase 2 results" and "Phase 3 results".
+Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phases 4, 5, 6 are proposals. See "Phase 1 results", "Phase 2 results" and "Phase 3 results".
 
 Deploy note: master at the time also had #243 (owner channel off switches), which needs a bff migration
 first, so the web image was built from branch `deploy/responsive-layout-web` = master before #243
