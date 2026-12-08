@@ -43,7 +43,8 @@ export function SortDropdown({ activeSort }: { activeSort?: string }) {
 
   return (
     <div ref={containerRef} className="relative flex items-center gap-2 shrink-0">
-      <span className="text-[13px] font-semibold text-text-soft whitespace-nowrap">Sort by</span>
+      {/* Visually hidden on phones, where the Filters/count/grid-list/Sort row has no room for it; screen readers still get it. */}
+      <span className="text-[13px] font-semibold text-text-soft whitespace-nowrap max-sm:sr-only">Sort by</span>
       <button className={buttonClass(open || activeSort !== undefined)} onClick={() => setOpen((o) => !o)}>
         {sortLabel} <span className="text-[10px] text-muted">▾</span>
       </button>

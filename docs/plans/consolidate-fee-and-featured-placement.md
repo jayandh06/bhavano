@@ -26,11 +26,12 @@ options, but the choice was thrown away and only the fee charged.
 - The offer screen no longer opens by itself. Since 2026-12-05 the same offer sits on the confirmation itself
   ([post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md), section 10).
 - **Changed 2026-12-05, owner's decision: Featured 15 days is pre-selected on the website's Preview** (the first
-  duration offered when 15 is switched off). It stays until the seller picks another duration or skips ("Skip — post
-  without featuring", confirmed in the recovery dialog). A category change or a new form starts at 15 days again; a
-  draft restored on Preview keeps the seller's own choice, but only a skip the draft records (`boostSkipped`, added
-  2026-12-06) holds back the default: drafts saved before it, whose empty choice was never a decision, come back with
-  Featured 15 days selected and the Pay button summing fee and Featured. With `allowSkippingBoost` off, the
+  duration offered when 15 is switched off). It stays until the seller picks another duration or skips ("Skip — post without
+  featuring", confirmed in the recovery dialog). **A skip lasts only for that visit to Preview (changed 2026-12-06,
+  owner's decision):** every time the seller arrives on Preview, from a new form, a category change, a restored draft or
+  after going back to edit, Featured 15 days is selected again with the platform fee, and the Pay button sums both. Drafts
+  therefore do not record a skip. Deployed to India web 2026-12-08, `sha-cea6246a`;
+  not checked in a browser after the deploy; US web not deployed. With `allowSkippingBoost` off, the
   default duration is selected and cannot be removed, as before. **The apps do the same from the next store
   release** (Android and iPhone; on iPhone only where the category has an App Store Featured product, and the
   combined fee-and-Featured products must be submitted with that build).

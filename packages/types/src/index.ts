@@ -172,6 +172,11 @@ export interface ListingCardDto {
    * badge. Deliberately not the full `videos[]` array here (see ListingDetailDto.videos) since
    * browse pages render 20+ cards and none of them play video. See docs/plans/listing-video-uploads.md. */
   hasVideo: boolean;
+  /** Where the browse map (docs/plans/desktop-split-map-view.md) puts this listing. Never the
+   * seller's exact pin: their own pin offset by a fixed amount (up to ~150m, the same for every
+   * request, so it cannot be averaged back), or the area's centroid with `approximate: true` when no
+   * pin was dropped. Absent when neither exists. */
+  mapPoint?: { lat: number; lng: number; approximate: boolean };
   /** The poster's declared `User.sellerType` — drives the "Owner" / "Agent" label. Null when they
    * never answered (older accounts, bulk imports), which shows no label rather than a guess. */
   postedBy: SellerType | null;
@@ -2585,4 +2590,47 @@ export interface ClientErrorInput {
   /** Set only by a caller proxying through a server (web/admin's Server Actions) — see the BFF's
    * `CreateClientErrorDto.ip` for why. Mobile calls the BFF directly and never sets this. */
   ip?: string;
+}
+
+/** "View as user": staff seeing the web site or app exactly as one user does, read-only. See
+ * docs/plans/admin-view-as-user.md. */
+export type ImpersonationPlatform = "web" | "app";
+
+/** The `code` of the 403 a viewing session gets for anything but a read. */
+export const IMPERSONATION_READ_ONLY_CODE = "IMPERSONATION_READ_ONLY";
+
+/** Answer to `POST /admin/users/:id/impersonate`: a one-time code, valid ~2 minutes, that the web
+ * site or app exchanges for the session. Never the token itself, so nothing long-lived ends up in
+ * a URL, browser history or a photo of a QR code. */
+export interface StartImpersonationResponse {
+  sessionId: string;
+  code: string;
+  codeExpiresAt: string;
+}
+
+/** Answer to `POST /auth/impersonation/exchange`. */
+export interface ImpersonationExchangeResponse {
+  accessToken: string;
+  user: AuthUser;
+  sessionId: string;
+  /** The staff member viewing, for the banner. */
+  adminName: string | null;
+  expiresAt: string;
+}
+
+/** One row of the admin user page's "Viewed by staff" list. */
+export interface ImpersonationSessionDto {
+  id: string;
+  adminId: string;
+  adminName: string | null;
+  reason: string;
+  platform: ImpersonationPlatform;
+  createdAt: string;
+  /** Null while the handoff code has not been used. */
+  startedAt: string | null;
+  expiresAt: string | null;
+  endedAt: string | null;
+  endedBy: string | null;
+  /** Started, not ended, not expired. */
+  active: boolean;
 }

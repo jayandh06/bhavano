@@ -726,9 +726,8 @@ export function PostAdWizard({
     setPin(draft.pin);
     setDescription(draft.description);
     setAttributes(draft.attributes);
-    // A draft with no id predates this form and carries a Featured default its seller may never have seen. A saved empty
-    // choice only counts as a skip when the draft says so (older drafts did not), so the 15-day default comes back otherwise.
-    featuredChoiceMadeRef.current = !!draft.listingId && draft.step === "review" && !!draft.boostSkipped;
+    // Whatever the draft held, Featured starts selected again each time Preview opens (see the effect below).
+    featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
     if (draft.listingId) setListingId(draft.listingId);
     if (draft.postedAs) setPostedAs(draft.postedAs);
@@ -911,7 +910,6 @@ export function PostAdWizard({
         description,
         attributes,
         selectedBoostPlan,
-        boostSkipped: !selectedBoostPlan && featuredChoiceMadeRef.current,
         postedAs,
       });
       setDraftSavedAt(Date.now());
@@ -1142,12 +1140,16 @@ export function PostAdWizard({
 
   // Featured starts selected at the default duration (15 days where offered) until the seller makes their own choice; when
   // Admin → Plans requires Featured it is selected whatever happened before.
+  // A skip lasts only for the visit to Preview: each time the seller arrives on it, Featured is selected again.
+  const lastStepRef = useRef<Step>(step);
   useEffect(() => {
+    if (step === "review" && lastStepRef.current !== "review") featuredChoiceMadeRef.current = false;
+    lastStepRef.current = step;
     if (!previewBoostDisplay || selectedBoostPlan) return;
     if (featuredChoiceMadeRef.current && previewBoostDisplay.allowSkippingBoost !== false) return;
     const duration = defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) as BoostPlanSelection["duration"];
     setSelectedBoostPlan({ duration, includeInstantAlerts: true });
-  }, [previewBoostDisplay, selectedBoostPlan]);
+  }, [previewBoostDisplay, selectedBoostPlan, step]);
 
   const publishTotalRupees =
     showPublishPanelOnReview && category && planPricingSettings && !planPricingSettings.platformFee.allowLivePublishWithPendingPayment

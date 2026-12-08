@@ -149,7 +149,7 @@ export async function Footer({
 
   return (
     <section className="bg-green trellis-band text-on-green [&_a]:text-on-green [&_a:hover]:underline border-t border-[color:var(--gold)]/30 py-12 px-8">
-      <div className="max-w-[1280px] mx-auto flex flex-wrap justify-between gap-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto flex flex-wrap justify-between gap-8">
         <div className="max-w-[260px]">
           <div className="font-lora font-bold text-lg text-on-green mb-1.5">Bhavano</div>
           {/* Brand → legal entity link, on every page. DLT/telco header verification (and payment
@@ -203,7 +203,7 @@ export async function Footer({
           </div>
         </div>
       </div>
-      <div className="max-w-[1280px] mx-auto mt-8 pt-5 border-t border-on-green/20 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto mt-8 pt-5 border-t border-on-green/20 flex flex-wrap items-center justify-between gap-4">
         <span className="text-xs text-on-green/75">{entityCopyright(2026)}</span>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
           <Link href="/about" prefetch={false}>About Us</Link>

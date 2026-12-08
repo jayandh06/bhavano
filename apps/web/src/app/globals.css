@@ -480,9 +480,54 @@ html[data-unfinished-ad] .profile-completion-banner {
     transform: translateY(calc(-1 * (var(--hdr-row1-h, 62px) + var(--hdr-tabs-h, 45px) - 1px)));
   }
 }
+/* The browse pages' filter rail is sticky only from xl (FilterSection, phase 5); below that it is a
+ * panel in the flow and must not move. */
+@media (min-width: 1280px) {
+  [data-filter-rail],
+  [data-browse-map] {
+    transition: transform 0.2s ease;
+  }
+  html[data-hdr="compact"] [data-filter-rail],
+  html[data-hdr="compact"] [data-browse-map] {
+    transform: translateY(calc(-1 * (var(--hdr-row1-h, 62px) + var(--hdr-tabs-h, 45px) - 1px)));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-site-header],
+  [data-filter-rail],
+  [data-browse-map],
   [data-sticky-aside] {
     transition: none;
+  }
+}
+
+/* Phone list view (ListViewToggle; phase 6 of docs/plans/responsive-layout-space-use.md). The same
+ * card markup as a row: a 124px thumbnail on the left (full card height), the price, title, place,
+ * facts and actions on the right. About 175px a listing instead of ~420px. The server renders
+ * `data-view` from the cookie, so the first paint is already in the chosen layout. Phones only:
+ * from sm up the grid is unchanged whatever the cookie says. */
+@media (max-width: 639.98px) {
+  [data-listing-grid][data-view="list"] {
+    gap: 12px;
+  }
+  [data-view="list"] [data-card] {
+    flex-direction: row;
+  }
+  [data-view="list"] [data-card-photo] {
+    width: 124px;
+    flex-shrink: 0;
+    aspect-ratio: auto;
+    min-height: 124px;
+  }
+  /* No room for the badges beside share/favourite on a thumbnail; a Featured card keeps its gold
+   * border. The view/like counts give way so Message and Contact fit on one line. */
+  [data-view="list"] [data-card-badges],
+  [data-view="list"] [data-card-counts] {
+    display: none;
+  }
+  [data-view="list"] [data-card-body] {
+    min-width: 0;
+    padding: 10px 12px;
+    gap: 6px;
   }
 }

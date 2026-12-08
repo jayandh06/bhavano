@@ -82,3 +82,27 @@ for this API token (explorer access) and the Semrush account had no units left, 
 - Skipped `fsbo listing site`: the campaign negative `fsbo` blocks it. No keyword is blocked by a negative.
 - Watch: "how to find tenants" may draw property-management searches (`property management` is a negative), and "sell my
   house without a realtor" may draw cash-buyer searches (`cash offer`, `we buy houses` are negatives). Rollback: pause the 46.
+
+## 2026-12-09: serving collapsed after the clean-up; cap raised, four phrases added
+
+After the owner-only changes the campaign nearly stopped serving: impressions went from 622 on 5 Dec to 30, 59 and 13 on 6–8 Dec,
+spend to a few dollars of the $20 daily budget. Cause as reported by Google: search impression share lost to ad rank over 90%,
+lost to budget 0%. No negative blocks an enabled keyword; 94 of the city-named keywords are "rarely served" and the city groups
+had no impressions after 5 Dec. Bid estimates were not available (the developer token's access level does not allow Keyword Planner).
+
+Applied, owner approved:
+
+- Maximise clicks CPC cap raised from US$2.00 to US$4.00 (daily budget unchanged at US$20).
+- Phrase keywords added: "how to sell a house by owner", "sell without a realtor" (All Cities Sell); "how to rent a room in your
+  house", "post a room for rent" (All Cities Rent Out).
+
+Judge after 3–4 days (the 13 Dec check): impressions, spend, average CPC, share lost to rank, and whether the searches are still
+from owners.
+
+### Competitor sites added as negatives (2026-12-09, owner's request)
+
+63 phrase negatives for rival listing, rental-software and home-selling sites (148 → 211 campaign negatives), among them
+byowner, spokanebyowner, forsalebyowner, zumper, hotpads, rentlinx, turbotenant, avail, facebook, houzeo, opendoor and offerpad.
+None blocks an enabled keyword. Of the searches seen 1–9 Dec they catch "byowner com", "firstkey homes rentals", "for rent com",
+"hot pads rentals by owner", "rentlinx", "spokanebyowner com", "turbotenant rental listings" and "zumper rentals". A negative on
+"facebook" and similar also drops owners comparing us with that site; revisit if volume stays low.

@@ -8,6 +8,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { publicLocation } from './public-location';
 import { ConfigService } from '@nestjs/config';
 import type {
   AdminListingRowDto,
@@ -4602,32 +4603,22 @@ export class ListingsService {
     };
   }
 
-  /** The public-facing pin is always an approximation of the real one — randomly offset within
-   * ~150m, or the area centroid if no pin was ever dropped at posting time. Computed here (not
-   * on the client) so the seller's exact coordinates never round-trip to the browser at all, for
-   * anyone. See docs/plans/google-maps-location-picker.md. */
+  /** The public-facing pin is always an approximation of the real one — offset within ~150m, or
+   * the area centroid if no pin was ever dropped at posting time. Computed here (not on the
+   * client) so the seller's exact coordinates never round-trip to the browser at all, for anyone.
+   * The offset is fixed per listing (publicLocation), so this matches the browse map's pin. See
+   * docs/plans/google-maps-location-picker.md. */
+  /** Keys the public pin's offset; see publicLocation. */
+  private publicPinSecret(): string {
+    return this.config.get<string>('AUTH_JWT_SECRET') ?? 'dev-only-change-me';
+  }
+
   private jitteredLocation(listing: Listing & { area: Area }): {
     lat?: number;
     lng?: number;
   } {
-    if (listing.lat == null || listing.lng == null) {
-      return {
-        lat: listing.area.lat ?? undefined,
-        lng: listing.area.lng ?? undefined,
-      };
-    }
-
-    const JITTER_METERS = 150;
-    const metersPerDegreeLat = 111_320;
-    const metersPerDegreeLng =
-      metersPerDegreeLat * Math.cos((listing.lat * Math.PI) / 180);
-    const angle = Math.random() * 2 * Math.PI;
-    const distance = Math.random() * JITTER_METERS;
-
-    return {
-      lat: listing.lat + (Math.sin(angle) * distance) / metersPerDegreeLat,
-      lng: listing.lng + (Math.cos(angle) * distance) / metersPerDegreeLng,
-    };
+    const point = publicLocation(listing, this.publicPinSecret());
+    return point ? { lat: point.lat, lng: point.lng } : {};
   }
 
   /** The listing's own `fromBroker` answer wins over the account's, for an agent posting their own
@@ -4717,6 +4708,10 @@ export class ListingsService {
       // Browse-card badge only — not gated on isOwnerOrAdmin like toDetailDto's `videos` array,
       // since "does this listing have a playable video at all" is fine as public info once done.
       hasVideo: listing.listingVideos.some((v) => v.status === 'done'),
+      ...(() => {
+        const mapPoint = publicLocation(listing, this.publicPinSecret());
+        return mapPoint ? { mapPoint } : {};
+      })(),
       ownerUnverified: isBulkImportOwner(listing.owner),
       contactUnavailable:
         isBulkImportOwner(listing.owner) && !listing.claimContact?.phone && !listing.claimContact?.email,

@@ -23,6 +23,8 @@ import { siteRobots } from "@/lib/marketRobots";
 import { marketCopy } from "@/lib/marketCopy";
 import { adsPrivacyScript } from "@/lib/adsPrivacy";
 import { OpenInAppStrip } from "@/components/home/OpenInAppStrip";
+import { ImpersonationBanner } from "@/components/home/ImpersonationBanner";
+import { VIEWING_AS_COOKIE } from "@/lib/viewingAs";
 import { JsonLd } from "@/components/JsonLd";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -68,6 +70,11 @@ export const metadata: Metadata = {
   // Site-wide meta tags (Meta domain verification, Safari Smart App Banner) — see lib/smartAppBanner.ts.
   other: siteMetaOther(),
 };
+
+/** Opens an `if` that skips the GTM and Meta pixel loaders while staff are viewing the site as a
+ * user (the marker cookie in lib/viewingAs.ts): their browsing must not count as that user's
+ * activity or as ad conversions. Each loader closes the brace. See docs/plans/admin-view-as-user.md. */
+const NOT_VIEWING_AS = `if(document.cookie.indexOf(${JSON.stringify(`${VIEWING_AS_COOKIE}=`)})<0){`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -123,12 +130,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </Script>
         {META_PIXEL_ID && (
           <Script id="meta-pixel" strategy="afterInteractive">
-            {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];window.__bhavanoAfterIdle(function(){s.parentNode.insertBefore(t,s)})}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',${JSON.stringify(META_PIXEL_ID)});fbq('track','PageView');`}
+            {`${NOT_VIEWING_AS}!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];window.__bhavanoAfterIdle(function(){s.parentNode.insertBefore(t,s)})}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',${JSON.stringify(META_PIXEL_ID)});fbq('track','PageView');}`}
           </Script>
         )}
         {GTM_ID && (
           <Script id="gtm-loader" strategy="afterInteractive">
-            {`${adsPrivacyScript(COPY.indiaContent)}(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;window.__bhavanoAfterIdle(function(){f.parentNode.insertBefore(j,f)});})(window,document,'script','dataLayer','${GTM_ID}');`}
+            {`${NOT_VIEWING_AS}${adsPrivacyScript(COPY.indiaContent)}(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;window.__bhavanoAfterIdle(function(){f.parentNode.insertBefore(j,f)});})(window,document,'script','dataLayer','${GTM_ID}');}`}
           </Script>
         )}
       </head>
@@ -147,6 +154,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AuthGateProvider>
             <BuyCreditsProvider>
               <BoostProvider>
+                <ImpersonationBanner />
                 <JsConfirmation />
                 <LayoutShiftReporter />
                 <InteractionReporter />
