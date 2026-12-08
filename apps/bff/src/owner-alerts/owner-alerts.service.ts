@@ -29,6 +29,12 @@ export interface OwnerAlert {
   featured: boolean;
 }
 
+export interface OwnerAlertResult {
+  channel: OwnerAlertChannel;
+  /** WhatsApp's message id (Meta `wamid…` or MSG91 request id), null for other channels or when the provider returned none. */
+  messageId: string | null;
+}
+
 /** Walks the owner's channels in the order they chose and stops at the first one that delivers: the app (free, fastest), then WhatsApp / SMS / email as
  * available. A channel that cannot reach the account (no device, no phone, no address) or whose template is not configured yet is skipped silently, so
  * enabling WhatsApp is just setting the template env vars once Meta approves them. See docs/plans/owner-notification-channel-preferences.md. */
@@ -71,9 +77,10 @@ export class OwnerAlertsService {
     return this.getPreference(userId);
   }
 
-  /** Fire-and-forget for callers: never throws, never delays the action that caused it. Resolves to the channel that delivered (for the caller's
-   * ListingNotificationLog row), or null when nothing could. */
-  async alert(ownerId: string, alert: OwnerAlert): Promise<OwnerAlertChannel | null> {
+  /** Fire-and-forget for callers: never throws, never delays the action that caused it. Resolves to the channel that delivered and, for WhatsApp, the
+   * provider's message id (both for the caller's ListingNotificationLog row: the id is what the WhatsApp status webhooks match delivered/read
+   * reports to), or null when nothing could. */
+  async alert(ownerId: string, alert: OwnerAlert): Promise<OwnerAlertResult | null> {
     try {
       const [pref, user, settings] = await Promise.all([
         this.prisma.ownerAlertPreference.findUnique({ where: { userId: ownerId }, select: { channels: true, offChannels: true } }),
@@ -87,7 +94,8 @@ export class OwnerAlertsService {
       for (const channel of order) {
         // A switched-off channel is passed over, so the next one the owner left on is tried instead.
         if (off.has(channel)) continue;
-        if (await this.trySend(channel, ownerId, user, alert, freeAds)) return channel;
+        const sent = await this.trySend(channel, ownerId, user, alert, freeAds);
+        if (sent) return { channel, messageId: typeof sent === 'string' ? sent : null };
       }
       return null;
     } catch (err) {
@@ -102,7 +110,7 @@ export class OwnerAlertsService {
     user: { phone: string | null; email: string | null },
     a: OwnerAlert,
     freeAds: FreeAdChannels,
-  ): Promise<boolean> {
+  ): Promise<boolean | string> {
     const vars = { title: a.listingTitle, name: a.name };
     switch (channel) {
       case 'push':
@@ -115,8 +123,9 @@ export class OwnerAlertsService {
       case 'whatsapp': {
         if (!user.phone || !paidChannelOpen('whatsapp', a.featured, freeAds)) return false;
         const suffix = a.kind === 'message' && a.conversationId ? a.conversationId : 'my-listings';
-        const { sent } = await this.msg91.sendOwnerAlert(user.phone, a.kind, { ...vars, buttonSuffix: suffix });
-        return sent;
+        const { sent, messageId } = await this.msg91.sendOwnerAlert(user.phone, a.kind, { ...vars, buttonSuffix: suffix });
+        // The id, when the provider gave one, so the caller can log it for delivery/read tracking.
+        return sent ? (messageId ?? true) : false;
       }
       case 'sms':
         return user.phone && paidChannelOpen('sms', a.featured, freeAds) ? this.msg91.sendOwnerAlertSms(user.phone, a.kind, vars) : false;

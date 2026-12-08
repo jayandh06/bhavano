@@ -715,7 +715,7 @@ export class MessagingService {
     // Everyone is told on a free channel (app, then email); WhatsApp and SMS are used only while the ad is Featured.
     const featured = (listing.instantAlertsUntil?.getTime() ?? 0) > Date.now();
 
-    const channel = await this.ownerAlerts.alert(params.recipientId, {
+    const sent = await this.ownerAlerts.alert(params.recipientId, {
       kind: 'message',
       listingId: params.listingId,
       listingTitle: listing.title,
@@ -724,9 +724,9 @@ export class MessagingService {
       featured,
     });
     // The push itself is logged by the controller; this row is for the channels the alert actually reached.
-    if (channel && channel !== 'push') {
+    if (sent && sent.channel !== 'push') {
       await this.prisma.listingNotificationLog.create({
-        data: { listingId: params.listingId, kind: 'new_message', channel },
+        data: { listingId: params.listingId, kind: 'new_message', channel: sent.channel, providerMessageId: sent.messageId },
       });
     }
   }
