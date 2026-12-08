@@ -10,6 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { HeaderAuthButtons } from "./HeaderAuthButtons";
 import { HOME_TABS, type HomeTabValue } from "@/lib/homeCategories";
 import { CategoryTabs } from "./CategoryTabs";
+import { HeaderCompactOnScroll } from "./HeaderCompactOnScroll";
 import { MobileHeaderCollapse } from "./MobileHeaderCollapse";
 import { MobileInlineSearch } from "./MobileInlineSearch";
 import { MessagesNavItem, UnreadCountProvider } from "./MessagesNavItem";
@@ -200,7 +201,7 @@ export function Header({
         * tone — a soft downward shadow gives it the separation the sticky position implies.
         * Dropped on mobile only (`max-sm:`): the sub-category chip row (CategoryTabs) is the
         * last thing inside this header there, and this line sat directly under it. */}
-      <header className="bg-[image:var(--trellis-head),linear-gradient(180deg,var(--surface),var(--bg))] max-sm:border-b-0 border-b border-border sm:sticky sm:top-0 z-40 max-sm:shadow-none shadow-[0_2px_8px_rgba(11,61,46,0.09)]">
+      <header data-site-header className="bg-[image:var(--trellis-head),linear-gradient(180deg,var(--surface),var(--bg))] max-sm:border-b-0 border-b border-border sm:sticky sm:top-0 z-40 max-sm:shadow-none shadow-[0_2px_8px_rgba(11,61,46,0.09)]">
         {/* Two explicit rows. The first is identity — logo and account — and the second is what
           * a visitor acts on. This started as one row that wrapped on a phone, which worked but
           * left the layout dependent on how the widths happened to add up; stating the rows means
@@ -213,7 +214,7 @@ export function Header({
           {/* On a 360px phone the Google Play icon, Messages icon and account name are all on this row
             * too. The logo side is the one that gives way (the wordmark truncates) and the theme button is
             * shrink-0, so the button can never be pushed past the screen edge and clipped. */}
-          <div className="flex items-center gap-2 sm:gap-3 py-2.5 sm:py-3">
+          <div data-hdr-row1 className="flex items-center gap-2 sm:gap-3 py-2.5 sm:py-3">
             <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <span className="relative flex shrink-0">
                 <Image src={LOGO_SRC} alt="" width={38} height={38} className="rounded-[10px] w-8 h-8 sm:w-[38px] sm:h-[38px]" priority />
@@ -270,13 +271,17 @@ export function Header({
         {/* A distinct warm-sand band rather than a continuation of the header ground — the
           * category row reads as its own strip, and the gold accents in CategoryTabs sit on a
           * tone that isn't the same near-white as everything above. */}
-        <div className="bg-surface-alt border-t border-border">
+        {/* From sm up, HeaderCompactOnScroll hides the row above and this band while you scroll
+          * down and brings them back on scroll-up (globals.css, phase 4 of
+          * docs/plans/responsive-layout-space-use.md). */}
+        <div data-hdr-tabs className="bg-surface-alt border-t border-border">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
             <Suspense fallback={categoryTabsFallback}>
               <CategoryTabs active={activeCategory} cityName={cityName} currentSegments={currentSegments} />
             </Suspense>
           </div>
         </div>
+        <HeaderCompactOnScroll />
       </header>
     </MobileHeaderCollapse>
     </UnreadCountProvider>
