@@ -25,7 +25,9 @@ the home ready, and buyers who have an agent. Aimed at the searches owners make 
 by owner paperwork"), each linking to the others and to posting. Same rules as the rest: no prices, percentages or tax
 figures (FIRPTA and Form 1099-S are named, with "ask a tax professional"), no claim that Bhavano checks anything. "Realtor"
 is used in titles and slugs because that is the search phrase; the body says "agent" (REALTOR® is a trade mark of the
-National Association of Realtors). Not reviewed by a lawyer, like the first twelve.
+National Association of Realtors). Not reviewed by a lawyer, like the first twelve. Deployed to the US website on
+2026-12-08, image `sha-4ce72dca` (PR #270): `/us/blog` lists 22 articles and all ten new pages answer 200 with no console
+errors. The phone apps show them after the next app build.
 
 ## Sources for the federal rules stated (searched 2026-12-01; re-check when revising)
 - Loan Estimate and Closing Disclosure timing:
