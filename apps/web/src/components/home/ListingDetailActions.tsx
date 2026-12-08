@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthGate } from "./AuthGateProvider";
 import { useBuyCredits } from "./BuyCreditsProvider";
@@ -31,6 +31,8 @@ export function ListingDetailActions({
   revealMethod,
   creditPackSize,
   creditPackPriceRupees,
+  barPrice,
+  barPriceQualifier,
 }: {
   listingId: string;
   /** Pre-fills the WhatsApp message once contact is revealed. */
@@ -59,6 +61,10 @@ export function ListingDetailActions({
   revealMethod?: "free" | "credit" | "insufficient";
   creditPackSize?: number;
   creditPackPriceRupees?: number;
+  /** The compact price shown at the left of the pinned bottom bar (below lg). */
+  barPrice?: ReactNode;
+  /** "/month", "negotiable": without it a rent reads as a sale price in the bar. */
+  barPriceQualifier?: string | null;
 }) {
   const { requireLogin } = useAuthGate();
   const { buyCredits } = useBuyCredits();
@@ -135,44 +141,56 @@ export function ListingDetailActions({
     pushDataLayerEvent("contact_reveal", { listingId });
   }
 
+  const canMessage = !isOwner && !ownerUnverified;
+  const showContactButton = !isOwner && canViewContact && !contactRevealed;
+  const revealLabel = revealPending || unlocking ? "Unlocking…" : "View contact";
+  const revealTitle =
+    revealMethod === "credit"
+      ? "Uses 1 credit"
+      : revealMethod === "insufficient"
+        ? buildMarket().paymentsEnabled
+          ? "Buy credits to unlock"
+          : "No free reveals left"
+        : "Free";
+  // The pinned bar is for a visitor who can do something: not the owner, and not a listing with
+  // neither Message nor a contact to reveal.
+  const showBar = !isOwner && (canMessage || canViewContact);
+
   return (
     <div>
-      <div className="flex gap-2 mt-2">
+      {/* Contact first and full width: it is the action the page exists for. Message and
+        * Favourite share the second row (docs/plans/responsive-layout-space-use.md, phase 3). */}
+      {showContactButton && (
+        <button
+          onClick={onViewContact}
+          disabled={revealPending || unlocking}
+          title={revealTitle}
+          className="w-full flex items-center justify-center gap-2 bg-green text-on-green border-0 rounded-lg py-3 text-[15px] font-bold cursor-pointer disabled:opacity-60 mb-2"
+        >
+          <Icon name="phone" /> {revealLabel}
+        </button>
+      )}
+      <div className="flex gap-2">
+        {canMessage && (
+          <button
+            onClick={onMessage}
+            title="Message owner"
+            className="flex-1 flex items-center justify-center gap-2 bg-green/10 text-green border-0 rounded-lg py-2.5 text-[14px] font-bold cursor-pointer"
+          >
+            <Icon name="message" /> Message
+          </button>
+        )}
         <button
           onClick={onToggleFavourite}
           title={spell("Favourite")}
           aria-label={isFavourited ? "Remove from favourites" : "Save to favourites"}
           aria-pressed={isFavourited}
-          className={`flex-1 bg-surface border-[1.5px] border-border rounded-lg py-2.5 text-[17px] cursor-pointer flex flex-col items-center gap-0.5 ${
-            isFavourited ? "text-[#c0554b]" : ""
+          className={`${canMessage ? "" : "flex-1"} flex items-center justify-center gap-1.5 bg-surface border-[1.5px] border-border rounded-lg px-4 py-2.5 text-[14px] font-bold cursor-pointer ${
+            isFavourited ? "text-[#c0554b]" : "text-text-soft"
           }`}
         >
-          <Icon name="heart" filled={isFavourited} className="text-[19px]" />
-          <span className="text-[10px] font-bold text-muted">{likeCount}</span>
+          <Icon name="heart" filled={isFavourited} /> {likeCount}
         </button>
-        {!isOwner && !ownerUnverified && (
-          <button
-            onClick={onMessage}
-            title="Message owner"
-            className="flex-1 bg-surface border-[1.5px] border-border rounded-lg py-2.5 text-green cursor-pointer flex flex-col items-center gap-0.5"
-          >
-            <Icon name="message" className="text-[19px]" />
-            <span className="text-[10px] font-bold">Message</span>
-          </button>
-        )}
-        {!isOwner && canViewContact && !contactRevealed && (
-          <button
-            onClick={onViewContact}
-            disabled={revealPending || unlocking}
-            title={revealMethod === "credit" ? "Uses 1 credit" : revealMethod === "insufficient" ? (buildMarket().paymentsEnabled ? "Buy credits to unlock" : "No free reveals left") : "Free"}
-            className="flex-1 bg-surface border-[1.5px] border-green rounded-lg py-2.5 text-green cursor-pointer flex flex-col items-center gap-0.5 disabled:opacity-60"
-          >
-            <Icon name="phone" className="text-[19px]" />
-            <span className="text-[10px] font-bold">
-              {revealPending || unlocking ? "Unlocking…" : "View Contact"}
-            </span>
-          </button>
-        )}
       </div>
 
       {revealError && <p className="text-danger text-[13px] mt-2">{revealError}</p>}
@@ -218,6 +236,67 @@ export function ListingDetailActions({
         </div>
       )}
 
+      {/* Pinned to the bottom below lg, where the panel above sits at the very end of the page.
+        * Same state as the panel (one component), so revealing in either shows in both. It sits
+        * above OpenInAppStrip (bottom: --app-strip-h) rather than replacing it; globals.css sets
+        * --action-bar-h while it is on the page, which pads <body> and lifts the other pinned
+        * prompts above it. */}
+      {showBar && (
+        <div
+          data-listing-action-bar
+          className="lg:hidden fixed inset-x-0 z-40 bottom-[var(--app-strip-h,0px)] bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] flex items-center gap-2 px-4 pt-2.5 pb-[max(10px,calc(env(safe-area-inset-bottom)-var(--app-strip-h,0px)))]"
+        >
+          <div className="min-w-0 flex-1 truncate">
+            <span className="font-lora text-[18px] font-bold text-green">{barPrice}</span>
+            {barPriceQualifier && <span className="ml-1 text-[12px] font-semibold text-muted">{barPriceQualifier}</span>}
+          </div>
+          {canMessage && (
+            <button
+              onClick={onMessage}
+              className="flex items-center gap-1.5 bg-green/10 text-green border-0 rounded-lg px-3.5 py-2.5 text-[14px] font-bold cursor-pointer whitespace-nowrap"
+            >
+              <Icon name="message" /> Message
+            </button>
+          )}
+          {showContactButton && (
+            <button
+              onClick={onViewContact}
+              disabled={revealPending || unlocking}
+              title={revealTitle}
+              className="flex items-center gap-1.5 bg-green text-on-green border-0 rounded-lg px-3.5 py-2.5 text-[14px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+            >
+              <Icon name="phone" /> {revealPending || unlocking ? "Unlocking…" : "Contact"}
+            </button>
+          )}
+          {!isOwner && contactRevealed && ownerPhone && (
+            <a
+              href={`tel:${ownerPhone}`}
+              className="flex items-center gap-1.5 bg-green text-on-green rounded-lg px-3.5 py-2.5 text-[14px] font-bold whitespace-nowrap no-underline"
+            >
+              <Icon name="phone" /> Call
+            </a>
+          )}
+          {!isOwner && contactRevealed && whatsAppHref && (
+            <a
+              href={whatsAppHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => pushDataLayerEvent("contact_owner_whatsapp", { listing_id: listingId })}
+              className="flex items-center gap-1.5 bg-[#25D366] text-white rounded-lg px-3.5 py-2.5 text-[14px] font-bold whitespace-nowrap no-underline"
+            >
+              WhatsApp
+            </a>
+          )}
+          {!isOwner && contactRevealed && !ownerPhone && ownerEmail && (
+            <a
+              href={`mailto:${ownerEmail}`}
+              className="flex items-center gap-1.5 bg-green text-on-green rounded-lg px-3.5 py-2.5 text-[14px] font-bold whitespace-nowrap no-underline"
+            >
+              Email
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -43,6 +43,59 @@ Then, from `D:\Repo\bhavano-deploy`:
 - A US change that is shared code (bff, admin) usually needs **both** stacks deployed; check whether India needs it too.
 - Do not call the script with `2>&1`, and never kill it while `compose up` is recreating containers (the service stays down).
 
+## Check what is live first
+
+Know what you are replacing, on each stack, before deploying (the tag suffix is the 8-char commit):
+
+```powershell
+ssh bhavano-app "df -h / | tail -1; docker images --format '{{.Repository}} {{.Tag}} {{.CreatedSince}}' | grep -E '^bhavano-(bff|web|admin) [0-9]'"
+ssh -i $HOME\.ssh\bhavano-us-prod.pem ubuntu@52.45.78.97 "df -h / | tail -1; docker images --format '{{.Repository}} {{.Tag}} {{.CreatedSince}}' | grep -E '^bhavano-us-(bff|web|admin) [0-9]'"
+```
+
+Then `git log --oneline <live sha>..<new sha> -- apps packages` shows everything the deploy brings, not just your change. The US
+often lags India (it may sit on a pre-merge branch build), so a US deploy can carry several master changes at once: say so in the report.
+Also look for a recent deploy by another session (a container "Up N minutes"); do not undo someone else's release unknowingly.
+
+## US deploy, step by step
+
+The US stack (`us-east-1`) runs `web`, `bff`, `admin` and its own Caddy under compose project `bhavano-us`
+(`docker-compose.us.yml`). Public site `www.bhavano.com/us` (proxied by India's Caddy), API `api.us.bhavano.com`, admin
+`admin-us.bhavano.com`. Host and key: `docs/plans/us-stack-setup.md` (app EIP `52.45.78.97`, key `~/.ssh/bhavano-us-prod.pem`).
+
+1. **Images.** `bff` and `admin` are the same images as India's. `web` is a separate image, `bhavano-web-us` (built with
+   basePath `/us` and the `US_NEXT_PUBLIC_*` repo variables). A push to master builds it automatically; for a branch commit or a
+   missing build start it yourself and wait:
+   ```powershell
+   gh workflow run build-images.yml --ref <branch> -f services=web-us,bff
+   gh run list --workflow build-images.yml --branch <branch> --limit 2
+   gh run watch <run-id> --exit-status
+   ```
+   The script, when it starts a build itself, maps `web` to `web-us` for `-Stack us`; but when India and the US deploy the same commit,
+   build `bff,web` and `web-us` up front so neither deploy waits.
+2. **Order.** Deploy India first, check it, then the US. A migration runs on each stack's own database, once per stack (the
+   `bff` deploy with migration on each). The US database is separate (`10.20.1.10`, reachable only from the US app host).
+3. **Deploy:**
+   ```powershell
+   $us = @{ Stack = "us"; Ec2Host = "52.45.78.97"; SshKey = "$HOME\.ssh\bhavano-us-prod.pem"; Tag = "sha-<8>" }
+   .\scripts\deploy-from-registry.ps1 @us -Services bff              # with migration
+   .\scripts\deploy-from-registry.ps1 @us -Services web -SkipMigrate
+   .\scripts\deploy-from-registry.ps1 @us -Services admin -SkipMigrate   # only if admin changed
+   ```
+   The script also (re)starts the US Caddy, which India's deploy never touches.
+4. **Check:** `https://api.us.bhavano.com/health` (200), `https://www.bhavano.com/us` (200, US title and `$` prices),
+   `https://admin-us.bhavano.com`. For web changes open `/us` in a real browser: Server Actions go through India's Caddy and fail only
+   there (2026-11-26).
+5. **Market gates.** Many features are off in the US by design (no payments card on web, no MSG91/SMS, no Razorpay). A deploy that
+   shows nothing new on `/us` may be correct: check the plan doc's US line before calling it broken, and record "deployed, hidden in US".
+
+## Deploying a branch commit (not yet on master)
+
+Allowed when the branch is pushed and CI is green on that commit, e.g. an urgent fix or the owner asks for it before merging.
+First confirm that the branch's app code differs from master only by the intended change
+(`git diff --stat origin/master..origin/<branch> -- apps/bff apps/web apps/admin packages`); a long-lived branch can carry unmerged
+work you would ship by accident. Build with `--ref <branch>`, deploy with `-Tag sha-<8>`, and note in the plan doc that what is live is
+ahead of master until the PR merges.
+
 ## After a deploy
 
 - India: `https://www.bhavano.com`, `https://api.bhavano.com/health`, `https://admin.bhavano.com`, and the page you changed.

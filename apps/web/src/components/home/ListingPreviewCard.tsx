@@ -113,7 +113,7 @@ export function ListingPreviewCard({
         {featured ? "✨ Preview — Featured" : "Preview — Normal ad"}
         {selectedForPublish && <span className="text-green"> · selected</span>}
       </div>
-      {/* max-w matches ListingGrid's own column floor (minmax(min(340px,100%),1fr)) — without a
+      {/* max-w is about a real grid card's width (LISTING_GRID_CLASS: ~290–390px) — without a
         * cap this stretched to the full width of whatever wide container the wizard's other
         * steps use (the details step's inputs go up to 720px), which no card in the real grid is
         * ever that wide. mx-auto centers it in the leftover space rather than sitting flush

@@ -1,6 +1,7 @@
 import type { ListingCardDto, RequirementCaptureCriteria } from "@bhavano/types";
 import { ListingCard } from "./ListingCard";
 import { RequirementPrompt } from "./RequirementPrompt";
+import { LISTING_GRID_CLASS } from "@/lib/listingGrid";
 
 export function ListingGrid({
   items,
@@ -42,9 +43,7 @@ export function ListingGrid({
   }
 
   return (
-    // minmax(min(340px,100%), …) so a card never overflows a narrow phone viewport — the
-    // auto-fill grid collapses to a single full-width column below ~340px on its own.
-    <div className="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))]">
+    <div className={LISTING_GRID_CLASS}>
       {items.map((item, index) => (
         // The first card is the top of the page on desktop; load it eagerly rather than waiting for the lazy-load observer.
         <ListingCard key={item.id} item={item} imageLoading={index === 0 ? "eager" : undefined} />

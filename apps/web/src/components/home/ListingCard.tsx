@@ -20,8 +20,10 @@ import { ListingPrice } from "./PriceWithWords";
 /** How long each photo of a Featured card stays up while it cycles. It was 1.2 s, too quick to see what a photo shows; 2.5 s lets each one register. */
 const PHOTO_CYCLE_MS = 2500;
 
-/** The grid's card width: full width on a phone, a ~400px column above that. */
-const IMAGE_SIZES = "(max-width: 768px) 100vw, 400px";
+/** The grid's card width, matching LISTING_GRID_CLASS: one column on a phone, two from sm, three
+ * from lg, four from xl inside the 1280px container (~290px). Keep the two in step, or the LCP
+ * photo is downloaded at the wrong size. */
+const IMAGE_SIZES = "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 300px";
 
 export function ListingCard({
   item,
@@ -320,10 +322,12 @@ export function ListingCard({
         </div>
       </div>
 
-      <div className="p-[18px] flex flex-col gap-2.5 flex-1">
+      {/* Compact body (docs/plans/responsive-layout-space-use.md, phase 1): tighter padding and
+        * gaps, a two-line title, one line each for place and facts, so more listings fit a screen. */}
+      <div className="p-3.5 sm:p-4 flex flex-col gap-2 flex-1">
         {/* TEMP(auth-gate): viewing listing details is open without login for now. */}
         {/* prefetch={false}: see the note on the photo link above — same href, same reasoning. */}
-        <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" className="flex flex-col gap-2.5 text-inherit">
+        <Link href={href} prefetch={false} target="_blank" rel="noopener noreferrer" className="flex flex-col gap-1.5 text-inherit">
           <div className="flex justify-between items-start gap-2.5">
             <div className="font-lora text-xl font-bold text-green">
               <ListingPrice item={item} compact />
@@ -334,20 +338,22 @@ export function ListingCard({
               </div>
             )}
           </div>
-          <div
-            className={`text-[15px] font-bold text-text leading-[1.35] ${fixedHeight ? "line-clamp-2" : ""}`}
-          >
+          {/* Clamped everywhere now, not only in the rail: a third or fourth line of title made
+            * cards in one row uneven and pushed the facts down. The full title is still in the
+            * HTML (and in the photo link's sr-only text and alt). */}
+          <div className="text-[15px] font-bold text-text leading-[1.35] line-clamp-2" title={item.title}>
             {item.title}
           </div>
-          <div className="text-[13px] text-muted flex items-center gap-[5px]">
+          <div className="text-[13px] text-muted flex items-center gap-[5px] min-w-0">
             {/* The listing's own city, not the one being browsed. The all-cities views passed
               * "India" as a stand-in heading word, so every card read "Koramangala, India" — and
               * the app passed an empty string, giving "Koramangala, ". A card states where the
               * place is; that is never a property of the page it happens to appear on. */}
-            <Icon name="pin" /> {item.area}, {item.cityName}
-            {postedBy && <span className="ml-auto text-[12px] font-semibold text-text-soft whitespace-nowrap">{postedBy}</span>}
+            <Icon name="pin" />
+            <span className="truncate">{item.area}, {item.cityName}</span>
+            {postedBy && <span className="ml-auto pl-1 text-[12px] font-semibold text-text-soft whitespace-nowrap">{postedBy}</span>}
           </div>
-          <div className="flex gap-3.5 text-[13px] text-text-soft font-semibold pt-0.5">
+          <div className="flex gap-3 text-[13px] text-text-soft font-semibold overflow-hidden whitespace-nowrap">
             {item.specs.map((spec) => (
               <span key={spec}>{spec}</span>
             ))}
@@ -358,7 +364,9 @@ export function ListingCard({
           * card still shows the counts here; the buttons just aren't part of the row for it.
           * No breakpoint prefixes in this block on purpose — one layout on a phone-width card
           * and a desktop grid card alike, not buttons that only appear past some screen size. */}
-        <div className={`flex items-center justify-between gap-2 ${fixedHeight ? "mt-auto pt-1" : "mt-1"}`}>
+        {/* flex-wrap: on a ~290px four-column card a revealed phone number can be wider than the
+          * room beside the counts; it drops to its own line instead of being clipped. */}
+        <div className={`flex flex-wrap items-center justify-between gap-2 ${fixedHeight ? "mt-auto pt-1" : "mt-auto"}`}>
           <div className="flex gap-3 text-[11.5px] text-muted shrink-0">
             <span className="flex items-center gap-1"><Icon name="eye" /> {item.viewCount}</span>
             <span className="flex items-center gap-1"><Icon name="heart" /> {likeCount}</span>

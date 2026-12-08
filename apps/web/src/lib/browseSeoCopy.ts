@@ -188,6 +188,8 @@ function buildIntroParagraphs(input: BrowseSeoCopyInput): string[] {
     return [`There are no active listings for ${heading.toLowerCase()} right now — check back soon.`];
   }
 
+  // The first paragraph is shown above the results, the rest just above the "Explore nearby"
+  // links below them (BrowseSeoIntro), hence "filters above" / "links below" in the second.
   const paragraphs = [
     `Browse ${listingTotal} ${listingTotal === 1 ? "listing" : "listings"} for ${heading.toLowerCase()} on Bhavano. Ads are posted directly by owners and agents — no login required to search.`,
   ];
@@ -200,8 +202,8 @@ function buildIntroParagraphs(input: BrowseSeoCopyInput): string[] {
   if (areaName) {
     paragraphs.push(
       isAllTab
-        ? `Follow the links to explore other neighbourhoods in ${cityName}.`
-        : `Use the filters below to narrow by price or furnishing, or follow the links to explore other neighbourhoods in ${cityName}.`,
+        ? `Follow the links below to explore other neighbourhoods in ${cityName}.`
+        : `Use the filters above to narrow by price or furnishing, or follow the links below to explore other neighbourhoods in ${cityName}.`,
     );
   } else {
     paragraphs.push(
@@ -209,7 +211,7 @@ function buildIntroParagraphs(input: BrowseSeoCopyInput): string[] {
         ? buildMarket().id === "us"
           ? `Use the links below to explore neighbourhoods across ${cityName}, or pick Buy or Rent above to filter by what you need.`
           : `Use the links below to explore neighbourhoods across ${cityName}, or pick Buy, Rent & Lease, PG, Furniture, or Interiors above to filter by what you need.`
-        : `Select a locality in the area filter or use the links below to drill into neighbourhoods across ${cityName}.`,
+        : `Select a locality in the area filter above or use the links below to drill into neighbourhoods across ${cityName}.`,
     );
   }
 

@@ -1,6 +1,8 @@
 # Owner on/off switches for WhatsApp, SMS and email
 
-Status: **built and deployed to India 2026-12-08** (PR 243, `sha-56524fcd`, bff + web; migration applied on the India database). App: next store build. US: not deployed; the US bff deploy that takes this image must run the migration on the US database (do not pass `-SkipMigrate`). Extends [`owner-notification-channel-preferences.md`](owner-notification-channel-preferences.md)
+Status: **built 2026-12-08 (PR 243, `56524fcd`). India: bff (with the migration) and web deployed 2026-12-08 about 08:13 IST, `sha-56524fcd`.
+US: bff deployed with the migration 2026-12-08 about 08:16 IST, `sha-56524fcd`; US web not redeployed for this (it runs `9320965e`). Admin not
+redeployed on either stack (no admin change). The US card below (`f7c101e8`, branch `expo-sdk-58`) is not on master and not deployed yet; App: next store build.** Extends [`owner-notification-channel-preferences.md`](owner-notification-channel-preferences.md)
 (which listed "a way to switch a channel off entirely" as not built) and applies to the reminders in
 [`unpublished-preview-reminder-sequence.md`](unpublished-preview-reminder-sequence.md). No URL or SEO change (Profile and Account are signed-in pages).
 
@@ -10,7 +12,7 @@ In the existing "How should we alert you?" card (web Profile, app Account tab), 
 switch each for WhatsApp, SMS and Email. All start on. A switched-off channel is shown as "Switched off" in the first-channel list (and in the
 Preview step's picker) and cannot be picked as first. App notifications have no switch here: the copy says to turn them off in the phone's settings.
 
-**Every market (2026-12-08):** the card shows in India and the US. Where `MarketConfig.phoneAlerts` is off (US) it offers only the app and
+**Every market (2026-12-08, on branch `expo-sdk-58`, not deployed):** the card shows in India and the US. Where `MarketConfig.phoneAlerts` is off (US) it offers only the app and
 email as first channel, an Email switch only, and the note "App notifications and email are free." (`ownerAlertChannelsFor`,
 `switchableChannelsFor`, `ownerAlertNoteFor` in `@bhavano/types/ownerAlerts`). Before this the web card was hidden in the US and the app card
 showed there with WhatsApp and SMS listed.

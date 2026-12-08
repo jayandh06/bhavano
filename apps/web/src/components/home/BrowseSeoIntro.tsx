@@ -38,15 +38,18 @@ export async function BrowseSeoIntro({
     cityAreas,
   });
 
+  // Only the first paragraph (what the page is, and how many listings) sits above the results; the
+  // rest is about where to go next and leads into "Explore nearby" below the grid, so the first
+  // listing starts higher on the screen (docs/plans/responsive-layout-space-use.md, phase 1). All of
+  // it stays server-rendered in the same document. On a phone the sentence is clamped to two lines
+  // visually; the full text is still in the HTML.
+  const [leadParagraph, ...restParagraphs] = introParagraphs;
+
   if (part === "intro") {
-    if (introParagraphs.length === 0) return null;
+    if (!leadParagraph) return null;
     return (
-      <section className="mb-5 max-w-[720px]" aria-label="About this search">
-        {introParagraphs.map((text, i) => (
-          <p key={i} className="text-sm text-text-soft leading-relaxed m-0 mt-0 mb-2.5 last:mb-0">
-            {text}
-          </p>
-        ))}
+      <section className="mb-4 sm:mb-5 max-w-[720px]" aria-label="About this search">
+        <p className="text-sm text-text-soft leading-relaxed m-0 max-sm:line-clamp-2">{leadParagraph}</p>
       </section>
     );
   }
@@ -60,6 +63,11 @@ export async function BrowseSeoIntro({
   return (
     <section className="mt-10 max-w-[720px]" aria-label="Explore nearby">
       <div className="text-[11px] font-bold text-muted mb-2">EXPLORE NEARBY</div>
+      {restParagraphs.map((text) => (
+        <p key={text} className="text-sm text-text-soft leading-relaxed m-0 mb-3">
+          {text}
+        </p>
+      ))}
       <div className="flex flex-wrap gap-2">
         {links.map((link) => (
           <Link
