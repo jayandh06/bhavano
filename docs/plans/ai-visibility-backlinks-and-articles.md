@@ -14,8 +14,8 @@ answer-first posts already, so the gap is off-site presence and a few angles no 
 
 ## Where to get mentioned (ranked by effort against payoff)
 1. **Own the entity (a day, free).** Same one-line description everywhere: "Bhavano: owner-direct property listings in India".
-   Crunchbase, LinkedIn company page, Google Business Profile, Play Store and App Store listings, AlternativeTo, Product
-   Hunt, Tracxn, Wellfound. Add the profile URLs as `sameAs` in the Organization JSON-LD on the site (cheap on-site change).
+   Crunchbase, LinkedIn company page, Play Store and App Store listings, AlternativeTo, Product
+   Hunt, Tracxn, Wellfound. (No Google Business Profile: online-only businesses aren't eligible; decided 2026-12-06.) Add the profile URLs as `sameAs` in the Organization JSON-LD on the site (cheap on-site change).
 2. **Bing Webmaster Tools.** Bing's index feeds ChatGPT search and Copilot. Submit the site (IndexNow is already built).
 3. **Reddit and Quora answers (ongoing, no links bought).** r/bangalore, r/hyderabad, r/chennai, r/pune, r/mumbai,
    r/IndiaInvestments, r/indianrealestate-style threads on "rent without broker", "is this owner genuine", "security
