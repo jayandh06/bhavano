@@ -7,7 +7,7 @@ import { signOutAction } from "@/app/actions/auth";
 import { useClickOutside } from "@/lib/useClickOutside";
 import { Icon } from "./Icon";
 import { spell } from "@/lib/marketCopy";
-import { MessagesNavItem, UnreadCountProvider } from "./MessagesNavItem";
+import { MessagesNavItem } from "./MessagesNavItem";
 import { SessionKeepAlive } from "./SessionKeepAlive";
 import { GuestSavesSync } from "./GuestSavesSync";
 import { GetAppHeaderQr, GooglePlayHeaderIcon } from "./GooglePlayBadge";
@@ -36,7 +36,9 @@ export function HeaderAuthButtons({
   const cityQuery = cityName ? `?city=${toCitySlug(cityName)}` : "";
 
   return (
-    <UnreadCountProvider accessToken={accessToken}>
+    // The UnreadCountProvider these Messages items read is in Header, around the whole header, so
+    // the phone header row (MobileHeaderCollapse) shares the same count and socket.
+    <>
       {accessToken && (
         <>
           <SessionKeepAlive />
@@ -79,7 +81,7 @@ export function HeaderAuthButtons({
           </button>
         )}
       </div>
-    </UnreadCountProvider>
+    </>
   );
 }
 

@@ -344,7 +344,7 @@ export default async function HomePage({
           />
         ) : (
           <>
-        <h1 className="font-lora text-[26px] font-semibold m-0 mb-1.5 text-text">{displayHeading}</h1>
+        <h1 className="font-lora text-[22px] leading-[1.25] sm:text-[26px] sm:leading-normal font-semibold m-0 mb-1.5 text-text">{displayHeading}</h1>
         {/* Two versions, not one shrunk down. The full paragraph does two jobs — says what
           * Bhavano is, and explains the login model — and neither survives being forced onto one
           * line on a phone: category breadth is already visible in the tabs right below, so

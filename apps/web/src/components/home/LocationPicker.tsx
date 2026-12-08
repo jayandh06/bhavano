@@ -12,6 +12,7 @@ export function LocationPicker({
   currentCityName,
   popularCities,
   currentSegments,
+  compact = false,
 }: {
   /** Undefined means every city — the chip reads "All cities" and the national routes are in
    * play. Distinct from a city that failed to resolve, which never reaches here. */
@@ -22,6 +23,9 @@ export function LocationPicker({
    * equivalent page instead of always bouncing to `/`. Locality/listing never carry across a
    * city switch, so only these three are preserved. */
   currentSegments?: ParsedSegments;
+  /** The phone header's one-row variant: smaller and allowed to shrink, the name truncating, so
+   * it fits beside the menu, logo, search and Post ad on a 360px screen. */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -137,11 +141,15 @@ export function LocationPicker({
       <button
         onClick={openModal}
         aria-label="Change city"
-        className="flex items-center gap-2 bg-surface-alt border border-border rounded-[10px] px-3.5 py-3 cursor-pointer shrink-0"
+        className={
+          compact
+            ? "flex items-center gap-1 min-w-0 bg-surface-alt border border-border rounded-[10px] px-2 h-10 cursor-pointer"
+            : "flex items-center gap-2 bg-surface-alt border border-border rounded-[10px] px-3.5 py-3 cursor-pointer shrink-0"
+        }
       >
-        <Icon name="pin" className="text-base" />
-        <span className="text-sm font-bold text-text">{currentCityName ?? "All cities"}</span>
-        <span className="text-[11px] text-muted ml-0.5">▾</span>
+        <Icon name="pin" className={compact ? "text-[15px] shrink-0" : "text-base"} />
+        <span className={`font-bold text-text ${compact ? "text-[13px] truncate" : "text-sm"}`}>{currentCityName ?? "All cities"}</span>
+        {!compact && <span className="text-[11px] text-muted ml-0.5">▾</span>}
       </button>
 
       {open && (

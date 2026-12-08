@@ -12,6 +12,7 @@ import { HOME_TABS, type HomeTabValue } from "@/lib/homeCategories";
 import { CategoryTabs } from "./CategoryTabs";
 import { MobileHeaderCollapse } from "./MobileHeaderCollapse";
 import { MobileInlineSearch } from "./MobileInlineSearch";
+import { MessagesNavItem, UnreadCountProvider } from "./MessagesNavItem";
 import { HeaderDrawer } from "./HeaderDrawer";
 import { Icon } from "./Icon";
 import { MarketFlag } from "./MarketFlag";
@@ -86,9 +87,43 @@ export function Header({
     </Suspense>
   );
 
+  const cityQuery = cityName ? `?city=${toCitySlug(cityName)}` : "";
+
   return (
+    // Around the whole header so the phone row's Messages badge and HeaderAuthButtons share one
+    // unread count and one socket subscription.
+    <UnreadCountProvider accessToken={accessToken}>
     <MobileHeaderCollapse
       searchBar={searchBarElement}
+      // Phones only (< sm): the whole header in one 56px row instead of the utility bar plus two
+      // rows (docs/plans/responsive-layout-space-use.md, phase 2). The menu button that opens the
+      // drawer is added by MobileHeaderCollapse. Login, theme and the utility links are in that
+      // drawer; the rows below still render (hidden) on phones, so every link stays in the HTML.
+      phoneRow={
+        <>
+          <Link href="/" aria-label="Bhavano — home" className="relative flex shrink-0">
+            <Image src={LOGO_SRC} alt="Bhavano" width={32} height={32} className="rounded-lg w-8 h-8" />
+            <span className="absolute -bottom-1 -right-1.5 flex origin-bottom-right scale-75">
+              <MarketFlag />
+            </span>
+          </Link>
+          {/* Measured size of the compact chip, so nothing beside it moves when it streams in. */}
+          <Suspense fallback={<div aria-hidden className="min-w-0 w-[104px] h-10" />}>
+            <LocationPicker compact currentCityName={cityName} popularCities={popularCities} currentSegments={currentSegments} />
+          </Suspense>
+          <span className="flex-1" />
+          <MobileInlineSearch>{searchBarElement}</MobileInlineSearch>
+          {userName && (
+            <MessagesNavItem href={`/messages${cityQuery}`} showLabel={false} className="shrink-0 text-text text-[19px] inline-flex items-center" />
+          )}
+          <Link
+            href={postHref(cityName, "header_mobile")}
+            className="shrink-0 inline-flex items-center gap-1 bg-green text-on-green rounded-lg px-2.5 h-10 text-[13px] font-bold whitespace-nowrap shadow-[0_1px_4px_rgba(0,0,0,0.18)]"
+          >
+            <Icon name="postAd" /> Post ad
+          </Link>
+        </>
+      }
       collapsedBar={
         <>
           <Link href="/" aria-label="Bhavano — home" className="flex items-center shrink-0">
@@ -119,7 +154,9 @@ export function Header({
         />
       }
     >
-      <div className="bg-green trellis-band text-on-green text-[13px] py-1.5 border-b border-[color:var(--gold)]/30">
+      {/* Not on phones: For Owners, Tools, Plans and Help are all in the drawer there, and this bar
+        * cost a line of the first screen. Still in the HTML (display:none). */}
+      <div className="max-sm:hidden bg-green trellis-band text-on-green text-[13px] py-1.5 border-b border-[color:var(--gold)]/30">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 sm:gap-0">
           {/* Hidden on phones, where it cost a whole line of a small screen to say something a
             * visitor who just tapped an ad does not need. Deliberately `hidden` rather than
@@ -170,7 +207,9 @@ export function Header({
           * desktop and phone differ only in what each row holds, not in how it is built. The
           * original single row summed to roughly twice a 360px viewport and pushed the page into
           * horizontal scroll, which is what made everything else look misaligned. */}
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+        {/* Hidden on phones, where MobileHeaderCollapse's one-row header replaces both rows. Hidden,
+          * not removed: HeaderAuthButtons also mounts the session keep-alive and guest-save sync. */}
+        <div className="max-sm:hidden max-w-[1280px] mx-auto px-4 sm:px-8">
           {/* On a 360px phone the Google Play icon, Messages icon and account name are all on this row
             * too. The logo side is the one that gives way (the wordmark truncates) and the theme button is
             * shrink-0, so the button can never be pushed past the screen edge and clipped. */}
@@ -210,8 +249,7 @@ export function Header({
               * icon (no room beside the city picker and Post-ad button) that expands to cover
               * this row on tap — see MobileInlineSearch, which needs this row's `relative` above
               * to position itself over it. */}
-            <div className="hidden sm:block flex-1 min-w-0">{searchBarElement}</div>
-            <MobileInlineSearch>{searchBarElement}</MobileInlineSearch>
+            <div className="flex-1 min-w-0">{searchBarElement}</div>
             {/* One element at every size now, since it sits on this row in both layouts — only
               * the label shortens. */}
             {/* Filled rather than outlined. It is the action the ad campaigns pay for and the
@@ -241,5 +279,6 @@ export function Header({
         </div>
       </header>
     </MobileHeaderCollapse>
+    </UnreadCountProvider>
   );
 }

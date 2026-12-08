@@ -1,5 +1,8 @@
 # Mobile collapsing header + colourful header bands
 
+> **2026-12-08:** on phones the full header is now one 56px row (☰ logo city 🔍 Post ad) and the drawer opens from it
+> too; see [responsive-layout-space-use.md](responsive-layout-space-use.md), phase 2. The collapse below still applies.
+
 Status: **v1 shipped** — colour bands + a working mobile collapse. Refinements still open
 (the height snap, nested drawer polish, tests, per-route pinned tabs) — see the checklist at
 the end.

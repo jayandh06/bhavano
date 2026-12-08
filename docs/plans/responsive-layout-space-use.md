@@ -1,7 +1,7 @@
 # Desktop and mobile web layout: using the space better
 
 Status: **Phases 1 (PR #242) and 3 (PR #245) deployed to India and US on 2026-12-08, image `sha-9320965e`.**
-Phases 2, 4, 5, 6 are proposals. See "Phase 1 results" and "Phase 3 results".
+Phase 2 built 2026-12-08 (PR open, not deployed). Phases 4, 5, 6 are proposals. See "Phase 1 results", "Phase 2 results" and "Phase 3 results".
 
 Deploy note: master at the time also had #243 (owner channel off switches), which needs a bff migration
 first, so the web image was built from branch `deploy/responsive-layout-web` = master before #243
@@ -162,6 +162,32 @@ Measured on `/bengaluru/buy/apartment`:
 
 Not verified: Lighthouse/PSI and CLS in production (do after deploy); the US stack; dark mode visually.
 Typecheck, lint and web unit tests (396) pass.
+
+## Phase 2 results (2026-12-08, local against the live India API)
+
+What changed (phones, < 640px; tablet and desktop unchanged):
+- **One-row header** (56px): ☰, logo (flag on its corner), compact city chip, search icon (expands
+  over the row, `MobileInlineSearch`), Messages icon with unread badge when signed in, Post ad. It
+  is rendered by `MobileHeaderCollapse` from Header's new `phoneRow`. The utility bar and both header
+  rows are `max-sm:hidden` (still in the HTML; `HeaderAuthButtons` keeps mounting the session
+  keep-alive and guest-save sync). Category tabs stay as the second band.
+- **Drawer** now opens from the top row as well as the collapsed bar: moved out of the fixed bar,
+  full height with its own header and ✕, `role="dialog"`. It already held city, Login, the
+  categories, Tools, Blog, Plans, Requirements, For Owners, Help and the theme toggle.
+- **`UnreadCountProvider`** moved from `HeaderAuthButtons` up to `Header`, so the phone row and the
+  desktop row share one count and one socket.
+- **`LocationPicker compact`**: 40px tall, no caret, name truncates.
+- **H1** 22px on phones on browse pages and `/?…` (26px from sm). The homepage hero H1 is unchanged.
+- **Filters / count / Sort row** is `sticky` under the 52px collapsed bar on phones (browse pages).
+  `FilterPanel` scrolls itself into view when opened from the pinned row. **Differs from the plan:**
+  the existing row is pinned as is, not split into separate Area / BHK / Price chips.
+- **Not done: app strip timing** ("Open app" after the first screen). Left for a decision
+  (open question 3).
+
+Measured on `/bengaluru/buy/apartment` at 375×812: first card top **296 px** (424 after phase 1,
+506 before); no layout-shift entries on load, while scrolling, opening Filters from the pinned row,
+or opening the drawer; no horizontal overflow; desktop header still 165px with CLS 0. Not checked:
+signed-in phone row (Messages badge), a 320px-wide phone, the US stack, dark mode.
 
 ## Phase 3 results (2026-12-08, local against the live India API)
 

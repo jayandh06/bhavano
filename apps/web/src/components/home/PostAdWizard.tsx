@@ -341,6 +341,9 @@ function reportLoginRequired(step: Step) {
  * request after the fact silently dropped on a network blip / blocker / backgrounding, which is
  * exactly what a "did the post actually finish" signal cannot afford to miss.
  */
+/** An on-screen keyboard takes far more than this share of a phone's height; browser bars coming and going take less. */
+const KEYBOARD_CLOSED_RATIO = 0.85;
+
 const STEP_SYNTHETIC_PATH: Record<Step, string | null> = {
   category: "/post/category",
   transactionType: "/post/transaction-type",
@@ -2001,6 +2004,20 @@ export function PostAdWizard({
   function onDetailsBlur(event: { target: EventTarget | null }) {
     if (isTextEntry(event.target)) setTypingInDetails(false);
   }
+  // Closing the keyboard on Android (back gesture, the keyboard's hide key) leaves the text box focused, so no blur
+  // comes and the bottom bar stayed hidden with Preview in it: a seller on 8 Dec 2026 finished the form and never found
+  // the button. The visible viewport growing back to the window's height means the keyboard is down, so show the bar.
+  useEffect(() => {
+    if (!typingInDetails) return;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const onResize = () => {
+      // height * scale cancels pinch zoom, which shrinks the visual viewport without any keyboard.
+      if (viewport.height * viewport.scale >= window.innerHeight * KEYBOARD_CLOSED_RATIO) setTypingInDetails(false);
+    };
+    viewport.addEventListener("resize", onResize);
+    return () => viewport.removeEventListener("resize", onResize);
+  }, [typingInDetails]);
 
   function onPinMethod(method: PinSetMethod) {
     lastTouchedRef.current = "location";
