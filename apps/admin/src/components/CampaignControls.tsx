@@ -88,7 +88,7 @@ Only do this if the messages were NOT delivered (check the MSG91 delivery report
         <button onClick={onPreview} disabled={pending !== null} style={btn("var(--text-soft)")}>
           {pending === "preview" ? "Checking…" : "Preview"}
         </button>
-        <button onClick={onToggleDryRun} disabled={pending !== null} style={btn(campaign.dryRun ? "#b3413a" : "var(--muted)")}>
+        <button onClick={onToggleDryRun} disabled={pending !== null} style={btn(campaign.dryRun ? "var(--danger)" : "var(--muted)")}>
           {pending === "dryRun" ? "…" : campaign.dryRun ? "Dry run: on" : "Dry run: off"}
         </button>
         {canActivate ? (
@@ -104,7 +104,7 @@ Only do this if the messages were NOT delivered (check the MSG91 delivery report
           {pending === "run" ? "Running…" : "Run now"}
         </button>
         {campaign.stats.sent > 0 && (
-          <button onClick={onReset} disabled={pending !== null} style={btn("#b3413a")} title="Use only if the messages were not delivered">
+          <button onClick={onReset} disabled={pending !== null} style={btn("var(--danger)")} title="Use only if the messages were not delivered">
             {pending === "reset" ? "Resetting…" : "Reset last run"}
           </button>
         )}
@@ -143,7 +143,7 @@ Only do this if the messages were NOT delivered (check the MSG91 delivery report
       )}
 
       {runSummary && <span style={{ fontSize: 11.5, color: "var(--green)" }}>{runSummary}</span>}
-      {error && <span style={{ fontSize: 11, color: "#b3413a", maxWidth: 320, textAlign: "right" }}>{error}</span>}
+      {error && <span style={{ fontSize: 11, color: "var(--danger)", maxWidth: 320, textAlign: "right" }}>{error}</span>}
     </div>
   );
 }

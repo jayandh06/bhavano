@@ -23,6 +23,7 @@ import {
   claimListing,
   createAssistedListing,
   createListing,
+  savePreviewListing,
   releasePostedConfirmation,
   searchUsersAsAdmin,
   deleteListingVideo,
@@ -55,6 +56,18 @@ export type CreateListingResult =
 // Doesn't redirect on success — PostAdWizard shows a boost-benefits step first, so the client
 // decides when to navigate to the listing, not the server action.
 export async function createListingAction(input: CreateListingInput): Promise<CreateListingResult> {
+  return submitListing(input, createListing);
+}
+
+/** Saves the ad when its seller reaches Preview; createListingAction with the same id posts it. */
+export async function savePreviewListingAction(input: CreateListingInput): Promise<CreateListingResult> {
+  return submitListing(input, savePreviewListing);
+}
+
+async function submitListing(
+  input: CreateListingInput,
+  send: (input: CreateListingInput, accessToken: string) => Promise<ListingDetailDto>,
+): Promise<CreateListingResult> {
   const session = await auth();
   if (!session || !isAccessTokenValid(session.accessToken)) {
     return { success: false, error: NEEDS_LOGIN_ERROR };
@@ -66,7 +79,7 @@ export async function createListingAction(input: CreateListingInput): Promise<Cr
   const sessionId = (await cookies()).get(cookieName("bhavano_sid"))?.value;
 
   try {
-    const listing = await createListing({ ...input, sessionId }, session.accessToken);
+    const listing = await send({ ...input, sessionId }, session.accessToken);
     return { success: true, listing };
   } catch (error) {
     if (error instanceof ListingSlotCapError) {

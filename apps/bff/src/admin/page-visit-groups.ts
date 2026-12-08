@@ -1,4 +1,6 @@
 import type { PageVisitDto, PageVisitHighlights, PageVisitSessionLogin } from '@bhavano/types';
+import { dayInZone } from '@bhavano/types/zonedTime';
+import { MARKET_TIME_ZONE } from '../market/market-config';
 
 /** How many of the newest matching visits "Group by user" looks at. Grouping happens in memory so pagination can count users
  * rather than sessions; the cap keeps a wide date range cheap, and the page says when it applied. */
@@ -31,20 +33,18 @@ export function groupVisitsByUser(visits: ScannedVisit[]): VisitGroup[] {
   return [...groups.values()];
 }
 
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-
-/** The IST calendar day (`YYYY-MM-DD`) of an instant. India has no daylight saving, so a fixed offset is exact. */
-export function istDay(at: Date): string {
-  return new Date(at.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+/** The calendar day (`YYYY-MM-DD`) of an instant in the market's zone: IST for India, Eastern (EST/EDT) for the US. */
+export function marketDay(at: Date, timeZone: string = MARKET_TIME_ZONE): string {
+  return dayInZone(at, timeZone);
 }
 
-/** Like `groupVisitsByUser`, but one group per account per IST day the session *started* on, so a user active on three days
+/** Like `groupVisitsByUser`, but one group per account per market-zone day the session *started* on, so a user active on three days
  * gets three rows. A session that runs past midnight stays whole on its start day. Visits nobody logged in on stay one row each
  * and are never merged (no identity to merge on). Same order contract: `visits` newest activity first. */
 export function groupVisitsByUserDay(visits: ScannedVisit[]): VisitGroup[] {
   const groups = new Map<string, VisitGroup>();
   for (const v of visits) {
-    const key = v.userId ? `${v.userId}:${istDay(v.createdAt ?? new Date(0))}` : `visit:${v.id}`;
+    const key = v.userId ? `${v.userId}:${marketDay(v.createdAt ?? new Date(0))}` : `visit:${v.id}`;
     const group = groups.get(key);
     if (group) group.ids.push(v.id);
     else groups.set(key, { key, ids: [v.id] });

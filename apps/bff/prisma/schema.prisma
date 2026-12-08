@@ -558,6 +558,10 @@ model User {
   mergedIntoUserId            String?
   mergedInto                  User?                      @relation("UserMerge", fields: [mergedIntoUserId], references: [id])
   mergedFrom                  User[]                     @relation("UserMerge")
+  /// "View as user" sessions this staff member started, and the ones started on this account.
+  /// See docs/plans/admin-view-as-user.md.
+  impersonationsStarted       ImpersonationSession[]     @relation("ImpersonationAdmin")
+  impersonationsReceived      ImpersonationSession[]     @relation("ImpersonationTarget")
   mergedAt                    DateTime?
   /**
    * phone/email/googleId are @unique, so a retained row would keep holding the identifiers the
@@ -707,6 +711,9 @@ model Listing {
   /// post-ad-funnel-step-tracking-and-entry-attribution.md's note on this gap. Null for
   /// outreach/admin-created listings, which have no browser/app session at all.
   createSessionId      String?
+  /// True while the ad has only been saved from the Preview step: publishState is pending_checkout, but the seller has
+  /// not asked to post it. Such an ad takes no listing slot. Cleared when they post, pay, or it goes live.
+  previewOnly          Boolean                  @default(false)
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   expiresAt            DateTime
@@ -1078,6 +1085,38 @@ model OtpChallenge {
   createdAt DateTime @default(now())
 
   @@index([phone])
+}
+
+/**
+ * One "View as user" session: a staff member looking at the web site or app exactly as this user
+ * sees it, read-only. It starts as a one-time handoff code (stored hashed, valid 2 minutes) that the
+ * web site or app swaps for a 60-minute token carrying `sid` = this row's id; the auth guards check
+ * the row on every request, so ending it here ends the token. Doubles as the audit record of who
+ * viewed whose account, when and why. See docs/plans/admin-view-as-user.md.
+ */
+model ImpersonationSession {
+  id               String    @id @default(cuid())
+  adminId          String
+  admin            User      @relation("ImpersonationAdmin", fields: [adminId], references: [id], onDelete: Cascade)
+  targetUserId     String
+  targetUser       User      @relation("ImpersonationTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  reason           String
+  /// "web" or "app": where staff said they would open it.
+  platform         String
+  /// sha256 of the handoff code; nulled once it has been exchanged, so it works only once.
+  handoffCodeHash  String?   @unique
+  handoffExpiresAt DateTime
+  /// When the code was exchanged for a token; null while it is still unused.
+  startedAt        DateTime?
+  /// The token's own expiry (startedAt + 60 minutes).
+  expiresAt        DateTime?
+  endedAt          DateTime?
+  /// Who ended it early: "viewer" (End in the banner) or "admin" (from the admin site).
+  endedBy          String?
+  createdAt        DateTime  @default(now())
+
+  @@index([targetUserId, createdAt])
+  @@index([adminId, createdAt])
 }
 
 model LoginEvent {
@@ -1766,6 +1805,9 @@ model OwnerAlertPreference {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Always all four of push / whatsapp / sms / email, first = tried first (normalizeOwnerAlertOrder in @bhavano/types/ownerAlerts).
   channels  String[]
+  /// Channels the owner switched off (whatsapp / sms / email): never used for alerts and reminders about their ads, whatever the order says.
+  /// Account messages (login codes, receipts, moderation) are not affected. See docs/plans/owner-channel-off-switches.md.
+  offChannels String[] @default([])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

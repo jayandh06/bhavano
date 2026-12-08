@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import type { ListingOwnerDto, SendWelcomeResponseDto, WelcomeChannel } from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { deleteUser, grantAgentPro, mergeUsers, searchUsers, sendWelcome, setReraVerified } from "@/lib/bff";
+import { deleteUser, endImpersonation, grantAgentPro, mergeUsers, searchUsers, sendWelcome, setReraVerified, startImpersonation } from "@/lib/bff";
+import { adminMarket } from "@/lib/market";
+import { publicSiteUrl } from "@/lib/pageTrail";
 
 export type ActionResult = { success: true } | { success: false; error: string };
 
@@ -82,5 +84,34 @@ export async function sendWelcomeAction(
     return result;
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to send welcome" };
+  }
+}
+
+/** "View as user" on the website: returns the address to open in a new tab. The one-time code
+ * rides in the URL fragment, which browsers never send to a server, so it stays out of access
+ * logs and Referer headers; it is useless after one use or two minutes anyway. See
+ * docs/plans/admin-view-as-user.md. */
+export async function startViewAsUserAction(
+  userId: string,
+  reason: string,
+): Promise<{ success: true; url: string } | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const { code } = await startImpersonation(accessToken, userId, { reason, platform: "web" });
+    revalidatePath(`/users/${userId}`);
+    return { success: true, url: `${publicSiteUrl("/impersonate", adminMarket().id)}#code=${encodeURIComponent(code)}` };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not start viewing as this user" };
+  }
+}
+
+export async function endViewAsUserAction(userId: string, sessionId: string): Promise<ActionResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    await endImpersonation(accessToken, sessionId);
+    revalidatePath(`/users/${userId}`);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not end the session" };
   }
 }

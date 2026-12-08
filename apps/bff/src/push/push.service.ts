@@ -193,13 +193,13 @@ export class PushService {
       listingTitle: string;
       interestedName: string;
       imageUrl?: string;
-      /** The owner can see this person's number free in My listings (Featured ad, Seeker contact on): say so. */
-      canCall?: boolean;
+      /** This person's number, set only when the owner may see it free (Featured ad or Agent Pro, Seeker contact on, person shareable). */
+      phone?: string | null;
     },
   ): Promise<boolean> {
     return this.sendToUser(recipientId, {
       title: params.listingTitle,
-      body: `👀 ${params.interestedName} viewed your ad${params.canCall ? ' · open My listings to call them' : ''}`,
+      body: `👀 ${params.interestedName} viewed your ad${params.phone ? ` · call ${params.phone}` : ''}`,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
       priority: 'high',
       interruptionLevel: 'active',
@@ -243,11 +243,13 @@ export class PushService {
       listingTitle: string;
       likerName: string;
       imageUrl?: string;
+      /** Same rule as `notifyListingInterest`'s `phone`. */
+      phone?: string | null;
     },
   ): Promise<boolean> {
     return this.sendToUser(recipientId, {
       title: params.listingTitle,
-      body: `❤️ ${params.likerName} favourited your ad`,
+      body: `❤️ ${params.likerName} favourited your ad${params.phone ? ` · call ${params.phone}` : ''}`,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
       priority: 'high',
       interruptionLevel: 'active',
@@ -314,10 +316,13 @@ export class PushService {
     recipientId: string,
     listingTitle: string,
     listingId: string,
+    previewOnly = false,
+    stage: 1 | 2 | 3 = 1,
   ): Promise<void> {
+    const { title, body } = pendingCheckoutPushCopy(listingTitle, previewOnly, stage);
     await this.sendToUser(recipientId, {
-      title: 'Complete payment to publish',
-      body: `"${listingTitle}" isn't live yet — finish posting it.`,
+      title,
+      body,
       channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
       priority: 'default',
       interruptionLevel: 'active',
@@ -462,4 +467,24 @@ export class PushService {
       return false;
     }
   }
+}
+
+/** Push copy per reminder stage — see docs/plans/unpublished-preview-reminder-sequence.md. */
+export function pendingCheckoutPushCopy(
+  listingTitle: string,
+  previewOnly: boolean,
+  stage: 1 | 2 | 3,
+): { title: string; body: string } {
+  if (stage === 2) {
+    return previewOnly
+      ? { title: 'Your ad is still waiting', body: `"${listingTitle}" is saved. Featured is optional — post it now.` }
+      : { title: 'Your ad is waiting to go live', body: `Payment for "${listingTitle}" wasn't completed. Try UPI, card or net banking.` };
+  }
+  if (stage === 3) {
+    return { title: 'Last reminder', body: `"${listingTitle}" still isn't live. Finish posting in a minute, or ask us to help.` };
+  }
+  return {
+    title: previewOnly ? 'Finish posting your ad' : 'Complete payment to publish',
+    body: `"${listingTitle}" isn't live yet — finish posting it.`,
+  };
 }

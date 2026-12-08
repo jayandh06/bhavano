@@ -53,7 +53,7 @@ export function AdminTestScenarios({
         </button>
       </div>
       {error && (
-        <p className="m-0 mt-2 text-[12px] font-bold text-[#b3413a]" role="alert">
+        <p className="m-0 mt-2 text-[12px] font-bold text-danger" role="alert">
           {error}
         </p>
       )}

@@ -214,7 +214,7 @@ export function AreaOverviewEditor({
             type="button"
             onClick={() => changeStatus("published", "Published. It appears on the site within about an hour.")}
             disabled={busy || problems.length > 0 || !allTicked}
-            style={{ ...buttonStyle, background: "var(--green)", color: "var(--on-green, #fff)", borderColor: "var(--green)" }}
+            style={{ ...buttonStyle, background: "var(--green-fill)", color: "var(--on-green)", borderColor: "var(--green-fill)" }}
           >
             Approve and publish
           </button>

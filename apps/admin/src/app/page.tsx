@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type {
   ListingCategory,
   ListingPublishState,
@@ -7,23 +8,24 @@ import type {
   TransactionType,
 } from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { AdminListingSort, fetchAdminListings, fetchAreas, fetchCities, fetchTestAdCount } from "@/lib/bff";
+import { AdminListingSort, fetchAdminListings, fetchAllCitiesCached, fetchAreas, fetchTestAdCount } from "@/lib/bff";
 import { buildPageHref, carriedValue, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
 import { bulkImportChoice, bulkImportQueryValue } from "@/lib/bulkImportFilter";
-import { daysAgoIST, istDayEnd, istDayStart, todayIST } from "@/lib/dateRangeDefaults";
+import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
 import { AdminListingsTable } from "@/components/AdminListingsTable";
 import { RemoveTestAds } from "@/components/RemoveTestAds";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 
-type FilterTab = "needsReview" | "flagged" | "awaitingClaim" | "scheduled" | "all";
+type FilterTab = "needsReview" | "flagged" | "awaitingClaim" | "awaitingPayment" | "scheduled" | "all";
 
 const TABS: { value: FilterTab; label: string }[] = [
   { value: "needsReview", label: "Needs review" },
   { value: "flagged", label: "Flagged" },
   { value: "awaitingClaim", label: "Awaiting claim" },
+  { value: "awaitingPayment", label: "Awaiting payment" },
   { value: "scheduled", label: "Going live" },
   { value: "all", label: "All listings" },
 ];
@@ -36,6 +38,8 @@ function tabToQuery(tab: FilterTab): {
   if (tab === "needsReview") return { adminReviewed: false };
   if (tab === "flagged") return { moderationState: "flagged" };
   if (tab === "awaitingClaim") return { publishState: "awaiting_claim" };
+  // Unpaid ads, and ads their seller saw on Preview but never posted. Nothing deletes them; an admin decides.
+  if (tab === "awaitingPayment") return { publishState: "pending_checkout" };
   // Free ads held off the site until their Posted confirmation time (Settings -> Posted confirmation).
   if (tab === "scheduled") return { publishState: "scheduled" };
   return {};
@@ -68,10 +72,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // confirmed with the user that this applies to Listings too, so the moderation queue defaults
   // to "created today" rather than unbounded history. Doesn't redirect the URL to show it.
   // Awaiting claim is a short list (unclaimed ads are deleted after 14 days) that staff need in
-  // full, so it gets no default window. Neither do the ads that are about to go live.
-  const noDefaultWindow = tab === "awaitingClaim" || tab === "scheduled";
-  const createdFrom = str(sp.createdFrom) ?? (noDefaultWindow ? undefined : daysAgoIST(1));
-  const createdTo = str(sp.createdTo) ?? (noDefaultWindow ? undefined : todayIST());
+  // full, so it gets no default window. Neither do unpaid ads or the ones that are about to go live.
+  const noDefaultWindow = tab === "awaitingClaim" || tab === "awaitingPayment" || tab === "scheduled";
+  const createdFrom = str(sp.createdFrom) ?? (noDefaultWindow ? undefined : marketDaysAgo(1));
+  const createdTo = str(sp.createdTo) ?? (noDefaultWindow ? undefined : marketToday());
   const updatedFrom = str(sp.updatedFrom);
   const updatedTo = str(sp.updatedTo);
   // Bulk imports are hidden unless the admin chose otherwise (see lib/bulkImportFilter.ts).
@@ -88,7 +92,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const currentPage = parsePage(str(sp.page));
   const limit = parsePageSize(str(sp.limit));
 
-  const [result, cities, areas, testAdCount] = await Promise.all([
+  const [result, allCities, areas] = await Promise.all([
     fetchAdminListings(accessToken, {
       ...tabToQuery(tab),
       bulkImport,
@@ -100,7 +104,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       cityId,
       areaId,
       userId,
-      // Widened to full IST-day instants here, same as page-visits/page.tsx already does for
+      // Widened to full market-zone day instants here, same as page-visits/page.tsx already does for
       // from/to — the BFF does `new Date(createdFrom)` directly on whatever it's given, and a
       // bare "YYYY-MM-DD" parses as UTC midnight. For a single-day range (the "1 day" preset
       // sends the *same* date string for both ends) that made gte and lte the exact same instant
@@ -108,19 +112,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       // millisecond, i.e. none. createdFrom/createdTo (the bare strings) stay as they are for the
       // <input> defaultValue and DateRangeFilter's preset-matching, which both need the
       // unwidened YYYY-MM-DD form.
-      createdFrom: istDayStart(createdFrom),
-      createdTo: istDayEnd(createdTo),
-      updatedFrom: istDayStart(updatedFrom),
-      updatedTo: istDayEnd(updatedTo),
+      createdFrom: marketDayStart(createdFrom),
+      createdTo: marketDayEnd(createdTo),
+      updatedFrom: marketDayStart(updatedFrom),
+      updatedTo: marketDayEnd(updatedTo),
       sort,
       offset: (currentPage - 1) * limit,
       limit,
     }),
-    fetchCities(undefined, true),
+    fetchAllCitiesCached(),
     cityId ? fetchAreas(cityId, undefined, true) : Promise.resolve([]),
-    // Never lets a failed count break the moderation queue.
-    fetchTestAdCount(accessToken).catch(() => 0),
   ]);
+  // The table only needs id and name, and its props are serialized into every render's payload:
+  // the full objects were ~100 KB per load. See docs/plans/admin-slow-load-investigation.md.
+  const cities = allCities.map(({ id, name }) => ({ id, name }));
   const totalPages = Math.max(1, Math.ceil(result.total / limit));
 
   return (
@@ -128,7 +133,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div style={{ maxWidth: 1280, margin: "0 auto", padding: "32px 24px" }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 24px" }}>Listing moderation</h1>
 
-        <RemoveTestAds count={testAdCount} />
+        {/* Streams in on its own: the count is a query over the listings table that the queue
+          * itself never needs to wait for. */}
+        <Suspense fallback={null}>
+          <TestAdsBanner accessToken={accessToken} />
+        </Suspense>
 
         <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
           {/* prefetch={false} — same reasoning as SortableHeader.tsx/Pagination.tsx: all three
@@ -159,7 +168,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           * column-header filters submit together via the single "Apply filters" button. A second
           * "Go" submit in the table used to fight this — changing a column filter and then hitting
           * Apply would drop whatever the other form owned, and vice versa. */}
-        <form method="get" id="moderation-filters">
+        <form method="get" autoComplete="off" id="moderation-filters">
           <div
             style={{
               display: "flex",
@@ -245,6 +254,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   );
 }
 
+async function TestAdsBanner({ accessToken }: { accessToken: string }) {
+  // Never lets a failed count break the moderation queue.
+  const count = await fetchTestAdCount(accessToken).catch(() => 0);
+  return <RemoveTestAds count={count} />;
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
@@ -264,7 +279,7 @@ const dateInputStyle: React.CSSProperties = {
 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

@@ -24,6 +24,7 @@ import type {
   AgentStorefrontDto,
   Area,
   AuthSession,
+  ImpersonationExchangeResponse,
   BoostPricingPreviewDto,
   City,
   ClaimSource,
@@ -49,6 +50,7 @@ import type {
   ListingDetailDto,
   ListingMetaDto,
   ListingSitemapEntry,
+  NearbyListingsDto,
   ListingsPage,
   MessageDto,
   MyReferralsDto,
@@ -252,6 +254,18 @@ export function fetchListings(query: ListingsQuery, accessToken?: string): Promi
   return accessToken
     ? authedBffFetch(accessToken, path, { cache: "no-store" })
     : bffFetch<ListingsPage>(path, { cache: "no-store" });
+}
+
+/** Listings around an area. A failure (an older BFF included) just means no nearby block, never a broken page. */
+export async function fetchNearbyListings(areaId: string, accessToken?: string): Promise<NearbyListingsDto | null> {
+  const path = `/listings/nearby?areaId=${encodeURIComponent(areaId)}`;
+  try {
+    return await (accessToken
+      ? authedBffFetch<NearbyListingsDto>(accessToken, path, { cache: "no-store" })
+      : bffFetch<NearbyListingsDto>(path, { next: { revalidate: 600 } }));
+  } catch {
+    return null;
+  }
 }
 
 export function fetchListingsSitemap(): Promise<ListingSitemapEntry[]> {
@@ -522,6 +536,11 @@ export function createListing(input: CreateListingInput, accessToken?: string): 
   return accessToken ? authedBffFetch(accessToken, "/listings", init) : bffFetch<ListingDetailDto>("/listings", init);
 }
 
+/** The seller reached the Preview step: save the ad, hidden, until they post it. A server without this route answers 404. */
+export function savePreviewListing(input: CreateListingInput, accessToken: string): Promise<ListingDetailDto> {
+  return authedBffFetch(accessToken, "/listings/preview", { method: "POST", body: JSON.stringify(input) });
+}
+
 /** The wizard reached the live screen: send the held-back "your ad is posted" message now. */
 export function releasePostedConfirmation(accessToken: string, listingId: string): Promise<{ success: true }> {
   return authedBffFetch(accessToken, `/listings/${listingId}/posted-confirmation`, { method: "POST" });
@@ -557,6 +576,11 @@ export function fetchSellerAttention(accessToken: string): Promise<SellerAttenti
 
 export function fetchMyListing(accessToken: string, listingId: string): Promise<ListingDetailDto> {
   return authedBffFetch(accessToken, `/users/me/listings/${listingId}`, { cache: "no-store" });
+}
+
+/** The on/off switches only; the stored order is kept. See docs/plans/owner-channel-off-switches.md. */
+export function saveAlertOffChannels(accessToken: string, offChannels: OwnerAlertChannel[]): Promise<OwnerAlertPreferenceDto> {
+  return authedBffFetch(accessToken, "/users/me/alert-preferences", { method: "PUT", body: JSON.stringify({ offChannels }) });
 }
 
 export function fetchContactRevealBalance(accessToken: string): Promise<ContactRevealBalanceDto> {
@@ -883,6 +907,17 @@ export function linkPhone(accessToken: string, phone: string, code: string): Pro
 /** A fresh BFF token for a still-valid one (see docs/plans/more-login-conversion.md). */
 export function refreshSession(accessToken: string): Promise<AuthSession> {
   return authedBffFetch(accessToken, "/auth/refresh", { method: "POST" });
+}
+
+/** "View as user": swaps the one-time code from the admin site for a read-only session as that
+ * user. See docs/plans/admin-view-as-user.md. */
+export function exchangeImpersonation(code: string): Promise<ImpersonationExchangeResponse> {
+  return bffFetch("/auth/impersonation/exchange", { method: "POST", body: JSON.stringify({ code }) });
+}
+
+/** "End" in the viewing banner. */
+export function endImpersonation(accessToken: string): Promise<{ success: true }> {
+  return authedBffFetch(accessToken, "/auth/impersonation/end", { method: "POST" });
 }
 
 /** No server-side session to end — this only exists so the BFF gets a logout signal to log

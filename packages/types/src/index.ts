@@ -172,6 +172,11 @@ export interface ListingCardDto {
    * badge. Deliberately not the full `videos[]` array here (see ListingDetailDto.videos) since
    * browse pages render 20+ cards and none of them play video. See docs/plans/listing-video-uploads.md. */
   hasVideo: boolean;
+  /** Where the browse map (docs/plans/desktop-split-map-view.md) puts this listing. Never the
+   * seller's exact pin: their own pin offset by a fixed amount (up to ~150m, the same for every
+   * request, so it cannot be averaged back), or the area's centroid with `approximate: true` when no
+   * pin was dropped. Absent when neither exists. */
+  mapPoint?: { lat: number; lng: number; approximate: boolean };
   /** The poster's declared `User.sellerType` — drives the "Owner" / "Agent" label. Null when they
    * never answered (older accounts, bulk imports), which shows no label rather than a guess. */
   postedBy: SellerType | null;
@@ -236,6 +241,22 @@ export interface ListingsPage {
   featuredRail?: ListingCardDto[];
 }
 
+/** Listings around an area, for an area page with too few of its own. Distances are from the middle of the area, to the nearest half
+ * kilometre. See docs/plans/area-nearby-listings.md. */
+export interface NearbyListingsDto {
+  radiusKm: number;
+  /** Listings in other areas within `radiusKm`; the counts below are of these. */
+  total: number;
+  forSale: number;
+  forRent: number;
+  categories: { category: ListingCategory; count: number }[];
+  bedrooms: { bedrooms: number; count: number }[];
+  /** The closest few, nearest first. */
+  items: { listing: ListingCardDto; distanceKm: number }[];
+  /** Other areas with listings, nearest first. `listings` is everything live in that area. */
+  areas: { areaId: string; name: string; distanceKm: number; listings: number }[];
+}
+
 /** Minimal shape for sitemap.xml generation — every active, non-expired listing. */
 export interface ListingSitemapEntry {
   id: string;
@@ -276,6 +297,8 @@ export interface ListingDetailDto extends ListingCardDto {
   status: ListingStatus;
   /** `pending_checkout` and `scheduled` listings are owner-visible only until they go live. */
   publishState: ListingPublishState;
+  /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
+  previewOnly?: boolean;
   /** When the ad actually went live — null while `publishState` is `pending_checkout` or `scheduled`. */
   publishedAt: string | null;
   /** When a `scheduled` ad is due to go live (Posted confirmation time); null otherwise. */
@@ -873,6 +896,8 @@ export interface AdminListingRowDto {
   status: ListingStatus;
   /** Separate from `status` — `pending_checkout` means the ad is not buyer-visible yet. */
   publishState: ListingPublishState;
+  /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
+  previewOnly?: boolean;
   /** When a `scheduled` ad goes live (ISO); null for every other state. */
   publishAt?: string | null;
   moderationState: ModerationState;
@@ -1168,8 +1193,12 @@ export interface PageVisitHighlights {
   ad: "live" | "pipeline" | null;
   /** A listing from this session that was featured: `active` while the boost runs, `past` once it has lapsed. */
   featured: "active" | "past" | null;
-  /** The account has made at least one paid purchase, ever. */
+  /** The account has made at least one paid purchase, ever (before, during or after this session). */
   purchased: boolean;
+  /** One of the session's accounts started a checkout during this session that was paid: the purchase happened in this
+   * visit, not in another one. Payments carry no session id, so this matches by account and time, like requirements.
+   * Absent from a BFF older than the admin. */
+  purchasedInSession?: boolean;
   /** The account holds something paid right now: a running boost, instant alerts or an unexpired plan. */
   activePurchase: boolean;
   /** A requirement ("looking for ...") posted by an account in this session: `open` while it is still live (open or being
@@ -1201,6 +1230,65 @@ export interface PageVisitsPage {
   avgPageViewsPerSession: number | null;
   /** "Group by user" only: true when there were more matching visits than it looks at, so the oldest were left out. */
   groupedScanCapped?: boolean;
+}
+
+/** One value in a Page visits "top" list (source/medium, landing page, campaign) and how many matching sessions had it. */
+export interface PageVisitTopEntry {
+  /** What to put back in the filter to narrow to this entry (e.g. the campaign id, the landing path). */
+  value: string;
+  label: string;
+  sessions: number;
+}
+
+/** The figures above the admin Page visits table, for exactly the filters the table uses (`GET /admin/page-visits/summary`
+ * takes the same query). See docs/plans/admin-page-visits-v2-and-dark-theme.md, B1. */
+/** The headline figures of the Page visits summary, for one window. */
+export interface PageVisitPeriodCounts {
+  sessions: number;
+  loggedInSessions: number;
+  uniqueUsers: number;
+  highlights: PageVisitHighlightCounts;
+}
+
+/** `purchasedHere` is absent from a BFF older than the admin. */
+export interface PageVisitHighlightCounts {
+  ad: number;
+  featured: number;
+  requirement: number;
+  purchased: number;
+  purchasedHere?: number;
+  active: number;
+}
+
+export interface PageVisitSummaryDto {
+  /** The same figures for the same-length window just before the range (every other filter unchanged), with that
+   * window's bounds; null when the range is open-ended. A BFF older than the admin omits it. */
+  previous?: (PageVisitPeriodCounts & { from: string; to: string }) | null;
+  sessions: number;
+  /** Sessions with an account linked (Visit.userId). */
+  loggedInSessions: number;
+  /** Distinct accounts among those sessions. */
+  uniqueUsers: number;
+  /** Sessions matching each highlight rule (the same rules as the row colours), within the current filters. When a
+   * Highlights filter is already applied these are counted without it, so the other numbers stay visible. */
+  highlights: PageVisitHighlightCounts;
+  /** Top 5 each, most sessions first. Medium is joined to source ("google / cpc"); `value` is the source alone. */
+  topSources: PageVisitTopEntry[];
+  topLandingPaths: PageVisitTopEntry[];
+  topCampaigns: PageVisitTopEntry[];
+  /** Sessions per market-local calendar day (by last activity, like the date filter), oldest first, every day of the
+   * range present (zero when none). */
+  daily: PageVisitDailyPoint[];
+  /** True when the range had more sessions than the trend scans: `daily` then starts at the oldest complete day it saw. */
+  dailyCapped: boolean;
+}
+
+export interface PageVisitDailyPoint {
+  /** YYYY-MM-DD in the market's time zone. */
+  day: string;
+  sessions: number;
+  /** Of `sessions`, those with an account linked. */
+  loggedIn: number;
 }
 
 /** One page view within a session's trail — see the BFF's `PageView` model. */
@@ -1304,6 +1392,9 @@ export interface UserActivityDto {
     acquisitionCampaign: string | null;
     /** Their chosen alert channel order (see UserSummaryDto.alertChannels); null until chosen. */
     alertChannels: OwnerAlertChannel[] | null;
+    /** Channels they switched off for alerts and reminders about their ads (docs/plans/owner-channel-off-switches.md); empty when none.
+     * Absent from servers before 2026-12-08. */
+    offChannels?: OwnerAlertChannel[];
   };
   /** All listings currently associated with this owner, newest first. */
   ownedListings: AdminUserListingDto[];
@@ -2499,4 +2590,47 @@ export interface ClientErrorInput {
   /** Set only by a caller proxying through a server (web/admin's Server Actions) — see the BFF's
    * `CreateClientErrorDto.ip` for why. Mobile calls the BFF directly and never sets this. */
   ip?: string;
+}
+
+/** "View as user": staff seeing the web site or app exactly as one user does, read-only. See
+ * docs/plans/admin-view-as-user.md. */
+export type ImpersonationPlatform = "web" | "app";
+
+/** The `code` of the 403 a viewing session gets for anything but a read. */
+export const IMPERSONATION_READ_ONLY_CODE = "IMPERSONATION_READ_ONLY";
+
+/** Answer to `POST /admin/users/:id/impersonate`: a one-time code, valid ~2 minutes, that the web
+ * site or app exchanges for the session. Never the token itself, so nothing long-lived ends up in
+ * a URL, browser history or a photo of a QR code. */
+export interface StartImpersonationResponse {
+  sessionId: string;
+  code: string;
+  codeExpiresAt: string;
+}
+
+/** Answer to `POST /auth/impersonation/exchange`. */
+export interface ImpersonationExchangeResponse {
+  accessToken: string;
+  user: AuthUser;
+  sessionId: string;
+  /** The staff member viewing, for the banner. */
+  adminName: string | null;
+  expiresAt: string;
+}
+
+/** One row of the admin user page's "Viewed by staff" list. */
+export interface ImpersonationSessionDto {
+  id: string;
+  adminId: string;
+  adminName: string | null;
+  reason: string;
+  platform: ImpersonationPlatform;
+  createdAt: string;
+  /** Null while the handoff code has not been used. */
+  startedAt: string | null;
+  expiresAt: string | null;
+  endedAt: string | null;
+  endedBy: string | null;
+  /** Started, not ended, not expired. */
+  active: boolean;
 }

@@ -145,7 +145,7 @@ export function ListingInterestsPanel({
       {open && (
         <div className="mt-2 border border-border rounded-lg p-3 flex flex-col gap-2.5 bg-surface">
           {loading && <p className="m-0 text-[13px] text-muted">Loading…</p>}
-          {error && <p className="m-0 text-[13px] text-[#b3413a]">{error}</p>}
+          {error && <p className="m-0 text-[13px] text-danger">{error}</p>}
           {items && items.length === 0 && (
             <p className="m-0 text-[13px] text-muted">No interested buyers yet.</p>
           )}

@@ -39,7 +39,7 @@ function make(overrides: { user?: Record<string, unknown> | null } = {}) {
     { get: jest.fn().mockReturnValue('') } as unknown as ConfigService,
     {} as NotificationsService,
     { uploadClickConversion } as unknown as GoogleAdsConversionProvider,
-    { completePendingPublish, getMine } as unknown as ListingsService,
+    { completePendingPublish, getMine, markSubmitted: jest.fn() } as unknown as ListingsService,
     { getRedeemableCreditSummary: jest.fn().mockResolvedValue(null) } as unknown as ReferralsService,
     { reportSale: jest.fn(), recordRefund: jest.fn() } as never,
   );
@@ -252,6 +252,8 @@ describe('PaymentsService — cancelListingPublishCheckout', () => {
     const { service, prisma, completePendingPublish, getMine } = make();
     (prisma.listing.findUnique as jest.Mock).mockResolvedValue(PENDING_LISTING);
     getMine.mockResolvedValue({ id: 'l1', publishState: 'live' });
+    // No platform fee set: dropping the boost is free.
+    Object.assign(prisma, { platformFeeSetting: { findUnique: jest.fn().mockResolvedValue(null) } });
 
     const result = await service.cancelListingPublishCheckout('u1', 'l1');
 
@@ -261,6 +263,17 @@ describe('PaymentsService — cancelListingPublishCheckout', () => {
     });
     expect(completePendingPublish).toHaveBeenCalledWith('l1');
     expect(result).toEqual({ id: 'l1', publishState: 'live' });
+  });
+
+  it('never publishes past an unpaid platform fee', async () => {
+    const { service, prisma, completePendingPublish } = make();
+    (prisma.listing.findUnique as jest.Mock).mockResolvedValue({ ...PENDING_LISTING, category: 'apartment' });
+    const fee = { propertyListingFee: 50, coworkingPgStorageListingFee: 50, furnitureInteriorsListingFee: 0, allowLivePublishWithPendingPayment: false };
+    Object.assign(prisma, { platformFeeSetting: { findUnique: jest.fn().mockResolvedValue(fee) } });
+
+    await expect(service.cancelListingPublishCheckout('u1', 'l1')).rejects.toThrow('platform fee');
+    expect(prisma.payment.updateMany).not.toHaveBeenCalled();
+    expect(completePendingPublish).not.toHaveBeenCalled();
   });
 
   it('refuses a listing that does not belong to the caller', async () => {

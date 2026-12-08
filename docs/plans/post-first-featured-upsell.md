@@ -1,5 +1,7 @@
 # Post first (free), offer Featured on the confirmation screen
 
+> **Changed 2026-12-05** ([one screen](consolidate-fee-and-featured-placement.md)): the offer screen no longer opens after posting; it opens only from "Make it Featured".
+
 ## Status: success-screen change implemented (2026-10-20); the admin flag flip is a separate, deliberate step
 
 ## Problem

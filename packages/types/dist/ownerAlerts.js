@@ -1,6 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NO_FREE_AD_CHANNELS = exports.PAID_OWNER_ALERT_CHANNELS = exports.OWNER_ALERT_CHANNEL_LABELS = exports.DEFAULT_OWNER_ALERT_ORDER = exports.OWNER_ALERT_CHANNELS = void 0;
+exports.NO_FREE_AD_CHANNELS = exports.PAID_OWNER_ALERT_CHANNELS = exports.SWITCHABLE_OWNER_CHANNELS = exports.OWNER_ALERT_CHANNEL_LABELS = exports.DEFAULT_OWNER_ALERT_ORDER = exports.OWNER_ALERT_CHANNELS = void 0;
+exports.ownerAlertChannelsFor = ownerAlertChannelsFor;
+exports.switchableChannelsFor = switchableChannelsFor;
+exports.ownerAlertNoteFor = ownerAlertNoteFor;
+exports.normalizeOffChannels = normalizeOffChannels;
 exports.withPrimaryChannel = withPrimaryChannel;
 exports.normalizeOwnerAlertOrder = normalizeOwnerAlertOrder;
 exports.isPaidOwnerAlertChannel = isPaidOwnerAlertChannel;
@@ -18,6 +22,26 @@ exports.OWNER_ALERT_CHANNEL_LABELS = {
     sms: "SMS",
     email: "Email",
 };
+/** The channels an owner can switch off in Bhavano. App notifications are switched off in the phone's own settings, so they are not listed here.
+ * See docs/plans/owner-channel-off-switches.md. */
+exports.SWITCHABLE_OWNER_CHANNELS = ["whatsapp", "sms", "email"];
+/** The channels a market can alert on: all four where WhatsApp and SMS alerts exist (`MarketConfig.phoneAlerts`, India), else the app and email (US). */
+function ownerAlertChannelsFor(phoneAlerts) {
+    return phoneAlerts ? [...exports.OWNER_ALERT_CHANNELS] : exports.OWNER_ALERT_CHANNELS.filter((c) => !isPaidOwnerAlertChannel(c));
+}
+/** The on/off switches a market shows: WhatsApp, SMS and email where phone alerts exist, else email only. */
+function switchableChannelsFor(phoneAlerts) {
+    return exports.SWITCHABLE_OWNER_CHANNELS.filter((c) => phoneAlerts || !isPaidOwnerAlertChannel(c));
+}
+/** The card's one-line note: the paid-channel explanation where WhatsApp and SMS exist, a plain one elsewhere. */
+function ownerAlertNoteFor(phoneAlerts, freeAds = exports.NO_FREE_AD_CHANNELS) {
+    return phoneAlerts ? ownerAlertPricingNote(freeAds) : "App notifications and email are free.";
+}
+/** Keeps only switchable channel names, once each, in a fixed order. */
+function normalizeOffChannels(input) {
+    const wanted = new Set(input ?? []);
+    return exports.SWITCHABLE_OWNER_CHANNELS.filter((c) => wanted.has(c));
+}
 /** Puts `primary` first and keeps everyone else in the order they already had, so choosing a primary never scrambles the fallbacks. */
 function withPrimaryChannel(current, primary) {
     return [primary, ...normalizeOwnerAlertOrder(current).filter((c) => c !== primary)];
@@ -40,8 +64,8 @@ function isPaidOwnerAlertChannel(channel) {
 }
 /** The channel an alert about one ad actually goes out on: the first of the owner's order that can reach them and that this ad is allowed to use
  * (a paid channel only while the ad is Featured). Null when none can, which the Preview step treats as "choose or add one before posting". */
-function effectiveOwnerAlertChannel(order, available, featured, freeAds = exports.NO_FREE_AD_CHANNELS) {
-    return order.find((c) => available[c] && paidChannelOpen(c, featured, freeAds)) ?? null;
+function effectiveOwnerAlertChannel(order, available, featured, freeAds = exports.NO_FREE_AD_CHANNELS, off = []) {
+    return order.find((c) => available[c] && !off.includes(c) && paidChannelOpen(c, featured, freeAds)) ?? null;
 }
 exports.NO_FREE_AD_CHANNELS = { whatsapp: false, sms: false };
 /** Whether this channel may be used for an ad: always for the free ones; for WhatsApp / SMS when the ad is Featured or the admin opened it to all ads. */

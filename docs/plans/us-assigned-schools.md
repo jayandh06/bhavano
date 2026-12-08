@@ -154,7 +154,7 @@ committed `packages/types/dist`.
 - **Still to check:** an app already installed does not know these fields; confirm that editing a listing in it keeps the stored
   school names.
 - Done 2026-12-01: the US AI writer has its own instructions and its nearby-places lookup leaves out schools
-  (`docs/plans/ai-listing-copy-assist.md`). The US server still has no AI key, so the writer is switched off there.
+  (`docs/plans/ai-listing-copy-assist.md`). The US server got an AI key on 2026-12-03, so the writer is on there.
 - India: forms, pages and validation unchanged.
 - SEO: names appear in the server-rendered listing page only; no new routes, metadata, sitemap or robots changes. The US stays
   noindex until launch.

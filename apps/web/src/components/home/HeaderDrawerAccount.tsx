@@ -70,7 +70,7 @@ export function HeaderDrawerAccount({ userName, cityName }: { userName?: string 
       <button
         type="button"
         onClick={() => signOutAction()}
-        className={`${row} w-full border-0 bg-transparent cursor-pointer text-left text-[#b3413a] hover:text-[#b3413a]`}
+        className={`${row} w-full border-0 bg-transparent cursor-pointer text-left text-danger hover:text-danger`}
       >
         <Icon name="logout" /> Logout
       </button>

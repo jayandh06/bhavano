@@ -10,7 +10,7 @@ export function UsPrivacy() {
   const analytics = !!process.env.NEXT_PUBLIC_GTM_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="4 December 2026">
+    <StaticPageLayout title="Privacy Policy" updated="8 December 2026">
       <DraftNotice />
 
       <PageSection heading="Who we are">
@@ -74,7 +74,12 @@ export function UsPrivacy() {
           <li>to deliver messages between users and keep your saved listings and searches;</li>
           <li>to send you notices about your account, your listings and your messages;</li>
           <li>to understand how the Platform is used, to measure how well our advertising works, and to improve both;</li>
-          <li>to prevent fraud and abuse, to enforce our Terms and to meet legal obligations.</li>
+          <li>to prevent fraud and abuse, to enforce our Terms and to meet legal obligations;</li>
+          <li>
+            to look into a problem you report, or one we notice with your account: authorized Bhavano staff can view the
+            website as you see it, including your listings, messages, saved items and purchases. They can only look, not
+            change, send or buy anything as you, and we keep a record of who viewed your account, when and why.
+          </li>
         </ul>
       </PageSection>
 

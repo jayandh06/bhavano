@@ -1,5 +1,5 @@
 import { test, expect } from "./support/fixtures";
-import { DRAFT_TITLE, PHOTOS, fieldInput, seedPostAdDraft } from "./support/postAd";
+import { DRAFT_TITLE, PHOTOS, fieldInput, seedPostAdDraft, photoInput } from "./support/postAd";
 
 /** The browser Back button on the post-ad preview returns to the form, not to the page before
  * `/post`. The wizard's steps are component state, so before PostAdWizard gave the preview its own
@@ -21,7 +21,7 @@ test.describe("post-ad preview back button", () => {
     }).toPass({ timeout: 60_000 });
 
     await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
-    await page.locator('input[type="file"][accept^="image/"]').setInputFiles(PHOTOS);
+    await photoInput(page).setInputFiles(PHOTOS);
     // The seeded demo user has not said whether they are an owner or an agent, so the form asks.
     const owner = page.getByRole("button", { name: "Owner", exact: true });
     if (await owner.isVisible()) await owner.click();

@@ -20,14 +20,19 @@
 ## US prices to set in App Store Connect (website prices read 2026-11-30)
 | Product id (after `com.finfolia.bhavano.`) | US price |
 |---|---|
-| `boost.property.7d` / `15d` / `30d` | $5 / $10 / $10 |
-| `boost.other.7d` / `15d` / `30d` (storage) | $5 |
+| `boost.property.7d` / `15d` / `30d` | $10 / $20 / $30 |
+| `boost.other.7d` / `15d` / `30d` (storage) | $5 / $5 / $10 |
 | `plus.1m` / `6m` / `12m` | $5 / $10 / $15 |
 | `sellerslots.1m` | $5 |
 | `agentpro.1m` | $10 |
 | `credits.pack` | $5 |
 
 Instant Alerts on its own has no Apple product.
+
+**2026-12-05:** 30 days was doubled where it cost the same as 15 days. The US website prices and the two App Store
+products (`boost.property.30d` to $20, `boost.other.30d` to $10) were changed that day.
+
+**Later on 2026-12-05:** property Featured was raised to $10 / $20 / $30, website and App Store (see `pricing-review-2026-12.md`).
 
 ## To switch on
 1. **Done 2026-11-30:** all 12 products are available in the United States as well as India, at the US prices above. India stays
@@ -52,6 +57,11 @@ Instant Alerts on its own has no Apple product.
    buy each kind of product with a sandbox account; check a renewal and a refund reach the US server. Subscription prices
    are Apple's converted ones until 2026-12-02.
 6. For the release: submit a build with the US on for App Review (the United States is already in the app's availability).
+   - 2026-12-01: build **1.6.0 (24)** was made with `testflight-us` from master `4e320fa9` (blog, Commercial tab, AI writer hidden
+     where the server has none). It built; its TestFlight submission sat queued on EAS for over an hour (build 23's took
+     seconds) and then finished on its own overnight (EAS status 2026-12-02). Not yet seen in App Store Connect.
+   - 2026-12-03: build **1.6.0 (25)** (`testflight-us`, master `1dc89f09`: login switches, US WhatsApp sign-in) built; its submission was still
+     queued 26 minutes later. Android preview APK `bhavano-android-preview-29` built from the same commit.
 
 ## Check while testing
 - **Prices follow the Apple Account's country, not the app's country setting** (seen 2026-12-01: the US market selected, an
@@ -67,3 +77,8 @@ Instant Alerts on its own has no Apple product.
   (Featured, credits). Needs the owner's wording.
 - Linking from the US app to website payment (allowed on the US storefront under a court order that is still being argued) was not
   built.
+
+## Fixed 2026-12-03: US purchases asked a signed-in person to sign in
+`IosPurchaseBridge` (`app/_layout.tsx`) handed the sign-in to the purchase manager only when the app showed India, so every US iPhone purchase answered
+"Please sign in to complete this purchase" and no US Apple purchase ever reached the server. It now hands it over wherever the app sells through Apple
+(`iosPurchaseToken`, tested). Builds up to 1.6.0 (25) have the bug; a new build is needed.

@@ -89,6 +89,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
         <form
           method="get"
+          autoComplete="off"
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -251,7 +252,7 @@ const dateInputStyle: React.CSSProperties = {
 const numberInputStyle: React.CSSProperties = { ...textInputStyle, width: 130, minWidth: 110 };
 
 const applyButtonStyle: React.CSSProperties = {
-  background: "var(--green)",
+  background: "var(--green-fill)",
   color: "var(--on-green)",
   border: "none",
   borderRadius: 8,

@@ -20,20 +20,28 @@ function make() {
   const sendBoostPromotion = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-1' });
   const sendAdPostedConfirmation = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-2' });
   const sendPendingCheckoutReminder = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-3' });
+  const sendPreviewSavedReminder = jest.fn().mockResolvedValue({ sent: true, messageId: 'req-4' });
   const sendTemplate = jest.fn().mockResolvedValue(true);
   const publishListing = jest.fn().mockResolvedValue('page123_post456');
   const pushTokenFindFirst = jest.fn().mockResolvedValue(null);
   const notifyListingPostedReminderPush = jest.fn().mockResolvedValue(undefined);
   const notifyDailyActivityDigestPush = jest.fn().mockResolvedValue(undefined);
   const notifyPendingCheckoutReminderPush = jest.fn().mockResolvedValue(undefined);
+  // No row = nothing switched off.
+  const offChannelsFind = jest.fn().mockResolvedValue(null);
 
   const service = new NotificationsService(
     { send: emailSend } as unknown as EmailProvider,
     { sendTemplate } as unknown as WhatsappProvider,
-    { sendBoostPromotion, sendAdPostedConfirmation, sendPendingCheckoutReminder } as unknown as Msg91Provider,
+    {
+      sendBoostPromotion,
+      sendAdPostedConfirmation,
+      sendPendingCheckoutReminder,
+      sendPreviewSavedReminder,
+    } as unknown as Msg91Provider,
     { configured: true, publishListing } as unknown as FacebookProvider,
     { get: jest.fn().mockReturnValue('https://www.bhavano.com') } as unknown as ConfigService,
-    { pushToken: { findFirst: pushTokenFindFirst } } as unknown as PrismaService,
+    { pushToken: { findFirst: pushTokenFindFirst }, ownerAlertPreference: { findUnique: offChannelsFind } } as unknown as PrismaService,
     {
       notifyListingPostedReminder: notifyListingPostedReminderPush,
       notifyDailyActivityDigest: notifyDailyActivityDigestPush,
@@ -46,12 +54,14 @@ function make() {
     sendBoostPromotion,
     sendAdPostedConfirmation,
     sendPendingCheckoutReminder,
+    sendPreviewSavedReminder,
     sendTemplate,
     publishListing,
     pushTokenFindFirst,
     notifyListingPostedReminderPush,
     notifyDailyActivityDigestPush,
     notifyPendingCheckoutReminderPush,
+    offChannelsFind,
   };
 }
 
@@ -353,7 +363,7 @@ describe('NotificationsService.notifyPendingCheckoutReminder', () => {
     const channels = await service.notifyPendingCheckoutReminder('owner1', OWNER, 'Nice flat', 'listing1');
 
     expect(channels).toEqual([{ channel: 'push' }, { channel: 'email' }]);
-    expect(notifyPendingCheckoutReminderPush).toHaveBeenCalledWith('owner1', 'Nice flat', 'listing1');
+    expect(notifyPendingCheckoutReminderPush).toHaveBeenCalledWith('owner1', 'Nice flat', 'listing1', false, 1);
     expect(emailSend).toHaveBeenCalledTimes(1);
   });
 
@@ -409,6 +419,172 @@ describe('NotificationsService.notifyPendingCheckoutReminder', () => {
     const [to, , , options] = emailSend.mock.calls[0];
     expect(to).toBe('priya@example.com');
     expect(options).not.toHaveProperty('bcc');
+  });
+
+  describe('a Preview-only save (previewOnly)', () => {
+    it('sends the preview-saved WhatsApp to a phone-only seller, never the payment-reminder template', async () => {
+      const { service, sendPendingCheckoutReminder, sendPreviewSavedReminder } = make();
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner2',
+        PHONE_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
+      expect(sendPreviewSavedReminder).toHaveBeenCalledWith(
+        '+919876543210',
+        { name: 'Priya', title: 'Nice flat' },
+        'listing1',
+      );
+      expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
+    });
+
+    it('reports no channel when the preview-saved template is not configured, so the job retries', async () => {
+      const { service, sendPreviewSavedReminder } = make();
+      sendPreviewSavedReminder.mockResolvedValue({ sent: false, messageId: null });
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner2',
+        PHONE_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([]);
+    });
+
+    it('skips WhatsApp when the email already reached the seller', async () => {
+      const { service, sendPendingCheckoutReminder, sendPreviewSavedReminder } = make();
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner3',
+        BOTH_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'email' }]);
+      expect(sendPreviewSavedReminder).not.toHaveBeenCalled();
+      expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
+    });
+
+    it('skips WhatsApp when a push already went to the seller', async () => {
+      const { service, pushTokenFindFirst, sendPreviewSavedReminder } = make();
+      pushTokenFindFirst.mockResolvedValue({ id: 'token1' });
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner2',
+        PHONE_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'push' }]);
+      expect(sendPreviewSavedReminder).not.toHaveBeenCalled();
+    });
+
+    it('falls back to WhatsApp when the email send fails', async () => {
+      const { service, emailSend, sendPreviewSavedReminder } = make();
+      emailSend.mockResolvedValue(false);
+
+      const channels = await service.notifyPendingCheckoutReminder(
+        'owner3',
+        BOTH_OWNER,
+        'Nice flat',
+        'listing1',
+        true,
+      );
+
+      expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
+      expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe('NotificationsService.notifyPendingCheckoutReminder follow-ups (stage 2 and 3)', () => {
+  const BOTH_OWNER = { id: 'owner3', name: 'Priya', email: 'priya@example.com', phone: '+919876543210' };
+
+  it.each([
+    [true, 2, 'Featured is optional'],
+    [true, 3, 'last reminder'],
+    [false, 2, 'UPI, card and net banking'],
+    [false, 3, 'last reminder'],
+  ])('previewOnly=%s stage %s uses that stage email copy', async (previewOnly, stage, phrase) => {
+    const { service, emailSend } = make();
+    await service.notifyPendingCheckoutReminder('owner1', OWNER, 'Nice flat', 'listing1', previewOnly, stage as 2 | 3);
+    const [, , text] = emailSend.mock.calls[0];
+    expect(text).toContain(phrase);
+    expect(text).toContain('my-listings?openPublishCheckout=listing1');
+  });
+
+  it('the last reminder links to the post-it-for-you form', async () => {
+    const { service, emailSend } = make();
+    await service.notifyPendingCheckoutReminder('owner1', OWNER, 'Nice flat', 'listing1', true, 3);
+    const [, , text] = emailSend.mock.calls[0];
+    expect(text).toContain('/contact?topic=posting&help=post-for-me');
+  });
+
+  it('a payment-started follow-up skips WhatsApp when email reached the seller', async () => {
+    const { service, sendPendingCheckoutReminder } = make();
+    const channels = await service.notifyPendingCheckoutReminder('owner3', BOTH_OWNER, 'Nice flat', 'listing1', false, 2);
+    expect(channels).toEqual([{ channel: 'email' }]);
+    expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
+  });
+
+  it('a payment-started follow-up uses the approved WhatsApp template for a phone-only seller', async () => {
+    const { service, sendPendingCheckoutReminder } = make();
+    const channels = await service.notifyPendingCheckoutReminder('owner2', PHONE_OWNER, 'Nice flat', 'listing1', false, 3);
+    expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-3' }]);
+    expect(sendPendingCheckoutReminder).toHaveBeenCalledTimes(1);
+  });
+
+  it('a preview follow-up reuses preview_saved_reminder for a phone-only seller', async () => {
+    const { service, sendPreviewSavedReminder } = make();
+    const channels = await service.notifyPendingCheckoutReminder('owner2', PHONE_OWNER, 'Nice flat', 'listing1', true, 2);
+    expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
+    expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('NotificationsService owner on/off switches', () => {
+  const BOTH_OWNER = { id: 'owner3', name: 'Priya', email: 'priya@example.com', phone: '+919876543210' };
+
+  it('withChannelSwitches blanks the email and phone of switched-off channels only', async () => {
+    const { service, offChannelsFind } = make();
+    offChannelsFind.mockResolvedValue({ offChannels: ['email'] });
+    await expect(service.withChannelSwitches('owner3', BOTH_OWNER)).resolves.toEqual({ ...BOTH_OWNER, email: null });
+    offChannelsFind.mockResolvedValue({ offChannels: ['whatsapp'] });
+    await expect(service.withChannelSwitches('owner3', BOTH_OWNER)).resolves.toEqual({ ...BOTH_OWNER, phone: null });
+  });
+
+  it('withChannelSwitches sends as before when the lookup fails', async () => {
+    const { service, offChannelsFind } = make();
+    offChannelsFind.mockRejectedValue(new Error('db down'));
+    await expect(service.withChannelSwitches('owner3', BOTH_OWNER)).resolves.toBe(BOTH_OWNER);
+  });
+
+  it('a preview reminder skips switched-off email and falls back to WhatsApp', async () => {
+    const { service, offChannelsFind, emailSend, sendPreviewSavedReminder } = make();
+    offChannelsFind.mockResolvedValue({ offChannels: ['email'] });
+    const channels = await service.notifyPendingCheckoutReminder('owner3', BOTH_OWNER, 'Nice flat', 'listing1', true);
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
+    expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+  });
+
+  it('a reminder sends nothing when email and WhatsApp are both off and there is no app', async () => {
+    const { service, offChannelsFind, emailSend, sendPendingCheckoutReminder } = make();
+    offChannelsFind.mockResolvedValue({ offChannels: ['email', 'whatsapp'] });
+    const channels = await service.notifyPendingCheckoutReminder('owner3', BOTH_OWNER, 'Nice flat', 'listing1', false, 2);
+    expect(channels).toEqual([]);
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
   });
 });
 
@@ -477,6 +653,28 @@ describe('NotificationsService — branded HTML + no support BCC for the former 
     expect(subject).toContain('Priya');
     expect(options).not.toHaveProperty('bcc');
     expect(options.html).toContain('Priya');
+  });
+
+  it('notifyListingLiked adds the call line only when given a number', async () => {
+    const { service, emailSend } = make();
+
+    await service.notifyListingLiked(OWNER, 'Nice flat', 'Priya', '9876543210');
+    await service.notifyListingLiked(OWNER, 'Nice flat', 'Priya');
+
+    expect(emailSend.mock.calls[0][2]).toContain('Call or WhatsApp them on 9876543210.');
+    expect(emailSend.mock.calls[1][2]).not.toContain('Call or WhatsApp');
+    expect(emailSend.mock.calls[1][2]).not.toContain('{{');
+  });
+
+  it('sendOwnerAlertEmail puts the number in an interest email, and keeps the old line without one', async () => {
+    const { service, emailSend } = make();
+
+    await service.sendOwnerAlertEmail(OWNER, 'interest', { title: 'Nice flat', name: 'Priya', phone: '9876543210' });
+    await service.sendOwnerAlertEmail(OWNER, 'interest', { title: 'Nice flat', name: 'Priya' });
+
+    expect(emailSend.mock.calls[0][2]).toContain('Call or WhatsApp them on 9876543210, or open My listings to message them.');
+    expect(emailSend.mock.calls[1][2]).toContain('Open My listings to message them.');
+    expect(emailSend.mock.calls[1][2]).not.toContain('Call or WhatsApp');
   });
 
   it('notifyListingInterest sends branded HTML naming the interested buyer without BCCing support@', async () => {

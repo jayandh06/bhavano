@@ -28,6 +28,11 @@ describe("the refund policy", () => {
     expect(us).not.toContain("Android");
   });
 
+  it("names the platform fee in India only", () => {
+    expect(text(createElement(RefundPolicy, { marketId: "in" }))).toContain("platform fee");
+    expect(text(createElement(RefundPolicy, { marketId: "us" }))).not.toContain("platform fee");
+  });
+
   it("promises delivery online, with nothing shipped", () => {
     const page = text(createElement(DeliveryPolicy));
     expect(page).toContain("Nothing is shipped");

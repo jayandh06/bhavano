@@ -4,6 +4,7 @@ import { CONTACT_TOPICS, POST_FOR_ME_MESSAGE, type ContactTopic } from "@bhavano
 import { auth } from "@/auth";
 import { fetchProfile } from "@/lib/bff";
 import { isAccessTokenValid } from "@/lib/session";
+import { SocialLinks } from "@/components/SocialLinks";
 import { ContactForm } from "@/components/home/ContactForm";
 import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayout";
 
@@ -111,6 +112,10 @@ export default async function ContactPage({
           </Link>
           .
         </p>
+      </PageSection>
+
+      <PageSection heading="Follow us">
+        <SocialLinks iconSize={24} className="text-green" />
       </PageSection>
     </StaticPageLayout>
   );

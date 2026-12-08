@@ -14,7 +14,9 @@ describe('PendingCheckoutReminderJob', () => {
   function stubListing(overrides: Record<string, unknown> = {}) {
     return {
       id: 'listing1',
+      ownerId: 'owner1',
       title: 'Nice flat',
+      previewOnly: false,
       createdAt: new Date(now.getTime() - 5 * hour),
       owner: {
         id: 'owner1',
@@ -28,9 +30,12 @@ describe('PendingCheckoutReminderJob', () => {
 
   function makeJob(listings: ReturnType<typeof stubListing>[]) {
     const prisma = {
-      listing: { findMany: jest.fn().mockResolvedValue(listings) },
+      // First call is stage 1 (the 3h reminder); the follow-up stages find nothing unless a test says so.
+      listing: { findMany: jest.fn().mockResolvedValueOnce(listings).mockResolvedValue([]) },
       listingNotificationLog: { createMany: jest.fn().mockResolvedValue({}) },
     };
+    // Owner has posted no other ad since, unless a test says otherwise.
+    (prisma.listing as Record<string, jest.Mock>).count = jest.fn().mockResolvedValue(0);
     const notifications = {
       notifyPendingCheckoutReminder: jest.fn().mockResolvedValue([{ channel: 'email' }]),
     };
@@ -41,15 +46,18 @@ describe('PendingCheckoutReminderJob', () => {
     return { job, prisma, notifications };
   }
 
-  it('looks only at currently-pending-checkout listings at least 3h old with no existing reminder log — open-ended, no upper bound', async () => {
+  it('looks only at currently-pending-checkout listings between 3h and 7 days old with no existing reminder log', async () => {
     const { job, prisma } = makeJob([]);
     await job.sendReminders(now);
     const cutoff = new Date(now.getTime() - MIN_AGE_HOURS * hour);
+    const oldest = new Date(now.getTime() - 7 * 24 * hour);
     expect(prisma.listing.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           publishState: 'pending_checkout',
-          createdAt: { lte: cutoff },
+          status: 'active',
+          moderationState: 'approved',
+          createdAt: { lte: cutoff, gte: oldest },
           notificationLogs: { none: { kind: 'pending_checkout_reminder' } },
         },
       }),
@@ -64,6 +72,8 @@ describe('PendingCheckoutReminderJob', () => {
       expect.objectContaining({ id: 'owner1' }),
       'Nice flat',
       'listing1',
+      false,
+      1,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
       data: [
@@ -123,16 +133,101 @@ describe('PendingCheckoutReminderJob', () => {
     });
   });
 
-  it('the cutoff is exactly 3h with no upper bound: a missed hourly run is still caught on the next one', async () => {
-    // Pins the single boundary timestamp explicitly so a future edit to MIN_AGE_HOURS, or a
-    // regression back to a closed band, is caught by a changed assertion here rather than only a
-    // passing mock.
+  it('the window runs from 3h to 7 days: a missed hourly run is still caught, a weeks-old ad is not', async () => {
+    // Pins both boundary timestamps explicitly so a future edit to MIN_AGE_HOURS / MAX_AGE_DAYS,
+    // or a regression back to a 1-hour closed band, is caught by a changed assertion here.
     const { job, prisma } = makeJob([]);
     await job.sendReminders(now);
     const [[call]] = (prisma.listing.findMany as jest.Mock).mock.calls.map((args: unknown[]) => args);
     const where = (call as { where: { createdAt: { lte: Date; lt?: Date; gte?: Date } } }).where;
     expect(where.createdAt.lte.toISOString()).toBe(new Date(now.getTime() - 3 * hour).toISOString());
     expect(where.createdAt.lt).toBeUndefined();
-    expect(where.createdAt.gte).toBeUndefined();
+    expect(where.createdAt.gte?.toISOString()).toBe(new Date(now.getTime() - 7 * 24 * hour).toISOString());
+  });
+
+  it('sends nothing at night (before 09:00 or from 21:00 market time)', async () => {
+    const { job, prisma } = makeJob([stubListing()]);
+    await job.sendReminders(new Date('2026-10-09T20:30:00Z')); // 02:00 IST
+    await job.sendReminders(new Date('2026-10-10T15:30:00Z')); // 21:00 IST
+    expect(prisma.listing.findMany).not.toHaveBeenCalled();
+  });
+
+  it('sends at 20:59 IST, the last daytime minute', async () => {
+    const { job, prisma } = makeJob([]);
+    await job.sendReminders(new Date('2026-10-10T15:29:00Z'));
+    expect(prisma.listing.findMany).toHaveBeenCalled();
+  });
+
+  it('queries the 24h and 72h follow-ups from the previous stage log row, each sent once', async () => {
+    const { job, prisma } = makeJob([]);
+    await job.sendReminders(now);
+    const calls = (prisma.listing.findMany as jest.Mock).mock.calls.map((args: unknown[]) => args[0] as { where: unknown });
+    expect(calls).toHaveLength(3);
+    expect(calls[1].where).toEqual({
+      publishState: 'pending_checkout',
+      status: 'active',
+      moderationState: 'approved',
+      AND: [
+        {
+          notificationLogs: {
+            some: {
+              kind: 'pending_checkout_reminder',
+              sentAt: { lte: new Date(now.getTime() - 21 * hour), gte: new Date(now.getTime() - 48 * hour) },
+            },
+          },
+        },
+        { notificationLogs: { none: { kind: 'pending_checkout_reminder_2' } } },
+      ],
+    });
+    expect(calls[2].where).toEqual({
+      publishState: 'pending_checkout',
+      status: 'active',
+      moderationState: 'approved',
+      AND: [
+        {
+          notificationLogs: {
+            some: {
+              kind: 'pending_checkout_reminder_2',
+              sentAt: { lte: new Date(now.getTime() - 48 * hour), gte: new Date(now.getTime() - 96 * hour) },
+            },
+          },
+        },
+        { notificationLogs: { none: { kind: 'pending_checkout_reminder_3' } } },
+      ],
+    });
+  });
+
+  it('sends a follow-up with its stage number and logs it under that stage kind', async () => {
+    const { job, prisma, notifications } = makeJob([]);
+    (prisma.listing.findMany as jest.Mock)
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([stubListing({ id: 'l2', previewOnly: true })])
+      .mockResolvedValueOnce([stubListing({ id: 'l3' })]);
+    await job.sendReminders(now);
+    expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
+      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2,
+    );
+    expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
+      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3,
+    );
+    expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(1, {
+      data: [{ listingId: 'l2', kind: 'pending_checkout_reminder_2', channel: 'email', providerMessageId: null }],
+    });
+    expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(2, {
+      data: [{ listingId: 'l3', kind: 'pending_checkout_reminder_3', channel: 'email', providerMessageId: null }],
+    });
+  });
+
+  it('skips (and does not log) an ad whose owner has published a different ad since saving it', async () => {
+    const listing = stubListing();
+    const { job, prisma, notifications } = makeJob([listing]);
+    (prisma.listing as unknown as { count: jest.Mock }).count.mockResolvedValue(1);
+    await job.sendReminders(now);
+    expect((prisma.listing as unknown as { count: jest.Mock }).count).toHaveBeenCalledWith({
+      where: { ownerId: 'owner1', id: { not: 'listing1' }, publishedAt: { gte: listing.createdAt } },
+    });
+    expect(notifications.notifyPendingCheckoutReminder).not.toHaveBeenCalled();
+    expect(prisma.listingNotificationLog.createMany).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { publicLocation } from './public-location';
 import { ConfigService } from '@nestjs/config';
 import type {
   AdminListingRowDto,
@@ -42,6 +43,7 @@ import type {
   PropertyTypeFilter,
   TransactionType,
   UserRole,
+  NearbyListingsDto,
 } from '@bhavano/types';
 import { LISTING_RENEW_ATTENTION_WINDOW_DAYS } from '@bhavano/types/listingLimits';
 import { categoryImagePlaceholder } from '@bhavano/types/tokens';
@@ -70,6 +72,7 @@ import { formatInrInWords, perUnitTotalPrice } from '@bhavano/types/priceWords';
 import { listingPriceIssue } from '@bhavano/types/priceBounds';
 import { MULTI_VALUE_FACTS, SEARCH_FACT_KEYS } from '@bhavano/types/searchFacts';
 import { MAX_BEDROOMS } from '@bhavano/types/bedrooms';
+import { areaCentre, coarsen, distanceKm, NEARBY_RADII_KM, pickRadius, roundToHalfKm } from './nearby';
 import { resolveVideoEntitlement } from '@bhavano/types/videoLimits';
 import { countFittingRequirements } from '../requirements/requirement-lead-ready';
 import { MAX_PHOTOS, MIN_PHOTOS, PHOTO_LIMITS, resolvePhotoEntitlement } from '@bhavano/types/photoLimits';
@@ -571,13 +574,8 @@ const BULK_IMPORT_OPTIONAL_KEYS: ReadonlySet<string> = new Set(['gender']);
 /** How far a pin an owner sets on their own listing may be from the centre of the city it is filed under. */
 const OWNER_PIN_MAX_KM_FROM_CITY = 120;
 
-function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  const a =
-    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
-    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(a));
-}
+const NEARBY_MAX_ITEMS = 6;
+const NEARBY_MAX_AREAS = 8;
 
 @Injectable()
 export class ListingsService {
@@ -1260,6 +1258,7 @@ export class ListingsService {
       title: listing.title,
       status: listing.status,
       publishState: listing.publishState,
+      previewOnly: listing.previewOnly,
       publishAt: listing.publishAt?.toISOString() ?? null,
       moderationState: listing.moderationState,
       adminReviewed: listing.adminReviewed,
@@ -1785,7 +1784,7 @@ export class ListingsService {
     // both run the post-live side effects: only the one that actually flips the row carries on.
     const flipped = await this.prisma.listing.updateMany({
       where: { id: listingId, publishState: { not: 'live' } },
-      data: { publishState: 'live', publishedAt, publishAt: null },
+      data: { publishState: 'live', publishedAt, publishAt: null, previewOnly: false },
     });
     if (flipped.count === 0) return;
 
@@ -1854,6 +1853,9 @@ export class ListingsService {
     // owner can add more once it's theirs, same "fix it later" treatment as the attribute defaults
     // in createListingFromContact itself.
     skipMinPhotos?: boolean,
+    // Saved because the seller reached the Preview step, not because they asked to post: held off the site whatever
+    // the settings say, until they post it. See docs/plans/consolidate-fee-and-featured-placement.md.
+    asPreview = false,
   ): Promise<ListingDetailDto> {
     // An assisted listing is hidden until claimed, so nothing that belongs to going live applies
     // yet: no checkout, no session trail. Videos are left for the seller to add once it's theirs,
@@ -1900,17 +1902,21 @@ export class ListingsService {
       where: { id: input.id },
       include: { city: true, area: true, ...LISTING_MEDIA_INCLUDE },
     });
-    if (existing) {
-      if (existing.ownerId !== ownerId) {
-        throw new BadRequestException('This listing could not be created. Please try again.');
-      }
+    if (existing && existing.ownerId !== ownerId) {
+      throw new BadRequestException('This listing could not be created. Please try again.');
+    }
+    // An ad still waiting to be paid for has never been public, and its seller may have edited it since it was saved,
+    // so it is validated and saved again below. Anything further along is returned as it is.
+    if (existing && (assisted || existing.publishState !== 'pending_checkout')) {
       return assisted
         ? { ...this.toDetailDto(existing, undefined, true, false), assisted: await this.assistedInfo(existing) }
         : this.toDetailDto(existing, undefined, true, true);
     }
 
     this.assertMarketDeal(input.category, input.transactionType);
-    await this.listingSlotsService.assertCanPublish(ownerId);
+    // The ad being saved again must not count against its own owner's limit.
+    if (existing) await this.listingSlotsService.assertCanRenew(ownerId, existing.id);
+    else await this.listingSlotsService.assertCanPublish(ownerId);
     const inputAttributes = normalizeBrokerageAttributes(input.transactionType, input.attributes ?? {});
     // For an assisted listing the answer is the seller's, not the Bulk Import account's: it fills
     // the listing's own fromBroker here and reaches the seller's profile at claim time. Resolved
@@ -1976,12 +1982,14 @@ export class ListingsService {
 
     const platformFeeSettings = await this.platformFeeSettingsService.getSettings();
     // Where nothing is sold, a requested boost is ignored and the ad is posted free.
-    const checkoutIntent = MARKET.paymentsEnabled ? input.checkoutIntent : undefined;
+    const checkoutIntent = MARKET.paymentsEnabled && !asPreview ? input.checkoutIntent : undefined;
     const wantsBoost = checkoutIntent?.boostDays !== undefined;
     if (checkoutIntent?.includeInstantAlerts && !wantsBoost) {
       throw new BadRequestException('Instant Alerts requires a Boost selection at publish time');
     }
-    const pendingCheckout = holdsForPayment(input.category, platformFeeSettings, wantsBoost);
+    const pendingCheckout = asPreview || holdsForPayment(input.category, platformFeeSettings, wantsBoost);
+    // Stays false once the seller has asked to post it, even if they come back to Preview afterwards.
+    const previewOnly = asPreview && (existing?.previewOnly ?? true);
     const now = new Date();
 
     // Hold a free ad off the site until the Posted confirmation time has passed (admin → Posted
@@ -2028,6 +2036,7 @@ export class ListingsService {
       // Set unconditionally, not just for the publishes-immediately branch below — see this
       // column's own schema comment for why a pending_checkout listing needs it preserved too.
       createSessionId: input.sessionId ?? null,
+      previewOnly,
       ...(assisted
         ? {
             publishState: 'awaiting_claim' as const,
@@ -2062,13 +2071,16 @@ export class ListingsService {
     // separate statements, so a restart or failure between the insert and the photo insert left a
     // live listing with no photos (and no edit-log entry) — seen on 2026-11-21 when a deploy
     // landed mid-post. Now either all of it exists or none of it does.
-    const created = await this.insertListingWithMedia({
+    const media = {
       listingData,
       ownerId,
       saveSellerType: assisted ? null : declaredSellerType.saveToProfile ?? null,
       photos: input.photos,
       videos,
-    });
+    };
+    const created = existing
+      ? await this.replaceUnpaidListing(existing.id, media)
+      : await this.insertListingWithMedia(media);
 
     const listing = await this.prisma.listing.findUniqueOrThrow({
       where: { id: created.id },
@@ -2094,7 +2106,7 @@ export class ListingsService {
       const dto = this.toDetailDto(listing, undefined, true, false);
       return { ...dto, assisted: await this.assistedInfo(listing) };
     }
-    await this.logEdit(listing.id, isBulkImportOwner ? 'system' : 'owner', ownerId, 'created', null);
+    if (!existing) await this.logEdit(listing.id, isBulkImportOwner ? 'system' : 'owner', ownerId, 'created', null);
 
     return this.toDetailDto(listing, undefined, true, true);
   }
@@ -2219,6 +2231,99 @@ export class ListingsService {
       },
       { timeout: 15000 },
     );
+  }
+
+  /**
+   * Saves an unpaid, never-published ad again with what the seller has now. Photos and videos that did not change keep
+   * their rows (and finished processing); only what was added, swapped or removed is touched.
+   */
+  private async replaceUnpaidListing(
+    id: string,
+    args: {
+      listingData: Prisma.ListingUncheckedCreateInput;
+      ownerId: string;
+      saveSellerType: ReturnType<typeof resolveDeclaredSellerType>['saveToProfile'];
+      photos: CreateListingInput['photos'];
+      videos: CreatedVideoInput[];
+    },
+  ): Promise<{ id: string }> {
+    const { listingData, ownerId, saveSellerType, photos, videos } = args;
+    const variants = Object.keys(PHOTO_VARIANTS) as PhotoVariant[];
+    const data: Prisma.ListingUncheckedUpdateInput = {
+      ...listingData,
+      id: undefined,
+      // An admin may have looked at the earlier content; this is new content.
+      adminReviewed: false,
+      // A removed map pin has to clear the saved one, which `undefined` would leave alone.
+      lat: listingData.lat ?? null,
+      lng: listingData.lng ?? null,
+    };
+    return this.prisma.$transaction(
+      async (tx) => {
+        // Conditional, so a payment that lands while the seller is editing is not undone.
+        const { count } = await tx.listing.updateMany({ where: { id, publishState: 'pending_checkout' }, data });
+        if (count === 0) throw new ConflictException('This ad is already published. Edit it from My listings.');
+
+        if (saveSellerType) {
+          await tx.user.update({
+            where: { id: ownerId },
+            data: {
+              sellerType: saveSellerType,
+              ...(saveSellerType === 'owner' ? { agencyName: null, reraNumber: null, reraVerifiedAt: null } : {}),
+            },
+          });
+        }
+
+        const savedPhotos = await tx.listingPhoto.findMany({ where: { listingId: id }, select: { photoNo: true, hash: true } });
+        const same = (a: { photoNo: number; hash: string }, b: { photoNo: number; hash: string }) =>
+          a.photoNo === b.photoNo && a.hash === b.hash;
+        const gone = savedPhotos.filter((saved) => !photos.some((p) => same(p, saved))).map((p) => p.photoNo);
+        const added = photos.filter((p) => !savedPhotos.some((saved) => same(p, saved)));
+        if (gone.length > 0) {
+          await tx.listingPhoto.deleteMany({ where: { listingId: id, photoNo: { in: gone } } });
+          await tx.photoVariantJob.deleteMany({ where: { listingId: id, photoNo: { in: gone } } });
+        }
+        if (added.length > 0) {
+          await tx.listingPhoto.createMany({
+            data: added.map((p) => ({ listingId: id, photoNo: p.photoNo, hash: p.hash, displayOrder: p.photoNo })),
+          });
+          await tx.photoVariantJob.createMany({
+            data: added.flatMap((p) => variants.map((variant) => ({ listingId: id, photoNo: p.photoNo, ext: p.ext, variant }))),
+          });
+        }
+
+        const savedVideos = await tx.listingVideo.findMany({ where: { listingId: id }, select: { storageId: true, videoNo: true } });
+        const kept = new Set(videos.map((v) => v.storageId));
+        const droppedVideos = savedVideos.filter((v) => !kept.has(v.storageId)).map((v) => v.storageId);
+        if (droppedVideos.length > 0) {
+          await tx.listingVideo.deleteMany({ where: { listingId: id, storageId: { in: droppedVideos } } });
+        }
+        const newVideos = videos.filter((v) => !savedVideos.some((saved) => saved.storageId === v.storageId));
+        if (newVideos.length > 0) {
+          const lastNo = Math.max(0, ...savedVideos.map((v) => v.videoNo));
+          await tx.listingVideo.createMany({
+            data: newVideos.map((v, index) => ({
+              listingId: id,
+              videoNo: lastNo + index + 1,
+              storageId: v.storageId,
+              ext: v.ext,
+              durationSec: v.durationSec,
+              sizeBytes: v.sizeBytes,
+            })),
+          });
+        }
+        return { id };
+      },
+      { maxWait: 10_000, timeout: 20_000 },
+    );
+  }
+
+  /** The seller asking to publish an ad that was only saved at Preview, from a path that does not save it again (paying
+   * from My listings). It starts counting towards their ad limit here. */
+  async markSubmitted(listing: { id: string; ownerId: string; previewOnly?: boolean }): Promise<void> {
+    if (!listing.previewOnly) return;
+    await this.listingSlotsService.assertCanPublish(listing.ownerId);
+    await this.prisma.listing.update({ where: { id: listing.id }, data: { previewOnly: false } });
   }
 
   /** Trims a wizard-submitted videos array down to what the owner is currently entitled to
@@ -2620,7 +2725,7 @@ export class ListingsService {
     const [pendingCheckoutCount, activeListingCount, expiringWithinDaysCount] =
       await Promise.all([
         this.prisma.listing.count({
-          where: { ...ownerWhere, publishState: 'pending_checkout' },
+          where: { ...ownerWhere, publishState: 'pending_checkout', previewOnly: false },
         }),
         this.prisma.listing.count({
           where: { ...ownerWhere, status: 'active' },
@@ -2637,7 +2742,7 @@ export class ListingsService {
     let pendingCheckoutListingId: string | null = null;
     if (pendingCheckoutCount === 1) {
       const pending = await this.prisma.listing.findFirst({
-        where: { ...ownerWhere, publishState: 'pending_checkout' },
+        where: { ...ownerWhere, publishState: 'pending_checkout', previewOnly: false },
         orderBy: { createdAt: 'desc' },
         select: { id: true },
       });
@@ -2866,7 +2971,7 @@ export class ListingsService {
         }
         const pinCity = await this.prisma.city.findUnique({ where: { id: dto.cityId } });
         if (!pinCity) throw new BadRequestException('Unknown city');
-        if (distanceKm(dto.lat, dto.lng, pinCity.lat, pinCity.lng) > OWNER_PIN_MAX_KM_FROM_CITY) {
+        if (distanceKm({ lat: dto.lat, lng: dto.lng }, pinCity) > OWNER_PIN_MAX_KM_FROM_CITY) {
           throw new BadRequestException("That pin is too far from the selected city. Move the pin or pick the right city.");
         }
       }
@@ -2978,12 +3083,15 @@ export class ListingsService {
     return this.toDetailDto(listing, undefined, true);
   }
 
-  /** Pushes expiresAt forward by the same duration a fresh post gets — available from 7 days
-   * before expiry (an early renewal stacks onto the remaining time) through any time after it has
-   * already lapsed (where `max(now, expiresAt)` falls back to counting from today instead of the
-   * past date). Gated by assertCanRenew rather than assertCanPublish: renewing a still-active
-   * listing must not be blocked by a cap that listing is already counted inside. See
-   * docs/plans/listing-expiry-renew-past-listings.md. */
+  /** Pushes expiresAt forward by the same duration a fresh post gets. There is no "only near expiry"
+   * window any more — the Renew button shows on every active listing (see
+   * docs/plans/explicit-close-not-auto-expire.md) — so the server holds the only limit: a listing
+   * that already has more than one full duration (30 days) left is refused, which caps expiresAt at
+   * now + 60 days. Without it every tap stacked another 30 days (one listing reached 2029), which
+   * pushes the stale-listing reminder (keyed on expiresAt) out of reach. A lapsed listing counts
+   * from today via `max(now, expiresAt)`. Gated by assertCanRenew rather than assertCanPublish:
+   * renewing a still-active listing must not be blocked by a cap that listing is already counted
+   * inside. See docs/plans/listing-expiry-renew-past-listings.md. */
   async renew(id: string, ownerId: string): Promise<ListingDetailDto> {
     const existing = await this.prisma.listing.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException(`Listing ${id} not found`);
@@ -2993,11 +3101,17 @@ export class ListingsService {
       throw new BadRequestException('Only an active listing can be renewed');
     }
 
+    const durationMs = DEFAULT_LISTING_DURATION_DAYS * 24 * 60 * 60 * 1000;
+    if (existing.expiresAt.getTime() - Date.now() > durationMs) {
+      throw new BadRequestException(
+        `This listing was renewed recently. You can renew it again once it has less than ${DEFAULT_LISTING_DURATION_DAYS} days left.`,
+      );
+    }
+
     await this.listingSlotsService.assertCanRenew(ownerId, id);
 
     const newExpiresAt = new Date(
-      Math.max(Date.now(), existing.expiresAt.getTime()) +
-        DEFAULT_LISTING_DURATION_DAYS * 24 * 60 * 60 * 1000,
+      Math.max(Date.now(), existing.expiresAt.getTime()) + durationMs,
     );
     // Transactional so the audit row can never diverge from the expiry it claims to record.
     // The create is sequenced first so the update's include picks it up — otherwise the returned
@@ -3233,6 +3347,105 @@ export class ListingsService {
         count: g._count._all,
       }))
       .filter((g): g is PopularSearchDto => g.cityName !== '');
+  }
+
+  /** What is on offer around an area: the closest listings in other areas of the same city, counts of everything within the radius, and
+   * the nearest areas. Empty when the area cannot be placed (no pinned listing and no stored point). */
+  async findNearby(areaId: string, currentUserId?: string): Promise<NearbyListingsDto> {
+    const empty: NearbyListingsDto = { radiusKm: 0, total: 0, forSale: 0, forRent: 0, categories: [], bedrooms: [], items: [], areas: [] };
+    const area = await this.prisma.area.findUnique({ where: { id: areaId } });
+    if (!area) throw new NotFoundException('Area not found');
+
+    const rows = await this.prisma.listing.findMany({
+      where: { cityId: area.cityId, status: 'active', publishState: 'live', moderationState: 'approved' },
+      select: {
+        id: true,
+        areaId: true,
+        lat: true,
+        lng: true,
+        category: true,
+        transactionType: true,
+        attributes: true,
+        createdAt: true,
+        area: { select: { name: true, lat: true, lng: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 5000,
+    });
+    const pinOf = (row: { lat: number | null; lng: number | null }) =>
+      row.lat == null || row.lng == null ? null : coarsen({ lat: row.lat, lng: row.lng });
+    const centre = areaCentre(
+      rows.filter((r) => r.areaId === areaId).flatMap((r) => pinOf(r) ?? []),
+      area,
+    );
+    if (!centre) return empty;
+
+    const others = rows
+      .filter((r) => r.areaId !== areaId)
+      .flatMap((r) => {
+        const pin = pinOf(r);
+        return pin ? [{ row: r, pin, km: distanceKm(centre, pin) }] : [];
+      });
+    const radiusKm = pickRadius(others.map((o) => o.km));
+    // Stable sort: equal distances stay newest first.
+    const within = others.filter((o) => o.km <= radiusKm).sort((a, b) => roundToHalfKm(a.km) - roundToHalfKm(b.km));
+
+    const byArea = new Map<string, typeof others>();
+    for (const other of others) byArea.set(other.row.areaId, [...(byArea.get(other.row.areaId) ?? []), other]);
+    const areas = [...byArea.entries()]
+      .map(([id, list]) => ({
+        areaId: id,
+        name: list[0].row.area.name,
+        km: distanceKm(centre, areaCentre(list.map((o) => o.pin), list[0].row.area)!),
+        listings: rows.filter((r) => r.areaId === id).length,
+      }))
+      .filter((a) => a.km <= NEARBY_RADII_KM[1])
+      .sort((a, b) => a.km - b.km)
+      .slice(0, NEARBY_MAX_AREAS)
+      .map(({ km, ...rest }) => ({ ...rest, distanceKm: roundToHalfKm(km) }));
+
+    const tally = <K>(keys: K[]) => {
+      const counts = new Map<K, number>();
+      for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+      return [...counts.entries()];
+    };
+    const forSale = within.filter((o) => o.row.transactionType === 'buy' || o.row.transactionType === 'sell').length;
+    const categories = tally(within.map((o) => o.row.category))
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count);
+    const bedrooms = tally(
+      within.flatMap((o) => {
+        const n = Number((o.row.attributes as Record<string, unknown> | null)?.bedrooms);
+        return Number.isFinite(n) && n > 0 ? [Math.min(n, MAX_BEDROOMS)] : [];
+      }),
+    )
+      .map(([n, count]) => ({ bedrooms: n, count }))
+      .sort((a, b) => a.bedrooms - b.bedrooms);
+
+    const closest = within.slice(0, NEARBY_MAX_ITEMS);
+    const full = closest.length
+      ? await this.prisma.listing.findMany({
+          where: { id: { in: closest.map((o) => o.row.id) } },
+          include: { city: true, area: true, ...LISTING_MEDIA_INCLUDE },
+        })
+      : [];
+    const favouritedIds = await this.getFavouritedIds(currentUserId, full.map((r) => r.id));
+    const revealStates = await this.contactRevealService.getRevealStatesForListings(
+      currentUserId,
+      full.map((r) => ({
+        id: r.id,
+        ownerPhone: r.owner.phone,
+        ownerEmail: r.owner.email,
+        fallbackPhone: r.claimContact?.phone ?? null,
+        fallbackEmail: r.claimContact?.email ?? null,
+      })),
+    );
+    const items = closest.flatMap((o) => {
+      const row = full.find((r) => r.id === o.row.id);
+      return row ? [{ listing: this.toCardDto(row, favouritedIds, currentUserId, revealStates), distanceKm: roundToHalfKm(o.km) }] : [];
+    });
+
+    return { radiusKm, total: within.length, forSale, forRent: within.length - forSale, categories, bedrooms, items, areas };
   }
 
   /** Minimal fields for every active listing — feeds the web app's sitemap.xml. See
@@ -3512,7 +3725,7 @@ export class ListingsService {
       }),
       this.prisma.user.findUnique({
         where: { id: likerId },
-        select: { name: true, role: true },
+        select: { name: true, role: true, phone: true, phoneVerifiedAt: true, contactShareChoice: true },
       }),
       this.prisma.listingPhoto.findFirst({
         where: { listingId },
@@ -3529,12 +3742,15 @@ export class ListingsService {
       ? publicVariantUrl(this.cdnBase(), listingId, firstPhoto.photoNo, 'preview', firstPhoto.updatedAt)
       : undefined;
 
+    // Same rule as the interested list: only a Featured / Agent Pro owner gets the number, only for a shareable person.
+    const phone = await this.leadPhoneForOwner(listingId, liker);
     void this.pushService
       .notifyListingFavourite(ownerId, {
         listingId,
         listingTitle,
         likerName,
         imageUrl,
+        phone,
       })
       .then((sent) => {
         if (!sent) return;
@@ -3547,7 +3763,12 @@ export class ListingsService {
     // Email/WhatsApp only while boosted — same gate as before.
     if (!isBoosted) return;
 
-    const channel = await this.notificationsService.notifyListingLiked(owner, listingTitle, likerName);
+    const channel = await this.notificationsService.notifyListingLiked(
+      await this.notificationsService.withChannelSwitches(ownerId, owner),
+      listingTitle,
+      likerName,
+      phone,
+    );
     // Deliberately not gated on "has this listing ever logged a 'liked' row before" — unlike
     // the one-shot kinds, this one is meant to accumulate: one row per person who likes it,
     // for as long as it stays boosted. See ListingNotificationLog's own comment on why it isn't
@@ -3629,23 +3850,24 @@ export class ListingsService {
     return { interested: true, notified: shouldNotifyInterest };
   }
 
-  /** True when this owner would see the person's number free in My listings right now (feature on, ad Featured or Agent Pro, person shareable): the push then says so. Never throws. */
-  private async ownerCanCallInterested(
-    ownerId: string,
+  /** The person's number when this owner would see it free in My listings right now (feature on, ad Featured or Agent Pro, person shareable), else null.
+   * The view and like alerts carry it so a Featured owner can call straight from the notification. Never throws. */
+  private async leadPhoneForOwner(
     listingId: string,
     seeker: { role: string; phone: string | null; phoneVerifiedAt: Date | null; contactShareChoice: string } | null,
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     try {
-      if (!seeker) return false;
+      if (!seeker) return null;
       const settings = await getSeekerContactSettings(this.prisma);
-      if (!settings.enabled || !leadPhoneIfShareable(settings, seeker, new Date())) return false;
+      const phone = leadPhoneIfShareable(settings, seeker, new Date());
+      if (!phone) return null;
       const listing = await this.prisma.listing.findUnique({
         where: { id: listingId },
         select: { boostedUntil: true, owner: { select: { agentProUntil: true } } },
       });
-      return !!listing && ownerSeesLeadsFree(listing, listing.owner);
+      return listing && ownerSeesLeadsFree(listing, listing.owner) ? phone : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -3681,14 +3903,14 @@ export class ListingsService {
       : undefined;
 
     // Push always (best-effort) — Instant Alerts only adds email/WhatsApp.
-    const canCall = await this.ownerCanCallInterested(ownerId, listingId, interested);
+    const phone = await this.leadPhoneForOwner(listingId, interested);
     void this.pushService
       .notifyListingInterest(ownerId, {
         listingId,
         listingTitle,
         interestedName,
         imageUrl,
-        canCall,
+        phone,
       })
       .then((sent) => {
         if (!sent) return;
@@ -3707,6 +3929,7 @@ export class ListingsService {
       listingId,
       listingTitle,
       name: interestedName,
+      phone,
       featured: true, // this point is only reached while Instant Alerts is active
     });
     if (channel && channel !== 'push') {
@@ -4324,6 +4547,7 @@ export class ListingsService {
       description: listing.description,
       status: listing.status,
       publishState: listing.publishState,
+      previewOnly: listing.previewOnly,
       publishedAt: listing.publishedAt?.toISOString() ?? null,
       publishAt: listing.publishAt?.toISOString() ?? null,
       moderationState: listing.moderationState,
@@ -4379,32 +4603,22 @@ export class ListingsService {
     };
   }
 
-  /** The public-facing pin is always an approximation of the real one — randomly offset within
-   * ~150m, or the area centroid if no pin was ever dropped at posting time. Computed here (not
-   * on the client) so the seller's exact coordinates never round-trip to the browser at all, for
-   * anyone. See docs/plans/google-maps-location-picker.md. */
+  /** The public-facing pin is always an approximation of the real one — offset within ~150m, or
+   * the area centroid if no pin was ever dropped at posting time. Computed here (not on the
+   * client) so the seller's exact coordinates never round-trip to the browser at all, for anyone.
+   * The offset is fixed per listing (publicLocation), so this matches the browse map's pin. See
+   * docs/plans/google-maps-location-picker.md. */
+  /** Keys the public pin's offset; see publicLocation. */
+  private publicPinSecret(): string {
+    return this.config.get<string>('AUTH_JWT_SECRET') ?? 'dev-only-change-me';
+  }
+
   private jitteredLocation(listing: Listing & { area: Area }): {
     lat?: number;
     lng?: number;
   } {
-    if (listing.lat == null || listing.lng == null) {
-      return {
-        lat: listing.area.lat ?? undefined,
-        lng: listing.area.lng ?? undefined,
-      };
-    }
-
-    const JITTER_METERS = 150;
-    const metersPerDegreeLat = 111_320;
-    const metersPerDegreeLng =
-      metersPerDegreeLat * Math.cos((listing.lat * Math.PI) / 180);
-    const angle = Math.random() * 2 * Math.PI;
-    const distance = Math.random() * JITTER_METERS;
-
-    return {
-      lat: listing.lat + (Math.sin(angle) * distance) / metersPerDegreeLat,
-      lng: listing.lng + (Math.cos(angle) * distance) / metersPerDegreeLng,
-    };
+    const point = publicLocation(listing, this.publicPinSecret());
+    return point ? { lat: point.lat, lng: point.lng } : {};
   }
 
   /** The listing's own `fromBroker` answer wins over the account's, for an agent posting their own
@@ -4494,6 +4708,10 @@ export class ListingsService {
       // Browse-card badge only — not gated on isOwnerOrAdmin like toDetailDto's `videos` array,
       // since "does this listing have a playable video at all" is fine as public info once done.
       hasVideo: listing.listingVideos.some((v) => v.status === 'done'),
+      ...(() => {
+        const mapPoint = publicLocation(listing, this.publicPinSecret());
+        return mapPoint ? { mapPoint } : {};
+      })(),
       ownerUnverified: isBulkImportOwner(listing.owner),
       contactUnavailable:
         isBulkImportOwner(listing.owner) && !listing.claimContact?.phone && !listing.claimContact?.email,

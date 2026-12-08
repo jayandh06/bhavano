@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import type { NotificationDaySummaryDto, NotificationLogEntryDto } from "@bhavano/types/notificationLog";
 import { fetchNotificationDayDetailAction } from "@/app/actions/admin";
-import { formatDateTime } from "@/lib/formatDateTime";
+import { formatDateTime, marketZoneLabel } from "@/lib/formatDateTime";
 
 const dash = <span style={{ color: "var(--muted)" }}>—</span>;
 
@@ -25,7 +25,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   failed: { label: "Failed", color: "var(--danger)" },
 };
 
-/** One row per IST calendar day, copying PageVisitsTable's exact lazy-load-per-row pattern:
+/** One row per calendar day in the market's zone, copying PageVisitsTable's exact lazy-load-per-row pattern:
  * `expandedDays: Set<string>` tracks which days are open, `details` is a fetch-once cache keyed
  * by date so toggling a day never re-fetches once it's been loaded. `filters` are whatever the
  * page's own Channel/Kind/User fields currently say — changing them resubmits the filter form,
@@ -126,14 +126,14 @@ function DayDetailPanel({ state }: { state: NotificationLogEntryDto[] | "loading
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
         <thead>
           <tr style={{ textAlign: "left" }}>
-            <th style={innerThStyle}>Time (IST)</th>
+            <th style={innerThStyle}>Time ({marketZoneLabel()})</th>
             <th style={innerThStyle}>Kind</th>
             <th style={innerThStyle}>Channel</th>
             <th style={innerThStyle} title="The first channel the owner chose, for alerts about messages, interest and number views">Owner's choice</th>
             <th style={innerThStyle}>User</th>
             <th style={innerThStyle}>Listing</th>
             <th style={innerThStyle}>Status</th>
-            <th style={innerThStyle}>Status time (IST)</th>
+            <th style={innerThStyle}>Status time ({marketZoneLabel()})</th>
           </tr>
         </thead>
         <tbody>

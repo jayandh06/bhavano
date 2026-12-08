@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ListingSitemapEntry } from "@bhavano/types";
-import { buildBrowseInventory } from "./linkInventory";
+import { buildBrowseInventory, isOnGroupPage } from "./linkInventory";
 import { buildBrowsePath } from "./listingPath";
 
 const entry = (over: Partial<ListingSitemapEntry>): ListingSitemapEntry => ({
@@ -30,6 +30,14 @@ describe("buildBrowseInventory", () => {
     expect(inv.has(buildBrowsePath({ cityName: "Pune", areaName: "Aundh", transactionGroup: "rent-lease", category: "apartment" }))).toBe(false);
     // one listing in the area: the plain area page is thin (noindex), so it is not linked
     expect(inv.has(buildBrowsePath({ cityName: "Pune", areaName: "Wakad" }))).toBe(false);
+  });
+
+  it("does not list a rent page for a city whose only rental is a PG, which that page does not show", () => {
+    const inv = buildBrowseInventory([entry({ category: "pg", bedrooms: undefined })]);
+    expect(inv.has(buildBrowsePath({ cityName: "Pune", transactionGroup: "rent-lease" }))).toBe(false);
+    expect(inv.has(buildBrowsePath({ cityName: "Pune", category: "pg", transactionGroup: "rent-lease" }))).toBe(true);
+    expect(isOnGroupPage("apartment", "buy", "in")).toBe(true);
+    expect(isOnGroupPage("apartment", "buy", "us")).toBe(false);
   });
 
   it("lists a plain area page once it has the minimum number of listings, and caps bedrooms at the top facet", () => {

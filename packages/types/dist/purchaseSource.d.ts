@@ -10,9 +10,10 @@
  * rather than through the post flow or the admin message.
  * - `post_success`: the Boost offer on the post-ad success screen (web), i.e. bought straight after posting.
  * - `listing_detail`: the Featured upsell card on a listing's own page (web). Before this value existed it was recorded as `my_listings`.
- * - `featured_expiry_message`: the Renew button in the "your Featured ad is ending" reminder (docs/plans/featured-expiry-reminder.md).
+ * - `featured_expiry_message`: the Renew button in the in-app "your Featured ad is ending" or "has ended" message (docs/plans/featured-expiry-reminder.md).
+ * - `featured_expiry_email`: the button in the email copy of those two messages.
  */
-export declare const PURCHASE_SOURCES: readonly ["admin_boost_message", "my_listings", "featured_expiry_message", "post_success", "listing_detail"];
+export declare const PURCHASE_SOURCES: readonly ["admin_boost_message", "my_listings", "featured_expiry_message", "featured_expiry_email", "post_success", "listing_detail"];
 export type PurchaseSource = (typeof PURCHASE_SOURCES)[number];
 export declare const PURCHASE_SOURCE_PARAM = "src";
 export declare function parsePurchaseSource(value: string | null | undefined): PurchaseSource | undefined;

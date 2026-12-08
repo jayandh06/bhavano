@@ -52,7 +52,7 @@ export function MoveToMobilePanel({ audience }: { audience: MoveToMobileAudience
           onClick={onSend}
           disabled={sending || toSend === 0}
           style={{
-            background: "var(--green)",
+            background: "var(--green-fill)",
             color: "var(--on-green)",
             border: "none",
             borderRadius: 8,

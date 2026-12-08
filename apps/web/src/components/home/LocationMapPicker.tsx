@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReverseGeocodeResultDto } from "@bhavano/types";
+import type { PinSetMethod } from "@bhavano/types/postFieldEvents";
 import { loadGoogleMaps } from "@/lib/googleMaps";
 import { reverseGeocodeAction } from "@/app/actions/locations";
 import { Icon } from "./Icon";
@@ -24,7 +25,14 @@ export function LocationMapPicker({
   onPinChange,
   variant = "v1",
   requiredState,
+  onPinMethod,
+  hidePinUntilPlaced = false,
 }: {
+  /** Told how each pin move happened (search, tap, drag, gps), for the posting funnel's `pin_set` event. */
+  onPinMethod?: (method: PinSetMethod) => void;
+  /** With no `initialPin`, draw no marker until the seller places one. A marker at the city centre looks like a pin that
+   * is already set, when nothing is (docs/plans/post-preview-confirmation-ux-plan.md, location). */
+  hidePinUntilPlaced?: boolean;
   /** `v2` is the redesigned Details form (docs/plans/post-ad-simpler-form.md, 4.8): search and "Use my current location" side by side,
    * search first, since most owners list from home and are not at the property. Behaviour is identical; only the layout and wording differ. */
   variant?: "v1" | "v2";
@@ -38,11 +46,23 @@ export function LocationMapPicker({
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const markerRef = useRef<google.maps.Marker | null>(null);
-  const movePinRef = useRef<((lat: number, lng: number) => void) | null>(null);
+  const movePinRef = useRef<((lat: number, lng: number, method: PinSetMethod) => void) | null>(null);
   const [resolving, setResolving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
+  const [placed, setPlaced] = useState(!!initialPin);
+  const onPinMethodRef = useRef(onPinMethod);
+  useEffect(() => {
+    onPinMethodRef.current = onPinMethod;
+  });
+
+  /** On a phone the keyboard covers the lower half of the screen, and with it the address suggestions under the box.
+   * Bring the box up to the top once the keyboard has opened. */
+  function liftSearchOnPhones() {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    window.setTimeout(() => searchInputRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
+  }
 
   /** Moves the pin to the device's position.
    *
@@ -59,7 +79,7 @@ export function LocationMapPicker({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false);
-        movePinRef.current?.(position.coords.latitude, position.coords.longitude);
+        movePinRef.current?.(position.coords.latitude, position.coords.longitude, "gps");
       },
       (geoError) => {
         setLocating(false);
@@ -76,7 +96,9 @@ export function LocationMapPicker({
   useEffect(() => {
     let cancelled = false;
 
-    async function handlePinMove(lat: number, lng: number) {
+    async function handlePinMove(lat: number, lng: number, method: PinSetMethod) {
+      setPlaced(true);
+      onPinMethodRef.current?.(method);
       onPinChange({ lat, lng }, null);
       setResolving(true);
       try {
@@ -98,17 +120,22 @@ export function LocationMapPicker({
           streetViewControl: false,
           mapTypeControl: false,
         });
-        const marker = new google.maps.Marker({ position: start, map, draggable: true });
+        const marker = new google.maps.Marker({
+          position: start,
+          map: initialPin || !hidePinUntilPlaced ? map : null,
+          draggable: true,
+        });
         markerRef.current = marker;
 
         // Shared by the map's own handlers and by the "use my location" button below, so both
         // recentre, move the pin and reverse-geocode identically.
-        movePinRef.current = (lat: number, lng: number) => {
+        movePinRef.current = (lat: number, lng: number, method: PinSetMethod) => {
           const position = new google.maps.LatLng(lat, lng);
           marker.setPosition(position);
+          marker.setMap(map);
           map.panTo(position);
           map.setZoom(17);
-          handlePinMove(lat, lng);
+          handlePinMove(lat, lng, method);
         };
 
         // Auto-locate only when permission was ALREADY granted — asking on render fires a
@@ -127,13 +154,14 @@ export function LocationMapPicker({
 
         marker.addListener("dragend", () => {
           const pos = marker.getPosition();
-          if (pos) handlePinMove(pos.lat(), pos.lng());
+          if (pos) handlePinMove(pos.lat(), pos.lng(), "drag");
         });
 
         map.addListener("click", (e: google.maps.MapMouseEvent) => {
           if (!e.latLng) return;
           marker.setPosition(e.latLng);
-          handlePinMove(e.latLng.lat(), e.latLng.lng());
+          marker.setMap(map);
+          handlePinMove(e.latLng.lat(), e.latLng.lng(), "tap");
         });
 
         if (searchInputRef.current) {
@@ -150,7 +178,8 @@ export function LocationMapPicker({
             map.panTo(location);
             map.setZoom(16);
             marker.setPosition(location);
-            handlePinMove(location.lat(), location.lng());
+            marker.setMap(map);
+            handlePinMove(location.lat(), location.lng(), "search");
           });
         }
       })
@@ -173,7 +202,8 @@ export function LocationMapPicker({
             ref={searchInputRef}
             placeholder="Search the property's address or landmark…"
             autoComplete="off"
-            className={`${fieldClass} sm:flex-1`}
+            onFocus={liftSearchOnPhones}
+            className={`${fieldClass} sm:flex-1 scroll-mt-20`}
           />
           <button
             type="button"
@@ -190,18 +220,26 @@ export function LocationMapPicker({
           className="w-full h-[260px] rounded-[10px] mt-2 bg-surface-alt border-[1.5px] border-transparent"
         />
         <p className="text-xs text-muted mt-1.5 m-0">
-          Not at the property? Search for its address, or tap the map to place the pin. You can drag it to fine-tune.
+          {hidePinUntilPlaced && !placed
+            ? "No pin yet. Search for the address above, or tap the map where the property is."
+            : "Not at the property? Search for its address, or tap the map to place the pin. You can drag it to fine-tune."}
         </p>
         {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
-        {locateError && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{locateError}</p>}
-        {error && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{error}</p>}
+        {locateError && <p className="text-xs text-danger mt-1.5 m-0">{locateError}</p>}
+        {error && <p className="text-xs text-danger mt-1.5 m-0">{error}</p>}
       </div>
     );
   }
 
   return (
     <div>
-      <input ref={searchInputRef} placeholder="Search for an address or landmark…" autoComplete="off" className={fieldClass} />
+      <input
+        ref={searchInputRef}
+        placeholder="Search for an address or landmark…"
+        autoComplete="off"
+        onFocus={liftSearchOnPhones}
+        className={`${fieldClass} scroll-mt-20`}
+      />
       <div ref={mapDivRef} className="w-full h-[260px] rounded-[10px] mt-2 bg-surface-alt" />
       <button
         type="button"
@@ -215,8 +253,8 @@ export function LocationMapPicker({
         This drops the pin where you are now — drag it if the property is somewhere else.
       </p>
       {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
-      {locateError && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{locateError}</p>}
-      {error && <p className="text-xs text-[#b3413a] mt-1.5 m-0">{error}</p>}
+      {locateError && <p className="text-xs text-danger mt-1.5 m-0">{locateError}</p>}
+      {error && <p className="text-xs text-danger mt-1.5 m-0">{error}</p>}
     </div>
   );
 }

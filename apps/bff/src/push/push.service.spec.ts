@@ -210,15 +210,17 @@ describe('PushService', () => {
     });
   });
 
-  it('tells an owner who can see the number free to open My listings to call', async () => {
+  it("puts the interested person's number in the push when the owner may see it", async () => {
     const fetchImpl = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ data: [{ status: 'ok', id: 'r1' }] }),
     });
     const { service } = makeService({ enabled: true, tokens: [{ token: 'ExpoTok[a]' }], fetchImpl });
-    await service.notifyListingInterest('u1', { listingId: 'l1', listingTitle: 'PG', interestedName: 'Ravi', canCall: true });
-    const body = JSON.parse((fetchImpl.mock.calls[0][1] as { body: string }).body) as Array<Record<string, unknown>>;
-    expect(body[0]).toMatchObject({ body: '👀 Ravi viewed your ad · open My listings to call them' });
+    await service.notifyListingInterest('u1', { listingId: 'l1', listingTitle: 'PG', interestedName: 'Ravi', phone: '9876543210' });
+    await service.notifyListingFavourite('u1', { listingId: 'l1', listingTitle: 'PG', likerName: 'Ravi', phone: '9876543210' });
+    const parse = (i: number) => JSON.parse((fetchImpl.mock.calls[i][1] as { body: string }).body) as Array<Record<string, unknown>>;
+    expect(parse(0)[0]).toMatchObject({ body: '👀 Ravi viewed your ad · call 9876543210' });
+    expect(parse(1)[0]).toMatchObject({ body: '❤️ Ravi favourited your ad · call 9876543210' });
   });
 
   it('sends listing-activity pushes with listing title, listing channel, and optional image', async () => {

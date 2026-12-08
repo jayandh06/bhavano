@@ -28,7 +28,12 @@ import { AssetTypeFilter } from "@/components/home/TypeFilters";
 import { BhkFilter } from "@/components/home/BhkFilter";
 import { OwnersOnlyToggle } from "@/components/home/OwnersOnlyToggle";
 import { ListingGrid } from "@/components/home/ListingGrid";
+import { ListViewToggle } from "@/components/home/ListViewToggle";
+import { LIST_VIEW_COOKIE, parseListingView } from "@/lib/listView";
+import { cookies } from "next/headers";
 import { FeaturedRail } from "@/components/home/FeaturedRail";
+import { HomeHero } from "@/components/home/HomeHero";
+import { SearchBar } from "@/components/home/SearchBar";
 import { Pagination } from "@/components/home/Pagination";
 import { Footer } from "@/components/home/Footer";
 import { HomeSeoSections } from "@/components/home/HomeSeoSections";
@@ -118,6 +123,8 @@ export default async function HomePage({
   // Fetched with `all=true` (not just the popular subset) so a tier-2 "more cities" selection
   // still resolves here instead of silently falling back to the default city.
   const [session, allCities] = await Promise.all([auth(), fetchCities(undefined, true)]);
+  // Phone grid/list choice (docs/plans/responsive-layout-space-use.md, phase 6).
+  const listingView = parseListingView((await cookies()).get(LIST_VIEW_COOKIE)?.value);
   const popularCities = allCities.filter((c) => c.isPopular);
   // Slug first — that is what the picker emits and what every other `?city=` in the app uses
   // (/post?city=bengaluru and friends). The id lookup stays as a fallback so links shared or
@@ -175,12 +182,60 @@ export default async function HomePage({
   // to be two independent `fetchListings` calls (the rail as its own separate, un-coordinated
   // request), which is how the rail and the grid ended up guaranteeing the same boosted listings a
   // slot twice while leaving the grid otherwise 100% boosted.
-  const listingsPage = noAreaSelected
-    ? { items: [], total: 0, nextCursor: null, featuredRail: undefined }
-    : await fetchListings(listingsQuery, session?.accessToken).catch((error) => {
+  const listingsPromise = noAreaSelected
+    ? Promise.resolve({ items: [], total: 0, nextCursor: null, featuredRail: undefined })
+    : fetchListings(listingsQuery, session?.accessToken).catch((error) => {
         if (error instanceof BffAuthError) return fetchListings(listingsQuery, undefined);
         throw error;
       });
+
+  // The unfiltered homepage: every city, every category, first page, nothing searched or narrowed.
+  // Only this view gets the descriptive H1 and the explanatory sections below the grid; a filtered
+  // view keeps its own heading, which describes exactly what it shows.
+  const isPlainRoot =
+    page === 1 &&
+    category === "all" &&
+    !q &&
+    !resolvedCity &&
+    !propertyType &&
+    !listingCategory &&
+    !transactionType &&
+    !furnished &&
+    !postedBy &&
+    !sharingType &&
+    !condition &&
+    !serviceType &&
+    Object.keys(facts).length === 0 &&
+    !(bedrooms && bedrooms.length > 0) &&
+    !(areaIds && areaIds.length > 0) &&
+    !noAreaSelected;
+
+  // Only the landing request carries the ad params, so the card goes away on the next navigation
+  // and a crawler (which never arrives with them) is always served the ordinary page.
+  // The card's wording is India's ("no brokerage", flats, PGs) and its ad group ids are India's account: the US never shows it.
+  const adLanding = COPY.indiaContent ? resolveAdLandingIntent(sp) : null;
+
+  // Everything else the page needs depends only on the city, not on the listings, so it is fetched
+  // at the same time as them instead of one request after another (TTFB was ~0.9 s in field data;
+  // see docs/plans/homepage-modernization.md, Phase 1).
+  const [listingsPage, [cityAreas, areaCounts], popularSearches, freeToPost, popularAreas] = await Promise.all([
+    listingsPromise,
+    // Full area list for both the search bar's placeholder hint and the AreaFilter multi-select.
+    resolvedCity
+      ? Promise.all([fetchAreas(resolvedCity.id, undefined, true), fetchAreaListingCounts(resolvedCity.id)])
+      : Promise.resolve<[Awaited<ReturnType<typeof fetchAreas>>, Record<string, number>]>([[], {}]),
+    resolvePopularSearches(resolvedCity?.name ?? COPY.anywhere, resolvedCity?.id),
+    // A card with no category (generic, "House/Apartment") is judged on the property tier, which
+    // is what nearly every one of those clicks posts. Pricing unavailable → just don't say "free".
+    adLanding
+      ? fetchPlanPricing().then(
+          ({ platformFee }) => platformFeeFor(AD_LANDING_INTENTS[adLanding.intent].category ?? "house", platformFee) === 0,
+          () => false,
+        )
+      : Promise.resolve(false),
+    // Only the plain homepage shows the block, so only it pays for the lookup.
+    isPlainRoot ? fetchPublishedAreaOverviewLinks(12) : Promise.resolve([]),
+  ]);
 
   // Page 1 with zero results is a normal "nothing here yet" state — only pages *past* the last
   // real page are a crawl-trap/dead-end worth 404ing (see docs/plans/seo-distinct-window-pagination.md).
@@ -204,27 +259,7 @@ export default async function HomePage({
    * `?listingCategory=` bypass or the tab row's own `?propertyType=`. */
   const homeAsset: ListingCategory | undefined = listingCategory ?? (propertyType as ListingCategory | undefined);
   const cityName = resolvedCity?.name;
-  // Full area list for both the search bar's placeholder hint and the AreaFilter multi-select.
-  const [cityAreas, areaCounts] = resolvedCity
-    ? await Promise.all([fetchAreas(resolvedCity.id, undefined, true), fetchAreaListingCounts(resolvedCity.id)])
-    : [[], {} as Record<string, number>];
   const linkAreas = rankAreasForLinks(cityAreas, areaCounts);
-  const popularSearches = await resolvePopularSearches(cityName ?? COPY.anywhere, resolvedCity?.id);
-
-  // Only the landing request carries the ad params, so the card goes away on the next navigation
-  // and a crawler (which never arrives with them) is always served the ordinary page.
-  // The card's wording is India's ("no brokerage", flats, PGs) and its ad group ids are India's account: the US never shows it.
-  const adLanding = COPY.indiaContent ? resolveAdLandingIntent(sp) : null;
-  // A card with no category (generic, "House/Apartment") is judged on the property tier, which
-  // is what nearly every one of those clicks posts. Pricing unavailable → just don't say "free".
-  const freeToPost = adLanding
-    ? await fetchPlanPricing().then(
-        ({ platformFee }) => {
-          return platformFeeFor(AD_LANDING_INTENTS[adLanding.intent].category ?? "house", platformFee) === 0;
-        },
-        () => false,
-      )
-    : false;
 
   const heading = buildHeading({
     // Buy/Rent leads, matching how people phrase it. Taken from the active tab via the same
@@ -253,28 +288,6 @@ export default async function HomePage({
     areaCount: areaIds && areaIds.length > 1 ? areaIds.length : undefined,
   });
 
-  // The unfiltered homepage: every city, every category, first page, nothing searched or narrowed.
-  // Only this view gets the descriptive H1 and the explanatory sections below the grid; a filtered
-  // view keeps its own heading, which describes exactly what it shows.
-  const isPlainRoot =
-    page === 1 &&
-    category === "all" &&
-    !q &&
-    !resolvedCity &&
-    !propertyType &&
-    !listingCategory &&
-    !transactionType &&
-    !furnished &&
-    !postedBy &&
-    !sharingType &&
-    !condition &&
-    !serviceType &&
-    Object.keys(facts).length === 0 &&
-    !(bedrooms && bedrooms.length > 0) &&
-    !(areaIds && areaIds.length > 0) &&
-    !noAreaSelected;
-  // Only the plain homepage shows the block, so only it pays for the lookup.
-  const popularAreas = isPlainRoot ? await fetchPublishedAreaOverviewLinks(12) : [];
   const displayHeading = isPlainRoot ? COPY.homeHeading : heading;
 
   function buildPageHref(nextPage: number): string {
@@ -311,8 +324,32 @@ export default async function HomePage({
         areaName={cityAreas[0]?.name}
         popularSearches={popularSearches}
       />
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-8 pb-20">
-        <h1 className="font-lora text-[26px] font-semibold m-0 mb-1.5 text-text">{displayHeading}</h1>
+      {/* On a phone the plain homepage's hero band runs edge to edge straight under the header, so it starts at the top. */}
+      <main className={`flex-1 w-full max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8 ${isPlainRoot ? "pt-0 sm:pt-6" : "pt-8"} pb-20`}>
+        {isPlainRoot ? (
+          <HomeHero
+            heading={displayHeading}
+            intro={COPY.homeIntro}
+            introShort={COPY.homeIntroShort}
+            // Ad visitors get their own card right below; a search field or city row above it would
+            // push the card and the rail down for people who already said what they want. Crawlers
+            // never carry the ad params, so they always get the full hero.
+            cities={adLanding ? [] : popularCities}
+            search={
+              adLanding ? null : (
+                <SearchBar
+                  initialQuery={q}
+                  cityName={cityName}
+                  areaName={cityAreas[0]?.name}
+                  cityNames={allCities.map((c) => c.name)}
+                  popularSearches={popularSearches}
+                />
+              )
+            }
+          />
+        ) : (
+          <>
+        <h1 className="font-lora text-[22px] leading-[1.25] sm:text-[26px] sm:leading-normal font-semibold m-0 mb-1.5 text-text">{displayHeading}</h1>
         {/* Two versions, not one shrunk down. The full paragraph does two jobs — says what
           * Bhavano is, and explains the login model — and neither survives being forced onto one
           * line on a phone: category breadth is already visible in the tabs right below, so
@@ -329,6 +366,8 @@ export default async function HomePage({
         <p className="sm:hidden truncate text-[13px] text-text-soft mb-5">
           {COPY.homeIntroShort}
         </p>
+          </>
+        )}
         {COPY.indiaContent && showDiwali(new Date(), sp.festive) && <DiwaliBanner />}
         {adLanding && (
           <AdLandingCard intent={adLanding.intent} preview={adLanding.preview} freeToPost={freeToPost} />
@@ -346,8 +385,9 @@ export default async function HomePage({
           enabled={activeTab.value !== "all" || (!!resolvedCity && cityAreas.length > 1)}
           defaultOpen={noAreaSelected}
         >
-          <div className="mb-3 flex justify-start">
+          <div className="mb-3 flex items-center justify-between">
             <FiltersButton />
+            {!noAreaSelected && <ListViewToggle initialView={listingView} />}
           </div>
           <FilterPanel>
             {/* Area first when a city is chosen, same reasoning as the browse pages. City itself stays a top-level choice in the header, not a filter. */}
@@ -388,6 +428,7 @@ export default async function HomePage({
         ) : (
         <ListingGrid
           items={gridItems}
+          view={listingView}
           requirement={{
             label: heading,
             criteria: {

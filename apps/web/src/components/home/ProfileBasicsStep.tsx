@@ -352,7 +352,7 @@ export function ProfileBasicsStep({
             .join(", ") || "some activity"}
           . Merging brings it all onto one account.
         </p>
-        {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-2">{error}</p>}
+        {error && <p className="text-danger text-[13px] mt-2 mb-2">{error}</p>}
         <button type="button" onClick={() => void onConfirmMerge()} disabled={pending} className={primaryButtonClass}>
           {pending ? "Merging…" : "Merge the accounts"}
         </button>
@@ -391,7 +391,7 @@ export function ProfileBasicsStep({
             className={inputClass}
           />
         </div>
-        {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+        {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
         <button
           type="button"
           onClick={() => void onSendLinkOtp()}
@@ -425,7 +425,7 @@ export function ProfileBasicsStep({
           placeholder="······"
           className={`${inputClass} text-center tracking-[0.4em] mb-3.5`}
         />
-        {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+        {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
         <button
           type="button"
           onClick={() => void onVerifyLinkOtp()}
@@ -456,7 +456,7 @@ export function ProfileBasicsStep({
           placeholder="you@example.com"
           className={inputClass}
         />
-        {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+        {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
         <button
           type="button"
           onClick={() => void onSendEmailCode()}
@@ -485,7 +485,7 @@ export function ProfileBasicsStep({
           placeholder="······"
           className={`${inputClass} text-center tracking-[0.4em] mb-3.5`}
         />
-        {error && <p className="text-[#b3413a] text-[13px] mt-2 mb-0">{error}</p>}
+        {error && <p className="text-danger text-[13px] mt-2 mb-0">{error}</p>}
         <button
           type="button"
           onClick={() => void onVerifyEmailCode()}
@@ -577,7 +577,7 @@ export function ProfileBasicsStep({
         </div>
       )}
 
-      {error && <p className="text-[#b3413a] text-[13px] mt-3 mb-0">{error}</p>}
+      {error && <p className="text-danger text-[13px] mt-3 mb-0">{error}</p>}
 
       <button
         type="button"

@@ -108,6 +108,10 @@ Reviving this means re-adding the pieces `remove-automatic-ip-city-detection.md`
 - `scripts/update-geolite.sh` (or equivalent) run periodically (e.g. weekly cron) to pull the
   latest `.mmdb` — MaxMind's GeoLite2 files are refreshed on their end regularly; a stale local copy
   still works, just drifts slowly.
+  **As run (2026-12-05):** monthly, not weekly. India and the US each have an ubuntu crontab entry at 03:30 local
+  market time on the 1st, which runs the script and, only if it succeeds, restarts the bff (it reads the file once at
+  boot). The log goes to `~/geolite.log`. The exact lines are in the script's header. Before this, India had been on
+  the 2026-08-28 build since it was first installed.
 - `data/geoip/` gitignore entry.
 - MaxMind/GeoLite2 attribution line back in the privacy policy or footer (their EULA requires it
   while you're using the free GeoLite2 database).

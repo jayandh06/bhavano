@@ -5,7 +5,10 @@
  * Path: `/post/field?event=<name>&field=<target>&category=<category>[&ms=<n>][&left=<n>]`. Deliberately not under
  * `/post/details` or `/post/category`: the funnel counts sessions by path prefix, and an event must not read as
  * another arrival at a step. Only a target name and a category travel, never what the seller typed. */
-export declare const POST_FIELD_EVENTS: readonly ["first_touch", "preview_blocked", "chip_tapped", "details_exit", "photo_rejected"];
+export declare const POST_FIELD_EVENTS: readonly ["first_touch", "preview_blocked", "chip_tapped", "details_exit", "photo_rejected", "pin_set"];
+/** How a pin was placed, for `pin_set`. */
+export declare const PIN_SET_METHODS: readonly ["search", "tap", "drag", "gps"];
+export type PinSetMethod = (typeof PIN_SET_METHODS)[number];
 export type PostFieldEvent = (typeof POST_FIELD_EVENTS)[number];
 export declare const POST_FIELD_PATH_PREFIX = "/post/field";
 export declare function postFieldEventPath(event: PostFieldEvent, detail?: {

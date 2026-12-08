@@ -150,12 +150,10 @@ export class DailyActivityDigestJob {
         favourites: favouritesByOwner.get(ownerId) ?? 0,
         messages: messagesByOwner.get(ownerId) ?? 0,
       };
-      if (
-        counts.views === 0 &&
-        counts.favourites === 0 &&
-        counts.messages === 0
-      )
-        continue;
+      // Send only when something actionable changed: a new favourite or a received message.
+      // Views alone don't qualify — a "12 views, 0 favourites, 0 messages" digest every morning
+      // is noise the owner can't act on, and trains them to ignore the notification.
+      if (counts.favourites === 0 && counts.messages === 0) continue;
 
       const owner = ownerByListingId.get(listingIdsForOwner[0]);
       if (!owner) continue;

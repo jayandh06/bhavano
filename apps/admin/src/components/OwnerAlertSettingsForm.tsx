@@ -55,7 +55,7 @@ export function OwnerAlertSettingsForm({ initial }: { initial: OwnerAlertSetting
           onClick={onSave}
           disabled={saving || unchanged}
           style={{
-            background: "var(--green)",
+            background: "var(--green-fill)",
             color: "var(--on-green)",
             border: "none",
             borderRadius: 8,

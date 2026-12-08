@@ -47,7 +47,7 @@ const pageButtonStyle = (active: boolean): React.CSSProperties => ({
   fontSize: 13,
   fontWeight: 700,
   textDecoration: "none",
-  background: active ? "var(--green)" : "var(--surface)",
+  background: active ? "var(--green-fill)" : "var(--surface)",
   color: active ? "var(--on-green)" : "var(--text-soft)",
   border: `1px solid ${active ? "var(--green)" : "var(--border)"}`,
 });

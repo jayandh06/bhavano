@@ -243,6 +243,17 @@ describe("trailEntry: /post/field events", () => {
     expect(trailEntry("/post/field?event=details_exit&field=photos&ms=61000").text).toContain("last touched photos after 61s");
     expect(trailEntryHref("/post/field?event=first_touch")).toBeNull();
   });
+
+  it("reads how the map pin was set, and how much was left on leaving", () => {
+    expect(trailEntry("/post/field?event=pin_set&field=search&ms=21400")).toEqual({
+      text: "Details — set the map pin from search (after 21s)",
+      isError: false,
+    });
+    expect(trailEntry("/post/field?event=pin_set&field=tap").text).toBe("Details — set the map pin by tapping the map");
+    expect(trailEntry("/post/field?event=details_exit&field=location&ms=39000&left=9").text).toContain(
+      "last touched location after 39s (9 left)",
+    );
+  });
 });
 
 describe("trailEntry: the post form's exit question and the Finish your ad prompt", () => {

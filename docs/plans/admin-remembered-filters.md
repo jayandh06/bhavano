@@ -74,3 +74,22 @@ restored on the next bare visit from the menu. Same mechanism as the Listings ow
 already polluted stays until Reset is pressed on Messages (or a filter is applied once).
 
 Messages also gained a Reset link (`?__clearFilters=1`), which it lacked, so a stuck filter can be cleared.
+
+## Bug: Subscriptions/Users filters kept a user or listing name from an earlier visit (6 Dec 2026)
+
+Reported: Subscriptions (and other screens such as Users) opened with a user name or listing title already
+filled in, carried over from a record looked at earlier.
+
+**Causes and fixes:**
+- The "See all" purchases links on a listing's page (`/subscriptions?listingTitle=…`) and a user's page
+  (`/subscriptions?userId=…`) carried a filter without `__skipRemember=1`, so each became the remembered
+  Subscriptions filter, the same mechanism as the Messages bug above. Both now carry `SKIP_REMEMBER_PARAM`;
+  the user link also passes `userLabel` so the picker shows a name rather than the id.
+- `UserPicker` only read `defaultUserId` when it mounted. A soft navigation to the same screen (Reset, sort,
+  Back) kept it mounted and kept showing, and re-submitting, the previous person. It now resets from its
+  props when they change.
+- Every GET filter form now has `autoComplete="off"`, so the browser stops offering or filling earlier
+  names, phones and emails typed into fields called `name`, `phone`, `email` or `q`.
+
+A cookie already polluted stays until Reset is pressed on that screen (or a filter is applied once). A filter
+the admin typed and applied is still remembered on purpose.

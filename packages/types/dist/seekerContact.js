@@ -6,6 +6,7 @@ exports.LEAD_CONTACT_WINDOW_DAYS = exports.DEFAULT_SEEKER_CONTACT_SETTINGS = voi
 exports.normalizeContactShareChoice = normalizeContactShareChoice;
 exports.seekerIsShareable = seekerIsShareable;
 exports.maskPhone = maskPhone;
+exports.shouldAskContactShare = shouldAskContactShare;
 exports.DEFAULT_SEEKER_CONTACT_SETTINGS = {
     enabled: false,
     consentMode: "notice",
@@ -29,4 +30,9 @@ function maskPhone(phone) {
     const first = digits.length > 10 ? digits.slice(-10, -8) : digits.slice(0, 2);
     const country = digits.length > 10 ? `+${digits.slice(0, digits.length - 10)} ` : "";
     return `${country}${first}••••••${last}`;
+}
+/** The one-time "let owners call you?" prompt on a listing: opt-in mode only, for someone who has not chosen yet and has a number that could actually be shared.
+ * In notice mode nobody is asked (they are told at sign-in and can opt out in their profile). */
+function shouldAskContactShare(pref) {
+    return !!pref && pref.enabled && pref.mode === "opt_in" && pref.choice === "unset" && pref.phoneVerified === true;
 }

@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import type { ActivityEventDto, AdminUserListingDto, DeviceType, VisitDto } from "@bhavano/types";
 import { postedByLabel } from "@bhavano/types/sellerType";
 import { DEFAULT_OWNER_ALERT_ORDER, OWNER_ALERT_CHANNEL_LABELS } from "@bhavano/types/ownerAlerts";
+import { SwitchedOffChannels } from "@/components/SwitchedOffChannels";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { fetchAdminConversations, fetchCities, fetchPayments, fetchUserActivity, fetchUserSavedSearches } from "@/lib/bff";
+import { fetchAdminConversations, fetchCities, fetchImpersonations, fetchPayments, fetchUserActivity, fetchUserSavedSearches } from "@/lib/bff";
+import { ViewAsUserPanel } from "@/components/ViewAsUserPanel";
 import { formatDate, formatDateTime } from "@/lib/formatDateTime";
 import { adminMarket } from "@/lib/market";
 import { DeleteUserPanel } from "@/components/DeleteUserPanel";
@@ -51,7 +53,7 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
   const { accessToken } = await requireAdmin();
   const { id } = await params;
 
-  const [activity, savedSearches, cities, purchases, conversations] = await Promise.all([
+  const [activity, savedSearches, cities, purchases, conversations, impersonations] = await Promise.all([
     fetchUserActivity(accessToken, id).catch(() => null),
     fetchUserSavedSearches(accessToken, id),
     fetchCities(undefined, true),
@@ -59,6 +61,8 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
     fetchPayments(accessToken, { userId: id, limit: 25 }).catch(() => ({ items: [], total: 0 })),
     // Every conversation this person is in, as sender or receiver: buyer enquiries and staff threads, all time, newest first.
     fetchAdminConversations(accessToken, { userId: id, type: "any", limit: MESSAGES_SHOWN }).catch(() => ({ items: [], total: 0 })),
+    // "View as user" history; an older server without the route just shows none.
+    fetchImpersonations(accessToken, id).catch(() => []),
   ]);
   if (!activity) notFound();
 
@@ -90,6 +94,7 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
               ? user.alertChannels.map((c) => OWNER_ALERT_CHANNEL_LABELS[c]).join(" › ")
               : "not chosen yet (default order: " + DEFAULT_OWNER_ALERT_ORDER.map((c) => OWNER_ALERT_CHANNEL_LABELS[c]).join(" › ") + ")"}
           </div>
+          <SwitchedOffChannels channels={user.offChannels} />
           <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>
             Found via:{" "}
             {user.acquisitionSource
@@ -97,6 +102,8 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
               : "unknown (predates acquisition tracking)"}
           </div>
         </div>
+
+        <ViewAsUserPanel userId={id} sessions={impersonations} canView={user.role !== "admin"} />
 
         <AgentStatusPanel
           userId={id}
@@ -193,7 +200,7 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
           items={purchases.items}
           total={purchases.total}
           showListing
-          seeAllHref={`/subscriptions?userId=${encodeURIComponent(id)}&from=&to=`}
+          seeAllHref={`/subscriptions?userId=${encodeURIComponent(id)}&userLabel=${encodeURIComponent(user.name ?? user.phone ?? user.email ?? "")}&from=&to=&${SKIP_REMEMBER_PARAM}=1`}
         />
 
         <div style={{ display: "flex", alignItems: "baseline", gap: 12, margin: "24px 0 12px" }}>

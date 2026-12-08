@@ -298,7 +298,7 @@ export function SearchBar({
       )}
 
       {open && (
-        <div className="absolute top-[calc(100%+6px)] left-0 right-0 bg-surface border border-border rounded-[10px] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50">
+        <div className="absolute top-[calc(100%+6px)] left-0 right-0 bg-surface border border-border rounded-[10px] p-3.5 shadow-raised z-50">
           {preview ? (
             <>
               <div className="text-[11px] font-bold text-muted mb-2">SEARCHING FOR</div>

@@ -1,0 +1,89 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "bff",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@bhavano/bff",
+        "dev"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@bhavano/web",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web-prod-api",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:BFF_INTERNAL_URL='https://api.bhavano.com'; $env:NEXT_PUBLIC_BFF_URL='https://api.bhavano.com'; pnpm --filter @bhavano/web dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web-prod-api-3010",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:BFF_INTERNAL_URL='https://api.bhavano.com'; $env:NEXT_PUBLIC_BFF_URL='https://api.bhavano.com'; pnpm --filter @bhavano/web exec next dev -p 3010"
+      ],
+      "port": 3010
+    },
+    {
+      "name": "web-inp-prod-build",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:BFF_INTERNAL_URL='https://api.bhavano.com'; $env:NEXT_PUBLIC_BFF_URL='https://api.bhavano.com'; Set-Location D:/Repo/bhavano-inp/apps/web; pnpm exec next start -p 3005"
+      ],
+      "port": 3005
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@bhavano/admin",
+        "dev"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "bff-pv",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "-C",
+        "D:/Repo/bhavano-pv",
+        "--filter",
+        "@bhavano/bff",
+        "dev"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "admin-pv",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "-C",
+        "D:/Repo/bhavano-pv",
+        "--filter",
+        "@bhavano/admin",
+        "dev"
+      ],
+      "port": 3001
+    }
+  ]
+}

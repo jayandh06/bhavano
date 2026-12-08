@@ -26,6 +26,8 @@ export class ListingSlotsService {
     return {
       ownerId,
       status: 'active' as const,
+      // An ad its seller only previewed has not been posted, so it takes no slot.
+      previewOnly: false,
     };
   }
 

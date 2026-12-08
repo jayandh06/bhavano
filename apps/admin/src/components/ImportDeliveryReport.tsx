@@ -89,7 +89,7 @@ export function ImportDeliveryReport() {
         </span>
       </label>
       {pending && <span style={{ fontSize: 12 }}>Importing…</span>}
-      {error && <span style={{ fontSize: 12, color: "#b3413a" }}>{error}</span>}
+      {error && <span style={{ fontSize: 12, color: "var(--danger)" }}>{error}</span>}
       {message && <span style={{ fontSize: 12, color: "var(--green)" }}>{message}</span>}
       <button onClick={() => setOpen(false)} style={{ ...button, alignSelf: "flex-start" }} disabled={pending}>
         Close

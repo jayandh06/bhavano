@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
-import type { Area, City, ListingCardDto, ListingCategory } from "@bhavano/types";
+import { cookies } from "next/headers";
+import type { Area, City, ListingCardDto, ListingCategory, NearbyListingsDto } from "@bhavano/types";
 import { requirementCriteriaFromBrowse } from "@bhavano/types/requirementQuestions";
 import { auth } from "@/auth";
 import { fetchListings, type ListingsQuery } from "@/lib/bff";
 import { headerTabForSegments, homeCategoryForSegments, type ParsedSegments } from "@/lib/seoRoute";
 import { sessionAccessToken } from "@/lib/session";
 import { buildListingPath } from "@/lib/listingPath";
+import { listingHeadlinePrice } from "@bhavano/types/priceWords";
 import { Header } from "./Header";
 import { ListingGrid } from "./ListingGrid";
 import { PickAnAreaNotice } from "./PickAnAreaNotice";
@@ -25,9 +27,15 @@ import { AreaOverview } from "./AreaOverview";
 import { AreaPrices } from "@/components/home/AreaPrices";
 import { CityOverview } from "./CityOverview";
 import { BrowseSeoIntro } from "./BrowseSeoIntro";
+import { NearbyListings } from "./NearbyListings";
 import { JsonLd } from "@/components/JsonLd";
 import { resolvePopularSearches } from "@/lib/popularSearches";
 import { marketCopy } from "@/lib/marketCopy";
+import { LIST_VIEW_COOKIE, parseListingView } from "@/lib/listView";
+import { ListViewToggle } from "./ListViewToggle";
+import { BROWSE_MAP_COOKIE, parseBrowseMap, type BrowseMapPoint } from "@/lib/browseMap";
+import { MapToggle } from "./MapToggle";
+import { BrowseMapPanel } from "./BrowseMapPanel";
 
 export const PAGE_SIZE = 12;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
@@ -92,6 +100,8 @@ export async function BrowseListingsView({
   pathAreaName,
   cityAreas,
   linkAreas,
+  exploreAreas,
+  nearby,
   allCities,
   noAreaSelected = false,
   filteredHeading,
@@ -119,6 +129,10 @@ export async function BrowseListingsView({
   /** The areas to link to from the intro, "Explore nearby" and the footer, most listings first.
    * `cityAreas` stays alphabetical for the area filter. Defaults to `cityAreas`. */
   linkAreas?: Area[];
+  /** "Explore nearby" order on an area page: closest first. Defaults to `linkAreas`. */
+  exploreAreas?: Area[];
+  /** Set only for a plain area page with too few listings of its own. */
+  nearby?: NearbyListingsDto | null;
   /** Every city, passed through to the footer's all-cities block — the caller already fetches
    * this for `popularCities`, so reuse it instead of Footer fetching it again. */
   allCities: City[];
@@ -133,6 +147,10 @@ export async function BrowseListingsView({
   filteredHeading?: string;
 }) {
   const session = await auth();
+  // Phone grid/list choice (phase 6). The page is already per-request (auth reads cookies too).
+  const cookieStore = await cookies();
+  const listingView = parseListingView(cookieStore.get(LIST_VIEW_COOKIE)?.value);
+  const mapCookieOn = parseBrowseMap(cookieStore.get(BROWSE_MAP_COOKIE)?.value);
   // The same reverse mapping the tab row uses, so the filter and the highlighted tab can never
   // disagree about which intent this page is. It is also what makes /bengaluru/pg read as "PG"
   // rather than "Any": that path carries no transaction group, only the category.
@@ -158,6 +176,21 @@ export async function BrowseListingsView({
   // reading them alone stored most captures with no category at all. The label is the heading
   // they actually saw, query-param filters included.
   const requirementLabel = filteredHeading ?? heading;
+  // Same rule FilterProvider is given below. With nothing to filter there is no rail, so the grid keeps the full width.
+  const filtersEnabled = activeIntent !== "all" || (!!cityName && cityAreas.length > 1);
+  // The rail is worth a grid column only when it holds more than the area filter: on the All tab
+  // that one filter keeps its button and the grid keeps 4 columns.
+  // Desktop split map (docs/plans/desktop-split-map-view.md): offered only when this page has
+  // something to put on it. Turned on, it takes the rail's place: the Filters button comes back
+  // and the results share the width with the map.
+  const mapPoints: BrowseMapPoint[] = listingsPage.items.flatMap((item) =>
+    item.mapPoint
+      ? [{ id: item.id, ...item.mapPoint, title: item.title, price: [listingHeadlinePrice(item).priceInWords ?? item.price, item.priceQualifier].filter(Boolean).join(" "), href: buildListingPath(item) }]
+      : [],
+  );
+  const mapAvailable = !noAreaSelected && mapPoints.length > 0;
+  const mapOn = mapAvailable && mapCookieOn;
+  const filterRail = !mapOn && filtersEnabled && activeIntent !== "all";
   const requirementCriteria = { ...requirementCriteriaFromBrowse(query), landingPath: basePath };
 
   return (
@@ -174,11 +207,11 @@ export async function BrowseListingsView({
         areaName={areaName}
         popularSearches={popularSearches}
       />
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-8 pb-20">
+      <main className="flex-1 w-full max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 pb-20">
         {/* The heading has the line to itself. Sharing it with the count squeezed a long one —
           * "2 BHK Apartments in HSR Layout, Bengaluru" — into a narrow column on a phone and
           * wrapped it to three lines beside a number. */}
-        <h1 className="font-lora text-[26px] font-semibold m-0 mb-3 text-text">{filteredHeading ?? heading}</h1>
+        <h1 className="font-lora text-[22px] leading-[1.25] sm:text-[26px] sm:leading-normal font-semibold m-0 mb-2 sm:mb-3 text-text">{filteredHeading ?? heading}</h1>
         {page === 1 && cityName && (
           <BrowseSeoIntro
             heading={heading}
@@ -195,7 +228,22 @@ export async function BrowseListingsView({
           * across a PG, a plot and a sofa in one grid, so none of those are offered there. Area is the exception: a place means the same thing whatever is being
           * listed, and without it a visitor on /{city} had no way to narrow to an area from this tab at all. So inside a city the All tab's panel has the Area filter
           * alone, and with no city there is nothing to filter and no button. */}
+        {/* From xl, a sticky filter rail on the left and the results beside it (docs/plans/responsive-layout-space-use.md, phase 5). The
+          * rail is FilterPanel itself, placed into column 1 by its own classes; the Filters/count/Sort row and the results go in column 2.
+          * Below xl this is a plain block and everything stacks as before: row, panel (under the Filters button), results. */}
+        {/* With the map on (xl and up) the results take the left ~55 % and the sticky map the rest. */}
+        <div
+          className={
+            mapOn
+              ? "xl:grid xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:gap-x-6 xl:items-start"
+              : filterRail
+                ? "xl:grid xl:grid-cols-[260px_minmax(0,1fr)] xl:gap-x-7 xl:items-start"
+                : undefined
+          }
+        >
+        <div className={mapOn ? "xl:col-start-1 xl:row-start-1 min-w-0" : "contents"}>
         <FilterProvider
+          rail={filterRail}
           urlMode="path"
           cityName={cityName}
           areas={cityAreas}
@@ -203,22 +251,30 @@ export async function BrowseListingsView({
           pathAreaName={pathAreaName}
           intent={activeIntent}
           category={filterCategory}
-          enabled={activeIntent !== "all" || (!!cityName && cityAreas.length > 1)}
+          enabled={filtersEnabled}
           // With no area picked the panel is the only way forward, so it starts open.
           defaultOpen={noAreaSelected}
         >
           {/* Filters, the count and Sort share the line directly above the grid: the count reflects whatever the filters have narrowed it to, and sort is the one control that
             * acts on the results rather than defining them. */}
           {!noAreaSelected && (
-            <div className="flex items-center justify-between gap-3 mb-3">
+            // Pinned under the collapsed phone header bar (52px) once scrolled to, so Filters and
+            // Sort stay a tap away through a long list (docs/plans/responsive-layout-space-use.md,
+            // phase 2). Full-bleed band on phones; plain row from sm. Sticky, not fixed, so it
+            // keeps its place in the flow and nothing shifts.
+            <div className="xl:col-start-2 xl:row-start-1 flex items-center justify-between gap-3 mb-3 max-sm:sticky max-sm:top-[52px] max-sm:z-30 max-sm:-mx-4 max-sm:px-4 max-sm:py-2 max-sm:bg-bg/95 max-sm:backdrop-blur-sm">
               {/* Filters and the count on the left, Sort alone on the right: the panel opens under the Filters button, and filtering (which listings) is a different job from sorting (what order). */}
               <div className="flex items-center gap-3">
                 <FiltersButton />
-                <span className="text-[13px] text-muted">
+                <span className="text-[13px] text-muted whitespace-nowrap">
                   {listingsPage.total} {listingsPage.total === 1 ? "listing" : "listings"}
                 </span>
               </div>
-              <SortDropdown activeSort={query.sort} />
+              <div className="flex items-center gap-2">
+                <ListViewToggle initialView={listingView} />
+                {mapAvailable && <MapToggle initialOn={mapOn} />}
+                <SortDropdown activeSort={query.sort} />
+              </div>
             </div>
           )}
           <FilterPanel>
@@ -285,6 +341,7 @@ export async function BrowseListingsView({
             )}
           </FilterPanel>
         </FilterProvider>
+        <div className="xl:col-start-2 xl:row-start-2 min-w-0">
         {/* What was searched for and how many results it gave — the only record of either, since
             PageView keeps just the path. Skipped when nothing is selected: that is not a search. */}
         {!noAreaSelected && (
@@ -321,7 +378,13 @@ export async function BrowseListingsView({
                 })}
               />
             )}
-            <ListingGrid items={listingsPage.items} requirement={{ label: requirementLabel, criteria: requirementCriteria, cityName }} />
+            <ListingGrid
+              items={listingsPage.items}
+              requirement={{ label: requirementLabel, criteria: requirementCriteria, cityName }}
+              besideRail={filterRail}
+              besideMap={mapOn}
+              view={listingView}
+            />
           </>
         )}
         {!noAreaSelected && (
@@ -335,6 +398,11 @@ export async function BrowseListingsView({
             <RequirementPrompt variant="inline" label={requirementLabel} criteria={requirementCriteria} cityName={cityName} />
           </div>
         )}
+        </div>
+        </div>
+        {mapOn && <BrowseMapPanel points={mapPoints} shownCount={mapPoints.length} pageCount={listingsPage.items.length} />}
+        </div>
+        {page === 1 && !noAreaSelected && nearby && pathAreaName && <NearbyListings nearby={nearby} areaName={pathAreaName} />}
         {page === 1 && cityName && (
           <CityOverview cityName={cityName} cityId={cityAreas[0]?.cityId} segments={currentSegments} />
         )}
@@ -365,7 +433,7 @@ export async function BrowseListingsView({
             areaName={pathAreaName}
             segments={currentSegments}
             listingTotal={listingsPage.total}
-            cityAreas={linkAreas ?? cityAreas}
+            cityAreas={exploreAreas ?? linkAreas ?? cityAreas}
             part="links"
           />
         )}

@@ -251,7 +251,7 @@ export function EditListingPhotos({
                   disabled={deleting || saving}
                   title="Delete this photo"
                   aria-label={`Delete photo ${i + 1}`}
-                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-[#b3413a] font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)] disabled:cursor-default"
+                  className="absolute -top-1.5 -right-1.5 w-[22px] h-[22px] rounded-full border-0 bg-surface text-danger font-bold cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.3)] disabled:cursor-default"
                 >
                   {deleting ? "…" : "×"}
                 </button>
@@ -292,7 +292,7 @@ export function EditListingPhotos({
         </div>
       )}
 
-      {error && <p className="text-[13px] text-[#b3413a] mt-2 whitespace-pre-line">{error}</p>}
+      {error && <p className="text-[13px] text-danger mt-2 whitespace-pre-line">{error}</p>}
     </div>
   );
 }

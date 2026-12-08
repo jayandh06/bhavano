@@ -1,6 +1,6 @@
 import { test, expect } from "./support/fixtures";
 import type { Locator, Page } from "@playwright/test";
-import { DRAFT_TITLE, PHOTOS, seedPostAdDraft } from "./support/postAd";
+import { DRAFT_TITLE, PHOTOS, seedPostAdDraft, photoInput } from "./support/postAd";
 
 /** Required fields on the redesigned form (`/post?form=v2`, docs/plans/post-ad-simpler-form.md): a soft red border while empty, solid red once the
  * field has a problem on screen, green once it is filled; optional fields stay neutral; the original form (v1) has none of it. Started from a
@@ -29,7 +29,11 @@ test.describe("required-field borders (v2)", () => {
       await expect(field(page, key), key).toHaveAttribute("data-req", "empty");
     }
     await expect(page.locator("#post-field-photos")).toHaveAttribute("data-req", "empty");
-    await expect(page.locator("#post-field-title")).toHaveAttribute("data-req", "empty");
+    // The title starts written from the answers (docs/plans/post-preview-confirmation-ux-plan.md, C1), so it is already ok.
+    await expect(page.locator("#post-field-title input")).toHaveValue(/^Apartment for Rent in /);
+    await expect(page.locator("#post-field-title")).toHaveAttribute("data-req", "ok");
+    // The three photos still needed show as empty slots.
+    await expect(page.locator("#post-field-photos [data-photo-slot]")).toHaveCount(3);
     await expect(page.locator("#post-field-description")).toHaveAttribute("data-req", "empty");
     // The pin is seeded, so the map frame is already green.
     await expect(page.locator("[data-req-self]")).toHaveAttribute("data-req-self", "ok");
@@ -51,6 +55,8 @@ test.describe("required-field borders (v2)", () => {
 
     await field(page, "bedrooms").locator("input").fill("2");
     await expect(field(page, "bedrooms")).toHaveAttribute("data-req", "ok");
+    // The suggested title follows the answers until the seller types their own.
+    await expect(page.locator("#post-field-title input")).toHaveValue(/^2 BHK Apartment for Rent in /);
     const green = await borderOf(field(page, "bedrooms").locator("[data-req-frame]"));
     expect(green.g, green.css).toBeGreaterThan(green.r);
 
@@ -73,8 +79,9 @@ test.describe("required-field borders (v2)", () => {
 
   test("photos, title and description go from empty to ok as they are filled", async ({ page }) => {
     await openBlankApartment(page);
-    await page.locator('input[type="file"][accept^="image/"]').setInputFiles(PHOTOS);
+    await photoInput(page).setInputFiles(PHOTOS);
     await expect(page.locator("#post-field-photos")).toHaveAttribute("data-req", "ok");
+    await expect(page.locator("#post-field-photos [data-photo-slot]")).toHaveCount(0);
     const zone = await borderOf(page.locator("#post-field-photos [data-upload-zone]"));
     expect(zone.g, zone.css).toBeGreaterThan(zone.r);
 
@@ -89,7 +96,15 @@ test.describe("required-field borders (v2)", () => {
     // While things are missing the Preview button names the first one and how many more, e.g. "Add photos (+11 more)".
     await page.getByRole("button", { name: /\(\+\d+ more\)$/ }).click();
     await expect(field(page, "bedrooms")).toHaveAttribute("data-req", "error");
-    await expect(page.locator("#post-field-title")).toHaveAttribute("data-req", "error");
+    await expect(page.locator("#post-field-description")).toHaveAttribute("data-req", "error");
+  });
+
+  test("a title the seller clears stays theirs: the suggestion does not come back", async ({ page }) => {
+    await openBlankApartment(page);
+    await page.locator("#post-field-title input").fill("");
+    await expect(page.locator("#post-field-title input")).toHaveValue("");
+    await field(page, "bedrooms").locator("input").fill("3");
+    await expect(page.locator("#post-field-title input")).toHaveValue("");
   });
 
   test("works at phone width and does not scroll sideways", async ({ page }) => {
@@ -98,6 +113,28 @@ test.describe("required-field borders (v2)", () => {
     await expect(field(page, "bedrooms")).toHaveAttribute("data-req", "empty");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("Details layout on phones and laptops (docs/plans/post-preview-confirmation-ux-plan.md, F)", () => {
+  test("on a phone Back and Preview sit at the bottom of the screen, and step aside while typing", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openBlankApartment(page);
+    const bar = page.locator("[data-details-actions]");
+    await expect(bar).toBeInViewport();
+    await expect(bar.getByRole("button", { name: /Preview Ad|more\)$/ })).toBeVisible();
+
+    await page.locator("#post-field-title input").focus();
+    await expect(bar).toBeHidden();
+    await page.locator("#post-field-title input").blur();
+    await expect(bar).toBeVisible();
+  });
+
+  test("a laptop-width screen gets the live preview and checklist beside the form", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await openBlankApartment(page);
+    await expect(page.getByRole("complementary", { name: "Live preview and checklist" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "See all" })).toBeHidden();
   });
 });
 

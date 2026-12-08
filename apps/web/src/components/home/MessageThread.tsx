@@ -279,7 +279,7 @@ export function MessageThread({
         </div>
       )}
 
-      {sendError && <p className="text-[#b3413a] text-[12.5px] shrink-0 mb-1">{sendError}</p>}
+      {sendError && <p className="text-danger text-[12.5px] shrink-0 mb-1">{sendError}</p>}
 
       {blocked ? (
         <div className="border-t border-border pt-3 shrink-0 pb-[env(safe-area-inset-bottom)]">

@@ -6,6 +6,7 @@ import { AccountMergeService } from './account-merge.service';
 import { EmailProvider } from '../notifications/providers/email.provider';
 import { renderEmail } from '../notifications/emailLayout';
 import { loadTemplate } from '../notifications/templateLoader';
+import { BOUNCE_REASON_PREFIX } from '../notifications/email-bounces';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -63,7 +64,11 @@ export class EmailVerificationService {
       code,
     });
     const text = `Your Bhavano verification code is ${code}.\n\n${tpl.paragraphs.join('\n\n')}`;
-    const sent = await this.email.send(email, tpl.subject, text, { html });
+    // ignoreBounces: the person is waiting for this code, possibly having just cleared a full inbox.
+    const sent = await this.email.send(email, tpl.subject, text, {
+      html,
+      ignoreBounces: true,
+    });
     if (!sent) {
       throw new BadRequestException(
         "Couldn't send the verification email — please try again.",
@@ -89,6 +94,13 @@ export class EmailVerificationService {
     code: string,
   ): Promise<LinkIdentifierResult> {
     await this.checkChallenge(userId, email, code);
+    // The code arrived, so the inbox takes mail again: drop any bounce block on it.
+    await this.prisma.suppressionEntry.deleteMany({
+      where: {
+        value: email.trim().toLowerCase(),
+        reason: { startsWith: BOUNCE_REASON_PREFIX },
+      },
+    });
 
     // The code proved this address is theirs; the session proves the current account is theirs.
     // If another account holds the address, one person owns both — so this is a merge, not a

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Area, City } from "@bhavano/types";
+import { SocialLinks } from "@/components/SocialLinks";
 import { ENTITY_TAGLINE, entityCopyright } from "@bhavano/types/legalEntity";
 import { fetchCities } from "@/lib/bff";
 import { buildBrowsePath } from "@/lib/listingPath";
@@ -148,7 +149,7 @@ export async function Footer({
 
   return (
     <section className="bg-green trellis-band text-on-green [&_a]:text-on-green [&_a:hover]:underline border-t border-[color:var(--gold)]/30 py-12 px-8">
-      <div className="max-w-[1280px] mx-auto flex flex-wrap justify-between gap-8">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto flex flex-wrap justify-between gap-8">
         <div className="max-w-[260px]">
           <div className="font-lora font-bold text-lg text-on-green mb-1.5">Bhavano</div>
           {/* Brand → legal entity link, on every page. DLT/telco header verification (and payment
@@ -158,6 +159,7 @@ export async function Footer({
           <p className="text-[13px] text-on-green/85 leading-[1.6] m-0">
             {COPY.footerBlurb}
           </p>
+          <SocialLinks className="mt-3" />
         </div>
         {currentCityName && <LocationBlock heading={`Areas in ${currentCityName}`} items={areaItems} />}
         <LocationBlock heading="Browse Cities" items={cityItems} viewAllHref="/cities" viewAllLabel="View all cities →" />
@@ -201,7 +203,7 @@ export async function Footer({
           </div>
         </div>
       </div>
-      <div className="max-w-[1280px] mx-auto mt-8 pt-5 border-t border-on-green/20 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto mt-8 pt-5 border-t border-on-green/20 flex flex-wrap items-center justify-between gap-4">
         <span className="text-xs text-on-green/75">{entityCopyright(2026)}</span>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
           <Link href="/about" prefetch={false}>About Us</Link>

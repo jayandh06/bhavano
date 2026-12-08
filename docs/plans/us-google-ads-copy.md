@@ -1,6 +1,6 @@
 # US Google Ads: draft owner campaign keywords and ad text (all 15 cities)
 
-## Status: campaign enabled by the owner 2026-12-04; bidding changed 2026-12-05 after no impressions
+## Status: LIVE. Switched on 3 Dec 2026, 11:19 pm US Eastern (4 Dec India time); no impressions as of the check on 5 Dec
 
 Companion to `us-google-ads.md` (the plan). Audience: owners posting a property.
 Search volumes and click costs have **not** been checked.
@@ -24,14 +24,13 @@ plan's three starting cities.
 - Sign-up credit: US$500 for spending US$500 by 2 February 2027.
 
 ## Campaign settings
-- One Search campaign, "US-Owners-Post", with one shared daily budget of **US$20** (owner, 2026-12-04). Created **paused**.
-- Maximum cost per click **US$0.50** (owner, 2026-12-04; was a US$2.50 placeholder). No bid data was available (the API login has
+- One Search campaign, "US-Owners-Post", with one shared daily budget of **US$20** (owner, 2026-12-04). Created paused, since switched on.
+- Maximum cost per click **US$1.00** (owner, 2026-12-05; was US$0.50, and before that a US$2.50 placeholder). No bid data was available (the API login has
   explorer access only): if spend stays far below the budget, this cap is the first thing to check. Final URL suffix as India's (click ids).
 - Locations: the 15 cities below, **presence** only. No age, gender, parental, marital or ZIP targeting (US housing ad rules).
 - Search network only: no search partners, no Display. AI Max off. Language: English.
-- Bidding: **maximise clicks, max cost per click US$0.50** (owner, 2026-12-05). Target CPA US$1 (2026-12-04) got no impressions in
-  its first day, losing about 90% or more of auctions on ad rank; the unused portfolio strategy "US-Owners-Post tCPA" remains in the
-  account. If still quiet after a day, raise the cap. Return to Target CPA only with enough posted ads to set a target.
+- Bidding: **Maximise clicks** since 4 Dec 7:48 pm Eastern, with the click cap above (US$0.50 until 5 Dec). Before that, from switch-on, it was
+  Target CPA US$1 with the same cap (portfolio strategy "US-Owners-Post tCPA"), with no conversion history. It got no impressions in its first day, losing about 90% or more of auctions on ad rank.
 - 30 ad groups: each city by intent (Rent Out, Sell), so the ad matches the search. All share the campaign budget.
 - One shared budget across 15 metros is thinly spread: expect few clicks per city, and Google may favour the largest ones. Judge by
   campaign totals first, and check spend by city weekly.
@@ -172,7 +171,15 @@ Descriptions:
 - The posting form opens without signing in; sign-in is asked at publish.
 - Not claimed on purpose: verified listings (they are not checked), audience size, speed of renting or selling.
 
-## Before switching on
+## First check (5 Dec 2026, early hours US Eastern, read in Google Ads)
+- 3-5 Dec: 0 impressions, 0 clicks, US$0 spend, 0 conversions. Reporting lags, and the current bidding was only hours old.
+- Campaign "Eligible (Learning)"; the ads and general keywords seen showed Eligible. Several city keywords seen (Austin Sell,
+  e.g. "sell my house by owner austin") show "Low search volume". Not every ad group or keyword was checked.
+- "Campaign #1" still paused.
+- Next: check again on the evening of 6 Dec India time. Cap raised to US$1.00 on 5 Dec (owner), saved in Google Ads.
+  If impressions are still at or near zero, look at the cap again; any further raise is the owner's decision.
+
+## Before switching on (list as it stood; the campaign is now on)
 - Server: PR 149 merged and deployed to the US 2026-12-04 with the account and action ids. The three Google OAuth settings were copied
   to the US server (owner, 2026-12-04); a validate-only upload to both actions from the server was accepted. A test listing published 2026-12-04 sent "Post ad success" and Google accepted it;
   "New registration" has not been sent by a real sign-up yet.

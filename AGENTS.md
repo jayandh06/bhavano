@@ -9,6 +9,13 @@ This repo mirrors Claude Code conventions under `.claude/` with Cursor-native ru
 | [`CLAUDE.md`](CLAUDE.md) | [`/.cursor/rules/docs-plans.mdc`](.cursor/rules/docs-plans.mdc) + workspace rules |
 | [`.claude/claude.md`](.claude/claude.md) | [`.cursor/rules/seo-and-routing.mdc`](.cursor/rules/seo-and-routing.mdc), [`.cursor/rules/url-consistency.mdc`](.cursor/rules/url-consistency.mdc) |
 
+## Development practice, prod access and deploys
+
+[`.claude/skills/bhavano-dev-practices/SKILL.md`](.claude/skills/bhavano-dev-practices/SKILL.md) (Claude Code loads it as a skill;
+other agents should read it) covers verify-before-commit, git/PR habits, and links to
+[`references/deploy.md`](.claude/skills/bhavano-dev-practices/references/deploy.md) (India and US deploys, rollback) and
+[`references/prod-access.md`](.claude/skills/bhavano-dev-practices/references/prod-access.md) (hosts, SSH, prod queries, safety rules).
+
 ## Web app (`apps/web`)
 
 When editing routes, layouts, or pages, the SEO and URL rules above apply automatically (file-scoped rules).

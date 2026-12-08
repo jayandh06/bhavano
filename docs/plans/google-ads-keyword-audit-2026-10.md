@@ -272,3 +272,79 @@ Reason: most ad-acquired users posted free and never bought Featured.
 - `ads_add_free_negatives.py`: negatives `free` (broad), "no cost" and "without paying" (phrase) on all 7 enabled campaigns, so remaining phrase keywords stop matching "... free" queries.
 - `ads_free_in_ads_report.py`: read-only check of what still says free.
 - Not done: switch bidding to the Purchase conversion goal (the larger lever; needs a learning period at lower budget).
+
+### Seeker leaks in the owner campaigns, 2026-12-06
+Search terms, last 7 days (owner campaigns only): Rs 13,625, 133 conversions. Terms were shown for Rs 5,096 of that. About
+Rs 1,120 of the shown spend went to seeker searches ("rent property gurgaon", "house for rent bangalore", "best app for
+rental house", "pg dekho app"), almost all through four phrase keywords. Applied through the API at the owner's request,
+validated first and read back:
+
+- **Paused (phrase only):** `my house for rent` (Metro and Other-Metro Rent Out 2.1, Rs 231, all seekers);
+  `best rental listing sites` (both Rent Out 2.1, Rs 186 of Rs 259 seekers; the exact versions stay on);
+  `rent my pg` (Metro Rent Out 2.2 only, Rs 42, all seekers; the Other-Metro one brought an owner "pg listing" conversion);
+  `lease property online` (Metro-Lease 3.2, Rs 427 of Rs 438 seekers), with a new **exact** version added in its place.
+- **Campaign phrase negatives (13 each)** on Metro-Rent Out, Other-Metro-Rent Out and Metro-Lease: pg finder, find pg,
+  pg booking, pg dekho, app for pg, rentalpins, rent a house, rent home, search house, searching house, rented house,
+  house rental app, rental house app. **`property dealer`** on Metro-Sell and Other-Metro-Sell. 41 in all. None blocks an
+  enabled owner keyword.
+- Expect about Rs 1,000 a week less seeker spend; the seeker terms carried 5 conversions, probably seeker sign-ups.
+- Rollback: enable the six paused phrase keywords, pause the exact `lease property online`, remove the 41 negatives.
+
+### Sell and Generic search terms, 2026-12-06
+- **Generic Post Ad Intent (both):** 30 days Rs 1,876, 19 conversions; every paid term was an owner's. Brand and
+  "list your property" searches (99 acer, booking com, tripadvisor, flipkart) had impressions but no clicks. No change.
+- **Sell (both):** 30 days Metro-Sell Rs 9,655 / 77 conv, Other-Metro-Sell Rs 5,037 / 45 conv. Terms are almost all
+  sellers; buyer or dealer terms were about Rs 100-150. The weak keyword was **`property selling websites`** in
+  Other-Metro-Sell 1.1: Rs 427 (phrase Rs 186, exact Rs 241) for 1 conversion, from portal browsing ("just dial property",
+  "99 acers login", "propertywala com kolkata", "real estate sites"). Applied at the owner's request: both match types
+  **paused**, and phrase negatives `just dial`, `99 acers`, `propertywala`, `property tiger`, `login` added to
+  Other-Metro-Sell. Rollback: enable the two keywords, remove the five negatives.
+- Left alone: phrase `sell plot online` (Rs 197, 0 conv, but the searchers are real sellers) and Metro-Sell phrase
+  `property sell` (Rs 210, 1 conv, loose but cheap).
+
+### Metro-Lease search terms, 2026-12-06
+30 days: 3.1 Commercial Rs 604 / 9 conv (owner terms, no change); 3.2 Residential Rs 2,759 / 24 conv, mostly seekers.
+Most of that came through phrase `lease property online` (paused earlier the same day). The rest of the leak was
+**`lease house online`** (phrase and exact, about Rs 165, 2 conv): "rental house chennai", "house rental", "rent a home",
+"home lease app". Both match types **paused** at the owner's request. 3.2 now runs on the "my" keywords (`lease my house`,
+`lease out my house`, `lease my flat`, `lease my apartment`), `lease flat online` and the new exact `lease property online`;
+watch what close variants the exact one picks up. Rollback: enable the two `lease house online` keywords.
+
+### Rent Out search terms (30 days), 2026-12-06
+After the pauses above, the still-enabled Rent Out keywords bring mostly owners ("post property for rent" Rs 542 / 4 conv,
+"how to get tenants for rental property"). Two small leaks remained: owners searching for quick-commerce dark-store
+programs ("flipkart minutes rent your property", "blinkit rent your property", "rent your property to zepto"; about
+Rs 300, 0 conv) and seekers (PG, warehouse and shop-rent apps; about Rs 200). Added at the owner's request, on **both**
+Metro and Other-Metro Rent Out (18 each, 36 in all): phrase `flipkart`, `blinkit`, `zepto`, `instamart`, `swiggy`,
+`amazon`, `myntra`, `pg near`, `pg rent in`, `paying guest app`, `pg app`, `pg finding`, `shop rent app`,
+`commercial rental app`, `app for shop rent`, `warehouse rent in`, `need warehouse`; exact `how to rent a property`.
+None blocks an enabled keyword. Left alone: "rent my property to brands" (1 conv) and "shop for rent" style terms that
+converted, since blocking them would also block "post shop for rent". Rollback: remove the 36 negatives.
+
+### More owner keywords from converting search terms, 2026-12-06
+At the owner's request. Source: search terms from 7 Sep to 6 Dec in the enabled owner campaigns that had at least one
+conversion and were not yet a keyword (any match type). Only owner-worded terms were kept; anything with "free" (owner
+rule, and the broad `free` negative blocks it anyway), seeker-worded terms ("house for rent bangalore", "rent websites")
+and portal names were left out. Added as **exact** only, 176 in all, enabled and under review when read back:
+
+- **Rent Out 2.1** (both campaigns): tenant and owner phrasings such as "how to get tenants for rental property" (5 conv),
+  "best platform to rent your house" (4), "how can i find a tenant for my property" (3), "find tenants for my property",
+  "i want to rent out my property", "post my property for rent", "post flat for rent", "rent my home", "rent out flat",
+  "where to list rental property" (36 terms); Metro only: post house for rent in bangalore, rent out property in bangalore,
+  post property for rent in pune.
+- **Rent Out 2.4** (both): post commercial property for rent (5 conv), how to rent out commercial property, how to find
+  tenants for commercial property, where to post commercial property for rent. **2.2 PG** (both): pg listing website,
+  paying guest advertisement, pg ad.
+- **Sell 1.1** (both): 17 terms such as "i want to sell my property fast" (4), "best property selling website" (3),
+  "sell your property", "how to sell property online", "property listing by owner"; Metro: sell house/apartment in
+  bangalore, sell flat/house/property in pune, sell house hyderabad, sell property in indore; Other-Metro: sell property
+  in ahmedabad, sell property in lucknow. **1.2 Flat** (both): 8 terms ("i want to sell my flat immediately" 3, "how to
+  sell my flat"); Metro sell flat in bangalore; Other-Metro i want to sell my flat in kolkata. **1.4 Land** (both): 11
+  terms ("how to sell land online" 3, "sell land online" 3, "i want to sell my land urgently").
+- **Lease 3.1** (Metro): how to rent your house to corporate companies in bangalore (3), i want to rent my commercial
+  property, want to rent out my property.
+- "post shop for rent" (2 conv) was flagged by Google's keyword policy check as "Recreational drugs" (a false positive).
+  Added the same day, exact, to Rent Out 2.4 in both campaigns with an exemption request for that policy
+  (`exempt_policy_violation_keys`); under review when read back. If Google rejects it, it simply won't serve.
+- Each was checked against campaign, ad group and shared negative lists; none is blocked. Rollback: pause the 176 exact
+  keywords created 2026-12-06 in these ad groups.

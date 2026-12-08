@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { slugify } from "@bhavano/types/slugify";
 
 /** Selects a city via the header's `LocationPicker` (the "Change city" chip) and waits for the
  * resulting navigation — shared by every spec that needs a specific city selected first. */
@@ -23,6 +24,11 @@ export async function selectCity(page: Page, cityName: string) {
   // reflect the new city before returning, so callers don't race the in-flight re-render (e.g.
   // clicking a "?city=" link built from the *old* props a moment too early).
   await expect(cityChip.getByText(cityName, { exact: true })).toBeVisible();
+  // Picking a city always lands on that city's path (`/pune`, or `/pune/buy` from a category page).
+  // Checking the URL as well as the chip catches a navigation that showed the new city and was then
+  // undone, which otherwise surfaces later as a confusing failure in the caller.
+  const cityPath = new RegExp(`/${slugify(cityName)}(?:[/?#]|$)`);
+  await expect(page).toHaveURL(cityPath);
 
   // The text updating doesn't guarantee every Link on the page has finished re-hydrating its
   // click handler yet — without this, a caller that immediately clicks a nav link right after
@@ -30,4 +36,7 @@ export async function selectCity(page: Page, cityName: string) {
   // to make callers flaky.
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(300);
+  // Still there after settling: the city change was not reverted by anything still in flight.
+  await expect(page).toHaveURL(cityPath);
+  await expect(cityChip.getByText(cityName, { exact: true })).toBeVisible();
 }

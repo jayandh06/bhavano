@@ -22,6 +22,16 @@ export const REQUIREMENT_SESSION_SLACK_MS = 15 * 60 * 1000;
 /** And how long before the visit row was created (clock differences between the two writes). */
 export const REQUIREMENT_SESSION_LEAD_MS = 60 * 1000;
 
+/** The instants within which something an account did counts as done in this session: from just before the visit row was
+ * written to a little after its last activity. Used for requirements and for "paid in this visit" (a Payment's createdAt is
+ * when the checkout was opened, so it falls inside the session even when the bank confirms minutes later). */
+export function sessionWindow(v: { createdAt: Date; lastActivityAt: Date | null }): { from: number; to: number } {
+  return {
+    from: v.createdAt.getTime() - REQUIREMENT_SESSION_LEAD_MS,
+    to: (v.lastActivityAt ?? v.createdAt).getTime() + REQUIREMENT_SESSION_SLACK_MS,
+  };
+}
+
 export interface VisitHighlightInput {
   listings: SessionListingFacts[];
   /** Requirements created by an account of the session while the session was running. */
@@ -30,6 +40,8 @@ export interface VisitHighlightInput {
   userIds: string[];
   /** Accounts with at least one paid Payment, ever. */
   paidUserIds: ReadonlySet<string>;
+  /** Whether one of the session's accounts started a paid checkout during the session (see sessionPaymentWindow). */
+  paidInSession?: boolean;
   /** Accounts holding a paid product right now: an unexpired subscription, boost or instant-alerts window. */
   activeUserIds: ReadonlySet<string>;
   now: Date;
@@ -37,7 +49,7 @@ export interface VisitHighlightInput {
 
 /** Page-visits row highlights (docs/plans/admin-page-visit-highlights.md). Ad and featured are about what this
  * session created; purchased and active-purchase are about the person, so every later visit of a buyer shows them. */
-export function visitHighlights({ listings, requirements = [], userIds, paidUserIds, activeUserIds, now }: VisitHighlightInput): PageVisitHighlights {
+export function visitHighlights({ listings, requirements = [], userIds, paidUserIds, paidInSession = false, activeUserIds, now }: VisitHighlightInput): PageVisitHighlights {
   let ad: PageVisitHighlights['ad'] = null;
   let featured: PageVisitHighlights['featured'] = null;
 
@@ -63,6 +75,7 @@ export function visitHighlights({ listings, requirements = [], userIds, paidUser
     featured,
     requirement,
     purchased: userIds.some((id) => paidUserIds.has(id)),
+    purchasedInSession: paidInSession,
     activePurchase: userIds.some((id) => activeUserIds.has(id)),
   };
 }

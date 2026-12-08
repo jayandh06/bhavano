@@ -77,7 +77,7 @@ export function DeleteUserPanel({
             <button
               onClick={onDelete}
               disabled={pending || !armed}
-              style={{ ...dangerButtonStyle, background: "var(--danger)", color: "#fff", opacity: pending || !armed ? 0.5 : 1 }}
+              style={{ ...dangerButtonStyle, background: "var(--danger)", color: "var(--on-danger)", opacity: pending || !armed ? 0.5 : 1 }}
             >
               {pending ? "Deleting…" : "Permanently delete this user"}
             </button>

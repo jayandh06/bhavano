@@ -83,3 +83,25 @@ between 1 minute before the visit started and 15 minutes after its last activity
 "Requirement (ended)". The Highlight filter has a "Requirement posted" option and "Highlighted only" includes it. In "Group by user" a
 group shows the strongest (open over ended). Checked against a throwaway Postgres: direct and login-linked seekers match, a requirement
 outside the visit's window does not.
+
+## Paid in this visit vs another visit (5 Dec 2026)
+
+"Purchased" follows the person, so every visit by someone who ever paid looked the same as the visit in which they
+paid. You couldn't tell a purchase made in that session from a returning customer (or from a visitor who paid in a
+*later* visit).
+
+- **Row badge:** the Purchased colour is unchanged, but its badge now reads **Paid in this visit** or **Paid in another
+  visit**. "Another visit" can be before or after this one, so the badge doesn't say "before".
+  - Paid in this visit means one of the session's accounts (`Visit.userId` plus its `LoginEvent`s) has a `Payment` with
+    status `paid` and an amount above 0, whose `createdAt` falls in the session's window.
+  - The window is from 1 minute before the visit row to 15 minutes after its last activity, the same as requirements
+    (`sessionWindow()` in `page-visit-highlights.ts`).
+  - `Payment.createdAt` is when the checkout was opened, which is inside the session even when the bank confirms later.
+  - Payments carry no session id, so this matches by account and time. A buyer with two sessions open at once could
+    show it on both.
+  - The field is `PageVisitHighlights.purchasedInSession`.
+- **Filter:** a new Highlights option **Paid in this visit** (`highlight=purchased_here`), built as a raw join of
+  `Payment` to `Visit` on the same window. "Has purchased" is relabelled **Has purchased (any visit)**.
+  - "Highlighted only" (`any`) leaves this rule out: it is a subset of Has purchased.
+- **Summary:** the Highlights card has a **Paid in this visit** row (`highlights.purchasedHere`), linking to that filter.
+- The admin reads both new fields defensively, because a BFF older than the admin omits them mid-deploy.

@@ -167,7 +167,7 @@ export function EditCampaignForm({
         </label>
       </div>
 
-      {error && <span style={{ fontSize: 12, color: "#b3413a" }}>{error}</span>}
+      {error && <span style={{ fontSize: 12, color: "var(--danger)" }}>{error}</span>}
 
       <div style={{ display: "flex", gap: 8 }}>
         <button type="submit" disabled={pending} style={{ ...linkButton, color: "var(--green)", border: "1px solid var(--green)" }}>

@@ -229,12 +229,12 @@ export function BoostPricingSettingsForm({ initial, marketId }: { initial: Boost
           />
           <span>
             <span style={{ fontWeight: 700, fontSize: 14, display: "block" }}>
-              Show the Feature selector on the ad Preview step
+              Older app versions: choose Featured on the Preview step
             </span>
             <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
-              When checked, advertisers pick a plan before posting instead of being offered one
-              afterward. The two placements are mutually exclusive — checking this hides the
-              post-ad upsell card entirely.
+              Only affects app versions released before the one-screen posting flow. The website and newer
+              apps always offer Featured on the Preview step, as an optional extra with nothing
+              pre-selected.
             </span>
           </span>
         </label>
@@ -270,7 +270,7 @@ export function BoostPricingSettingsForm({ initial, marketId }: { initial: Boost
         onClick={onSave}
         disabled={saving || !valid}
         style={{
-          background: "var(--green)",
+          background: "var(--green-fill)",
           color: "var(--on-green)",
           border: "none",
           borderRadius: 8,

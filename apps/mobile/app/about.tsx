@@ -1,4 +1,5 @@
 import { Linking, Text, View } from "react-native";
+import { SOCIAL_LINKS } from "@bhavano/types/socialLinks";
 import { LEGAL_ENTITY, entityAddressLines, entityOperatorSentence } from "@bhavano/types/legalEntity";
 import { useAppTheme } from "../src/theme/ThemeContext";
 import { P, PageLink, PageSection, StaticPageLayout } from "../src/components/home/StaticPageLayout";
@@ -78,6 +79,24 @@ function AboutContent() {
           )}
           . For anything else, see our <PageLink href="/contact">Contact page</PageLink> or the{" "}
           <PageLink href="/help">Help centre</PageLink>.
+        </P>
+      </PageSection>
+
+      <PageSection heading="Follow us">
+        <P>
+          {SOCIAL_LINKS.map((s, i) => (
+            <Text key={s.network}>
+              {i > 0 ? " · " : ""}
+              <Text
+                accessibilityRole="link"
+                accessibilityLabel={`Bhavano on ${s.label}`}
+                onPress={() => Linking.openURL(s.url)}
+                style={{ color: colors.green, fontWeight: "700" }}
+              >
+                {s.label}
+              </Text>
+            </Text>
+          ))}
         </P>
       </PageSection>
 

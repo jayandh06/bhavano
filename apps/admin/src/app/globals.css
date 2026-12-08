@@ -1,4 +1,13 @@
+/* Theme tokens. Every colour in the admin comes from these (inline styles read them as var(--…)), so the dark theme
+   is only a second set of values. `--green` is the accent as text, links, outlines and borders; `--green-fill` is the
+   accent as a filled background under `--on-green` (buttons, active pills). On light they are the same colour; on dark
+   the text accent has to be light and the fill dark. The `--hl-*` pairs are the row highlight colours
+   (RowHighlights.tsx). A hardcoded colour in a component fails src/lib/noHardcodedColours.test.ts.
+   The theme: `<html data-theme="light|dark">` from the admin_theme cookie (layout.tsx), or no attribute to follow the
+   system. The dark values are written twice (attribute and media query) because CSS can't share a block. See
+   docs/plans/admin-page-visits-v2-and-dark-theme.md. */
 :root {
+  color-scheme: light;
   --bg: #fbf7f0;
   --surface: #ffffff;
   --surface-alt: #f1ebdc;
@@ -7,9 +16,93 @@
   --text-soft: #4a463d;
   --muted: #8a8478;
   --green: #0b3d2e;
+  --green-fill: #0b3d2e;
   --on-green: #efe9dc;
   --gold: #c9a15a;
   --danger: #b3413a;
+  --on-danger: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.14);
+  --hl-active-tint: rgba(11, 61, 46, 0.16);
+  --hl-active-edge: #0b3d2e;
+  --hl-purchased-tint: rgba(11, 61, 46, 0.07);
+  --hl-purchased-edge: #4f8a73;
+  --hl-featured-tint: rgba(201, 161, 90, 0.22);
+  --hl-featured-edge: #c9a15a;
+  --hl-featured-past-tint: rgba(201, 161, 90, 0.1);
+  --hl-featured-past-edge: #dcc791;
+  --hl-ad-tint: rgba(60, 110, 170, 0.1);
+  --hl-ad-edge: #3c6eaa;
+  --hl-requirement-tint: rgba(130, 80, 170, 0.12);
+  --hl-requirement-edge: #8250aa;
+  /* Chart series (Page visits daily trend): slots 1-2 of the dataviz skill's validated palette, stepped per mode. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121412;
+  --surface: #1a1d1a;
+  --surface-alt: #242824;
+  --border: #353b35;
+  --text: #ece8df;
+  --text-soft: #cdc8bc;
+  --muted: #9a958a;
+  --green: #7fc4a6;
+  --green-fill: #1f5a45;
+  --on-green: #eef4ef;
+  --gold: #d8b46c;
+  --danger: #e57d75;
+  --on-danger: #1a1210;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --hl-active-tint: rgba(127, 196, 166, 0.2);
+  --hl-active-edge: #7fc4a6;
+  --hl-purchased-tint: rgba(127, 196, 166, 0.12);
+  --hl-purchased-edge: #4f8a73;
+  --hl-featured-tint: rgba(216, 180, 108, 0.2);
+  --hl-featured-edge: #d8b46c;
+  --hl-featured-past-tint: rgba(216, 180, 108, 0.08);
+  --hl-featured-past-edge: #9c8650;
+  --hl-ad-tint: rgba(110, 160, 220, 0.16);
+  --hl-ad-edge: #6ea0dc;
+  --hl-requirement-tint: rgba(175, 130, 215, 0.17);
+  --hl-requirement-edge: #af82d7;
+  --series-1: #338ced;
+  --series-2: #e76624;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121412;
+    --surface: #1a1d1a;
+    --surface-alt: #242824;
+    --border: #353b35;
+    --text: #ece8df;
+    --text-soft: #cdc8bc;
+    --muted: #9a958a;
+    --green: #7fc4a6;
+    --green-fill: #1f5a45;
+    --on-green: #eef4ef;
+    --gold: #d8b46c;
+    --danger: #e57d75;
+    --on-danger: #1a1210;
+    --shadow: rgba(0, 0, 0, 0.55);
+    --hl-active-tint: rgba(127, 196, 166, 0.2);
+    --hl-active-edge: #7fc4a6;
+    --hl-purchased-tint: rgba(127, 196, 166, 0.12);
+    --hl-purchased-edge: #4f8a73;
+    --hl-featured-tint: rgba(216, 180, 108, 0.2);
+    --hl-featured-edge: #d8b46c;
+    --hl-featured-past-tint: rgba(216, 180, 108, 0.08);
+    --hl-featured-past-edge: #9c8650;
+    --hl-ad-tint: rgba(110, 160, 220, 0.16);
+    --hl-ad-edge: #6ea0dc;
+    --hl-requirement-tint: rgba(175, 130, 215, 0.17);
+    --hl-requirement-edge: #af82d7;
+    --series-1: #338ced;
+    --series-2: #e76624;
+  }
 }
 
 html,
@@ -128,7 +221,7 @@ button {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 8px 24px var(--shadow);
   padding: 12px;
 }
 
@@ -233,7 +326,7 @@ button {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 8px 24px var(--shadow);
   padding: 6px;
 }
 
@@ -256,6 +349,25 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-width: 440px;
+}
+
+/* The US admin's live Eastern clock (MarketClock). Tabular figures so the seconds don't make it jitter. */
+.admin-nav-clock {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-nav-clock strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .admin-nav-clock-day {
+    display: none;
+  }
 }
 
 @media (min-width: 960px) {
@@ -330,4 +442,61 @@ select {
 .admin-table-row:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: -2px;
+}
+
+/* The theme switch sits beside Logout and borrows its look, but not Logout's red hover. */
+.admin-nav-theme:hover {
+  color: var(--text);
+}
+
+/* Page visits: the header rows and the time column stay in view while the table scrolls (inside .pv-table-scroll).
+   A sticky cell must paint an opaque background or the cells scrolling under it show through, so it layers the row's
+   highlight tint (--row-tint, set by rowHighlightVars) over the surface colour and draws the highlight edge itself. */
+.pv-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.pv-table thead th {
+  background: var(--surface-alt);
+}
+
+.pv-table td.pv-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--surface);
+  box-shadow: inset 4px 0 0 var(--row-edge, transparent), 1px 0 0 var(--border);
+}
+
+.pv-table thead th.pv-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  box-shadow: 1px 0 0 var(--border);
+}
+
+/* Loading skeleton (app/loading.tsx). */
+.admin-skeleton {
+  background: var(--surface-alt);
+  border-radius: 6px;
+  animation: admin-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes admin-skeleton-pulse {
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton { animation: none; }
+}
+
+.admin-loading-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

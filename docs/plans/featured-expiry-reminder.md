@@ -82,3 +82,33 @@ source, i.e. were bought in the post flow; 2 came from My listings. The owner th
 
 To see where the unlabelled sales really start, `PURCHASE_SOURCES` gained `post_success` (post-ad success screen, web) and `listing_detail`
 (the Featured card on a listing page, web; it used to be recorded as `my_listings`). The app's post flow stays unlabelled until a mobile release.
+
+## Measured result (2026-12-05): reminders are not reaching sellers
+Read-only production queries. Paid Featured only.
+- 141 purchases on 140 ads; 109 periods have ended; **1** ad was bought again.
+- 72 ended ads had a reminder. **0 of them started a checkout afterwards**, so missing `Payment.source` tags do not explain it.
+- Reminder messages read: **14 of 137** (10%). For 8 of the 72 ads any reminder was read. Promotion messages in the same period: 214 of 1,086 (20%).
+- Only 18 of the 72 owners had any visit after the reminder.
+- Reach available: push token 14 of 72, email 36, phone 72.
+- During the ended periods, ads averaged 2.0 interests and 0.6 contact reveals; 17 of 109 had no interest.
+- Checked by reading code: the web button opens `/my-listings?openBoost=<id>&src=...`, the dialog opens on mount, and a renewal extends the
+  current end. The reminder unit tests pass (9). **Not tested by clicking through with a signed-in account or on a phone.**
+- Gaps: no message after the period ends (the new-ad follow-up only covers the first days after posting), and the reminder shows no results.
+
+Next, proposed (all but WhatsApp built the same day, below): send the reminder by email too (existing provider), add the ad's results while Featured, add one message the day after it ends,
+and get a WhatsApp template approved (every one of these owners has a phone number).
+
+## Email copy, results and an after-expiry message (built 2026-12-05; deployed to India and the US the same day)
+Why: production read the same day showed 14 of 137 reminder messages read, 1 of 109 ended periods bought again, and none of 72 reminded ads
+starting a checkout. This replaces "No email/WhatsApp copy" above; WhatsApp is still not built (needs an approved template).
+- **Email copy** of each reminder when the owner has an address (`NotificationsService.sendFeaturedReminderEmail`), logged as channel `email`
+  beside the `in_app` row. The in-app row still decides "already sent"; a failed email is not retried and never blocks the in-app message.
+- **Results** in both channels: distinct viewers, interests and contact reveals since the current period was bought, owner excluded, only the
+  figures above zero ("In this Featured period: ..."). Left out for a period an admin set by hand. The iOS app card hides paragraphs, so
+  it does not show them.
+- **One message 1 to 2 days after a period ends** (`featured_ended_1d`, "Feature again"), under the same admin switch and 10:00 IST run. A
+  period that ended more than 2 days before the first run gets nothing.
+- Email links are tagged `featured_expiry_email`, in-app ones stay `featured_expiry_message`. **Web must be deployed with the BFF**, or the new
+  tag is dropped. Admin text changed too, so deploy web, bff and admin. No migration.
+- There is no unsubscribe link, as with the other emails to sellers.
+- Judge about four weeks after deploy: renewals, and `Payment.source` for the two tags.

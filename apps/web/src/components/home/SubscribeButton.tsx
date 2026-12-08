@@ -138,7 +138,7 @@ export function SubscribeButton({
           <span className="text-green"><Currency />{subscriptionPriceFor(tier, months, agentProUnits, planPricing)}</span>
         </button>
       ))}
-      {error && <p className="text-[#b3413a] text-[13px] m-0">{error}</p>}
+      {error && <p className="text-danger text-[13px] m-0">{error}</p>}
     </div>
   );
 }

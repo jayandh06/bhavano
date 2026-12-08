@@ -38,7 +38,7 @@ export function ContactShareCard({ preference }: { preference: ContactSharePrefe
         />
         <span className="text-[13.5px] text-text">Let owners of ads I show interest in call me</span>
       </label>
-      {error && <p className="m-0 mt-2 text-[13px] text-[#b3413a]">{error}</p>}
+      {error && <p className="m-0 mt-2 text-[13px] text-danger">{error}</p>}
     </section>
   );
 }

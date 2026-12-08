@@ -55,6 +55,7 @@ function makeService() {
   const notificationsService = {
     notifyListingLiked: jest.fn(),
     notifyListingInterest: jest.fn(),
+    withChannelSwitches: jest.fn((_userId: string, user: unknown) => Promise.resolve(user)),
   } as unknown as NotificationsService;
   const listingSlotsService = {
     assertCanRenew: jest.fn(),
@@ -1721,6 +1722,25 @@ describe('ListingsService', () => {
       );
     });
 
+    it('refuses to renew a listing that already has more than 30 days left, and writes nothing', async () => {
+      const { service, prisma } = setup(listingRow({ expiresAt: future(31 * 24) }));
+
+      await expect(service.renew('listing1', 'owner1')).rejects.toThrow(
+        /renewed recently/,
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('allows renewing at exactly 29 days left, landing under 60 days out', async () => {
+      const { service, prisma } = setup(listingRow({ expiresAt: future(29 * 24) }));
+
+      await service.renew('listing1', 'owner1');
+
+      const { newExpiresAt } = (prisma.listingRenewal.create as jest.Mock).mock
+        .calls[0][0].data;
+      expect(newExpiresAt.getTime() - Date.now()).toBeLessThanOrEqual(60 * DAY_MS);
+    });
+
     it('propagates the slot-cap rejection and writes nothing', async () => {
       const { service, prisma, listingSlotsService } = setup(listingRow());
       (listingSlotsService.assertCanRenew as jest.Mock).mockRejectedValue(
@@ -1951,6 +1971,89 @@ describe('ListingsService', () => {
       expect(prisma.listingInterest.upsert).toHaveBeenCalled();
       await new Promise((r) => setImmediate(r));
       expect(ownerAlerts.alert).toHaveBeenCalledWith('owner1', expect.objectContaining({ kind: 'interest', name: 'Riya' }));
+    });
+
+    describe('number in the alert (Seeker contact)', () => {
+      const SEEKER = { name: 'Riya', role: 'user', phone: '9876543210', phoneVerifiedAt: new Date(), contactShareChoice: 'unset' };
+
+      function setupFeaturedView(seeker: Record<string, unknown>, boostedUntil: Date | null) {
+        const ctx = makeService();
+        const { prisma, ownerAlerts } = ctx;
+        (prisma as unknown as Record<string, unknown>).seekerContactSetting = {
+          findUnique: jest.fn().mockResolvedValue({ enabled: true, consentMode: 'notice', freeLeadRevealsPerOwner: 0 }),
+        };
+        (prisma.listing.findUnique as jest.Mock)
+          .mockResolvedValueOnce(stubListing())
+          .mockResolvedValueOnce({ boostedUntil, owner: { agentProUntil: null } });
+        (prisma.listingInterest.findUnique as jest.Mock).mockResolvedValue(null);
+        (prisma.listingInterest.upsert as jest.Mock).mockResolvedValue({});
+        (prisma.user.findUnique as jest.Mock)
+          .mockResolvedValueOnce({ email: 'owner@example.com', phone: null })
+          .mockResolvedValueOnce(seeker);
+        ownerAlerts.alert.mockResolvedValue('email');
+        return ctx;
+      }
+
+      it('puts the number in the push and the alert for a Featured ad and a shareable person', async () => {
+        const { service, ownerAlerts, pushService } = setupFeaturedView(SEEKER, future(48));
+        await service.recordInterest('listing1', 'buyer1', 'view');
+        await new Promise((r) => setImmediate(r));
+        expect(pushService.notifyListingInterest).toHaveBeenCalledWith('owner1', expect.objectContaining({ phone: '9876543210' }));
+        expect(ownerAlerts.alert).toHaveBeenCalledWith('owner1', expect.objectContaining({ phone: '9876543210' }));
+      });
+
+      it('leaves the number out when the person said no to sharing', async () => {
+        const { service, ownerAlerts, pushService } = setupFeaturedView({ ...SEEKER, contactShareChoice: 'no' }, future(48));
+        await service.recordInterest('listing1', 'buyer1', 'view');
+        await new Promise((r) => setImmediate(r));
+        expect(pushService.notifyListingInterest).toHaveBeenCalledWith('owner1', expect.objectContaining({ phone: null }));
+        expect(ownerAlerts.alert).toHaveBeenCalledWith('owner1', expect.objectContaining({ phone: null }));
+      });
+
+      it('leaves the number out when the ad is not Featured', async () => {
+        const { service, pushService } = setupFeaturedView(SEEKER, null);
+        await service.recordInterest('listing1', 'buyer1', 'view');
+        await new Promise((r) => setImmediate(r));
+        expect(pushService.notifyListingInterest).toHaveBeenCalledWith('owner1', expect.objectContaining({ phone: null }));
+      });
+
+      it('leaves the number out of a like unless the person is shareable', async () => {
+        const ctx = makeService();
+        const { service, prisma, pushService, notificationsService } = ctx;
+        (prisma as unknown as Record<string, unknown>).seekerContactSetting = {
+          findUnique: jest.fn().mockResolvedValue({ enabled: true, consentMode: 'notice', freeLeadRevealsPerOwner: 0 }),
+        };
+        (prisma.favourite.findUnique as jest.Mock).mockResolvedValue(null);
+        (prisma.favourite.create as jest.Mock).mockResolvedValue({});
+        (prisma.listing.update as jest.Mock).mockResolvedValue({ likeCount: 5, title: 'Nice flat', ownerId: 'owner1', boostedUntil: future(48) });
+        (prisma.listing.findUnique as jest.Mock).mockResolvedValue({ boostedUntil: future(48), owner: { agentProUntil: null } });
+        (prisma.user.findUnique as jest.Mock)
+          .mockResolvedValueOnce({ email: 'owner@example.com', phone: null })
+          .mockResolvedValueOnce({ ...SEEKER, phoneVerifiedAt: null });
+        await service.toggleFavourite('listing1', 'liker1');
+        await new Promise((r) => setImmediate(r));
+        expect(pushService.notifyListingFavourite).toHaveBeenCalledWith('owner1', expect.objectContaining({ phone: null }));
+        expect(notificationsService.notifyListingLiked).toHaveBeenCalledWith(expect.anything(), 'Nice flat', 'Riya', null);
+      });
+
+      it('puts the number in a like push and email for a Featured ad', async () => {
+        const ctx = makeService();
+        const { service, prisma, pushService, notificationsService } = ctx;
+        (prisma as unknown as Record<string, unknown>).seekerContactSetting = {
+          findUnique: jest.fn().mockResolvedValue({ enabled: true, consentMode: 'notice', freeLeadRevealsPerOwner: 0 }),
+        };
+        (prisma.favourite.findUnique as jest.Mock).mockResolvedValue(null);
+        (prisma.favourite.create as jest.Mock).mockResolvedValue({});
+        (prisma.listing.update as jest.Mock).mockResolvedValue({ likeCount: 5, title: 'Nice flat', ownerId: 'owner1', boostedUntil: future(48) });
+        (prisma.listing.findUnique as jest.Mock).mockResolvedValue({ boostedUntil: future(48), owner: { agentProUntil: null } });
+        (prisma.user.findUnique as jest.Mock)
+          .mockResolvedValueOnce({ email: 'owner@example.com', phone: null })
+          .mockResolvedValueOnce(SEEKER);
+        await service.toggleFavourite('listing1', 'liker1');
+        await new Promise((r) => setImmediate(r));
+        expect(pushService.notifyListingFavourite).toHaveBeenCalledWith('owner1', expect.objectContaining({ phone: '9876543210' }));
+        expect(notificationsService.notifyListingLiked).toHaveBeenCalledWith(expect.anything(), 'Nice flat', 'Riya', '9876543210');
+      });
     });
 
     it('never alerts the owner when an admin opens the ad (no push, no email / WhatsApp / SMS)', async () => {
@@ -2645,7 +2748,7 @@ describe('ListingsService.getSellerAttention', () => {
     expect(prisma.listing.count).toHaveBeenCalledTimes(3);
     expect(prisma.listing.findFirst).not.toHaveBeenCalled();
     expect(prisma.listing.count).toHaveBeenNthCalledWith(1, {
-      where: { ownerId: 'user-1', publishState: 'pending_checkout' },
+      where: { ownerId: 'user-1', publishState: 'pending_checkout', previewOnly: false },
     });
     expect(prisma.listing.count).toHaveBeenNthCalledWith(2, {
       where: { ownerId: 'user-1', status: 'active' },

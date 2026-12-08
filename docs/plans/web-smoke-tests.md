@@ -121,6 +121,29 @@ build and verify these first.
   could silently no-op (no navigation, no error) — fixed by pairing every such click with
   `Promise.all([page.waitForURL(...), locator.click()])` instead of asserting the URL
   afterward, which had been silently passing against the *previous* page.
+- A third, found 2026-12-08 in CI traces of the flaky `post-ad-city-default` repeat-visit test:
+  `networkidle` right after clicking a soft-navigation `<Link>` ("← Back to listings") can resolve
+  before that navigation has even started. `selectCity` then switched city while the homepage was
+  still mounting (its header fires several server actions), and the switch to `/hyderabad`
+  committed and then fell back to `/`, so "+ Post ad" carried no `?city=`. Fixed by waiting for the
+  destination URL and its `<h1>` after such a click before calling `selectCity`, and by having
+  `selectCity` assert the city path (`/<slug>`) both straight after the pick and again after
+  settling, so a reverted switch fails there with a clear message. Those waits alone did not fix it
+  (a re-run still failed twice): the cause was a Next.js bug, in 15.5.1 through 16.2.x, where a
+  navigation that commits while a server action is in flight gets reverted (vercel/next.js#95391,
+  first in 16.3.0). The trace showed it: a pageview for `/hyderabad`, then one for `/` with no
+  request in between, and the server actions in that window still carrying the homepage's router
+  tree. The header and the layout's ProfileCompletionBanner fire read-only server actions on every
+  mount and pathname change, and under `next dev` in CI they take 200 to 700 ms, which made the
+  window wide. Fixed by upgrading web and admin to Next 16.5.1 (2026-12-08): the city tests had
+  failed at least once in about 40 % of CI runs before, and 0 of 4 runs after. The same bug could
+  affect visitors on slow connections, so this is also a product fix. Merged as #264 and deployed
+  (web and admin) to India and the US on 2026-12-08, image `sha-5e4e114d`, once 16.5.1 was past
+  pnpm's 24-hour release cooldown (the temporary install exemption was dropped before merge). Live
+  checks: both sites report Next 16.5.1; on India a city switch from `/lucknow` to `/hyderabad`
+  holds and the browse map loads with 12 pins; `/us` and `/us/atlanta-ga` render, server actions
+  through India's proxy return 200, no console errors; all health endpoints and both admins 200.
+  The same US web deploy also carried #226 (Featured preview), which was live only in India before.
 
 ## Explicitly out of scope (follow-ups, not built here)
 
