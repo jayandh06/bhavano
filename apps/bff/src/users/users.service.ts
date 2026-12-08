@@ -156,10 +156,16 @@ export class UsersService {
   async getContactSharePreference(userId: string): Promise<ContactSharePreferenceDto> {
     const [settings, user] = await Promise.all([
       getSeekerContactSettings(this.prisma),
-      this.prisma.user.findUnique({ where: { id: userId }, select: { contactShareChoice: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { contactShareChoice: true, phone: true, phoneVerifiedAt: true } }),
     ]);
     const choice = normalizeContactShareChoice(user?.contactShareChoice);
-    return { enabled: settings.enabled, mode: settings.consentMode, choice, sharing: seekerIsShareable(settings.consentMode, choice) };
+    return {
+      enabled: settings.enabled,
+      mode: settings.consentMode,
+      choice,
+      sharing: seekerIsShareable(settings.consentMode, choice),
+      phoneVerified: !!user?.phone && !!user.phoneVerifiedAt,
+    };
   }
 
   async setContactShare(userId: string, sharing: boolean): Promise<ContactSharePreferenceDto> {
