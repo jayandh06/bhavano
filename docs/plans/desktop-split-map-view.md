@@ -1,6 +1,7 @@
 # Desktop split map view on browse pages
 
-Status: **proposal, not started (2026-12-08). Provider decided: Google Maps (decision 3).** The second half of phase 6 in
+Status: **proposal, not started (2026-12-08). Provider decided: Google Maps (decision 3). Pin coverage
+measured (decision 1): 97 % of live India listings have their own pin; the US has no listings yet.** The second half of phase 6 in
 [responsive-layout-space-use.md](responsive-layout-space-use.md); the first half, the phone list
 view, shipped separately. This needs the decisions below before any code.
 
@@ -39,9 +40,26 @@ search at first ("Search this area" can come later): the page and its URL stay w
    count on each stack: listings active with `lat IS NOT NULL`, and with an area that has a
    centroid. If most active listings have neither, the map would show a few pins and mislead more
    than it helps. (Needs approval to query the production databases.)
+   - **Measured 2026-12-08** (read-only, with the user's OK; live = `status active`, `publishState live`,
+     `moderationState approved`, the listings browse pages show):
+
+     | Stack / city | Live | Own pin | Area centroid only | Neither |
+     |---|---|---|---|---|
+     | India total | 1,897 | 1,835 (97 %) | 16 | 46 |
+     | Bengaluru | 471 | 459 | 4 | 8 |
+     | Delhi NCR | 269 | 259 | 3 | 7 |
+     | Hyderabad | 195 | 192 | 1 | 2 |
+     | Chennai | 174 | 169 | 2 | 3 |
+     | Mumbai | 130 | 129 | 0 | 1 |
+     | US | 0 (the `Listing` table is empty) | — | — | — |
+
+     So coverage is not a blocker in India: nearly every listing can be mapped from its own (jittered)
+     pin. The US has nothing to map until listings exist there; build the toggle per market or hide it
+     when a page has no mappable listings.
 2. **Listings without a pin:** leave them off the map (with "12 of 30 shown on the map"), or place
    them at the area centroid as a translucent "approximate" marker. Recommendation: area centroid,
-   visually distinct, never at a fake precise point.
+   visually distinct, never at a fake precise point. With 3 % of India listings unpinned (and under
+   1 % with no area centroid either) this choice now matters little; still undecided.
 3. **Map provider and cost:**
    - **Google Maps JavaScript API** with the existing key. No new dependency. Each map open is a
      billable dynamic map load (a monthly free allowance per SKU, then a per-1,000 charge). Check the
