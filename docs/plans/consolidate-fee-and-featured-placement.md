@@ -72,8 +72,10 @@ Only where payments are enabled (not the US), and not for admin-assisted posting
   (`apps/bff/notification-templates/whatsapp/preview-saved-reminder/`, submitted with
   `whatsapp_create_preview_saved_reminder_template.py`). It goes only when push and email both did not, and is skipped
   until `MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_TEMPLATE_NAME` and `_NAMESPACE` are set; with nothing sent the job writes
-  no log row and retries hourly, so once the template is configured every older unpaid Preview of a phone-only seller
-  gets one reminder.
+  no log row and retries hourly, so once the template is configured every unpaid Preview of a phone-only seller from
+  the last 7 days gets one reminder. **2026-12-07:** the two values were missing from `docker-compose.prod.yml`, so the
+  container never saw them; added. The job now looks only at ads 3 h to 7 days old, so a long-abandoned ad never gets
+  a late first reminder ([sequence plan](unpublished-preview-reminder-sequence.md)).
 
 ## Admin
 

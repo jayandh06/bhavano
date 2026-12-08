@@ -1,0 +1,7 @@
+Hi {{name}},
+
+Your ad "{{title}}" is saved on Bhavano, but you haven't posted it yet, so buyers and tenants can't see it.
+
+Featured is optional. When you open your ad, only what's needed to post it is selected. Add Featured only if you want it.
+
+Nothing needs to be filled in again.

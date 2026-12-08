@@ -77,6 +77,11 @@ services:
       # Pending-checkout payment reminder — MSG91 WhatsApp; its own template name and namespace.
       MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_TEMPLATE_NAME: ${MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_TEMPLATE_NAME}
       MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_NAMESPACE: ${MSG91_WHATSAPP_PENDING_CHECKOUT_REMINDER_NAMESPACE}
+      # Ad saved at Preview, never posted — status-only template (preview_saved_reminder_v1) for
+      # sellers with no email and no app. Unset skips only this WhatsApp send.
+      # See docs/plans/consolidate-fee-and-featured-placement.md.
+      MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_TEMPLATE_NAME: ${MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_TEMPLATE_NAME:-}
+      MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_NAMESPACE: ${MSG91_WHATSAPP_PREVIEW_SAVED_REMINDER_NAMESPACE:-}
       # Promotional, not transactional — a different DLT template category and different consent
       # rules in India, which is exactly why this is a separate, explicit opt-in from every
       # MSG91_WHATSAPP_* var above (see OutreachSenderService's own doc comment). Nothing outreach
