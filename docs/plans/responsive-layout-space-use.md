@@ -1,7 +1,7 @@
 # Desktop and mobile web layout: using the space better
 
 Status: **Phases 1 (PR #242) and 3 (PR #245) deployed to India and US on 2026-12-08, image `sha-9320965e`.**
-Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phase 4 (PR #254) deployed to India and US on 2026-12-08, image `sha-c905f476`; checked live at 1440×900 on `/bengaluru` (compacts on scroll-down, full on scroll-up, no layout-shift entries). Phases 5 and 6 are proposals. See the "Phase N results" sections.
+Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phase 4 (PR #254) deployed to India and US on 2026-12-08, image `sha-c905f476`; checked live at 1440×900 on `/bengaluru` (compacts on scroll-down, full on scroll-up, no layout-shift entries). Phase 5 is implemented on branch `responsive-layout-phase5` (not deployed yet). Phase 6 is a proposal. See the "Phase N results" sections.
 
 Deploy note: master at the time also had #243 (owner channel off switches), which needs a bff migration
 first, so the web image was built from branch `deploy/responsive-layout-web` = master before #243
@@ -91,6 +91,11 @@ counts are predictable and image `sizes` can be set exactly. Phase 1 shipped
 `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4` (`LISTING_GRID_CLASS`), i.e. 4 columns
 of ~286 px already at ≥ 1280 in the 1280 px container, rather than waiting for the 1440 px container.
 Phase 5 revisits this: with a 260 px filter rail at ≥ 1280 the grid beside it goes back to 3.
+
+**As built (phase 5) this differs:** the rail is on the browse pages only and not on the All tab
+(there it would hold just the area filter, so that keeps its button and 4 columns); the home page
+keeps its Filters button. Popovers open over the grid, so the rail has no scroll of its own. See
+"Phase 5 results".
 
 **Later, optional: split map view** at ≥ 1280 (list left, map right, toggle "Map"). Client-only
 island loaded on demand; the list stays server-rendered so SEO is unaffected. Own plan when we get
@@ -252,6 +257,44 @@ and near the top; **no layout-shift entries** while scrolling either way; search
 the compact header; city modal covers the viewport while compact; aside top 75 px compact / 181 px
 full; 375×812 never compacts. Typecheck, lint, 401 unit tests. Not checked: signed-in account menu
 while compact, Safari, dark mode, the US stack, production field CLS.
+
+## Phase 5 results (2026-12-08, local against the live India API)
+
+What changed (`FilterSection`, `BrowseListingsView`, `ListingGrid`, `lib/listingGrid.ts`, `Header`,
+`Footer`, `app/page.tsx`, `globals.css`):
+- **Filter rail, xl (≥ 1280) and up, browse pages.** `FilterProvider rail` makes `FilterPanel` always
+  rendered: below xl it is hidden by CSS while closed (the Filters button opens it under the row,
+  exactly as before); from xl it is a 260 px sticky left column, always open, with a "Filters (n)"
+  heading and the Filters button hidden. CSS only, so the server HTML is right at every width and
+  nothing moves on hydration. The filter dropdowns now render in the server HTML on browse pages.
+- **Layout.** `BrowseListingsView` wraps the filters and results in
+  `xl:grid-cols-[260px_minmax(0,1fr)]`: the rail spans both rows of column 1; the count/Sort row and
+  the results (grid, pagination, requirement prompt) are column 2. Everything after (nearby, city
+  and area overviews, links) stays full width.
+- **Pills in the rail** stretch to full width, one per line, via structural selectors in the panel's
+  list (`[&>*]`, `[&>div.flex]` for BrowseFilterBar's group), not a prop per filter. Apply/Reset sit
+  at the bottom under a rule. Popovers stay `absolute` and open over the grid; the rail has no
+  scroll of its own, so it never clips them (all filters fit: ~434 px tall for rent/apartment).
+- **Sticky.** `top: 181px`; `[data-filter-rail]` moves up with the compact header by transform at
+  ≥ 1280 (75 px from the top while compact), like the listing aside.
+- **Not on the All tab:** there the rail would hold only the area filter; it keeps the Filters button
+  and 4 columns. **Not on the home page:** its featured rail and intro sit between filters and grid.
+- **Grid.** `LISTING_GRID_RAIL_CLASS`: 3 columns from lg through xl (288 px at 1280, 293 px at 1440),
+  4 from 2xl. Pages without the rail keep `LISTING_GRID_CLASS` (4 from xl).
+- **Container 1440 at 2xl (≥ 1536):** browse and home `main`, the header rows and the footer. Detail,
+  static and form pages keep 1280/720 (header and footer are wider than their content there).
+  1536: browse 4 × 254 px beside the rail (card 412 px tall; only the 2-line title clamps), home
+  4 × 326 px.
+- `PanelBox` now scrolls the panel into view when it *opens* (it used to be on mount, which was the
+  same thing before the panel could be mounted closed), and never for the rail at xl.
+
+Checked: 1280×800, 1440×900, 1536×864 (rail, columns, no horizontal scroll), 1024×768 (button and
+in-flow panel as before), 375×812 (first card 296 px as before, panel opened from the pinned row
+scrolls into view); BHK popover in the rail opens unclipped, Apply navigates
+(`?bedrooms=2,3,4,5`) and the rail stays; no layout-shift entries while scrolling at 1440 (rail
+75/181 px with the header) or on the phone load; typecheck, lint, 401 unit tests. Not checked:
+Save search in the rail (needs login), a 1366×768 laptop with every rent filter showing (rail may be
+taller than the space under the full header), dark mode, the US stack.
 
 ## Phases
 

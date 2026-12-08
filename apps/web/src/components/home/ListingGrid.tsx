@@ -1,13 +1,16 @@
 import type { ListingCardDto, RequirementCaptureCriteria } from "@bhavano/types";
 import { ListingCard } from "./ListingCard";
 import { RequirementPrompt } from "./RequirementPrompt";
-import { LISTING_GRID_CLASS } from "@/lib/listingGrid";
+import { LISTING_GRID_CLASS, LISTING_GRID_RAIL_CLASS } from "@/lib/listingGrid";
 
 export function ListingGrid({
   items,
   requirement,
+  besideRail = false,
 }: {
   items: ListingCardDto[];
+  /** Sits beside the filter rail (browse pages, xl and up), so one column fewer at xl. */
+  besideRail?: boolean;
   /** The current search, for the zero-results prompt. Omit it and the empty state stays the
    * plain message — used where there is no single coherent search to capture. */
   requirement?: {
@@ -43,7 +46,7 @@ export function ListingGrid({
   }
 
   return (
-    <div className={LISTING_GRID_CLASS}>
+    <div className={besideRail ? LISTING_GRID_RAIL_CLASS : LISTING_GRID_CLASS}>
       {items.map((item, index) => (
         // The first card is the top of the page on desktop; load it eagerly rather than waiting for the lazy-load observer.
         <ListingCard key={item.id} item={item} imageLoading={index === 0 ? "eager" : undefined} />

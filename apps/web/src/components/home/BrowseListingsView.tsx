@@ -165,6 +165,11 @@ export async function BrowseListingsView({
   // reading them alone stored most captures with no category at all. The label is the heading
   // they actually saw, query-param filters included.
   const requirementLabel = filteredHeading ?? heading;
+  // Same rule FilterProvider is given below. With nothing to filter there is no rail, so the grid keeps the full width.
+  const filtersEnabled = activeIntent !== "all" || (!!cityName && cityAreas.length > 1);
+  // The rail is worth a grid column only when it holds more than the area filter: on the All tab
+  // that one filter keeps its button and the grid keeps 4 columns.
+  const filterRail = filtersEnabled && activeIntent !== "all";
   const requirementCriteria = { ...requirementCriteriaFromBrowse(query), landingPath: basePath };
 
   return (
@@ -181,7 +186,7 @@ export async function BrowseListingsView({
         areaName={areaName}
         popularSearches={popularSearches}
       />
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-8 pb-20">
+      <main className="flex-1 w-full max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8 pt-8 pb-20">
         {/* The heading has the line to itself. Sharing it with the count squeezed a long one —
           * "2 BHK Apartments in HSR Layout, Bengaluru" — into a narrow column on a phone and
           * wrapped it to three lines beside a number. */}
@@ -202,7 +207,12 @@ export async function BrowseListingsView({
           * across a PG, a plot and a sofa in one grid, so none of those are offered there. Area is the exception: a place means the same thing whatever is being
           * listed, and without it a visitor on /{city} had no way to narrow to an area from this tab at all. So inside a city the All tab's panel has the Area filter
           * alone, and with no city there is nothing to filter and no button. */}
+        {/* From xl, a sticky filter rail on the left and the results beside it (docs/plans/responsive-layout-space-use.md, phase 5). The
+          * rail is FilterPanel itself, placed into column 1 by its own classes; the Filters/count/Sort row and the results go in column 2.
+          * Below xl this is a plain block and everything stacks as before: row, panel (under the Filters button), results. */}
+        <div className={filterRail ? "xl:grid xl:grid-cols-[260px_minmax(0,1fr)] xl:gap-x-7 xl:items-start" : undefined}>
         <FilterProvider
+          rail={filterRail}
           urlMode="path"
           cityName={cityName}
           areas={cityAreas}
@@ -210,7 +220,7 @@ export async function BrowseListingsView({
           pathAreaName={pathAreaName}
           intent={activeIntent}
           category={filterCategory}
-          enabled={activeIntent !== "all" || (!!cityName && cityAreas.length > 1)}
+          enabled={filtersEnabled}
           // With no area picked the panel is the only way forward, so it starts open.
           defaultOpen={noAreaSelected}
         >
@@ -221,7 +231,7 @@ export async function BrowseListingsView({
             // Sort stay a tap away through a long list (docs/plans/responsive-layout-space-use.md,
             // phase 2). Full-bleed band on phones; plain row from sm. Sticky, not fixed, so it
             // keeps its place in the flow and nothing shifts.
-            <div className="flex items-center justify-between gap-3 mb-3 max-sm:sticky max-sm:top-[52px] max-sm:z-30 max-sm:-mx-4 max-sm:px-4 max-sm:py-2 max-sm:bg-bg/95 max-sm:backdrop-blur-sm">
+            <div className="xl:col-start-2 xl:row-start-1 flex items-center justify-between gap-3 mb-3 max-sm:sticky max-sm:top-[52px] max-sm:z-30 max-sm:-mx-4 max-sm:px-4 max-sm:py-2 max-sm:bg-bg/95 max-sm:backdrop-blur-sm">
               {/* Filters and the count on the left, Sort alone on the right: the panel opens under the Filters button, and filtering (which listings) is a different job from sorting (what order). */}
               <div className="flex items-center gap-3">
                 <FiltersButton />
@@ -296,6 +306,7 @@ export async function BrowseListingsView({
             )}
           </FilterPanel>
         </FilterProvider>
+        <div className="xl:col-start-2 xl:row-start-2 min-w-0">
         {/* What was searched for and how many results it gave — the only record of either, since
             PageView keeps just the path. Skipped when nothing is selected: that is not a search. */}
         {!noAreaSelected && (
@@ -332,7 +343,11 @@ export async function BrowseListingsView({
                 })}
               />
             )}
-            <ListingGrid items={listingsPage.items} requirement={{ label: requirementLabel, criteria: requirementCriteria, cityName }} />
+            <ListingGrid
+              items={listingsPage.items}
+              requirement={{ label: requirementLabel, criteria: requirementCriteria, cityName }}
+              besideRail={filterRail}
+            />
           </>
         )}
         {!noAreaSelected && (
@@ -346,6 +361,8 @@ export async function BrowseListingsView({
             <RequirementPrompt variant="inline" label={requirementLabel} criteria={requirementCriteria} cityName={cityName} />
           </div>
         )}
+        </div>
+        </div>
         {page === 1 && !noAreaSelected && nearby && pathAreaName && <NearbyListings nearby={nearby} areaName={pathAreaName} />}
         {page === 1 && cityName && (
           <CityOverview cityName={cityName} cityId={cityAreas[0]?.cityId} segments={currentSegments} />
