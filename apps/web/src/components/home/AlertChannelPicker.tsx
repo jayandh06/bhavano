@@ -64,7 +64,7 @@ function AlertChannelPickerInner({
   }, []);
 
   const order = useMemo(() => (pref ? withPrimaryChannel(pref.channels, picked ?? pref.channels[0]) : []), [pref, picked]);
-  const effective = pref ? effectiveOwnerAlertChannel(order, pref.available, featured, pref.freeAdChannels) : null;
+  const effective = pref ? effectiveOwnerAlertChannel(order, pref.available, featured, pref.freeAdChannels, pref.offChannels ?? []) : null;
   const ready = !pref || effective !== null || checkMyself;
 
   async function reloadAfterEmailAdded() {
@@ -97,7 +97,8 @@ function AlertChannelPickerInner({
           const open = paidChannelOpen(channel, featured, pref.freeAdChannels);
           const locked = !open;
           // A paid channel can be chosen before the ad is Featured: it takes over once it is, and the free channels cover the time until then.
-          const usable = reachable;
+          const switchedOff = (pref.offChannels ?? []).includes(channel);
+          const usable = reachable && !switchedOff;
           const selected = picked === channel;
           return (
             <label
@@ -123,7 +124,9 @@ function AlertChannelPickerInner({
                 ) : (
                   <span className="text-muted"> (free{channel === "push" ? ", fastest" : ""})</span>
                 )}
-                {!reachable ? (
+                {switchedOff ? (
+                  <span className="block text-muted">Switched off in your Profile</span>
+                ) : !reachable ? (
                   <span className="block text-muted">{UNAVAILABLE_HINT[channel]}</span>
                 ) : locked ? (
                   <span className="block text-muted">

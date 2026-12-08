@@ -55,6 +55,7 @@ function makeService() {
   const notificationsService = {
     notifyListingLiked: jest.fn(),
     notifyListingInterest: jest.fn(),
+    withChannelSwitches: jest.fn((_userId: string, user: unknown) => Promise.resolve(user)),
   } as unknown as NotificationsService;
   const listingSlotsService = {
     assertCanRenew: jest.fn(),

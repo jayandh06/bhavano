@@ -27,6 +27,8 @@ function make() {
   const notifyListingPostedReminderPush = jest.fn().mockResolvedValue(undefined);
   const notifyDailyActivityDigestPush = jest.fn().mockResolvedValue(undefined);
   const notifyPendingCheckoutReminderPush = jest.fn().mockResolvedValue(undefined);
+  // No row = nothing switched off.
+  const offChannelsFind = jest.fn().mockResolvedValue(null);
 
   const service = new NotificationsService(
     { send: emailSend } as unknown as EmailProvider,
@@ -39,7 +41,7 @@ function make() {
     } as unknown as Msg91Provider,
     { configured: true, publishListing } as unknown as FacebookProvider,
     { get: jest.fn().mockReturnValue('https://www.bhavano.com') } as unknown as ConfigService,
-    { pushToken: { findFirst: pushTokenFindFirst } } as unknown as PrismaService,
+    { pushToken: { findFirst: pushTokenFindFirst }, ownerAlertPreference: { findUnique: offChannelsFind } } as unknown as PrismaService,
     {
       notifyListingPostedReminder: notifyListingPostedReminderPush,
       notifyDailyActivityDigest: notifyDailyActivityDigestPush,
@@ -59,6 +61,7 @@ function make() {
     notifyListingPostedReminderPush,
     notifyDailyActivityDigestPush,
     notifyPendingCheckoutReminderPush,
+    offChannelsFind,
   };
 }
 
@@ -546,6 +549,42 @@ describe('NotificationsService.notifyPendingCheckoutReminder follow-ups (stage 2
     const channels = await service.notifyPendingCheckoutReminder('owner2', PHONE_OWNER, 'Nice flat', 'listing1', true, 2);
     expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
     expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('NotificationsService owner on/off switches', () => {
+  const BOTH_OWNER = { id: 'owner3', name: 'Priya', email: 'priya@example.com', phone: '+919876543210' };
+
+  it('withChannelSwitches blanks the email and phone of switched-off channels only', async () => {
+    const { service, offChannelsFind } = make();
+    offChannelsFind.mockResolvedValue({ offChannels: ['email'] });
+    await expect(service.withChannelSwitches('owner3', BOTH_OWNER)).resolves.toEqual({ ...BOTH_OWNER, email: null });
+    offChannelsFind.mockResolvedValue({ offChannels: ['whatsapp'] });
+    await expect(service.withChannelSwitches('owner3', BOTH_OWNER)).resolves.toEqual({ ...BOTH_OWNER, phone: null });
+  });
+
+  it('withChannelSwitches sends as before when the lookup fails', async () => {
+    const { service, offChannelsFind } = make();
+    offChannelsFind.mockRejectedValue(new Error('db down'));
+    await expect(service.withChannelSwitches('owner3', BOTH_OWNER)).resolves.toBe(BOTH_OWNER);
+  });
+
+  it('a preview reminder skips switched-off email and falls back to WhatsApp', async () => {
+    const { service, offChannelsFind, emailSend, sendPreviewSavedReminder } = make();
+    offChannelsFind.mockResolvedValue({ offChannels: ['email'] });
+    const channels = await service.notifyPendingCheckoutReminder('owner3', BOTH_OWNER, 'Nice flat', 'listing1', true);
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(channels).toEqual([{ channel: 'whatsapp', messageId: 'req-4' }]);
+    expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+  });
+
+  it('a reminder sends nothing when email and WhatsApp are both off and there is no app', async () => {
+    const { service, offChannelsFind, emailSend, sendPendingCheckoutReminder } = make();
+    offChannelsFind.mockResolvedValue({ offChannels: ['email', 'whatsapp'] });
+    const channels = await service.notifyPendingCheckoutReminder('owner3', BOTH_OWNER, 'Nice flat', 'listing1', false, 2);
+    expect(channels).toEqual([]);
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
   });
 });
 

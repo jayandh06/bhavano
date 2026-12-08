@@ -54,6 +54,7 @@ function makeService(
   const notificationsService = {
     notifyListingPosted: jest.fn().mockResolvedValue({ channel: 'email' }),
     notifyBoostPromotion: jest.fn().mockResolvedValue([{ channel: 'email' }]),
+    withChannelSwitches: jest.fn((_userId: string, user: unknown) => Promise.resolve(user)),
     ...notificationsOverrides,
   } as unknown as NotificationsService;
 
