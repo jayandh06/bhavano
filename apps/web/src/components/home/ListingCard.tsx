@@ -21,8 +21,10 @@ import { ListingPrice } from "./PriceWithWords";
 const PHOTO_CYCLE_MS = 2500;
 
 /** The grid's card width, matching LISTING_GRID_CLASS: one column on a phone, two from sm, three
- * from lg, four from xl inside the 1280px container (~290px). Keep the two in step, or the LCP
- * photo is downloaded at the wrong size. */
+ * from lg, four from xl inside the 1280px container (~290px). Beside the browse filter rail it is
+ * ~293px at xl and ~255px at 2xl; without the rail ~325px at 2xl (1440px container). 300px covers
+ * all of them closely enough. Keep the two in step, or the LCP photo is downloaded at the wrong
+ * size. */
 const IMAGE_SIZES = "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 300px";
 
 export function ListingCard({

@@ -158,7 +158,7 @@ export function Header({
       {/* Not on phones: For Owners, Tools, Plans and Help are all in the drawer there, and this bar
         * cost a line of the first screen. Still in the HTML (display:none). */}
       <div className="max-sm:hidden bg-green trellis-band text-on-green text-[13px] py-1.5 border-b border-[color:var(--gold)]/30">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 sm:gap-0">
+        <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 sm:gap-0">
           {/* Hidden on phones, where it cost a whole line of a small screen to say something a
             * visitor who just tapped an ad does not need. Deliberately `hidden` rather than
             * removed: `display:none` still leaves it in the HTML, so it remains the earliest
@@ -210,7 +210,7 @@ export function Header({
           * horizontal scroll, which is what made everything else look misaligned. */}
         {/* Hidden on phones, where MobileHeaderCollapse's one-row header replaces both rows. Hidden,
           * not removed: HeaderAuthButtons also mounts the session keep-alive and guest-save sync. */}
-        <div className="max-sm:hidden max-w-[1280px] mx-auto px-4 sm:px-8">
+        <div className="max-sm:hidden max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8">
           {/* On a 360px phone the Google Play icon, Messages icon and account name are all on this row
             * too. The logo side is the one that gives way (the wordmark truncates) and the theme button is
             * shrink-0, so the button can never be pushed past the screen edge and clipped. */}
@@ -275,7 +275,7 @@ export function Header({
           * down and brings them back on scroll-up (globals.css, phase 4 of
           * docs/plans/responsive-layout-space-use.md). */}
         <div data-hdr-tabs className="bg-surface-alt border-t border-border">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+          <div className="max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8">
             <Suspense fallback={categoryTabsFallback}>
               <CategoryTabs active={activeCategory} cityName={cityName} currentSegments={currentSegments} />
             </Suspense>

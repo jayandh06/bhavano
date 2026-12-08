@@ -320,7 +320,7 @@ export default async function HomePage({
         popularSearches={popularSearches}
       />
       {/* On a phone the plain homepage's hero band runs edge to edge straight under the header, so it starts at the top. */}
-      <main className={`flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-8 ${isPlainRoot ? "pt-0 sm:pt-6" : "pt-8"} pb-20`}>
+      <main className={`flex-1 w-full max-w-[1280px] 2xl:max-w-[1440px] mx-auto px-4 sm:px-8 ${isPlainRoot ? "pt-0 sm:pt-6" : "pt-8"} pb-20`}>
         {isPlainRoot ? (
           <HomeHero
             heading={displayHeading}
