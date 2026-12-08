@@ -1,6 +1,6 @@
 # Desktop split map view on browse pages
 
-Status: **proposal, not started (2026-12-08).** The second half of phase 6 in
+Status: **proposal, not started (2026-12-08). Provider decided: Google Maps (decision 3).** The second half of phase 6 in
 [responsive-layout-space-use.md](responsive-layout-space-use.md); the first half, the phone list
 view, shipped separately. This needs the decisions below before any code.
 
@@ -51,6 +51,8 @@ search at first ("Search this area" can come later): the page and its URL stay w
      terms. The parent plan's guardrail says no new runtime dependencies, so this needs an explicit OK.
    - Recommendation: Google, because the key, loader and billing account already exist, behind the
      toggle so loads stay proportional to real use; revisit if the bill grows.
+   - **Decided 2026-12-08: Google Maps JavaScript API** with the existing key and `loadGoogleMaps()`.
+     Still to do before launch: a quota or budget alert on the Maps JavaScript API SKU.
 4. **Privacy:** cards must carry the same jittered/snapped public point the detail page uses, never
    the exact pin. The BFF already computes it for detail; reuse that function for cards.
 5. **Clustering:** at 12 listings a page none is needed. If page size grows or "Search this area"
