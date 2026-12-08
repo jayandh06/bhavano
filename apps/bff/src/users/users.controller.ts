@@ -89,7 +89,7 @@ export class UsersController {
     @CurrentUser() user: RequestUser,
     @Body() dto: UpdateAlertPreferenceDto,
   ): Promise<OwnerAlertPreferenceDto> {
-    return this.ownerAlerts.setPreference(user.id, dto.channels);
+    return this.ownerAlerts.setPreference(user.id, dto.channels, dto.offChannels);
   }
 
   /** The profile toggle: may owners of Featured ads I show interest in see my number. */

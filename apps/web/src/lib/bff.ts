@@ -577,6 +577,11 @@ export function fetchMyListing(accessToken: string, listingId: string): Promise<
   return authedBffFetch(accessToken, `/users/me/listings/${listingId}`, { cache: "no-store" });
 }
 
+/** The on/off switches only; the stored order is kept. See docs/plans/owner-channel-off-switches.md. */
+export function saveAlertOffChannels(accessToken: string, offChannels: OwnerAlertChannel[]): Promise<OwnerAlertPreferenceDto> {
+  return authedBffFetch(accessToken, "/users/me/alert-preferences", { method: "PUT", body: JSON.stringify({ offChannels }) });
+}
+
 export function fetchContactRevealBalance(accessToken: string): Promise<ContactRevealBalanceDto> {
   return authedBffFetch(accessToken, "/users/me/contact-reveal-credits", { cache: "no-store" });
 }

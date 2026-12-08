@@ -1,9 +1,9 @@
 import { OwnerAlertsService, type OwnerAlert } from './owner-alerts.service';
 
-function setup(opts: { channels?: string[] | null; phone?: string | null; email?: string | null; device?: boolean; whatsapp?: boolean; sms?: boolean; emailOk?: boolean; whatsappForFree?: boolean; smsForFree?: boolean }) {
+function setup(opts: { channels?: string[] | null; off?: string[]; phone?: string | null; email?: string | null; device?: boolean; whatsapp?: boolean; sms?: boolean; emailOk?: boolean; whatsappForFree?: boolean; smsForFree?: boolean }) {
   const prisma = {
     ownerAlertPreference: {
-      findUnique: jest.fn().mockResolvedValue(opts.channels ? { channels: opts.channels } : null),
+      findUnique: jest.fn().mockResolvedValue(opts.channels || opts.off ? { channels: opts.channels ?? [], offChannels: opts.off ?? [] } : null),
       upsert: jest.fn().mockResolvedValue({}),
     },
     user: { findUnique: jest.fn().mockResolvedValue({ phone: opts.phone ?? null, email: opts.email ?? null }) },
@@ -85,6 +85,18 @@ describe('OwnerAlertsService.alert', () => {
     expect(phoneOnly.msg91.sendOwnerAlert).toHaveBeenCalledWith('9876543210', 'reveal', expect.objectContaining({ buttonSuffix: 'my-listings' }));
   });
 
+  it('passes over a switched-off channel and uses the next one left on', async () => {
+    const t = setup({ channels: ['whatsapp', 'email'], off: ['whatsapp'], phone: '9876543210', email: 'a@b.com', whatsapp: true });
+    await expect(t.service.alert('o1', message)).resolves.toBe('email');
+    expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when every channel that could reach the owner is switched off', async () => {
+    const t = setup({ off: ['whatsapp', 'sms', 'email'], phone: '9876543210', email: 'a@b.com', whatsapp: true, sms: true });
+    await expect(t.service.alert('o1', message)).resolves.toBeNull();
+    expect(t.notifications.sendOwnerAlertEmail).not.toHaveBeenCalled();
+  });
+
   it('never throws', async () => {
     const t = setup({});
     t.prisma.user.findUnique.mockRejectedValue(new Error('db down'));
@@ -101,6 +113,7 @@ describe('OwnerAlertsService preference', () => {
       confirmed: false,
       available: { push: false, whatsapp: true, sms: true, email: false },
       freeAdChannels: { whatsapp: false, sms: false },
+      offChannels: [],
     });
   });
 
@@ -108,7 +121,30 @@ describe('OwnerAlertsService preference', () => {
     const t = setup({});
     await t.service.setPreference('o1', ['sms', 'sms', 'bogus']);
     expect(t.prisma.ownerAlertPreference.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({ create: { userId: 'o1', channels: ['sms', 'push', 'whatsapp', 'email'] } }),
+      expect.objectContaining({ create: { userId: 'o1', channels: ['sms', 'push', 'whatsapp', 'email'], offChannels: [] } }),
     );
+  });
+
+  it('saving only the switches keeps the stored order, and keeps only switchable channels', async () => {
+    const t = setup({});
+    await t.service.setPreference('o1', undefined, ['email', 'push', 'email', 'bogus']);
+    expect(t.prisma.ownerAlertPreference.upsert).toHaveBeenCalledWith({
+      where: { userId: 'o1' },
+      create: { userId: 'o1', channels: ['push', 'whatsapp', 'sms', 'email'], offChannels: ['email'] },
+      update: { offChannels: ['email'] },
+    });
+  });
+
+  it('saving only the order leaves the switches as they are', async () => {
+    const t = setup({});
+    await t.service.setPreference('o1', ['email']);
+    expect(t.prisma.ownerAlertPreference.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { channels: ['email', 'push', 'whatsapp', 'sms'] } }),
+    );
+  });
+
+  it('reports the switched-off channels', async () => {
+    const t = setup({ channels: ['push'], off: ['whatsapp'] });
+    await expect(t.service.getPreference('o1')).resolves.toEqual(expect.objectContaining({ offChannels: ['whatsapp'] }));
   });
 });

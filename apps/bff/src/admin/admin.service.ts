@@ -2604,7 +2604,7 @@ export class AdminService {
       }
 
       const channels = await this.notificationsService.notifyBoostPromotion(
-        listing.owner,
+        await this.notificationsService.withChannelSwitches(listing.ownerId, listing.owner),
         {
           id: listing.id,
           title: listing.title,
@@ -2806,7 +2806,8 @@ export class AdminService {
       data: { listingId: listing.id, kind, channel: IN_APP_CHANNEL, providerMessageId: message.id },
     });
     try {
-      if (await this.notificationsService.sendFeaturedReminderEmail(listing.owner, email)) {
+      const owner = await this.notificationsService.withChannelSwitches(recipientId, listing.owner);
+      if (await this.notificationsService.sendFeaturedReminderEmail(owner, email)) {
         await this.prisma.listingNotificationLog.create({ data: { listingId: listing.id, kind, channel: 'email' } });
       }
     } catch (error) {
