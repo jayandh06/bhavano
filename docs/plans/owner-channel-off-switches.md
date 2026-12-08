@@ -16,7 +16,7 @@ Preview step's picker) and cannot be picked as first. App notifications have no 
 **Every market (2026-12-08):** the card shows in India and the US. Where `MarketConfig.phoneAlerts` is off (US) it offers only the app and
 email as first channel, an Email switch only, and the note "App notifications and email are free." (`ownerAlertChannelsFor`,
 `switchableChannelsFor`, `ownerAlertNoteFor` in `@bhavano/types/ownerAlerts`). Before this the web card was hidden in the US and the app card
-showed there with WhatsApp and SMS listed.
+showed there with WhatsApp and SMS listed. Deployed to the US web 2026-12-08 (PR 248, `sha-92310ff8`); India's web did not need it (its card is unchanged).
 
 ## What a switch does
 
