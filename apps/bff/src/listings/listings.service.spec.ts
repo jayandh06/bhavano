@@ -1963,7 +1963,7 @@ describe('ListingsService', () => {
       (prisma.user.findUnique as jest.Mock)
         .mockResolvedValueOnce({ email: 'owner@example.com', phone: null })
         .mockResolvedValueOnce({ name: 'Riya' });
-      ownerAlerts.alert.mockResolvedValue('email');
+      ownerAlerts.alert.mockResolvedValue({ channel: 'email', messageId: null });
       (prisma.listingNotificationLog.create as jest.Mock).mockResolvedValue({});
 
       const result = await service.recordInterest('listing1', 'buyer1', 'view');
@@ -1971,6 +1971,24 @@ describe('ListingsService', () => {
       expect(prisma.listingInterest.upsert).toHaveBeenCalled();
       await new Promise((r) => setImmediate(r));
       expect(ownerAlerts.alert).toHaveBeenCalledWith('owner1', expect.objectContaining({ kind: 'interest', name: 'Riya' }));
+    });
+
+    it('logs the WhatsApp message id so delivery and read reports can be matched to the interest alert', async () => {
+      const { service, prisma, ownerAlerts } = makeService();
+      (prisma.listing.findUnique as jest.Mock).mockResolvedValue(stubListing());
+      (prisma.listingInterest.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.listingInterest.upsert as jest.Mock).mockResolvedValue({});
+      (prisma.user.findUnique as jest.Mock)
+        .mockResolvedValueOnce({ email: null, phone: '9876543210' })
+        .mockResolvedValueOnce({ name: 'Riya' });
+      ownerAlerts.alert.mockResolvedValue({ channel: 'whatsapp', messageId: 'wamid.X' });
+      (prisma.listingNotificationLog.create as jest.Mock).mockResolvedValue({});
+
+      await service.recordInterest('listing1', 'buyer1', 'view');
+      await new Promise((r) => setImmediate(r));
+      expect(prisma.listingNotificationLog.create).toHaveBeenCalledWith({
+        data: { listingId: 'listing1', kind: 'listing_interest', channel: 'whatsapp', providerMessageId: 'wamid.X' },
+      });
     });
 
     describe('number in the alert (Seeker contact)', () => {
@@ -1990,7 +2008,7 @@ describe('ListingsService', () => {
         (prisma.user.findUnique as jest.Mock)
           .mockResolvedValueOnce({ email: 'owner@example.com', phone: null })
           .mockResolvedValueOnce(seeker);
-        ownerAlerts.alert.mockResolvedValue('email');
+        ownerAlerts.alert.mockResolvedValue({ channel: 'email', messageId: null });
         return ctx;
       }
 

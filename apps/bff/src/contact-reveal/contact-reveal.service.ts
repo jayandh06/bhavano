@@ -295,8 +295,12 @@ export class ContactRevealService {
                   listingTitle: listing.title,
                   featured: (listing.instantAlertsUntil?.getTime() ?? 0) > Date.now(),
                 })
-                .then((channel) =>
-                  channel ? this.prisma.listingNotificationLog.create({ data: { listingId, kind: 'contact_revealed', channel } }) : undefined,
+                .then((sent) =>
+                  sent
+                    ? this.prisma.listingNotificationLog.create({
+                        data: { listingId, kind: 'contact_revealed', channel: sent.channel, providerMessageId: sent.messageId },
+                      })
+                    : undefined,
                 );
         })
         .catch(() => undefined);

@@ -7,6 +7,15 @@
 > being unused) is left in place as a record of the mistake, not as still-open work. The admin
 > listing detail page also exposes the listing's notification history, including pending-checkout
 > reminders and provider delivery status where available.
+>
+> **2026-12-08: seeker-contact alerts now record the WhatsApp message id.** `OwnerAlertsService.alert`
+> returns `{ channel, messageId }`, and the `contact_revealed`, `listing_interest` and `new_message`
+> rows store it as `providerMessageId`, so the WhatsApp status webhooks can mark them
+> delivered/read/failed like `posted` already was. Before this, 143 such WhatsApp alerts in the
+> prior 30 days had no id and their read status was unknowable. Reads are reported only since the
+> direct Meta transport went live (~2026-11-23; MSG91 never forwarded "read"), and never for people
+> with WhatsApp read receipts off, so read counts are a lower bound. India read rate at the time:
+> about 10% of delivered messages. `UserNotificationLog` (welcome etc.) still has no status columns.
 
 ## Direct answer to "do we track this today"
 
