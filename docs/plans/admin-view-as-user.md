@@ -1,6 +1,6 @@
 # Admin "View as user" (impersonation) on web and mobile
 
-Status: phase 1 (BFF + web + admin) built on branch `admin-view-as-user`, 2026-12-08. Not deployed.
+Status: phase 1 (BFF + web + admin) deployed to India and the US on 2026-12-08 (`sha-a7d606c7`, migration `20261208120000_impersonation_sessions` applied on both databases). Not yet tried end to end in production.
 Phase 2 (mobile app) not started. See "As built (phase 1)" at the end for where it differs.
 
 ## Why
@@ -309,7 +309,7 @@ Where the build differs from the design above, or fills it in:
 
 Not verified / not done:
 
-- Not deployed.
+- Not tried end to end in production after the 2026-12-08 deploy.
 - The read-only refusal has not been checked against every web form's error display.
 - WebSocket hardening (see above).
 - Phase 2 (mobile).

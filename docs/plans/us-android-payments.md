@@ -1,9 +1,14 @@
 # US payments in the Android app: Razorpay under Google's alternative billing
 
-## Status: switch turned on in a pull request, NOT to be merged yet (2026-12-03)
-`androidPaymentsEnabled` is `true` for the US on branch `us-android-payments-on`. Built 2026-11-30; not yet tried against Google.
+## Status: ON in production since 2026-12-08 (`sha-a7d606c7`, PR 148)
+`androidPaymentsEnabled` is `true` for the US and live on the US server (checked after deploy). The owner chose to merge and deploy on
+2026-12-08 once Google accepted the server's key; the other checks below were **not** confirmed done at that point. Users get it only
+with an Android release that carries the offers, but Featured nudges, reminders and pushes for US users started with the deploy.
 
-**Merge only after all of these:**
+- **2026-12-08:** from the US server, `voidedpurchases` answered 200 and `externalTransactions` 404 for a made-up id (authorised);
+  the 401 is gone. Both financial grants (app-level and account-wide) are still in place.
+
+**Originally required before merging (status 2026-12-08):**
 - Google accepts the server's key. On 2026-12-03 `externalTransactions` and `voidedpurchases` both still answered `401 insufficient permissions`;
   selling now would miss the 24-hour reporting duty.
 - `refund.processed` is added to the US Razorpay webhook (owner).
