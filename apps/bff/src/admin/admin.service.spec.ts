@@ -303,6 +303,19 @@ describe('AdminService moderation thread', () => {
 });
 
 describe('AdminService.getUserActivity', () => {
+  it('reports the owner’s switched-off channels, and none when they have no preference row', async () => {
+    const withPref = makeService();
+    (withPref.prisma.user.findUnique as jest.Mock).mockResolvedValueOnce({
+      id: 'u1', name: 'Test User', phone: '+919876543210', email: null, role: 'user', createdAt: new Date('2026-01-01'),
+      acquisitionSource: null, acquisitionMedium: null, acquisitionCampaign: null, city: null,
+      ownerAlertPreference: { channels: ['push'], offChannels: ['email', 'whatsapp'] },
+    });
+    const a = await withPref.service.getUserActivity('u1');
+    expect(a.user.offChannels).toEqual(['whatsapp', 'email']);
+    const b = await makeService().service.getUserActivity('u1');
+    expect(b.user.offChannels).toEqual([]);
+  });
+
   it('returns every owned listing with moderation details for the admin user page', async () => {
     const createdAt = new Date('2026-09-12T12:02:00Z');
     const expiresAt = new Date('2026-10-12T12:02:00Z');
