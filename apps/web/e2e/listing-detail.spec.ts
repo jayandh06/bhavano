@@ -14,8 +14,10 @@ test.describe("listing detail", () => {
     await detailPage.waitForLoadState();
 
     await expect(detailPage.getByRole("heading", { name: LISTING_TITLE })).toBeVisible();
-    await expect(detailPage.getByText("Koramangala", { exact: false }).first()).toBeVisible();
-    await expect(detailPage.getByText("Bengaluru", { exact: false }).first()).toBeVisible();
+    // `visible: true`: the phone header's city chip ("Bengaluru") is in the DOM but hidden at this
+    // desktop size, and it comes before the listing's own location line.
+    await expect(detailPage.getByText("Koramangala", { exact: false }).filter({ visible: true }).first()).toBeVisible();
+    await expect(detailPage.getByText("Bengaluru", { exact: false }).filter({ visible: true }).first()).toBeVisible();
 
     const jsonLdBlocks = await detailPage.locator('script[type="application/ld+json"]').allTextContents();
     expect(jsonLdBlocks.length).toBeGreaterThan(0);
