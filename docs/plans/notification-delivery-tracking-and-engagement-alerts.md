@@ -16,6 +16,7 @@
 > direct Meta transport went live (~2026-11-23; MSG91 never forwarded "read"), and never for people
 > with WhatsApp read receipts off, so read counts are a lower bound. India read rate at the time:
 > about 10% of delivered messages. `UserNotificationLog` (welcome etc.) still has no status columns.
+> Deployed to India and the US on 2026-12-08 (`sha-a7d606c7`).
 
 ## Direct answer to "do we track this today"
 
