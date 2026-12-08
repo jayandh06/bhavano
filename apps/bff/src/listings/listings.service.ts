@@ -3724,7 +3724,7 @@ export class ListingsService {
       }),
       this.prisma.user.findUnique({
         where: { id: likerId },
-        select: { name: true, role: true },
+        select: { name: true, role: true, phone: true, phoneVerifiedAt: true, contactShareChoice: true },
       }),
       this.prisma.listingPhoto.findFirst({
         where: { listingId },
@@ -3741,12 +3741,15 @@ export class ListingsService {
       ? publicVariantUrl(this.cdnBase(), listingId, firstPhoto.photoNo, 'preview', firstPhoto.updatedAt)
       : undefined;
 
+    // Same rule as the interested list: only a Featured / Agent Pro owner gets the number, only for a shareable person.
+    const phone = await this.leadPhoneForOwner(listingId, liker);
     void this.pushService
       .notifyListingFavourite(ownerId, {
         listingId,
         listingTitle,
         likerName,
         imageUrl,
+        phone,
       })
       .then((sent) => {
         if (!sent) return;
@@ -3759,7 +3762,7 @@ export class ListingsService {
     // Email/WhatsApp only while boosted — same gate as before.
     if (!isBoosted) return;
 
-    const channel = await this.notificationsService.notifyListingLiked(owner, listingTitle, likerName);
+    const channel = await this.notificationsService.notifyListingLiked(owner, listingTitle, likerName, phone);
     // Deliberately not gated on "has this listing ever logged a 'liked' row before" — unlike
     // the one-shot kinds, this one is meant to accumulate: one row per person who likes it,
     // for as long as it stays boosted. See ListingNotificationLog's own comment on why it isn't
@@ -3841,23 +3844,24 @@ export class ListingsService {
     return { interested: true, notified: shouldNotifyInterest };
   }
 
-  /** True when this owner would see the person's number free in My listings right now (feature on, ad Featured or Agent Pro, person shareable): the push then says so. Never throws. */
-  private async ownerCanCallInterested(
-    ownerId: string,
+  /** The person's number when this owner would see it free in My listings right now (feature on, ad Featured or Agent Pro, person shareable), else null.
+   * The view and like alerts carry it so a Featured owner can call straight from the notification. Never throws. */
+  private async leadPhoneForOwner(
     listingId: string,
     seeker: { role: string; phone: string | null; phoneVerifiedAt: Date | null; contactShareChoice: string } | null,
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     try {
-      if (!seeker) return false;
+      if (!seeker) return null;
       const settings = await getSeekerContactSettings(this.prisma);
-      if (!settings.enabled || !leadPhoneIfShareable(settings, seeker, new Date())) return false;
+      const phone = leadPhoneIfShareable(settings, seeker, new Date());
+      if (!phone) return null;
       const listing = await this.prisma.listing.findUnique({
         where: { id: listingId },
         select: { boostedUntil: true, owner: { select: { agentProUntil: true } } },
       });
-      return !!listing && ownerSeesLeadsFree(listing, listing.owner);
+      return listing && ownerSeesLeadsFree(listing, listing.owner) ? phone : null;
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -3893,14 +3897,14 @@ export class ListingsService {
       : undefined;
 
     // Push always (best-effort) — Instant Alerts only adds email/WhatsApp.
-    const canCall = await this.ownerCanCallInterested(ownerId, listingId, interested);
+    const phone = await this.leadPhoneForOwner(listingId, interested);
     void this.pushService
       .notifyListingInterest(ownerId, {
         listingId,
         listingTitle,
         interestedName,
         imageUrl,
-        canCall,
+        phone,
       })
       .then((sent) => {
         if (!sent) return;
@@ -3919,6 +3923,7 @@ export class ListingsService {
       listingId,
       listingTitle,
       name: interestedName,
+      phone,
       featured: true, // this point is only reached while Instant Alerts is active
     });
     if (channel && channel !== 'push') {
