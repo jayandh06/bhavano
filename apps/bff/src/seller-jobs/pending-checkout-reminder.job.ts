@@ -133,6 +133,14 @@ export class PendingCheckoutReminderJob {
 
     for (const listing of listings) {
       try {
+        // The seller already posted a different ad since saving this one (most often "Start over",
+        // which takes a new id): reminding them to finish the old copy would read as a mistake.
+        // Not logged, so the check simply repeats on later runs until the ad ages out of every stage.
+        const postedAnother = await this.prisma.listing.count({
+          where: { ownerId: listing.ownerId, id: { not: listing.id }, publishedAt: { gte: listing.createdAt } },
+        });
+        if (postedAnother > 0) continue;
+
         const channels = await this.notifications.notifyPendingCheckoutReminder(
           listing.owner.id,
           listing.owner,

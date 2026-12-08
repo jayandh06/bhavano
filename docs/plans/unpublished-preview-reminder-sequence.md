@@ -156,7 +156,9 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
   reached the seller, and ads reminded long ago (before this existed) get no follow-up. Each stage re-checks at
   send time that the ad is still `pending_checkout`, `status: active` and `moderationState: approved`: publishing
   (by the seller or an admin's force-publish), deleting, an admin flag (reject) or deactivation, or the owner marking it
-  sold/rented ends the sequence (stop rule added 2026-12-08).
+  sold/rented ends the sequence (stop rule added 2026-12-08). Also skipped (2026-12-08): the owner has published a
+  different ad since this one was created (usually "Start over", which takes a new id); the skip is not logged, so it is
+  re-checked each run until the ad ages out.
 - **Quiet hours:** no stage sends before 09:00 or from 21:00 market time; the next daytime run catches up.
 - **Email:** new folders `preview-saved-reminder-2/-3` and `pending-checkout-reminder-2/-3`. Stage 2: "Featured is
   optional" for a preview, "try UPI, card or net banking" after a started payment. Stage 3: last reminder, with the
@@ -165,6 +167,6 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
 - **WhatsApp:** stages 2 and 3 reuse the approved templates (`preview_saved_reminder_v1` for previews,
   `pending_checkout_reminder_v3` after a started payment) and go **only when push and email both did not**. Stage 1
   is unchanged (payment-started always gets WhatsApp; preview only as fallback).
-- **Not built:** stop when the owner posted a different ad since, channel opt-out checks, the `src=` attribution
+- **Not built:** channel opt-out checks, the `src=` attribution
   param, R1 WhatsApp-for-everyone (still an open decision). Measure follow-up effect from the log: ads published
   after a `_2` / `_3` row.
