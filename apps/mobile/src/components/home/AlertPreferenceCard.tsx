@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   OWNER_ALERT_CHANNEL_LABELS,
-  OWNER_ALERT_CHANNELS,
-  SWITCHABLE_OWNER_CHANNELS,
+  ownerAlertChannelsFor,
+  ownerAlertNoteFor,
+  switchableChannelsFor,
   isPaidOwnerAlertChannel,
-  ownerAlertPricingNote,
   paidChannelOpen,
   withPrimaryChannel,
   type OwnerAlertChannel,
@@ -31,14 +31,19 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
   const { colors } = useAppTheme();
   const queryClient = useQueryClient();
   const { data: preference } = useAlertPreferencesQuery(accessToken);
+  const market = useMarket();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!preference) return null;
-  const options = [...OWNER_ALERT_CHANNELS];
+  // Where there are no WhatsApp / SMS alerts (US) the card offers the app and email, with an email switch.
+  const options = ownerAlertChannelsFor(market.phoneAlerts);
+  const switchable = switchableChannelsFor(market.phoneAlerts);
   const off = preference.offChannels ?? [];
   const primary = preference.confirmed ? preference.channels[0] : null;
-  const fallbacks = preference.channels.filter((c) => c !== preference.channels[0] && preference.available[c] && !off.includes(c));
+  const fallbacks = preference.channels.filter(
+    (c) => c !== preference.channels[0] && options.includes(c) && preference.available[c] && !off.includes(c),
+  );
 
   async function choose(channel: OwnerAlertChannel) {
     if (!preference || saving) return;
@@ -78,7 +83,7 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
         </Text>
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>
-        When someone messages you, shows interest or views your number. {ownerAlertPricingNote(preference.freeAdChannels)}
+        When someone messages you, shows interest or views your number. {ownerAlertNoteFor(market.phoneAlerts, preference.freeAdChannels)}
       </Text>
       {options.map((channel) => {
         const switchedOff = off.includes(channel);
@@ -121,7 +126,7 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
           Switch a channel off and we won't use it for alerts and reminders about your ads. Login codes, receipts and messages about your account still
           arrive. To stop app notifications, turn them off in your phone's settings.
         </Text>
-        {SWITCHABLE_OWNER_CHANNELS.map((channel) => (
+        {switchable.map((channel) => (
           <View key={channel} style={styles.switchRow}>
             <Text style={{ color: colors.text, fontSize: 13 }}>{OWNER_ALERT_CHANNEL_LABELS[channel]}</Text>
             <Switch
@@ -151,8 +156,7 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 2 },
 });
 
-/** Nothing in a market without payments. */
+/** Shown in every market; the channels on offer follow `MarketConfig.phoneAlerts`. */
 export function AlertPreferenceCard(props: Parameters<typeof AlertPreferenceCardInner>[0]) {
-  if (!useMarket().paymentsEnabled) return null;
   return <AlertPreferenceCardInner {...props} />;
 }
