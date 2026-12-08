@@ -14,6 +14,7 @@ describe('PendingCheckoutReminderJob', () => {
   function stubListing(overrides: Record<string, unknown> = {}) {
     return {
       id: 'listing1',
+      ownerId: 'owner1',
       title: 'Nice flat',
       previewOnly: false,
       createdAt: new Date(now.getTime() - 5 * hour),
@@ -33,6 +34,8 @@ describe('PendingCheckoutReminderJob', () => {
       listing: { findMany: jest.fn().mockResolvedValueOnce(listings).mockResolvedValue([]) },
       listingNotificationLog: { createMany: jest.fn().mockResolvedValue({}) },
     };
+    // Owner has posted no other ad since, unless a test says otherwise.
+    (prisma.listing as Record<string, jest.Mock>).count = jest.fn().mockResolvedValue(0);
     const notifications = {
       notifyPendingCheckoutReminder: jest.fn().mockResolvedValue([{ channel: 'email' }]),
     };
@@ -214,5 +217,17 @@ describe('PendingCheckoutReminderJob', () => {
     expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(2, {
       data: [{ listingId: 'l3', kind: 'pending_checkout_reminder_3', channel: 'email', providerMessageId: null }],
     });
+  });
+
+  it('skips (and does not log) an ad whose owner has published a different ad since saving it', async () => {
+    const listing = stubListing();
+    const { job, prisma, notifications } = makeJob([listing]);
+    (prisma.listing as unknown as { count: jest.Mock }).count.mockResolvedValue(1);
+    await job.sendReminders(now);
+    expect((prisma.listing as unknown as { count: jest.Mock }).count).toHaveBeenCalledWith({
+      where: { ownerId: 'owner1', id: { not: 'listing1' }, publishedAt: { gte: listing.createdAt } },
+    });
+    expect(notifications.notifyPendingCheckoutReminder).not.toHaveBeenCalled();
+    expect(prisma.listingNotificationLog.createMany).not.toHaveBeenCalled();
   });
 });
