@@ -312,11 +312,12 @@ export async function ListingDetailView({
             )}
           </div>
 
-          {/* Sticky from lg, below the sticky header (165px today; update with
-            * docs/plans/responsive-layout-space-use.md phase 4), with its own scroll if a revealed
+          {/* Sticky from lg, below the full sticky header (165px). While the header is compact
+            * (phase 4 of docs/plans/responsive-layout-space-use.md) globals.css moves it up with the
+            * header, by transform, with its own scroll if a revealed
             * contact makes it taller than the screen. Below lg it is the plain run of content at
             * the end of the page, and ListingDetailActions adds the pinned bottom bar instead. */}
-          <aside className="lg:sticky lg:top-[181px] lg:max-h-[calc(100vh-197px)] lg:overflow-y-auto lg:border lg:border-border lg:rounded-2xl lg:p-5 lg:bg-surface lg:shadow-card">
+          <aside data-sticky-aside className="lg:sticky lg:top-[181px] lg:max-h-[calc(100vh-197px)] lg:overflow-y-auto lg:border lg:border-border lg:rounded-2xl lg:p-5 lg:bg-surface lg:shadow-card">
             <div className="hidden lg:block">
               {priceBlock}
               {postedBy && <div className="text-[13px] font-semibold text-text-soft mb-3">Posted by {postedBy}</div>}

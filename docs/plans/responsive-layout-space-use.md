@@ -1,7 +1,7 @@
 # Desktop and mobile web layout: using the space better
 
 Status: **Phases 1 (PR #242) and 3 (PR #245) deployed to India and US on 2026-12-08, image `sha-9320965e`.**
-Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phases 4, 5, 6 are proposals. See "Phase 1 results", "Phase 2 results" and "Phase 3 results".
+Phase 2 (PR #249) deployed to India and US on 2026-12-08, image `sha-df24f355` (from master, with #243/#244/#247/#248; #243's bff and migration were already live on both). Phase 4 is implemented on branch `responsive-layout-phase4` (not deployed yet). Phases 5 and 6 are proposals. See the "Phase N results" sections.
 
 Deploy note: master at the time also had #243 (owner channel off switches), which needs a bff migration
 first, so the web image was built from branch `deploy/responsive-layout-web` = master before #243
@@ -60,6 +60,9 @@ static and form pages keep 1280/720.
   reserved height and move the tab row with `transform`, or make the compact bar a separate
   `position: fixed` element shown by the same sentinel. `Header.tsx` stays a Server Component;
   every link stays in the server HTML.
+- **As built (phase 4) this differs:** no single 64 px row. Rearranging the two rows into one would
+  need a second copy of the header or a layout change; instead the existing city/search/Post ad row
+  stays pinned (58 px) and the logo/account row and the tab band hide. See "Phase 4 results".
 
 ### 2. Browse pages (`/[city]/…`, `/`, `/buy`, …)
 
@@ -217,6 +220,38 @@ Checked: 1440×900 (mosaic, aside sticks while scrolling), 768×1024 and 375×81
 61 px above the 56 px app strip, body padding 120 px), no layout-shift entries on a phone load,
 typecheck, lint, 396 unit tests. Not checked: a listing with 5+ photos or a video, a revealed contact
 in the bar (needs login), owner view, the US stack, dark mode, production PSI.
+
+## Phase 4 results (2026-12-08, local against the live India API)
+
+What changed (`HeaderCompactOnScroll` new, `Header.tsx`, `globals.css`, `LocationPicker`,
+`ListingDetailView`):
+- **Headroom, sm and up.** A client leaf that renders nothing listens to scroll (passive, one rAF)
+  and sets `data-hdr="compact"` on `<html>` after 12 px of downward scroll below y = 240; 48 px of
+  upward scroll, or being above 240, removes it. No React state, so scrolling never re-renders.
+- **CSS does the rest, paint-only:** the header gets `translateY(-row1)` (the logo/Favourites/
+  Messages/account/theme row slides up out of view) and `clip-path` cuts off the category band,
+  keeping its 1px top border as the edge. The header keeps its 165 px in the flow, so nothing moves:
+  no layout shift. Row heights are measured into `--hdr-row1-h` / `--hdr-tabs-h` (62/45 px), with
+  those as CSS fallbacks. 0.2 s transition on the transform; none with reduced motion.
+- **Pinned header while scrolling down: 164 → 58 px** (city, search, Post ad). Scroll up and the full
+  header returns.
+- **Differs from the plan:** no single 64 px row with logo and account (see section 1). Account,
+  Favourites and Messages are one scroll-up away.
+- **Focus:** focus inside the header removes the clip, so search suggestions and a keyboard user in
+  the tab band are never cut off; the search row does not move. Focus in the hidden row removes the
+  transform too.
+- **City modal:** a transformed ancestor becomes the containing block for `position: fixed`, which
+  would have trapped the modal inside the header; `LocationPicker` now portals it to `<body>`.
+- **Listing aside (lg+):** keeps `top: 181px` and moves up with the header by the same transform, so it
+  sits 17 px under the compact header (75 px from the top) instead of leaving a 107 px gap.
+- Phones unchanged (header not sticky there; `MobileHeaderCollapse` as before). The home page's
+  `scroll-mt-40` anchor is unchanged: it now leaves a gap under a compact header rather than an overlap.
+
+Checked at 1440×900 on `/bengaluru` and a listing page: compact on scroll-down, full on scroll-up
+and near the top; **no layout-shift entries** while scrolling either way; search suggestions show over
+the compact header; city modal covers the viewport while compact; aside top 75 px compact / 181 px
+full; 375×812 never compacts. Typecheck, lint, 401 unit tests. Not checked: signed-in account menu
+while compact, Safari, dark mode, the US stack, production field CLS.
 
 ## Phases
 

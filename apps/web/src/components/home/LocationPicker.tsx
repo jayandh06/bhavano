@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { City } from "@bhavano/types";
 import { autoDetectCityAction, listAllCitiesAction, searchCitiesAction } from "@/app/actions/locations";
@@ -152,7 +153,11 @@ export function LocationPicker({
         {!compact && <span className="text-[11px] text-muted ml-0.5">▾</span>}
       </button>
 
-      {open && (
+      {/* Portaled to <body>: from sm up the sticky header can carry a transform (see
+        * HeaderCompactOnScroll), which would make it the containing block for this `fixed` scrim
+        * and pin the modal inside the header instead of over the page. `open` only becomes true
+        * after a click, so `document` always exists here. */}
+      {open && createPortal(
         <div
           onClick={() => setOpen(false)}
           className="fixed inset-0 bg-[var(--modal-scrim)] z-[100] flex items-center justify-center p-5"
@@ -230,7 +235,8 @@ export function LocationPicker({
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -448,3 +448,41 @@ html[data-unfinished-ad] .profile-completion-banner {
     --action-bar-h: calc(64px + env(safe-area-inset-bottom));
   }
 }
+
+/* Desktop/tablet header headroom (HeaderCompactOnScroll; phase 4 of
+ * docs/plans/responsive-layout-space-use.md). While you scroll down, the logo/account row slides
+ * up out of view and the category band is clipped off, so only the city/search/Post ad row stays
+ * pinned; scrolling up brings both back. Transform and clip-path only: the header keeps its
+ * height in the flow, so nothing on the page moves (no layout shift).
+ * - Focus inside the header un-clips it, so search suggestions and a keyboard user tabbing into
+ *   the category band are never cut off; focus in the hidden row brings that row back too.
+ * - The transform makes the header the containing block for `position: fixed` children, which is
+ *   why LocationPicker portals its modal to <body>. */
+@media (min-width: 640px) {
+  [data-site-header] {
+    transition: transform 0.2s ease;
+  }
+  html[data-hdr="compact"] [data-site-header]:not(:has([data-hdr-row1]:focus-within)) {
+    transform: translateY(calc(-1 * var(--hdr-row1-h, 62px)));
+  }
+  /* Keep the band's 1px top border as the header's bottom edge; the shadow goes with the clip. */
+  html[data-hdr="compact"] [data-site-header]:not(:focus-within) {
+    clip-path: inset(0 0 calc(var(--hdr-tabs-h, 45px) - 1px) 0);
+  }
+}
+/* The listing page's sticky side panel follows the header up, so it does not leave a gap the
+ * height of the hidden rows. Also a transform, for the same reason. */
+@media (min-width: 1024px) {
+  [data-sticky-aside] {
+    transition: transform 0.2s ease;
+  }
+  html[data-hdr="compact"] [data-sticky-aside] {
+    transform: translateY(calc(-1 * (var(--hdr-row1-h, 62px) + var(--hdr-tabs-h, 45px) - 1px)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-site-header],
+  [data-sticky-aside] {
+    transition: none;
+  }
+}
