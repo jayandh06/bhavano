@@ -7,6 +7,7 @@ import { fetchListings, type ListingsQuery } from "@/lib/bff";
 import { headerTabForSegments, homeCategoryForSegments, type ParsedSegments } from "@/lib/seoRoute";
 import { sessionAccessToken } from "@/lib/session";
 import { buildListingPath } from "@/lib/listingPath";
+import { listingHeadlinePrice } from "@bhavano/types/priceWords";
 import { Header } from "./Header";
 import { ListingGrid } from "./ListingGrid";
 import { PickAnAreaNotice } from "./PickAnAreaNotice";
@@ -32,6 +33,9 @@ import { resolvePopularSearches } from "@/lib/popularSearches";
 import { marketCopy } from "@/lib/marketCopy";
 import { LIST_VIEW_COOKIE, parseListingView } from "@/lib/listView";
 import { ListViewToggle } from "./ListViewToggle";
+import { BROWSE_MAP_COOKIE, parseBrowseMap, type BrowseMapPoint } from "@/lib/browseMap";
+import { MapToggle } from "./MapToggle";
+import { BrowseMapPanel } from "./BrowseMapPanel";
 
 export const PAGE_SIZE = 12;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://local.bhavano.com";
@@ -144,7 +148,9 @@ export async function BrowseListingsView({
 }) {
   const session = await auth();
   // Phone grid/list choice (phase 6). The page is already per-request (auth reads cookies too).
-  const listingView = parseListingView((await cookies()).get(LIST_VIEW_COOKIE)?.value);
+  const cookieStore = await cookies();
+  const listingView = parseListingView(cookieStore.get(LIST_VIEW_COOKIE)?.value);
+  const mapCookieOn = parseBrowseMap(cookieStore.get(BROWSE_MAP_COOKIE)?.value);
   // The same reverse mapping the tab row uses, so the filter and the highlighted tab can never
   // disagree about which intent this page is. It is also what makes /bengaluru/pg read as "PG"
   // rather than "Any": that path carries no transaction group, only the category.
@@ -174,7 +180,17 @@ export async function BrowseListingsView({
   const filtersEnabled = activeIntent !== "all" || (!!cityName && cityAreas.length > 1);
   // The rail is worth a grid column only when it holds more than the area filter: on the All tab
   // that one filter keeps its button and the grid keeps 4 columns.
-  const filterRail = filtersEnabled && activeIntent !== "all";
+  // Desktop split map (docs/plans/desktop-split-map-view.md): offered only when this page has
+  // something to put on it. Turned on, it takes the rail's place: the Filters button comes back
+  // and the results share the width with the map.
+  const mapPoints: BrowseMapPoint[] = listingsPage.items.flatMap((item) =>
+    item.mapPoint
+      ? [{ id: item.id, ...item.mapPoint, title: item.title, price: [listingHeadlinePrice(item).priceInWords ?? item.price, item.priceQualifier].filter(Boolean).join(" "), href: buildListingPath(item) }]
+      : [],
+  );
+  const mapAvailable = !noAreaSelected && mapPoints.length > 0;
+  const mapOn = mapAvailable && mapCookieOn;
+  const filterRail = !mapOn && filtersEnabled && activeIntent !== "all";
   const requirementCriteria = { ...requirementCriteriaFromBrowse(query), landingPath: basePath };
 
   return (
@@ -215,7 +231,17 @@ export async function BrowseListingsView({
         {/* From xl, a sticky filter rail on the left and the results beside it (docs/plans/responsive-layout-space-use.md, phase 5). The
           * rail is FilterPanel itself, placed into column 1 by its own classes; the Filters/count/Sort row and the results go in column 2.
           * Below xl this is a plain block and everything stacks as before: row, panel (under the Filters button), results. */}
-        <div className={filterRail ? "xl:grid xl:grid-cols-[260px_minmax(0,1fr)] xl:gap-x-7 xl:items-start" : undefined}>
+        {/* With the map on (xl and up) the results take the left ~55 % and the sticky map the rest. */}
+        <div
+          className={
+            mapOn
+              ? "xl:grid xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:gap-x-6 xl:items-start"
+              : filterRail
+                ? "xl:grid xl:grid-cols-[260px_minmax(0,1fr)] xl:gap-x-7 xl:items-start"
+                : undefined
+          }
+        >
+        <div className={mapOn ? "xl:col-start-1 xl:row-start-1 min-w-0" : "contents"}>
         <FilterProvider
           rail={filterRail}
           urlMode="path"
@@ -246,6 +272,7 @@ export async function BrowseListingsView({
               </div>
               <div className="flex items-center gap-2">
                 <ListViewToggle initialView={listingView} />
+                {mapAvailable && <MapToggle initialOn={mapOn} />}
                 <SortDropdown activeSort={query.sort} />
               </div>
             </div>
@@ -355,6 +382,7 @@ export async function BrowseListingsView({
               items={listingsPage.items}
               requirement={{ label: requirementLabel, criteria: requirementCriteria, cityName }}
               besideRail={filterRail}
+              besideMap={mapOn}
               view={listingView}
             />
           </>
@@ -371,6 +399,8 @@ export async function BrowseListingsView({
           </div>
         )}
         </div>
+        </div>
+        {mapOn && <BrowseMapPanel points={mapPoints} shownCount={mapPoints.length} pageCount={listingsPage.items.length} />}
         </div>
         {page === 1 && !noAreaSelected && nearby && pathAreaName && <NearbyListings nearby={nearby} areaName={pathAreaName} />}
         {page === 1 && cityName && (

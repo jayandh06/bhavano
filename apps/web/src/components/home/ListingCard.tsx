@@ -216,6 +216,7 @@ export function ListingCard({
     // lays this same markup out as a row: thumbnail left, body right.
     <div
       data-card
+      data-listing-id={item.id}
       className={`group bg-surface rounded-2xl overflow-hidden flex flex-col ${imageLoading ? "" : "animate-[fadein_0.4s_ease_both]"} transition-[box-shadow,border-color] duration-200 sm:hover:shadow-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-bg ${fixedHeight ? "h-full" : ""} ${
         // Featured cards win attention at rest, not only on hover like every other card —
         // the gold badge alone is easy to miss in a dense grid; a matching border/glow carries

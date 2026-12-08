@@ -125,6 +125,15 @@ export interface ListingCardDto {
      * badge. Deliberately not the full `videos[]` array here (see ListingDetailDto.videos) since
      * browse pages render 20+ cards and none of them play video. See docs/plans/listing-video-uploads.md. */
     hasVideo: boolean;
+    /** Where the browse map (docs/plans/desktop-split-map-view.md) puts this listing. Never the
+     * seller's exact pin: their own pin offset by a fixed amount (up to ~150m, the same for every
+     * request, so it cannot be averaged back), or the area's centroid with `approximate: true` when no
+     * pin was dropped. Absent when neither exists. */
+    mapPoint?: {
+        lat: number;
+        lng: number;
+        approximate: boolean;
+    };
     /** The poster's declared `User.sellerType` — drives the "Owner" / "Agent" label. Null when they
      * never answered (older accounts, bulk imports), which shows no label rather than a guess. */
     postedBy: SellerType | null;

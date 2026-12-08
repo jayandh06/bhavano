@@ -2,17 +2,20 @@ import type { ListingCardDto, RequirementCaptureCriteria } from "@bhavano/types"
 import { LIST_VIEW_IMAGE_SIZES, ListingCard } from "./ListingCard";
 import type { ListingView } from "@/lib/listView";
 import { RequirementPrompt } from "./RequirementPrompt";
-import { LISTING_GRID_CLASS, LISTING_GRID_RAIL_CLASS } from "@/lib/listingGrid";
+import { LISTING_GRID_CLASS, LISTING_GRID_MAP_CLASS, LISTING_GRID_RAIL_CLASS, MAP_VIEW_IMAGE_SIZES } from "@/lib/listingGrid";
 
 export function ListingGrid({
   items,
   requirement,
   besideRail = false,
+  besideMap = false,
   view = "grid",
 }: {
   items: ListingCardDto[];
   /** Sits beside the filter rail (browse pages, xl and up), so one column fewer at xl. */
   besideRail?: boolean;
+  /** Sits beside the browse map (xl and up): 2 columns there. */
+  besideMap?: boolean;
   /** The visitor's phone grid/list choice (ListViewToggle's cookie, read by the page). Only changes
    * anything below sm; globals.css does the layout from `data-view`. */
   view?: ListingView;
@@ -51,14 +54,14 @@ export function ListingGrid({
   }
 
   return (
-    <div data-listing-grid data-view={view} className={besideRail ? LISTING_GRID_RAIL_CLASS : LISTING_GRID_CLASS}>
+    <div data-listing-grid data-view={view} className={besideMap ? LISTING_GRID_MAP_CLASS : besideRail ? LISTING_GRID_RAIL_CLASS : LISTING_GRID_CLASS}>
       {items.map((item, index) => (
         // The first card is the top of the page on desktop; load it eagerly rather than waiting for the lazy-load observer.
         <ListingCard
           key={item.id}
           item={item}
           imageLoading={index === 0 ? "eager" : undefined}
-          imageSizes={view === "list" ? LIST_VIEW_IMAGE_SIZES : undefined}
+          imageSizes={view === "list" ? LIST_VIEW_IMAGE_SIZES : besideMap ? MAP_VIEW_IMAGE_SIZES : undefined}
         />
       ))}
     </div>
