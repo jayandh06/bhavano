@@ -1,6 +1,18 @@
 # US payments in the Android app: Razorpay under Google's alternative billing
 
-## Status: built 2026-11-30, switched off (`androidPaymentsEnabled: false` for the US); not tried against Google
+## Status: switch turned on in a pull request, NOT to be merged yet (2026-12-03)
+`androidPaymentsEnabled` is `true` for the US on branch `us-android-payments-on`. Built 2026-11-30; not yet tried against Google.
+
+**Merge only after all of these:**
+- Google accepts the server's key. On 2026-12-03 `externalTransactions` and `voidedpurchases` both still answered `401 insufficient permissions`;
+  selling now would miss the 24-hour reporting duty.
+- `refund.processed` is added to the US Razorpay webhook (owner).
+- Accountant confirms the reported amounts; the US privacy policy says sales are reported to Google (it does not yet).
+- A licence-tester purchase works and is reported. There is no US test deployment and the US server holds live Razorpay keys, so agree how first.
+
+**Merging and deploying also turns on, for US users:** Featured nudges, follow-ups, expiry reminders, the admin Boost message and the
+"Feature your ad" push (both apps then sell), before any Android release carries the offers. The US refund page then names the Android app
+(date moved to 3 December 2026; move it to the day it goes live).
 
 The owner wants US payments on the website **and the Android app**. Part of [us-stripe-payments.md](us-stripe-payments.md) (Razorpay
 chosen). The iPhone app stays without offers: Apple requires in-app "boosts" to use Apple's own purchases

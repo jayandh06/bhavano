@@ -25,7 +25,7 @@ describe("the refund policy", () => {
     expect(text(createElement(RefundPolicy, { marketId: "in" }))).toMatch(/Android app.*iPhone app renew through Apple/);
     const us = text(createElement(RefundPolicy, { marketId: "us" }));
     expect(us).toContain("iPhone app renew through Apple");
-    expect(us).not.toContain("Android");
+    expect(us).toContain("website or Android app");
   });
 
   it("names the platform fee in India only", () => {

@@ -6,7 +6,7 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
 /** The date shown on both pages. Change it with the wording. */
 export const POLICY_UPDATED = "29 November 2026";
 /** The US refund page, which gained the iPhone app's wording after the shared date. */
-export const US_REFUND_UPDATED = "30 November 2026";
+export const US_REFUND_UPDATED = "3 December 2026";
 /** India's refund page, which names the platform fee. The US charges none. */
 export const INDIA_REFUND_UPDATED = "5 December 2026";
 

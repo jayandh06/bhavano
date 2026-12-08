@@ -8,7 +8,7 @@ import { join } from 'node:path';
  */
 type Id = 'in' | 'us';
 
-function load<T>(market: Id, path: string, selling?: boolean): T {
+function load<T>(market: Id, path: string, selling?: boolean, androidSells?: boolean): T {
   const original = process.env.MARKET;
   process.env.MARKET = market;
   let loaded!: T;
@@ -16,6 +16,8 @@ function load<T>(market: Id, path: string, selling?: boolean): T {
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       if (selling === false) require('@bhavano/types/market').MARKETS[market].paymentsEnabled = false;
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      if (androidSells === false) require('@bhavano/types/market').MARKETS[market].androidPaymentsEnabled = false;
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       loaded = require(path) as T;
     });
@@ -96,21 +98,22 @@ describe('an ad that asks for something paid', () => {
   });
 });
 
-describe('paid offers in the US', () => {
+describe('paid offers by market', () => {
+  const oneAppShort = <T>(path: string) => load<T>('us', path, undefined, false);
   /** Any database or service access would throw: these must return before doing anything. */
   const untouchable = new Proxy({}, { get: (_t, key) => { throw new Error(`used ${String(key)}`); } }) as never;
 
-  it('no boost nudge, follow-up or Featured-expiry reminder is sent', async () => {
-    const { BoostNudgeJob } = load<typeof import('../admin/boost-nudge.job')>('us', '../admin/boost-nudge.job');
-    const { BoostFollowupJob } = load<typeof import('../admin/boost-followup.job')>('us', '../admin/boost-followup.job');
-    const { FeaturedExpiryReminderJob } = load<typeof import('../admin/featured-expiry-reminder.job')>('us', '../admin/featured-expiry-reminder.job');
+  it('no boost nudge, follow-up or Featured-expiry reminder is sent while one app does not sell', async () => {
+    const { BoostNudgeJob } = oneAppShort<typeof import('../admin/boost-nudge.job')>('../admin/boost-nudge.job');
+    const { BoostFollowupJob } = oneAppShort<typeof import('../admin/boost-followup.job')>('../admin/boost-followup.job');
+    const { FeaturedExpiryReminderJob } = oneAppShort<typeof import('../admin/featured-expiry-reminder.job')>('../admin/featured-expiry-reminder.job');
     await expect(new BoostNudgeJob(untouchable, untouchable).nudgeQuietListings()).resolves.toBe(0);
     await expect(new BoostFollowupJob(untouchable, untouchable).sendFollowups()).resolves.toBe(0);
     await expect(new FeaturedExpiryReminderJob(untouchable, untouchable).sendReminders()).resolves.toBe(0);
   });
 
-  it('the manual Boost message is refused and the expiry message does nothing', async () => {
-    const { AdminService } = load<typeof import('../admin/admin.service')>('us', '../admin/admin.service');
+  it('the manual Boost message is refused and the expiry message does nothing while one app does not sell', async () => {
+    const { AdminService } = oneAppShort<typeof import('../admin/admin.service')>('../admin/admin.service');
     const boost = AdminService.prototype.sendBoostPromotion.call(untouchable, ['l1']);
     await expect(boost).rejects.toMatchObject(PAYMENTS_UNAVAILABLE);
     await expect(AdminService.prototype.sendFeaturedExpiryReminder.call(untouchable, 'l1', 1, 'admin1')).resolves.toBe(false);
@@ -118,7 +121,7 @@ describe('paid offers in the US', () => {
   });
 
   it.each<[Id, boolean, string]>([
-    ['us', false, 'How\'s "Loft" doing? Check your views and messages.'],
+    ['us', false, '🌟 Feature "Loft" to get seen first'],
     ['in', false, '🌟 Feature "Loft" to get seen first'],
     ['in', true, 'How\'s "Loft" doing? Check your views and messages.'],
   ])('the posted reminder push in %s (featured: %s)', async (market, featured, body) => {
