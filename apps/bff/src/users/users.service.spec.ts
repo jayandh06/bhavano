@@ -108,3 +108,29 @@ describe("UsersService.updateProfile — the deferred welcome WhatsApp's own nam
     expect(notificationsService.sendWelcomeWhatsapp).not.toHaveBeenCalled();
   });
 });
+
+describe('UsersService.getContactSharePreference — phoneVerified drives the opt-in prompt', () => {
+  function withSettings(row: Record<string, unknown>) {
+    const { service, prisma } = makeService(row);
+    (prisma as unknown as Record<string, unknown>).seekerContactSetting = {
+      findUnique: jest.fn().mockResolvedValue({ enabled: true, consentMode: 'opt_in', freeLeadRevealsPerOwner: 0 }),
+    };
+    return service;
+  }
+
+  it('reports a verified phone', async () => {
+    const service = withSettings({ contactShareChoice: 'unset', phone: '+15551234567', phoneVerifiedAt: new Date() });
+    await expect(service.getContactSharePreference('u1')).resolves.toEqual({
+      enabled: true,
+      mode: 'opt_in',
+      choice: 'unset',
+      sharing: false,
+      phoneVerified: true,
+    });
+  });
+
+  it('reports no verified phone when the number was never confirmed', async () => {
+    const service = withSettings({ contactShareChoice: 'unset', phone: '+15551234567', phoneVerifiedAt: null });
+    await expect(service.getContactSharePreference('u1')).resolves.toMatchObject({ phoneVerified: false });
+  });
+});

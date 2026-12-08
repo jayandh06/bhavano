@@ -7,8 +7,9 @@ import { useMarket } from "../../lib/market";
 
 /** Account card: may owners of Featured ads this person shows interest in see their number. Only shown while an admin has the feature on. In notice mode it starts on
  * (and this is how to opt out); in opt-in mode it starts off. See docs/plans/featured-seeker-contact-for-owners.md. */
-function ContactShareCardInner({ accessToken }: { accessToken: string }) {
+export function ContactShareCard({ accessToken }: { accessToken: string }) {
   const { colors } = useAppTheme();
+  const { phoneOtpAvailable } = useMarket();
   const [preference, setPreference] = useState<ContactSharePreferenceDto | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +27,8 @@ function ContactShareCardInner({ accessToken }: { accessToken: string }) {
   }, [accessToken]);
 
   if (!preference?.enabled) return null;
+  // A market where a phone cannot be added (the US) still shows the card to someone who already has a verified number (WhatsApp sign-in).
+  if (!phoneOtpAvailable && preference.phoneVerified !== true) return null;
 
   async function toggle() {
     if (!preference || saving) return;
@@ -66,10 +69,4 @@ function ContactShareCardInner({ accessToken }: { accessToken: string }) {
       {error ? <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{error}</Text> : null}
     </View>
   );
-}
-
-/** Nothing in a market without this feature. */
-export function ContactShareCard(props: Parameters<typeof ContactShareCardInner>[0]) {
-  if (!useMarket().phoneOtpAvailable) return null;
-  return <ContactShareCardInner {...props} />;
 }

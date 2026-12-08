@@ -76,4 +76,12 @@ export interface ContactSharePreferenceDto {
   choice: ContactShareChoice;
   /** What the toggle should show right now (true = owners of Featured ads may call this person). */
   sharing: boolean;
+  /** The account has a verified phone: without one nothing can be shared whatever they choose. Absent from servers older than 2026-12-08. */
+  phoneVerified?: boolean;
+}
+
+/** The one-time "let owners call you?" prompt on a listing: opt-in mode only, for someone who has not chosen yet and has a number that could actually be shared.
+ * In notice mode nobody is asked (they are told at sign-in and can opt out in their profile). */
+export function shouldAskContactShare(pref: ContactSharePreferenceDto | null | undefined): boolean {
+  return !!pref && pref.enabled && pref.mode === "opt_in" && pref.choice === "unset" && pref.phoneVerified === true;
 }
