@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import { SOCIAL_LINKS } from "@bhavano/types/socialLinks";
-import { LEGAL_ENTITY, entityAddressLines } from "@bhavano/types/legalEntity";
+import { LEGAL_ENTITY, entityAddressLines, supportWhatsAppUrl } from "@bhavano/types/legalEntity";
 import { AuthGateProvider } from "@/components/home/AuthGateProvider";
 import { VisitEntryRecorder } from "@/components/home/VisitEntryRecorder";
 import { GuestSavesToast } from "@/components/home/GuestSavesToast";
@@ -100,12 +100,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             ...(COPY.indiaOrganization && ENTITY_ADDRESS_LINES.length > 0 && {
               address: { "@type": "PostalAddress", streetAddress: ENTITY_ADDRESS_LINES.join(", ") },
             }),
-            contactPoint: {
-              "@type": "ContactPoint",
-              contactType: "customer support",
-              email: LEGAL_ENTITY.supportEmail,
-              ...(COPY.indiaOrganization && LEGAL_ENTITY.supportPhone && { telephone: LEGAL_ENTITY.supportPhone }),
-            },
+            contactPoint: [
+              {
+                "@type": "ContactPoint",
+                contactType: "customer support",
+                email: LEGAL_ENTITY.supportEmail,
+                ...(COPY.indiaOrganization && LEGAL_ENTITY.supportPhone && { telephone: LEGAL_ENTITY.supportPhone }),
+              },
+              // WhatsApp chat (India only, +91 number). A url rather than `telephone`: the number takes WhatsApp
+              // messages, not calls, and `telephone` would tell search engines to show it as a number to ring.
+              ...(COPY.indiaOrganization
+                ? [{ "@type": "ContactPoint", contactType: "customer support", url: supportWhatsAppUrl(), availableLanguage: ["English"] }]
+                : []),
+            ],
           }}
         />
         {GOOGLE_MAPS_JS_KEY && (
