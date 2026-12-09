@@ -35,7 +35,8 @@ requests, collecting rent and late payments, renewing or ending a tenancy (evict
 records and taxes. Same rules. The assistance-animal article states only what the Fair Housing Act itself requires and says
 that HUD withdrew its earlier guidance (FHEO-2013-01 and FHEO-2020-01) in 2025 and 2026, without repeating that guidance
 as current; re-check this one first when revising. Taxes point to IRS Publication 527 and a tax professional. Not reviewed
-by a lawyer.
+by a lawyer. Deployed to the US website on 2026-12-09, image `sha-a49d51e7` (PR #272): `/us/blog` lists 32 articles
+and all ten new pages answer 200 with no console errors.
 
 ## Sources for the federal rules stated (searched 2026-12-01; re-check when revising)
 - Loan Estimate and Closing Disclosure timing:
