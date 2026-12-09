@@ -8,6 +8,14 @@ chat with it: every `wa.me` link either shared content or messaged a seller. On 
 Meta One Essential trial on the number to get the verified badge (₹639/month from about 2026-12-16), so the
 number is worth putting in front of people who need help.
 
+## Status
+
+Deployed to India web on 2026-12-09, `sha-dda06da1` (PR 276), web service only. After the deploy,
+`www.bhavano.com`, `/contact` and `/help` returned 200 with the wa.me link, `api.bhavano.com/health` returned 200,
+`/us/contact` had no link, and a browser showed the contact-page and footer links with no console errors. The US
+web image was not redeployed because the US shows nothing new. The mobile contact-screen line is in master and
+waits for the next app build.
+
 ## What changed
 
 - `packages/types/src/legalEntity.ts`: `LEGAL_ENTITY.supportWhatsApp = "+91 86674 96339"`,
