@@ -89,7 +89,7 @@ export function PostExitPrompt({ enabled, minPhotos }: { enabled: boolean; minPh
       markAsked();
       setTrigger(t);
       record(`event=shown&trigger=${t}`);
-      pushDataLayerEvent("post_exit_question", { event: "shown", trigger: t });
+      pushDataLayerEvent("post_exit_question", { action: "shown", trigger: t });
     }
     if (!window.matchMedia("(hover: none)").matches) {
       const onOut = (e: MouseEvent) => {
@@ -116,13 +116,13 @@ export function PostExitPrompt({ enabled, minPhotos }: { enabled: boolean; minPh
   function answer(value: ExitReason) {
     setReason(value);
     record(`event=answered&reason=${value}`);
-    pushDataLayerEvent("post_exit_question", { event: "answered", reason: value });
+    pushDataLayerEvent("post_exit_question", { action: "answered", reason: value });
   }
 
   function close() {
     if (!reason) {
       record("event=dismissed");
-      pushDataLayerEvent("post_exit_question", { event: "dismissed" });
+      pushDataLayerEvent("post_exit_question", { action: "dismissed" });
     }
     setClosed(true);
   }

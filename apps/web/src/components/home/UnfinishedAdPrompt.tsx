@@ -29,7 +29,7 @@ function describe(category: ListingCategory, transactionType: TransactionType | 
 
 /** Same synthetic-pageview trick as the post-ad wizard's events, so admin's Page visits shows when this was seen and used. */
 function record(event: "shown" | "clicked" | "dismissed") {
-  pushDataLayerEvent("finish_ad_prompt", { event });
+  pushDataLayerEvent("finish_ad_prompt", { action: event });
   void fetch(withBasePath("/api/analytics/pageview"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
