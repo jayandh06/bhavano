@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ENTITY_TAGLINE = exports.LEGAL_ENTITY = void 0;
+exports.SUPPORT_WHATSAPP_GREETING = exports.ENTITY_TAGLINE = exports.LEGAL_ENTITY = void 0;
 exports.entityCopyright = entityCopyright;
+exports.supportWhatsAppUrl = supportWhatsAppUrl;
 exports.entityAddressLines = entityAddressLines;
 exports.entityOperatorSentence = entityOperatorSentence;
 /** The legal entity behind the Bhavano brand. Shared by web and mobile so the name can never
@@ -14,6 +15,11 @@ exports.LEGAL_ENTITY = {
     legalName: "Finfolia Technologies LLP",
     brand: "Bhavano",
     supportEmail: "support@bhavano.com",
+    /** Bhavano's WhatsApp Business number, the same one MSG91 sends OTPs and notifications from
+     * (MSG91_WHATSAPP_INTEGRATED_NUMBER). India only: every consumer renders it behind the India
+     * market check. Chats sent to it land in the WhatsApp Business app on the team's phone. See
+     * docs/plans/whatsapp-support-link.md. */
+    supportWhatsApp: "+91 86674 96339",
     /** Optional fields below are omitted from the UI until they're filled in — every consumer
      * renders them conditionally, so a blank here ships as a missing line rather than a visible
      * placeholder. */
@@ -30,6 +36,15 @@ exports.ENTITY_TAGLINE = `${exports.LEGAL_ENTITY.brand} is a product of ${export
 function entityCopyright(year = new Date().getFullYear()) {
     return `© ${year} ${exports.LEGAL_ENTITY.legalName}. All rights reserved.`;
 }
+/** A wa.me link that opens a chat with Bhavano's WhatsApp number (the app when installed, WhatsApp
+ * Web otherwise), with an optional message already typed. wa.me wants the number as bare digits
+ * with the country code and no "+". */
+function supportWhatsAppUrl(text) {
+    const digits = exports.LEGAL_ENTITY.supportWhatsApp.replace(/\D/g, "");
+    return text ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/${digits}`;
+}
+/** The message a "Chat on WhatsApp" link starts with, so the first message isn't blank. */
+exports.SUPPORT_WHATSAPP_GREETING = "Hi Bhavano, I need help with ";
 /** The registered office as renderable lines, or `[]` when the address hasn't been filled in. */
 function entityAddressLines() {
     const address = exports.LEGAL_ENTITY.registeredAddress;

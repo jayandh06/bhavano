@@ -1,7 +1,12 @@
 import Link from "next/link";
 import type { Area, City } from "@bhavano/types";
 import { SocialLinks } from "@/components/SocialLinks";
-import { ENTITY_TAGLINE, entityCopyright } from "@bhavano/types/legalEntity";
+import {
+  ENTITY_TAGLINE,
+  SUPPORT_WHATSAPP_GREETING,
+  entityCopyright,
+  supportWhatsAppUrl,
+} from "@bhavano/types/legalEntity";
 import { fetchCities } from "@/lib/bff";
 import { buildBrowsePath } from "@/lib/listingPath";
 import { postHref } from "@/lib/postHref";
@@ -177,6 +182,12 @@ export async function Footer({
             <Link href="/tools" prefetch={false}>Tools</Link>
             <Link href="/help" prefetch={false}>Help centre</Link>
             <Link href="/about" prefetch={false}>About us</Link>
+            {/* Indian (+91) number, so India only. Plain <a>: it leaves the site. */}
+            {COPY.indiaOrganization && (
+              <a href={supportWhatsAppUrl(SUPPORT_WHATSAPP_GREETING)} target="_blank" rel="noopener noreferrer">
+                Chat on WhatsApp
+              </a>
+            )}
           </div>
         </div>
         <div>

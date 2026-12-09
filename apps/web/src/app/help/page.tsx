@@ -2,6 +2,7 @@ import Link from "next/link";
 import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayout";
 import { FaqGroup, type Faq } from "@/components/home/FaqGroup";
 import { marketCopy, spell } from "@/lib/marketCopy";
+import { SUPPORT_WHATSAPP_GREETING, supportWhatsAppUrl } from "@bhavano/types/legalEntity";
 
 // Market wording (India's strings unchanged): lib/marketCopy.ts.
 const COPY = marketCopy();
@@ -219,6 +220,20 @@ export default function HelpPage() {
             Contact us
           </Link>{" "}
           and we&apos;ll help you out.
+          {COPY.indiaOrganization && (
+            <>
+              {" "}You can also{" "}
+              <a
+                href={supportWhatsAppUrl(SUPPORT_WHATSAPP_GREETING)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-green font-bold"
+              >
+                message us on WhatsApp
+              </a>
+              .
+            </>
+          )}
         </p>
       </PageSection>
     </StaticPageLayout>

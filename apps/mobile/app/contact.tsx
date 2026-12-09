@@ -1,6 +1,11 @@
 import { Linking, Pressable, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
-import { LEGAL_ENTITY, entityAddressLines } from "@bhavano/types/legalEntity";
+import {
+  LEGAL_ENTITY,
+  SUPPORT_WHATSAPP_GREETING,
+  entityAddressLines,
+  supportWhatsAppUrl,
+} from "@bhavano/types/legalEntity";
 import { useAppTheme } from "../src/theme/ThemeContext";
 import { P, PageLink, PageSection, StaticPageLayout } from "../src/components/home/StaticPageLayout";
 import { siteUrl } from "../src/lib/marketEndpoints";
@@ -47,6 +52,18 @@ function ContactContent() {
           details and we&rsquo;ll get back to you as soon as we can. Prefer email? Write to{" "}
           <Text onPress={() => Linking.openURL(`mailto:${LEGAL_ENTITY.supportEmail}`)} style={{ color: colors.green, fontWeight: "700" }}>
             {LEGAL_ENTITY.supportEmail}
+          </Text>
+          .
+        </P>
+        {/* This screen is India-only (ContactScreen below), which the +91 WhatsApp number needs. wa.me opens the
+          * WhatsApp app when installed and WhatsApp Web otherwise. */}
+        <P>
+          Prefer WhatsApp? Message us on{" "}
+          <Text
+            onPress={() => void Linking.openURL(supportWhatsAppUrl(SUPPORT_WHATSAPP_GREETING)).catch(() => undefined)}
+            style={{ color: colors.green, fontWeight: "700" }}
+          >
+            {LEGAL_ENTITY.supportWhatsApp}
           </Text>
           .
         </P>

@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { LEGAL_ENTITY, entityAddressLines } from "@bhavano/types/legalEntity";
+import {
+  LEGAL_ENTITY,
+  SUPPORT_WHATSAPP_GREETING,
+  entityAddressLines,
+  supportWhatsAppUrl,
+} from "@bhavano/types/legalEntity";
+import { marketCopy } from "@/lib/marketCopy";
 import { CONTACT_TOPICS, POST_FOR_ME_MESSAGE, type ContactTopic } from "@bhavano/types/support";
 import { auth } from "@/auth";
 import { fetchProfile } from "@/lib/bff";
@@ -14,6 +20,8 @@ export const metadata = {
 };
 
 const SUPPORT_EMAIL = LEGAL_ENTITY.supportEmail;
+// The WhatsApp number is Indian (+91), so only the India site offers it.
+const SHOW_WHATSAPP = marketCopy().indiaOrganization;
 
 export default async function ContactPage({
   searchParams,
@@ -76,6 +84,20 @@ export default async function ContactPage({
           </a>
           .
         </p>
+        {SHOW_WHATSAPP && (
+          <p className="m-0 mb-4">
+            Prefer WhatsApp? Message us on{" "}
+            <a
+              href={supportWhatsAppUrl(SUPPORT_WHATSAPP_GREETING)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-green font-bold"
+            >
+              {LEGAL_ENTITY.supportWhatsApp}
+            </a>
+            .
+          </p>
+        )}
         <ContactForm
           defaultName={session?.user?.name ?? undefined}
           defaultEmail={session?.user?.email ?? undefined}
