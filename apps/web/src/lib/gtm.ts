@@ -11,5 +11,6 @@ declare global {
 export function pushDataLayerEvent(event: string, data?: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
   window.dataLayer = window.dataLayer ?? [];
-  window.dataLayer.push({ event, ...data });
+  // The name goes last: a parameter called "event" would otherwise rename the event itself.
+  window.dataLayer.push({ ...data, event });
 }
