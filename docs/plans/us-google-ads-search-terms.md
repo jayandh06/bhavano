@@ -106,3 +106,15 @@ byowner, spokanebyowner, forsalebyowner, zumper, hotpads, rentlinx, turbotenant,
 None blocks an enabled keyword. Of the searches seen 1–9 Dec they catch "byowner com", "firstkey homes rentals", "for rent com",
 "hot pads rentals by owner", "rentlinx", "spokanebyowner com", "turbotenant rental listings" and "zumper rentals". A negative on
 "facebook" and similar also drops owners comparing us with that site; revisit if volume stays low.
+
+### Research and off-target searches blocked (2026-12-09, owner approved)
+
+11 phrase negatives (211 → 222): calculator, how much, charge, charges, example, examples, sample, samples, reddit, government,
+padsplit. None blocks an enabled keyword; they catch 12 of the searches seen so far (rent-pricing calculators and questions,
+listing description samples, "padsplit host", "rent house to government"). "How to sell by owner" questions are left running.
+
+Why nobody has posted from the US ads is not measured: 57 clicks 4–9 Dec (39 of them on 5 Dec, mostly before the seeker negatives),
+2 registrations, 0 posts. The US GTM container holds only Google Ads tags (no Analytics), and the first-party page-visit log was not
+read. Seen on a mobile walk of `/us/post` (not drop-off data): the house-rental form needs address or pin, 3 photos, price, beds,
+baths, square feet and a 50-character description; the post page does not say whether posting is free; the US home showed no
+listings; the suggested title read "House for Rent in Atlanta" before any location was set.
