@@ -8,6 +8,16 @@ Search volumes and click costs have **not** been checked.
 2026-12-04, owner: owner (post-an-ad) campaigns only for now, no seeker campaigns; launch all 15 US cities at once. This replaces the
 plan's three starting cities.
 
+## 2026-12-09: Analytics added to the US site (replaces the tag setup described below)
+- New GA4 property **Bhavano US** (568481689, Eastern time, USD, Google signals off), web stream G-052TJWFT0E. Separate from India's
+  property, so India's numbers stay clean and the signals setting stays off for US visitors.
+- New Tag Manager container **GTM-P7XD3BP2** (under the same Tag Manager account as India's), version 2: the Analytics tag, the Ads tag
+  AW-18612422687, a conversion linker, and one tag forwarding the site's events (not `gtm.*`/`gtag.*`) with step, entry, form and similar
+  parameters. No email or phone is forwarded. GTM-KX9BNXVJ (the bare Ads tag) is no longer loaded.
+- Repo variable `US_NEXT_PUBLIC_GTM_ID=GTM-P7XD3BP2`; US web deployed as `sha-f4110000`. Checked on a phone-sized browser: `page_view`,
+  `post_page_view` and `post_step_view` (category, details) reach G-052TJWFT0E, with no page errors.
+- Not checked: that the Ads account still shows the tag as working, and reports in the new property (they lag by up to 48 hours).
+
 ## The US account (created 2026-12-04)
 - Google Ads 936-837-8142 "Bhavano", owner's login, with finfolia's invited as Admin, US dollars, Eastern time. Tag id AW-18612422687; Sign-up label
   KKflCLna48QdEJ-QjKtF. GTM-KX9BNXVJ is live on the US website. It is the account's Google tag (AW-18612422687) itself, not a
