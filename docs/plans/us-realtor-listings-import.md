@@ -83,6 +83,30 @@ reminders need them); tags `realtor_us_import`, `do_not_contact`; `businessCateg
   user confirmed agent permission was sorted, they were set back to `active` + `approved`, with a matching
   `ListingEditLog` row per listing (action `approved`, id prefix `rel`).
 
+## Descriptions rewritten (2026-12-10)
+
+The imported descriptions were Realtor.com's text word for word, so every page duplicated content Google already has
+at the source. At the owner's request all 1,157 were rewritten and applied on 2026-12-10:
+
+- **Rules** (`leads_output/us_description_rewrite/rules.md` on the user's machine): only facts in the original text or
+  the listing's own data; numbers that conflict with the data are left out; no names, addresses, contact details,
+  calls to action, rent/price/deposit/financing figures (monthly HOA, maintenance and co-op fees stay), urgency or
+  incentives; fair-housing safe (describes the home, not who it suits); plain tone; restructured, not paraphrased.
+- **How:** written in 12 parallel batches by Claude subagents, then a second review-and-fix pass over all of them
+  after a fact-check of 38 rewrites found about 1 in 8 with a real problem (rent figures, "suits a buyer", application
+  text, bathroom details implying a different total). A second fact-check of 40 random rewrites found no major
+  problems (17 minor wording issues, the clearest fixed).
+- **Result:** average length 1,075 → about 615 characters; mean share of 6-word runs copied from the original 1.8%.
+- **Applied** in one transaction (`apply.js` in the US bff container): `UPDATE "Listing"` only where the description
+  still equalled the exported text, plus a `ListingEditLog` row per listing (`actorType` system, action `updated`,
+  `changes.description.{before,after}`, id prefix `rdw`). 1,157 updated, 0 skipped.
+- **Rollback:** `rollback_before_after_2026-12-10.json` (same folder) has the before/after text for every id, and each
+  `ListingEditLog` row holds the original as `changes.description.before`.
+- **Not verified:** whether Google treats the pages as unique now; check indexing of US listing pages in Search
+  Console (property `https://www.bhavano.com/us/`) over the next weeks. Data problems seen while rewriting (floor
+  areas of 1, 5, 100 or 99,999 sq ft; studios with bedroom counts; bath counts that disagree with the text) were left
+  in the data, untouched.
+
 ## Rollback
 
 All imported listings are owned by the Bulk Import user; deactivate them by owner id (needs the user's OK).
