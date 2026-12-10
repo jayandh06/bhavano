@@ -118,3 +118,10 @@ Why nobody has posted from the US ads is not measured: 57 clicks 4–9 Dec (39 o
 read. Seen on a mobile walk of `/us/post` (not drop-off data): the house-rental form needs address or pin, 3 photos, price, beds,
 baths, square feet and a 50-character description; the post page does not say whether posting is free; the US home showed no
 listings; the suggested title read "House for Rent in Atlanta" before any location was set.
+
+## 2026-12-10: tool and document searches blocked (owner)
+
+Added as campaign-level phrase negatives on US-Owners-Post (222 → 230): `how much to charge`, `kit`, `paperwork`, `contract`,
+`contracts`, `taxes`, `irs`, `what is`. `calculator`, `sample(s)`, `example(s)`, `tax` and `reddit` were already negatives.
+None blocks an enabled keyword. "Without a realtor" and "where to list" searches are kept on purpose: those are owners about
+to list, even when worded as questions.
