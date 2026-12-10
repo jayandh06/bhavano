@@ -78,6 +78,10 @@ reminders need them); tags `realtor_us_import`, `do_not_contact`; `businessCateg
 - Listing slots: the Bulk Import account's cap is Agent Pro units × 20. The seed sets 50 units (1,000 ads); on
   2026-12-10 it was raised to 60 units (1,200) with the user's OK, after a rerun hit `LISTING_SLOT_CAP_REACHED`.
   Re-running `pnpm prisma:seed:bulk-import-owner` resets it to 50.
+- Takedown and reactivation (2026-12-10): at 12:08 UTC all 1,157 were set `deactivated` + `flagged` by a system
+  action (not these scripts), logged as "taken offline at owner's request, pending agent permission". After the
+  user confirmed agent permission was sorted, they were set back to `active` + `approved`, with a matching
+  `ListingEditLog` row per listing (action `approved`, id prefix `rel`).
 
 ## Rollback
 
