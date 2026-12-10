@@ -23,7 +23,10 @@ plan's three starting cities.
   The US home had that card switched off, so it now shows there with US wording and the US account's ad group ids (Sell and Rent Out
   groups; anything else gets a generic card). A `?city=` on the landing address is passed on to the post form.
 - **Order matters:** deploy US web first, then repoint the ad and sitelink addresses from `/us/post` to `/us` (city groups keep `?city=`).
-  The ad addresses are **not changed yet**.
+  **Done 2026-12-10:** web deployed (`sha-e1934130`) and checked live; all 32 enabled ads and the "Post A Rental" sitelink now point to
+  `/us` (city groups keep `?city=`). Ads went back into Google's review.
+- Still different from India: US bids for clicks (India bids to a target cost per post, which needs posts to learn from). The CPC cap was
+  set back from $4 to $2 in the Ads web UI on 2026-12-09.
 
 ## The US account (created 2026-12-04)
 - Google Ads 936-837-8142 "Bhavano", owner's login, with finfolia's invited as Admin, US dollars, Eastern time. Tag id AW-18612422687; Sign-up label
