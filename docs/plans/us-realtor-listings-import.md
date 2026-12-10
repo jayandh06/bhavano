@@ -107,6 +107,25 @@ at the source. At the owner's request all 1,157 were rewritten and applied on 20
   areas of 1, 5, 100 or 99,999 sq ft; studios with bedroom counts; bath counts that disagree with the text) were left
   in the data, untouched.
 
+## Square footage fixes (2026-12-10)
+
+The source CSV (`sqft`) had placeholder or impossible floor areas, copied into `attributes.carpetAreaSqft`. Checked
+every imported listing (values under 300, 9,999/99,999, over 20,000, under 150 sq ft per bedroom, or a living area in
+the agent's text that differs by more than 15%), then changed 7 (edit-log ids prefixed `sqf`, before/after in
+`leads_output/us_sqft_fix/payload.json` on the user's machine):
+
+- **Removed** (no evidence for a real value; the page now shows no floor area and area price-per-sq-ft stats skip
+  them): 5823b683 (5), a8094c17 (100, a 2-bed apartment), f2ffa0b7 (1), af5c199e (9,999), c098fb6d (99,999),
+  f44c9eb3 (9,999). `carpetAreaSqft` is required on the post/edit form, so an owner edit would have to supply one.
+- **Corrected** from the listing text: ee7d8c91 (Coral Way) 1,008 → 2,529 (the text gives 2,529 sq ft including a
+  permitted 1,600 sq ft addition; 1,008 is the older public record).
+- **Checked and left:** 30e0e9c0 (21,363 sq ft is right: it is a six-story office/retail building, wrongly
+  categorised as a "Studio House"); 92df26b9 (120 sq ft is a single room for rent); 6542f43d (264 sq ft San Francisco
+  micro-studio). Listings where the agent's figure and the public-record figure simply differ (e.g. 0426829f,
+  b0b08bb9, ca212571) were left as they are.
+- **Not fixed (other fields):** c5d40d8b is listed as 12 bed / 6 bath but its text says 6 bed / 3.5 bath; changing
+  bedrooms would change its title and URL, so it was left for the owner to decide.
+
 ## Rollback
 
 All imported listings are owned by the Bulk Import user; deactivate them by owner id (needs the user's OK).
