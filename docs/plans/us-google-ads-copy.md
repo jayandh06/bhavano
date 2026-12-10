@@ -18,6 +18,13 @@ plan's three starting cities.
   `post_page_view` and `post_step_view` (category, details) reach G-052TJWFT0E, with no page errors.
 - Not checked: that the Ads account still shows the tag as working, and reports in the new property (they lag by up to 48 hours).
 
+## 2026-12-10: ads to land on the US home page, as India's do (owner)
+- India's owner ads all land on `https://www.bhavano.com`, where a visitor from an ad sees the "For property owners" card with a post button.
+  The US home had that card switched off, so it now shows there with US wording and the US account's ad group ids (Sell and Rent Out
+  groups; anything else gets a generic card). A `?city=` on the landing address is passed on to the post form.
+- **Order matters:** deploy US web first, then repoint the ad and sitelink addresses from `/us/post` to `/us` (city groups keep `?city=`).
+  The ad addresses are **not changed yet**.
+
 ## The US account (created 2026-12-04)
 - Google Ads 936-837-8142 "Bhavano", owner's login, with finfolia's invited as Admin, US dollars, Eastern time. Tag id AW-18612422687; Sign-up label
   KKflCLna48QdEJ-QjKtF. GTM-KX9BNXVJ is live on the US website. It is the account's Google tag (AW-18612422687) itself, not a

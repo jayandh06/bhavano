@@ -212,8 +212,9 @@ export default async function HomePage({
 
   // Only the landing request carries the ad params, so the card goes away on the next navigation
   // and a crawler (which never arrives with them) is always served the ordinary page.
-  // The card's wording is India's ("no brokerage", flats, PGs) and its ad group ids are India's account: the US never shows it.
-  const adLanding = COPY.indiaContent ? resolveAdLandingIntent(sp) : null;
+  // Both markets show it, each with its own wording and ad group ids.
+  const marketId = COPY.indiaContent ? "in" : "us";
+  const adLanding = resolveAdLandingIntent(sp, marketId);
 
   // Everything else the page needs depends only on the city, not on the listings, so it is fetched
   // at the same time as them instead of one request after another (TTFB was ~0.9 s in field data;
@@ -370,7 +371,13 @@ export default async function HomePage({
         )}
         {COPY.indiaContent && showDiwali(new Date(), sp.festive) && <DiwaliBanner />}
         {adLanding && (
-          <AdLandingCard intent={adLanding.intent} preview={adLanding.preview} freeToPost={freeToPost} />
+          <AdLandingCard
+            intent={adLanding.intent}
+            preview={adLanding.preview}
+            freeToPost={freeToPost}
+            marketId={marketId}
+            city={typeof sp.city === "string" ? sp.city : undefined}
+          />
         )}
         {showFeaturedRail && <FeaturedRail items={featuredRailItems} />}
         {/* One Filters button opens the filter panel under it; the dropdowns in the panel only edit a draft, and the panel's one Apply searches (see FilterSection).

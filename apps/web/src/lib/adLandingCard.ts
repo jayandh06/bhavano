@@ -1,4 +1,5 @@
 import type { ListingCategory, TransactionType } from "@bhavano/types";
+import type { MarketId } from "@bhavano/types/market";
 
 /**
  * The posting-first card shown above the homepage grid to a visitor who has just landed from a
@@ -135,6 +136,34 @@ const AD_GROUP_INTENTS: Record<string, AdLandingIntentKey> = {
   "201226790829": "rent_home", // Metro-Generic, post free ad for rent
 };
 
+/** The US account's ad groups (all "Rent Out" or "Sell"), so the US card says what the clicker searched for. */
+const US_RENT_AD_GROUPS = [
+  "202706172717", "201337134654", "201337139014", "201965027905", "201965029905", "202301898229", "202301900069",
+  "202503130733", "205338284569", "205338290289", "205686075547", "205686088027", "205686093347", "206226501001",
+  "206226503241", "206226511601",
+];
+const US_SELL_AD_GROUPS = [
+  "202706173117", "197906962530", "201337128654", "201965024825", "201965025825", "201965026465", "202301894589",
+  "202301897749", "202301902029", "202301903469", "202301905589", "205338299449", "205686076467", "205686088787",
+  "206226501761", "206226519081",
+];
+const US_AD_GROUP_INTENTS: Record<string, AdLandingIntentKey> = Object.fromEntries([
+  ...US_RENT_AD_GROUPS.map((id) => [id, "rent_home" as const]),
+  ...US_SELL_AD_GROUPS.map((id) => [id, "sell_property" as const]),
+]);
+
+/** US wording. Only these three cards exist there; India's flats, PGs and "brokerage" are not US words. */
+const US_AD_LANDING_COPY: Partial<Record<AdLandingIntentKey, AdLandingIntent>> = {
+  generic: { headline: "List your property yourself", button: "Post ad" },
+  sell_property: { headline: "Sell your home by owner", button: "Post my property" },
+  rent_home: { headline: "Rent out your property — renters message you", button: "Post my rental" },
+};
+
+export function adLandingCopy(intent: AdLandingIntentKey, marketId: MarketId): AdLandingIntent {
+  if (marketId !== "us") return AD_LANDING_INTENTS[intent];
+  return US_AD_LANDING_COPY[intent] ?? US_AD_LANDING_COPY.generic!;
+}
+
 /** `?adcard=<intent>` shows the card without an ad click — for checking the copy. Kept apart
  * from `gclid`/`utm_*` so a preview never writes a paid Visit or a Google Ads attribution. */
 export const AD_CARD_PREVIEW_PARAM = "adcard";
@@ -150,6 +179,7 @@ function isIntentKey(value: string): value is AdLandingIntentKey {
 
 export function resolveAdLandingIntent(
   sp: Record<string, string | string[] | undefined>,
+  marketId: MarketId = "in",
 ): { intent: AdLandingIntentKey; preview: boolean } | null {
   const preview = param(sp, AD_CARD_PREVIEW_PARAM);
   if (preview !== undefined) return { intent: isIntentKey(preview) ? preview : "generic", preview: true };
@@ -157,13 +187,16 @@ export function resolveAdLandingIntent(
   const paid = param(sp, "gclid") !== undefined || param(sp, "utm_medium") === "cpc";
   if (!paid) return null;
   const adGroupId = param(sp, "adgroupid");
-  return { intent: (adGroupId && AD_GROUP_INTENTS[adGroupId]) || "generic", preview: false };
+  const groups = marketId === "us" ? US_AD_GROUP_INTENTS : AD_GROUP_INTENTS;
+  return { intent: (adGroupId && groups[adGroupId]) || "generic", preview: false };
 }
 
-export function adLandingPostHref(intent: AdLandingIntentKey): string {
+export function adLandingPostHref(intent: AdLandingIntentKey, city?: string): string {
   const card = AD_LANDING_INTENTS[intent];
   const params = new URLSearchParams({ from: "ad_landing_card" });
   if (card.category) params.set("category", card.category);
   if (card.transactionType) params.set("transactionType", card.transactionType);
+  // A city ad lands on `/?city=<slug>`; the form should open on that city too.
+  if (city) params.set("city", city);
   return `/post?${params.toString()}`;
 }

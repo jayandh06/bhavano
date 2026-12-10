@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import type { MarketId } from "@bhavano/types/market";
 import { pushDataLayerEvent } from "@/lib/gtm";
-import { AD_LANDING_INTENTS, adLandingPostHref, type AdLandingIntentKey } from "@/lib/adLandingCard";
+import { adLandingCopy, adLandingPostHref, type AdLandingIntentKey } from "@/lib/adLandingCard";
 import { Icon } from "./Icon";
 import { withBasePath } from "@/lib/basePath";
 
@@ -32,14 +33,19 @@ export function AdLandingCard({
   intent,
   preview,
   freeToPost,
+  marketId,
+  city,
 }: {
   intent: AdLandingIntentKey;
   preview: boolean;
   /** False when the admin has a platform fee on for this card's category — "free" is then left
    * unsaid rather than promised and contradicted at checkout. */
   freeToPost: boolean;
+  marketId: MarketId;
+  /** The `?city=` the ad landed with, handed on to the post form. */
+  city?: string;
 }) {
-  const card = AD_LANDING_INTENTS[intent];
+  const card = adLandingCopy(intent, marketId);
 
   return (
     <section
@@ -53,7 +59,8 @@ export function AdLandingCard({
         </h2>
         <ul className="list-none m-0 mt-3 p-0 flex flex-col gap-1.5 text-[13px] text-text-soft">
           <li className="flex items-center gap-2">
-            <Icon name="message" /> No brokerage — buyers and tenants message you directly
+            <Icon name="message" />{" "}
+            {marketId === "us" ? "Buyers and renters message you directly" : "No brokerage — buyers and tenants message you directly"}
           </li>
           <li className="flex items-center gap-2">
             <Icon name="camera" /> Add photos and videos straight from your phone
@@ -67,7 +74,7 @@ export function AdLandingCard({
       </div>
       <div className="mt-4 sm:mt-0 sm:w-[240px] shrink-0 flex flex-col items-stretch gap-2.5">
         <Link
-          href={adLandingPostHref(intent)}
+          href={adLandingPostHref(intent, city)}
           onClick={() => recordClick("post", intent, preview)}
           className="bg-green text-on-green rounded-lg px-5 py-3 text-[15px] font-bold text-center shadow-[0_1px_4px_rgba(0,0,0,0.18)]"
         >
