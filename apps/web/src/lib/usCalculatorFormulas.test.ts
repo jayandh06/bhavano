@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { formatUsd } from "./formatUsd";
 import {
+  amortize,
+  calculateCashToClose,
+  calculateDebtToIncome,
+  calculateExtraPayment,
+  calculateHomeEquity,
   calculateMortgagePayment,
+  calculateMortgagePoints,
+  calculateRentalProperty,
   calculateRefinance,
   calculateSaleProceeds,
   calculateUsRentVsBuy,
@@ -98,4 +105,90 @@ it("counts selling costs against buying", () => {
 
 it("formats dollars", () => {
   expect([formatUsd(1234567.4), formatUsd(-2500.6), formatUsd(-0.2), formatUsd(Infinity)]).toEqual(["$1,234,567", "-$2,501", "$0", "$0"]);
+});
+
+describe("amortization and extra payments", () => {
+  it("pays a 0% loan off evenly, and sooner with extra", () => {
+    const a = amortize(12_000, 0, 1);
+    expect([a.payment, a.months, a.totalInterest]).toEqual([1000, 12, 0]);
+    expect(amortize(12_000, 0, 1, 1000).months).toBe(6);
+  });
+
+  it("builds a yearly schedule that ends at zero and repays the loan", () => {
+    const a = amortize(200_000, 6, 30);
+    expect(a.months).toBe(360);
+    expect(a.schedule).toHaveLength(30);
+    expect(a.schedule[29].balance).toBeCloseTo(0, 2);
+    expect(a.schedule.reduce((s, y) => s + y.principal, 0)).toBeCloseTo(200_000, 2);
+    expect(a.totalInterest).toBeCloseTo(a.payment * 360 - 200_000, 1);
+  });
+
+  it("saves time and interest with an extra monthly payment", () => {
+    const e = calculateExtraPayment(200_000, 6, 30, 200);
+    expect(e.baseMonths).toBe(360);
+    expect(e.monthsSaved).toBeGreaterThan(80);
+    expect(e.interestSaved).toBeGreaterThan(60_000);
+    expect(e.schedule).toHaveLength(Math.ceil(e.months / 12));
+  });
+});
+
+describe("debt-to-income", () => {
+  it("gives the housing-only and all-debts ratios", () => {
+    expect(calculateDebtToIncome(10_000, 2000, 1000)).toEqual({ frontEndPercent: 20, backEndPercent: 30 });
+    expect(calculateDebtToIncome(0, 2000, 1000)).toBeNull();
+  });
+});
+
+describe("cash to close", () => {
+  it("adds down payment, closing costs and prepaids, less credits and earnest money", () => {
+    const c = calculateCashToClose({ price: 400_000, downPaymentPercent: 20, closingCostPercent: 3, prepaids: 4000, sellerCredits: 2000, earnestMoney: 5000 });
+    expect([c.downPayment, c.loanAmount, c.closingCosts, c.beforeCredits, c.cashToClose]).toEqual([80_000, 320_000, 12_000, 96_000, 89_000]);
+  });
+});
+
+describe("mortgage points", () => {
+  it("costs 1% of the loan per point and breaks even on the payment saving", () => {
+    const p = calculateMortgagePoints({ loanAmount: 300_000, termYears: 30, baseRatePercent: 7, pointsRatePercent: 6.75, points: 1, yearsKept: 10 });
+    expect(p.cost).toBe(3000);
+    expect(p.monthlySavings).toBeGreaterThan(0);
+    expect(p.breakEvenMonths).toBe(Math.ceil(3000 / p.monthlySavings));
+    expect(p.netSavings).toBeCloseTo(p.monthlySavings * 120 - 3000, 5);
+  });
+
+  it("never breaks even when the rate does not drop", () => {
+    expect(calculateMortgagePoints({ loanAmount: 300_000, termYears: 30, baseRatePercent: 7, pointsRatePercent: 7, points: 1, yearsKept: 10 }).breakEvenMonths).toBeNull();
+  });
+});
+
+describe("rental property", () => {
+  it("works out operating income, cap rate, cash flow and cash-on-cash return", () => {
+    const r = calculateRentalProperty({
+      price: 300_000,
+      downPaymentPercent: 25,
+      closingCosts: 9000,
+      annualRatePercent: 0,
+      termYears: 30,
+      monthlyRent: 2500,
+      vacancyPercent: 5,
+      annualPropertyTax: 3600,
+      annualInsurance: 1500,
+      monthlyHoa: 0,
+      maintenancePercent: 5,
+      managementPercent: 8,
+    });
+    expect(r.monthlyMortgage).toBeCloseTo(625, 5);
+    expect(r.operatingExpenses).toBeCloseTo(8880, 5);
+    expect(r.netOperatingIncome).toBeCloseTo(19_620, 5);
+    expect(r.capRatePercent).toBeCloseTo(6.54, 5);
+    expect(r.monthlyCashFlow).toBeCloseTo(1010, 5);
+    expect(r.cashOnCashPercent).toBeCloseTo((12_120 / 84_000) * 100, 5);
+  });
+});
+
+describe("home equity", () => {
+  it("limits borrowing to the combined loan-to-value", () => {
+    const h = calculateHomeEquity({ homeValue: 500_000, mortgageBalance: 300_000, maxCombinedLtvPercent: 85, annualRatePercent: 0, termYears: 10 });
+    expect([h.equity, h.equityPercent, h.borrowable, h.monthlyPayment]).toEqual([200_000, 40, 125_000, 125_000 / 120]);
+    expect(calculateHomeEquity({ homeValue: 500_000, mortgageBalance: 450_000, maxCombinedLtvPercent: 85, annualRatePercent: 8, termYears: 10 }).borrowable).toBe(0);
+  });
 });
