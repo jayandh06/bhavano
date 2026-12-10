@@ -12,7 +12,7 @@ export const metadata = marketCopy().indiaContent
   : {
       title: "Mortgage and Real Estate Calculators",
       description:
-        "Free calculators for US buyers, renters and sellers: mortgage payment, home affordability, rent affordability, rent vs. buy, refinance and sale proceeds.",
+        "Free US mortgage and real estate calculators: payment, affordability, amortization, DTI, closing costs, points, refinance, HELOC and rental property.",
     };
 
 type Tool = { href: string; icon: IconName; title: string; description: string };
@@ -63,6 +63,12 @@ const US_TOOLS: Tool[] = [
   { href: "/tools/rent-vs-buy-calculator", icon: "scale", title: "Rent vs. Buy", description: "Compare renting with buying over the years you expect to stay." },
   { href: "/tools/refinance-calculator", icon: "calculator", title: "Refinance", description: "Monthly savings, break-even point and lifetime cost of a new rate and term." },
   { href: "/tools/home-sale-proceeds-calculator", icon: "chart", title: "Home Sale Proceeds", description: "What you keep after the mortgage payoff, commission and closing costs." },
+  { href: "/tools/amortization-calculator", icon: "list", title: "Amortization and Extra Payments", description: "A year-by-year payoff schedule, and the time and interest extra payments save." },
+  { href: "/tools/debt-to-income-calculator", icon: "scale", title: "Debt-to-Income Ratio", description: "The housing and total debt ratios lenders check before approving a mortgage." },
+  { href: "/tools/closing-cost-calculator", icon: "key", title: "Closing Costs and Cash to Close", description: "Down payment, closing costs and prepaids, less credits: the cash you bring to closing." },
+  { href: "/tools/mortgage-points-calculator", icon: "calculator", title: "Mortgage Points", description: "Whether buying down your rate pays off, and when you break even." },
+  { href: "/tools/home-equity-calculator", icon: "home", title: "Home Equity and HELOC", description: "Your equity, and how much a home equity loan or line of credit could reach." },
+  { href: "/tools/rental-property-calculator", icon: "building", title: "Rental Property", description: "Cash flow, cap rate and cash-on-cash return for an investment property." },
 ];
 
 export default function ToolsIndexPage() {

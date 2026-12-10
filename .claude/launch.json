@@ -84,6 +84,16 @@
         "dev"
       ],
       "port": 3001
+    },
+    {
+      "name": "web-us",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:BFF_INTERNAL_URL='https://api.us.bhavano.com'; $env:NEXT_PUBLIC_BFF_URL='https://api.us.bhavano.com'; $env:NEXT_PUBLIC_MARKET='us'; $env:NEXT_PUBLIC_BASE_PATH='/us'; pnpm --filter @bhavano/web exec next dev -p 3020"
+      ],
+      "port": 3020
     }
   ]
 }

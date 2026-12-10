@@ -18,6 +18,12 @@ const TOOLS: Record<MarketId, { href: string; label: string }[]> = {
     { href: "/tools/rent-vs-buy-calculator", label: "Rent vs buy calculator" },
     { href: "/tools/refinance-calculator", label: "Refinance calculator" },
     { href: "/tools/home-sale-proceeds-calculator", label: "Home sale proceeds calculator" },
+    { href: "/tools/amortization-calculator", label: "Amortization and extra payment calculator" },
+    { href: "/tools/debt-to-income-calculator", label: "Debt-to-income calculator" },
+    { href: "/tools/closing-cost-calculator", label: "Closing cost calculator" },
+    { href: "/tools/mortgage-points-calculator", label: "Mortgage points calculator" },
+    { href: "/tools/home-equity-calculator", label: "Home equity and HELOC calculator" },
+    { href: "/tools/rental-property-calculator", label: "Rental property calculator" },
   ],
 };
 
