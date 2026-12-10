@@ -28,6 +28,11 @@ plan's three starting cities.
 - Still different from India: US bids for clicks (India bids to a target cost per post, which needs posts to learn from). The CPC cap was
   set back from $4 to $2 in the Ads web UI on 2026-12-09.
 
+## 2026-12-10: GA4 custom dimensions in "Bhavano US"
+Event-scoped, added in the GA4 web UI (the saved API token can only read): `step`, `reason`, `action`, `trigger`, `entry`, `intent`.
+GA4 reports them only from this date on. For "where did they stop": `post_step_view` by `step`. For "why": `post_exit_question`
+with `action=answered`, by `reason`. The GTM tag keeps earlier values on later events, so always filter by event name.
+
 ## The US account (created 2026-12-04)
 - Google Ads 936-837-8142 "Bhavano", owner's login, with finfolia's invited as Admin, US dollars, Eastern time. Tag id AW-18612422687; Sign-up label
   KKflCLna48QdEJ-QjKtF. GTM-KX9BNXVJ is live on the US website. It is the account's Google tag (AW-18612422687) itself, not a
