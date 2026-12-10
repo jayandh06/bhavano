@@ -1,6 +1,6 @@
 # US calculators (Tools section on www.bhavano.com/us)
 
-Status: first six **built 2026-12-03** and live on www.bhavano.com/us (seen answering 200 on 2026-12-10). Six more **built 2026-12-10**
+Status: first six **built 2026-12-03** and live on www.bhavano.com/us (seen answering 200 on 2026-12-10). Six more **built and deployed 2026-12-10** (US web `sha-2d0b8b3b`, release `20261210123034_2d0b8b3b`)
 (see "Second batch" below). Asked for by the owner: "Enable tools for US domain with mortgage rate calculator and realty
 based tools used in US". Follows [tools-calculators-section.md](tools-calculators-section.md), which is India's.
 
@@ -61,7 +61,8 @@ page links as listed. The mortgage calculator was looked at in a browser.
 
 Second batch: website type check and tests (420), formulas unit-tested. On the local US build (`web-us`): all twelve calculators and
 `/tools` answer 200, India's EMI page 404s, the sitemap lists the twelve, each new page renders a result, and the amortization page was
-driven in a browser (changing the extra payment updates the result and schedule).
+driven in a browser (changing the extra payment updates the result and schedule). Live after deploy: all twelve and `/tools` answer 200,
+India 404s them, the US sitemap lists twelve, and the points calculator was driven on www.bhavano.com/us.
 
 ## Not covered
 - The phone app still hides Tools in the US. On Android, which opens `/us` links in the app, a link to a US calculator lands on Home.
