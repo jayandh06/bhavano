@@ -61,5 +61,6 @@ Checked from search results, not by a lawyer. Have counsel look at the articles 
 ([us-legal-pages.md](us-legal-pages.md)).
 
 ## Not done
-- **Search engines:** the US is still not indexable, so nothing is indexed yet. The US sitemap still leaves the blog out
-  (`app/sitemap.ts`); adding it needs the owner's confirmation and belongs to the US launch.
+- **Search engines:** on 2026-12-10 the owner confirmed adding the blog to the US sitemap. `app/sitemap.ts` now lists
+  `/us/blog` and every US article (`postsFor(market.id)`), the same way India's are listed. Before that the articles were
+  indexable but only reachable by following links from `/us/blog`. Not yet checked: whether Search Console has picked them up.
