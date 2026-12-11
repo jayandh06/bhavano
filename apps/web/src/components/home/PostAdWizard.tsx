@@ -85,7 +85,7 @@ import {
 } from "./AssistedSellerPanel";
 import { listingPublishCheckoutTotalRupees, listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
 import { platformFeeApplies, platformFeeFor } from "@bhavano/types/platformFeePricing";
-import { PreviewEditLinks, PreviewPayBox, PreviewPayTrust, type PreviewEditTarget } from "./PreviewPayBox";
+import { PreviewEditLinks, PreviewFeeOnlyDialog, PreviewPayBox, PreviewPayTrust, type PreviewEditTarget } from "./PreviewPayBox";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { startListingPublishCheckout } from "@/lib/listingPublishCheckout";
 import { NEEDS_LOGIN_ERROR, PHONE_VERIFICATION_REQUIRED_MESSAGE } from "@/lib/postAdErrors";
@@ -284,6 +284,20 @@ function reportPostError(stage: string, message: string) {
  * (docs/plans/boost-recovery-dialog.md) — GTM/GA4 sees these via pushDataLayerEvent at each call
  * site, but that's a separate system from the admin's own Page visits trail, which only reads
  * PageView rows. Decoded by the admin app's trailEntry() into readable text. */
+type FeeOnlyNudgeTrigger = "back" | "exit" | "return";
+
+/** Same trail entry trick as reportBoostRecoveryEvent, for the fee-only message on leaving Preview. */
+function reportFeeOnlyNudgeEvent(event: "shown" | "paid" | "kept_featured" | "closed" | "back", trigger: FeeOnlyNudgeTrigger) {
+  void fetch(withBasePath("/api/analytics/pageview"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: `/post/fee-only-nudge?event=${event}&trigger=${trigger}` }),
+    keepalive: true,
+  }).catch(() => {
+    // Best-effort.
+  });
+}
+
 function reportBoostRecoveryEvent(
   event: "shown" | "accepted" | "dismissed",
   trigger?: "idle" | "submit" | "skip" | "cancelled",
@@ -1019,6 +1033,10 @@ export function PostAdWizard({
         // Mid-upload: stay on the preview, where the progress and any error are shown.
         window.history.pushState({ postAdReview: true }, "");
         reviewHistoryEntryRef.current = true;
+      } else if (feeOnlyNudgeRef.current("back")) {
+        // Featured was just taken off and the fee-only message is up: stay on the preview, history entry restored.
+        window.history.pushState({ postAdReview: true }, "");
+        reviewHistoryEntryRef.current = true;
       } else {
         setStep("details");
       }
@@ -1047,6 +1065,12 @@ export function PostAdWizard({
     }, 150);
     return () => window.clearTimeout(timer);
   }, [step]);
+
+  /** The ← Back button on Preview: the fee-only message first, once, when Featured is in the total. */
+  function backFromPreview() {
+    if (feeOnlyNudgeRef.current("back")) return;
+    backToDetails();
+  }
 
   function backToDetails() {
     setError(null);
@@ -1164,6 +1188,71 @@ export function PostAdWizard({
   const publishFeeRupees = publishTotalRupees > 0 && category && planPricingSettings ? platformFeeFor(category, planPricingSettings.platformFee) : 0;
   const publishFeaturedRupees =
     publishTotalRupees > 0 && boostIntent && previewBoostDisplay ? boostOptionFor(previewBoostDisplay, boostIntent.duration).amount : 0;
+
+  /**
+   * Leaving Preview with Featured in the total: take Featured off and say the ad can go live for the platform fee alone
+   * (or free). Once per post attempt (the wizard's life), so going back to edit and returning does not ask again. docs/plans/fee-and-featured-payment-dropoff-2026-12.md
+   */
+  const [feeOnlyNudge, setFeeOnlyNudge] = useState<{ trigger: FeeOnlyNudgeTrigger; removed: BoostPlanSelection; featuredRupees: number } | null>(null);
+  const feeOnlyNudgeShownRef = useRef(false);
+  useEffect(() => {
+    if (step !== "review") setFeeOnlyNudge(null);
+  }, [step]);
+  /** Shows the message and returns true when it applies; the caller then stays on Preview. */
+  const feeOnlyNudgeRef = useRef<(trigger: FeeOnlyNudgeTrigger) => boolean>(() => false);
+  feeOnlyNudgeRef.current = (trigger) => {
+    if (
+      feeOnlyNudgeShownRef.current ||
+      step !== "review" ||
+      assistedMode ||
+      pending ||
+      showBoostRecovery ||
+      publishCheckoutError ||
+      createdListing ||
+      !boostIntent ||
+      publishFeaturedRupees <= 0 ||
+      previewBoostDisplay?.allowSkippingBoost === false
+    )
+      return false;
+    feeOnlyNudgeShownRef.current = true;
+    setFeeOnlyNudge({ trigger, removed: boostIntent, featuredRupees: publishFeaturedRupees });
+    chooseBoostPlan(null);
+    pushDataLayerEvent("fee_only_nudge_shown", { trigger });
+    reportFeeOnlyNudgeEvent("shown", trigger);
+    return true;
+  };
+  // Desktop: the pointer leaving through the top of the window (towards the tab bar or address bar). Phones: coming back to
+  // the tab after switching away, where the message is waiting.
+  useEffect(() => {
+    if (step !== "review") return;
+    function onMouseOut(event: MouseEvent) {
+      if (!event.relatedTarget && event.clientY <= 0) feeOnlyNudgeRef.current("exit");
+    }
+    let wasHidden = false;
+    function onVisibility() {
+      if (document.visibilityState === "hidden") wasHidden = true;
+      else if (wasHidden) {
+        wasHidden = false;
+        feeOnlyNudgeRef.current("return");
+      }
+    }
+    document.addEventListener("mouseout", onMouseOut);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("mouseout", onMouseOut);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [step]);
+  function closeFeeOnlyNudge(outcome: "paid" | "kept_featured" | "closed" | "back") {
+    const nudge = feeOnlyNudge;
+    setFeeOnlyNudge(null);
+    if (!nudge) return;
+    pushDataLayerEvent("fee_only_nudge_" + outcome, { trigger: nudge.trigger });
+    reportFeeOnlyNudgeEvent(outcome, nudge.trigger);
+    if (outcome === "kept_featured") chooseBoostPlan(nudge.removed);
+    else if (outcome === "paid") void onSubmit();
+    else if (outcome === "back") backToDetails();
+  }
 
   // The required alert-channel answer on the review step (AlertChannelPicker); starts permissive so a failed load never blocks posting.
   const [alertChoice, setAlertChoice] = useState<AlertChannelChoice>({ ready: true, primary: null });
@@ -3463,7 +3552,7 @@ export function PostAdWizard({
             className="flex gap-2.5 fixed inset-x-0 bottom-0 z-30 px-4 py-3 bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] sm:static sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent sm:shadow-none"
           >
             <button
-              onClick={backToDetails}
+              onClick={backFromPreview}
               className={secondaryButtonClass}
             >
               ← Back
@@ -3479,6 +3568,19 @@ export function PostAdWizard({
           {!assistedMode && publishTotalRupees > 0 && <PreviewPayTrust marketId={market.id} />}
           </div>
         </div>
+      )}
+
+      {feeOnlyNudge && step === "review" && (
+        <PreviewFeeOnlyDialog
+          currencySymbol={market.currencySymbol}
+          marketId={market.id}
+          feeRupees={publishFeeRupees}
+          featuredRupees={feeOnlyNudge.featuredRupees}
+          onPay={() => closeFeeOnlyNudge("paid")}
+          onKeepFeatured={() => closeFeeOnlyNudge("kept_featured")}
+          onClose={() => closeFeeOnlyNudge("closed")}
+          onBackToEdit={feeOnlyNudge.trigger === "back" ? () => closeFeeOnlyNudge("back") : undefined}
+        />
       )}
 
       {showBoostRecovery && previewBoostDisplay && (

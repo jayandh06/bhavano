@@ -1,5 +1,27 @@
 import { test, expect } from "./support/fixtures";
+import type { Page } from "@playwright/test";
 import { DRAFT_TITLE, PHOTOS, fieldInput, seedPostAdDraft, photoInput } from "./support/postAd";
+
+async function leaveFeeOnlyMessageIfShown(page: Page) {
+  const leave = page.getByRole("button", { name: "Go back and edit my ad" });
+  if (await leave.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await leave.click();
+}
+
+async function openPreview(page: Page) {
+  await seedPostAdDraft(page, { resumeInThisTab: true });
+  await page.goto("/");
+  await expect(async () => {
+    await page.getByRole("link", { name: "+ Post ad" }).first().click();
+    await expect(page).toHaveURL(/\/post/, { timeout: 10_000 });
+  }).toPass({ timeout: 60_000 });
+  await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
+  await photoInput(page).setInputFiles(PHOTOS);
+  const owner = page.getByRole("button", { name: "Owner", exact: true });
+  if (await owner.isVisible()) await owner.click();
+  await expect(page.getByRole("button", { name: "Preview Ad" })).toBeEnabled({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Preview Ad" }).click();
+  await expect(page.getByRole("button", { name: "← Back" })).toBeVisible();
+}
 
 /** The browser Back button on the post-ad preview returns to the form, not to the page before
  * `/post`. The wizard's steps are component state, so before PostAdWizard gave the preview its own
@@ -32,6 +54,8 @@ test.describe("post-ad preview back button", () => {
 
     await page.goBack();
     await expect(page).toHaveURL(/\/post/);
+    // With Featured in the total, the first Back shows the fee-only message (once per post attempt); carry on to the form.
+    await leaveFeeOnlyMessageIfShown(page);
     await expect(page.getByRole("button", { name: "Preview Ad" })).toBeVisible();
     await expect(fieldInput(page, "Title")).toHaveValue(DRAFT_TITLE);
 
@@ -43,5 +67,29 @@ test.describe("post-ad preview back button", () => {
     await expect(page.getByRole("button", { name: "Preview Ad" })).toBeVisible();
     await page.goBack();
     await expect(page).not.toHaveURL(/\/post/);
+  });
+
+  test("leaving Preview with Featured selected takes Featured off and says the ad can go live without it", async ({ page }) => {
+    await openPreview(page);
+    const pay = page.locator("[data-preview-actions] button").last();
+    const before = await pay.textContent();
+    test.skip(!before?.startsWith("Pay"), "No Featured price on this server, so nothing to take off");
+
+    await page.getByRole("button", { name: "← Back" }).click();
+    const dialog = page.locator("[data-preview-fee-only-dialog]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Featured is optional");
+    // Still on Preview, and the Pay button no longer includes Featured.
+    await expect(page.getByRole("button", { name: "← Back" })).toBeVisible();
+    await expect(pay).not.toHaveText(before!);
+
+    // Keep Featured puts it back.
+    await dialog.getByRole("button", { name: /Keep Featured/ }).click();
+    await expect(dialog).toBeHidden();
+    await expect(pay).toHaveText(before!);
+
+    // Once per post attempt: Back now goes straight to the form.
+    await page.getByRole("button", { name: "← Back" }).click();
+    await expect(page.getByRole("button", { name: "Preview Ad" })).toBeVisible();
   });
 });
