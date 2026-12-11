@@ -68,7 +68,11 @@ Three days of data, and staff force-publishing mixes the picture. Treat the shar
 Preview to live, Preview to paid, pre-selected vs chosen Featured, abandoned Razorpay orders, and how many ads staff publish
 by hand.
 
-## Fee-only message on leaving Preview (built 2026-12-11)
+## Fee-only message on leaving Preview (deployed 2026-12-11)
+
+**Deployed 2026-12-11, web `sha-4b497bbb` (PR 289), India then US.** Health checks 200 on both; the new chunk is served on
+`/post` and `/us/post`; `/post` loads in a browser with no console errors. The dialog itself was exercised by the CI e2e test, not
+by hand in production (that would need a real ad on Preview). In the US it shows only where Featured is in the total.
 
 Asked 2026-12-11: when a seller leaves Preview without paying, say they can post without Featured and pay only the platform
 fee, and take Featured off for them. Partly covers fix 1 above (Featured is still pre-selected on arrival; it is removed only
@@ -91,6 +95,6 @@ when the seller starts to leave).
   `trigger`, and admin Page visits entries `/post/fee-only-nudge?event=…&trigger=back|exit|return`. The admin trail does not
   have readable labels for these yet; they show as the raw path.
 - **Web only.** The mobile app's Preview is unchanged.
-- **Not verified in a browser locally** (no local database on 2026-12-11); covered by the e2e test in
-  `apps/web/e2e/post-ad-preview-back.spec.ts`, which runs in CI.
+- **Tested by** `apps/web/e2e/post-ad-preview-back.spec.ts` in CI (Back shows the message with Featured off, Keep Featured
+  restores it, the next Back goes straight to the form). Not tried by hand locally (no local database on 2026-12-11).
 
