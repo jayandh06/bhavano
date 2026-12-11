@@ -81,7 +81,9 @@ when the seller starts to leave).
   the seller stays on Preview); on desktop, the pointer leaving through the top of the window; on phones, coming back to the
   tab after switching away. The "Change: Photos · Location …" links do not trigger it: that is editing, not leaving.
 - **What happens:** Featured is taken off first (`chooseBoostPlan(null)`), so the Pay button and the money box already show
-  the fee alone. The dialog (`PreviewFeeOnlyDialog` in `PreviewPayBox.tsx`) says "Post for just ₹50 … Featured is optional. We
+  the fee alone. The fee is not fixed: it is `platformFeeFor(category, …)` from Admin → Plans (loaded by
+  `fetchPostAdPlanPricingAction`), so it follows the category and any change made in admin; ₹50 below is today's value.
+  The dialog (`PreviewFeeOnlyDialog` in `PreviewPayBox.tsx`) says "Post for just ₹50 … Featured is optional. We
   have taken it off, so you only pay the ₹50 platform fee" (or "Post your ad free" where there is no fee). Buttons: **Pay ₹50
   and publish** (starts the normal Post flow), **Keep Featured (₹N more)** (puts the same duration back), and, after Back,
   **Go back and edit my ad**. Closing it leaves Featured off.
