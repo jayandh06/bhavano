@@ -64,6 +64,8 @@ test.describe("post-ad preview back button", () => {
     await page.getByRole("button", { name: "Preview Ad" }).click();
     await expect(page.getByRole("button", { name: "← Back" })).toBeVisible();
     await page.getByRole("button", { name: "← Back" }).click();
+    // If Featured pricing arrived only after the first Back, the message shows on this one instead.
+    await leaveFeeOnlyMessageIfShown(page);
     await expect(page.getByRole("button", { name: "Preview Ad" })).toBeVisible();
     await page.goBack();
     await expect(page).not.toHaveURL(/\/post/);
@@ -72,8 +74,12 @@ test.describe("post-ad preview back button", () => {
   test("leaving Preview with Featured selected takes Featured off and says the ad can go live without it", async ({ page }) => {
     await openPreview(page);
     const pay = page.locator("[data-preview-actions] button").last();
+    // Pricing loads after Preview opens; wait for Featured to show up in the total, or skip where this server has none.
+    const featuredInTotal = await expect(page.locator("[data-preview-pay-box]"))
+      .toContainText("Featured", { timeout: 10_000 })
+      .then(() => true, () => false);
+    test.skip(!featuredInTotal, "No Featured price on this server, so nothing to take off");
     const before = await pay.textContent();
-    test.skip(!before?.startsWith("Pay"), "No Featured price on this server, so nothing to take off");
 
     await page.getByRole("button", { name: "← Back" }).click();
     const dialog = page.locator("[data-preview-fee-only-dialog]");
