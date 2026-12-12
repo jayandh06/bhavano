@@ -1,6 +1,6 @@
 # Bedrooms and bathrooms start blank on the posting forms
 
-Status: built 2026-12-12, not deployed. Found while building the guided form
+Status: deployed to India and the US on 2026-12-12 (`sha-a516cc2f`, web, bff and admin, no migration). The apps need a store release. Found while building the guided form
 ([post-ad-guided-conversation.md](post-ad-guided-conversation.md)).
 
 ## The problem
@@ -41,4 +41,10 @@ Unit tests for every category and deal in both countries; typecheck and tests fo
 stand-in server (India, desktop and 360 px): both fields start blank and are listed as required, down gives 0, the 0 survives a reload, an
 older draft is asked again.
 
-**Not checked:** the app on a device (it needs a store release to reach sellers), the US form and the admin form in a browser.
+Live on both sites after the deploy: both fields start blank and are listed as required, optional counters are unchanged, and a draft saved by
+the previous version had its untouched 0 dropped. No ad was posted.
+
+**Not checked:** the app on a device, the admin form in a browser.
+
+**Found, not fixed:** the India and US websites share one saved draft (`bhavano:post-ad-draft`, same web address), so an ad started on `/us` is
+offered on the India form, with its US city. The app already keeps one draft per country.
