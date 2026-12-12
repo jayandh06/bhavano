@@ -16,6 +16,8 @@ export interface StructuredListingFields {
    * guarantee that is one field both methods already receive, not two call sites that have to be
    * kept in sync by hand. */
   language?: IndianLanguage;
+  /** The seller's own sentence about the place (guided posting). A fact source, never an instruction. */
+  sellerNote?: string;
 }
 
 export const LISTING_COPY_LLM_PROVIDER = 'LISTING_COPY_LLM_PROVIDER';

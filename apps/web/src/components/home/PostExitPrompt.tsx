@@ -55,13 +55,14 @@ function record(query: string) {
   });
 }
 
-function helpFor(reason: ExitReason, minPhotos: number): string {
+function helpFor(reason: ExitReason, minPhotos: number, guided: boolean): string {
   switch (reason) {
     case "location":
       return "Type the street, building or area name in the search box, or tap Use my current location if you are at the property.";
     case "photos":
       return `You need at least ${minPhotos} photos. Phone photos are fine, from the camera or your gallery.`;
     case "fields":
+      if (guided) return "Only these questions are needed. Anything after them is optional, and your answers so far are saved.";
       return "Only the fields marked * are needed to post. You can leave the rest blank and add them later.";
     case "browsing":
       return "No problem. Your ad is saved on this device, so you can come back and finish it any time.";
@@ -77,7 +78,7 @@ function helpFor(reason: ExitReason, minPhotos: number): string {
  * recorded as `/post/exit-reason?...`, so admin sees why people leave instead of guessing from the last field touched. See
  * docs/plans/recover-sellers-who-leave-without-posting.md, item 2c.
  */
-export function PostExitPrompt({ enabled, minPhotos }: { enabled: boolean; minPhotos: number }) {
+export function PostExitPrompt({ enabled, minPhotos, guided = false }: { enabled: boolean; minPhotos: number; guided?: boolean }) {
   const [trigger, setTrigger] = useState<Trigger | null>(null);
   const [reason, setReason] = useState<ExitReason | null>(null);
   const [closed, setClosed] = useState(false);
@@ -140,7 +141,7 @@ export function PostExitPrompt({ enabled, minPhotos }: { enabled: boolean; minPh
         </button>
       </div>
       {reason ? (
-        <p className="m-0 mt-2 text-[13px] text-text-soft">{helpFor(reason, minPhotos)}</p>
+        <p className="m-0 mt-2 text-[13px] text-text-soft">{helpFor(reason, minPhotos, guided)}</p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {REASONS.map((r) => (

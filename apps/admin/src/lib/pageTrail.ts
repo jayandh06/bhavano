@@ -238,6 +238,14 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
         isError: false,
       };
     }
+    const question = e.field ?? "a question";
+    const took = e.ms !== null ? ` (${Math.round(e.ms / 1000)}s)` : "";
+    if (e.event === "question_done") {
+      return { text: `Guided \u2014 answered ${question}${took}${e.left !== null ? `, ${e.left} left` : ""}`, isError: false };
+    }
+    if (e.event === "question_skipped") return { text: `Guided \u2014 skipped ${question}`, isError: false };
+    if (e.event === "question_back") return { text: `Guided \u2014 went back to ${question}`, isError: false };
+    if (e.event === "switched_to_form") return { text: `Guided \u2014 switched to the full form at ${question}`, isError: false };
     const text =
       e.event === "first_touch"
         ? `Details \u2014 started filling in (${where}${e.ms !== null ? `, after ${Math.round(e.ms / 1000)}s` : ""})`

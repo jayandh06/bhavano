@@ -301,6 +301,14 @@
       "types": "./dist/postDetailsIssues.d.ts",
       "default": "./dist/postDetailsIssues.js"
     },
+    "./postQuestions": {
+      "types": "./dist/postQuestions.d.ts",
+      "default": "./dist/postQuestions.js"
+    },
+    "./listingDescriptionSuggestion": {
+      "types": "./dist/listingDescriptionSuggestion.d.ts",
+      "default": "./dist/listingDescriptionSuggestion.js"
+    },
     "./listingTitleSuggestion": {
       "types": "./dist/listingTitleSuggestion.d.ts",
       "default": "./dist/listingTitleSuggestion.js"

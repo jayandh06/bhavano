@@ -41,6 +41,19 @@ export interface PostDetailsExitDto {
   medianLeft: number | null;
 }
 
+/** One question of the guided flow: how many sessions finished it, skipped it or came back to change it. With the exits table
+ * (`question` events and `details_exit` name the same question ids) it shows where the conversation loses people. */
+export interface PostGuidedQuestionDto {
+  question: string;
+  doneSessions: number;
+  skippedSessions: number;
+  changedSessions: number;
+  /** Sessions that left for the full form from this question. */
+  switchedSessions: number;
+  /** Median seconds spent on it by those who finished. */
+  medianSeconds: number | null;
+}
+
 /** Field-level view of the Details step (docs/plans/post-details-step-experience.md, Phase 0), built from the
  * `/post/field` events the wizards write. */
 export interface PostDetailsBlockersDto {
@@ -58,6 +71,8 @@ export interface PostDetailsBlockersDto {
   pinMethods: { method: string; sessions: number }[];
   blockers: PostDetailsBlockerDto[];
   exits: PostDetailsExitDto[];
+  /** Guided sessions only; empty for the two forms. In the order sellers met them (most finished first). */
+  questions: PostGuidedQuestionDto[];
 }
 
 function median(values: number[]): number | null {
@@ -78,7 +93,7 @@ export function summarizePostFieldEvents(
   previewSessionIds: ReadonlySet<string>,
 ): Pick<
   PostDetailsBlockersDto,
-  "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits"
+  "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions"
 > {
   const touched = new Set<string>();
   const blocked = new Set<string>();
@@ -87,6 +102,8 @@ export function summarizePostFieldEvents(
   const exitMap = new Map<string, { field: string | null; sessions: Set<string>; ms: number[]; left: number[] }>();
   const pinSessions = new Set<string>();
   const pinMethodMap = new Map<string, Set<string>>();
+  const questionMap = new Map<string, Record<"done" | "skipped" | "changed" | "switched", Set<string>> & { ms: number[] }>();
+  const QUESTION_EVENTS = { question_done: "done", question_skipped: "skipped", question_back: "changed", switched_to_form: "switched" } as const;
 
   for (const { sessionId, path } of events) {
     const e = parse(path);
@@ -115,6 +132,11 @@ export function summarizePostFieldEvents(
       const set = pinMethodMap.get(method) ?? new Set<string>();
       set.add(sessionId);
       pinMethodMap.set(method, set);
+    } else if (e.event in QUESTION_EVENTS && e.field) {
+      const row = questionMap.get(e.field) ?? { done: new Set(), skipped: new Set(), changed: new Set(), switched: new Set(), ms: [] };
+      row[QUESTION_EVENTS[e.event as keyof typeof QUESTION_EVENTS]].add(sessionId);
+      if (e.event === "question_done" && e.ms !== null) row.ms.push(e.ms);
+      questionMap.set(e.field, row);
     }
   }
 
@@ -144,5 +166,18 @@ export function summarizePostFieldEvents(
       })
       .sort((a, b) => b.sessions - a.sessions)
       .slice(0, 20),
+    questions: [...questionMap.entries()]
+      .map(([question, r]) => {
+        const m = median(r.ms);
+        return {
+          question,
+          doneSessions: r.done.size,
+          skippedSessions: r.skipped.size,
+          changedSessions: r.changed.size,
+          switchedSessions: r.switched.size,
+          medianSeconds: m === null ? null : Math.round(m / 1000),
+        };
+      })
+      .sort((a, b) => b.doneSessions - a.doneSessions || b.skippedSessions - a.skippedSessions),
   };
 }

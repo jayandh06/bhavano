@@ -1,4 +1,5 @@
 import type { BoostPlanSelection, City, ListingCategory, SellerType, TransactionType } from "@bhavano/types";
+import type { GuidedProgress } from "./guidedPost";
 
 /**
  * The post-ad form, saved on this device while it is filled in, so a page reload (a sign-in that
@@ -29,6 +30,10 @@ export interface PostAdDraft {
   selectedBoostPlan: BoostPlanSelection | null;
   /** The owner/agent answer, for categories without a "Posted by" field. Missing from older drafts, which ask again. */
   postedAs?: SellerType | null;
+  /** What the seller said in their own words in the guided questions; the description is written around it. */
+  sellerNote?: string;
+  /** Where they were in the guided questions. Missing for the forms. */
+  guided?: GuidedProgress;
 }
 
 const FIELDS_KEY = "bhavano:post-ad-draft";

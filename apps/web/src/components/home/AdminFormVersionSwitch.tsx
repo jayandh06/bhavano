@@ -5,6 +5,7 @@ import type { PostFormVariant } from "@/lib/postFormVariant";
 const VERSIONS: { value: PostFormVariant; label: string; hint: string }[] = [
   { value: "v1", label: "Original", hint: "v1: every field on one page" },
   { value: "v2", label: "Redesigned", hint: "v2: search and photos and video together" },
+  { value: "guided", label: "Guided questions", hint: "One question at a time, with the ad filling in beside it" },
 ];
 
 /** Admin-only switch on /post: look at the post-ad form as any of its versions. Admins get the newest (v2) by default; this adds `?form=` to the
@@ -22,7 +23,7 @@ export function AdminFormVersionSwitch({ current }: { current: PostFormVariant }
     <div role="group" aria-label="Admin form version" className="mb-4 rounded-xl border border-dashed border-border bg-surface px-4 py-3 text-text">
       <div className="text-[13px] font-bold">Admin: form version</div>
       <p className="m-0 mt-1 text-[12px] text-muted">
-        You see the newest version by default. Pick another to look at it; the page reloads and your draft is kept. Your sessions never count
+        You see the redesigned form by default. Pick another to look at it; the page reloads and your draft is kept. Your sessions never count
         towards the version comparison.
       </p>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
