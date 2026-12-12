@@ -175,5 +175,5 @@ its only change is where `guidedPost.ts` is imported from. Not checked: saving t
 effect with 1.7.0: whoever installs that gets the guided questions. To turn it off without a release, set the third box on
 Admin → Settings → Post ad form to 0.
 
-**Store builds of 1.7.0** (from `bc33a6f6`): iPhone build 34 uploaded to App Store Connect for TestFlight; Android version code 20 built, its
-upload to Play internal testing in progress. `eas submit` cannot upload Android: no Google Play service account with release rights is saved in Expo.
+**Store builds of 1.7.0** (from `bc33a6f6`): iPhone build 34 uploaded to App Store Connect for TestFlight; Android version code 20 is
+available to Play internal testers since 23:15 on 12 December. The public version is still 1.6.1 (19). `eas submit` cannot upload Android: no Google Play service account with release rights is saved in Expo.
