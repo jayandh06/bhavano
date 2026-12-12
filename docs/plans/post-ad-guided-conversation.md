@@ -5,10 +5,10 @@ to India and the US (`sha-f6ecb8a5`, PR 298). The admin
 percentage started at 0; where it is 0 the form opens only with `/post?form=guided` or the admins' version switch. Section 11 says what was built and
 what is still unchecked. Phase 3 (AI reading typed answers) and the apps are not started.
 
-**Switched on for everyone in India, 2026-12-12 09:15 UTC, on the owner's decision** (`guidedPercent` 0 to 100; `v2Percent` stays 100 and takes over
-again if guided is set back to 0). The US stays at 0. This skips the 10% and 50% steps in section 8 and leaves no comparison group in India,
+**Switched on for everyone, on the owner's decision: India 2026-12-12 09:15 UTC, the US 09:23 UTC** (`guidedPercent` 0 to 100). `v2Percent` is
+unchanged (India 100, US 50) and applies again if guided is set back to 0. This skips the 10% and 50% steps in section 8 and leaves no comparison group in either country,
 so compare with the weeks before this time, not with a parallel group. At the switch, a real publish, the real AI writer and real phones had
-not been tested. To undo: admin, Settings, Post form, guided 0 (reaches visitors within about a minute).
+not been tested. To undo: that country's admin, Settings, Post form, guided 0 (reaches visitors within about a minute).
 
 Builds on [post-ad-simpler-form.md](post-ad-simpler-form.md) (form v1/v2 and the removed v3),
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (the current Preview and funnel numbers),
