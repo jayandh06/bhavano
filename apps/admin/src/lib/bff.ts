@@ -845,7 +845,7 @@ export interface PostFunnelQuery {
   /** Where the visit's IP geolocates: `other` is every non-India session, including ones with no geolocation. */
   country?: "india" | "other";
   /** Which Details form the session saw: the original (`v1`) or the redesign (`v2`). Sessions from before it was recorded match neither. */
-  variant?: "v1" | "v2";
+  variant?: "v1" | "v2" | "guided";
 }
 
 export function fetchPostFunnel(accessToken: string, query: PostFunnelQuery = {}): Promise<PostFunnelDto> {
@@ -1229,6 +1229,7 @@ export function updateLoginNudgeSettings(
 /** Share of visitors (0 to 100) who get the redesigned post-ad Details form. See docs/plans/post-ad-simpler-form.md. */
 export interface PostFormSettings {
   v2Percent: number;
+  guidedPercent: number;
 }
 
 export function fetchPostFormSettings(accessToken: string): Promise<PostFormSettings> {

@@ -90,6 +90,8 @@ when the seller starts to leave).
 - **Triggers:** the ← Back button on Preview; the phone's or browser's Back (the Preview history entry is pushed again, so
   the seller stays on Preview); on desktop, the pointer leaving through the top of the window; on phones, coming back to the
   tab after switching away. The "Change: Photos · Location …" links do not trigger it: that is editing, not leaving.
+  (Until the guided-questions change of 2026-12-12 they did: they go back through the browser's history, which the Back
+  trigger took for the seller leaving. `ownBackRef` in `PostAdWizard.tsx` now tells the two apart.)
 - **What happens:** Featured is taken off first (`chooseBoostPlan(null)`), so the Pay button and the money box already show
   the fee alone. The fee is not fixed: it is `platformFeeFor(category, …)` from Admin → Plans (loaded by
   `fetchPostAdPlanPricingAction`), so it follows the category and any change made in admin; ₹50 below is today's value.

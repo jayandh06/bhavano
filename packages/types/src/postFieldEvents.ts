@@ -20,6 +20,15 @@ export const POST_FIELD_EVENTS = [
   /** The map pin was set or moved. `field` is how: `search` (a suggestion), `tap` (the map), `drag` (the pin) or `gps`
    * ("Use my current location"). `ms` is the time since Details opened. Sent once per way per visit to the step. */
   "pin_set",
+  /** Guided questions (docs/plans/post-ad-guided-conversation.md). `field` is the question's id (`rooms`, `price`, `extra_amenities`),
+   * never the answer. Finished one: `ms` is the time spent on it, `left` how many required questions remain. */
+  "question_done",
+  /** Skipped an optional question, or put photos off until later. */
+  "question_skipped",
+  /** Went back to an earlier question, by Back or by "change". `field` is the question gone to. */
+  "question_back",
+  /** Left the guided questions for the full form, from question `field`. */
+  "switched_to_form",
 ] as const;
 
 /** How a pin was placed, for `pin_set`. */

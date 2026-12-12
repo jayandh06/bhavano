@@ -141,7 +141,7 @@ function CheckboxDropdown({
 
 /** A `select` field is really a Yes/No question if its only two options are exactly
  * "yes"/"no" — those render as a toggle switch instead of a dropdown. */
-function isYesNoField(field: FieldDef): boolean {
+export function isYesNoField(field: FieldDef): boolean {
   if (field.key === "fromBroker") return false;
   if (field.type !== "select" || field.options?.length !== 2) return false;
   const values = new Set(field.options.map((opt: FieldOption) => opt.value));
@@ -217,7 +217,7 @@ const SchoolListsContext = createContext<SchoolListsDto | null>(null);
 /** Renders one field's input control — the same switch every category-field form in the app
  * needs (toggle / multi-select / select / number / text), factored out so it isn't copy-pasted
  * per consumer of `CATEGORY_FIELD_CONFIG`. */
-function CategoryFieldInput({
+export function CategoryFieldInput({
   field,
   value,
   onChange,
@@ -603,7 +603,7 @@ function FieldRunBlock({
  * row (the toggle is compact enough to share the row); every other field keeps the label
  * stacked above the input. Labels always truncate to one line rather than wrapping — `title`
  * carries the full text for anything long enough to actually get clipped. */
-function CategoryField({
+export function CategoryField({
   field,
   value,
   onChange,
@@ -651,7 +651,7 @@ function CategoryField({
  * its own grid cell right beside the field it belongs to (see FieldRunBlock), not paired inline
  * with the number input, so it can take an equal share of the row's width instead of a fixed
  * 130px slice of whatever the number input didn't use. */
-function AreaUnitField({
+export function AreaUnitField({
   field,
   unit,
   onChange,

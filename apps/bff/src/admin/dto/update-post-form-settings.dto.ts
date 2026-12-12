@@ -1,4 +1,4 @@
-import { IsInt, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class UpdatePostFormSettingsDto {
   /** Share of visitors (0 to 100) who get the redesigned post-ad Details form. */
@@ -6,4 +6,11 @@ export class UpdatePostFormSettingsDto {
   @Min(0)
   @Max(100)
   v2Percent!: number;
+
+  /** Share of visitors (0 to 100) who get the guided questions. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  guidedPercent?: number;
 }

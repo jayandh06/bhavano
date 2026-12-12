@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type {
   BoostPlanSelection,
@@ -64,6 +65,9 @@ import { featuredBenefits } from "@bhavano/types/featuredBenefits";
 import { getAccessTokenAction } from "@/app/actions/auth";
 import { getUserContactAction, saveAlertPrimaryChannelAction } from "@/app/actions/users";
 import { fetchAiGenerateUsageAction, fetchAiWriterAvailableAction, generateListingCopyAction } from "@/app/actions/ai";
+import { suggestListingDescription } from "@bhavano/types/listingDescriptionSuggestion";
+import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
+import { GUIDED_SUMMARY, NEW_GUIDED_PROGRESS, type GuidedProgress } from "@/lib/guidedPost";
 import { INDIAN_LANGUAGE_LABELS, INDIAN_LANGUAGES, type AiGenerateUsageDto, type IndianLanguage } from "@bhavano/types/listingCopyAssist";
 import { reportClientErrorAction } from "@/app/actions/clientErrors";
 import {
@@ -107,7 +111,7 @@ import { issueForTarget, requiredAttributeStates, requiredState } from "@/lib/re
 import { ListingSlotCapPrompt } from "@/components/home/ListingSlotCapPrompt";
 import type { ListingSlotCapErrorBody } from "@bhavano/types/listingSlots";
 import { pushDataLayerEvent } from "@/lib/gtm";
-import { toE164 } from "@bhavano/types/market";
+import { formatMoney, toE164 } from "@bhavano/types/market";
 import { buildListingPath } from "@/lib/listingPath";
 import {
   fieldClass,
@@ -152,6 +156,11 @@ import { underBasePath, withBasePath } from "@/lib/basePath";
 import { isMarketCategory } from "@bhavano/types/market";
 import { AnnualRateInput } from "./AnnualRateInput";
 
+
+// Only the visitors given the guided questions download them.
+const GuidedPostFlow = dynamic(() => import("./GuidedPostFlow").then((m) => m.GuidedPostFlow), {
+  loading: () => <p className="min-h-[320px] text-[13px] text-muted">Loading…</p>,
+});
 
 // Same fallback BrowseListingsView.tsx uses — buildListingPath is relative, and the "Feedback"
 // link below needs a full URL a support agent can open directly, no site context assumed.
@@ -448,13 +457,16 @@ export function PostAdWizard({
   entry = "direct",
   formOverride = null,
   formV2Percent = 0,
+  formGuidedPercent = 0,
   leadContactOn = false,
   slotNotice,
 }: {
-  /** `?form=v1|v2` on the post page: forces a version of the Details form, for testing. */
+  /** `?form=v1|v2|guided` on the post page: forces a version of the Details form, for testing. */
   formOverride?: PostFormVariant | null;
   /** Share of visitors (0 to 100) who get the redesigned Details form. See `postFormVariant.ts`. */
   formV2Percent?: number;
+  /** Share of visitors (0 to 100) who get the guided questions instead of a form. */
+  formGuidedPercent?: number;
   /** Set by the post page when the signed-in seller already has every slot in use: shown on the first step so they learn it before filling in the form. */
   slotNotice?: ListingSlotCapErrorBody;
   cities: City[];
@@ -494,9 +506,20 @@ export function PostAdWizard({
     if (isAdmin) return resolvePostFormVariant({ isAdmin, override: formOverride, percent: formV2Percent, viewerKey: "" });
     return typeof window === "undefined"
       ? "v1"
-      : resolvePostFormVariant({ isAdmin, override: formOverride, percent: formV2Percent, viewerKey: getPostFormViewerKey() });
+      : resolvePostFormVariant({
+          isAdmin,
+          override: formOverride,
+          percent: formV2Percent,
+          guidedPercent: formGuidedPercent,
+          viewerKey: getPostFormViewerKey(),
+        });
   });
+  /** Everything but the original form: the guided flow's "full form" is v2. */
+  const newLook = formVariant !== "v1";
   const [step, setStep] = useState<Step>("category");
+  const [guided, setGuided] = useState<GuidedProgress>(NEW_GUIDED_PROGRESS);
+  /** A "Change" link on Preview led to one guided question; finishing it goes straight back. */
+  const [guidedBackToPreview, setGuidedBackToPreview] = useState(false);
   const [postedAs, setPostedAs] = useState<SellerType | null>(null);
   const [sellerTypeMissing, setSellerTypeMissing] = useState(false);
   /** Photos already stored on an earlier attempt of this same submit, by the picked file and the
@@ -514,6 +537,8 @@ export function PostAdWizard({
   const photoSectionRef = useRef<HTMLDivElement | null>(null);
   const [assistedSeller, setAssistedSeller] = useState<AssistedSeller>(EMPTY_ASSISTED_SELLER);
   const assistedMode = isAdmin && assistedSeller.enabled;
+  // docs/plans/post-ad-guided-conversation.md. Posting for someone else needs the seller panel, so it keeps the full form.
+  const guidedActive = formVariant === "guided" && !guided.fullForm && !assistedMode;
   // Held in state as well as taken as a prop: after a login at submit, the prop is still the
   // undefined this mounted with until router.refresh() lands, which is later than the resumed
   // upload needs it. Whichever arrives first wins.
@@ -552,7 +577,15 @@ export function PostAdWizard({
   // wrong guess. Cleared as soon as the seller types or picks an area themselves.
   const [areaAlternatives, setAreaAlternatives] = useState<string[]>([]);
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
-  const [description, setDescription] = useState("");
+  /** The description works like the title above: the seller's own text, or one written around what they said in the guided flow
+   * (`sellerNote`) until they change it. */
+  const [ownDescription, setOwnDescription] = useState("");
+  const [descriptionIsOwn, setDescriptionIsOwn] = useState(false);
+  const [sellerNote, setSellerNote] = useState("");
+  function setDescription(value: string) {
+    setOwnDescription(value);
+    setDescriptionIsOwn(value.trim() !== "");
+  }
   // AI "Generate" assist for title/description — see docs/plans/ai-listing-copy-assist.md.
   // `secondLanguageDescription`/`activeDescriptionLang` only matter once a second-language
   // version has actually been generated (Featured tier) — `description` itself is always the
@@ -699,6 +732,11 @@ export function PostAdWizard({
   const [draftFromThisTab] = useState(() => typeof window !== "undefined" && draftBelongsToThisTab());
   const presetRef = useRef({ category: presetCategory, transactionType: presetTransactionType, sellerType: profileSellerType });
 
+  function startingAttributes(next: ListingCategory, sellerType: SellerType | null) {
+    const defaults = { ...defaultAttributesFor(next, market.id), ...fromBrokerDefault(next, sellerType) };
+    return formVariant === "guided" ? withoutUnaskedDefaults(next, defaults, market.id) : defaults;
+  }
+
   /** Same state selectCategory/selectTransactionType would leave behind; an invalid pair (lease on
    * a plot) falls back to asking, as a hand-picked category would. */
   function applyPreset() {
@@ -714,7 +752,7 @@ export function PostAdWizard({
           ? postable[0]
           : null;
     setCategory(presetCategory);
-    setAttributes({ ...defaultAttributesFor(presetCategory, market.id), ...fromBrokerDefault(presetCategory, preset.sellerType) });
+    setAttributes(startingAttributes(presetCategory, preset.sellerType));
     featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(null);
     setTransactionType(presetType);
@@ -739,7 +777,12 @@ export function PostAdWizard({
     setAreaId(draft.areaId);
     setPin(draft.pin);
     setDescription(draft.description);
-    setAttributes(draft.attributes);
+    setSellerNote(draft.sellerNote ?? "");
+    // A draft begun on a form carries the counters' untouched zeros, which the guided flow would take for answers.
+    setAttributes(
+      formVariant === "guided" && !draft.guided ? withoutUnaskedDefaults(draft.category, draft.attributes, market.id) : draft.attributes,
+    );
+    setGuided({ ...NEW_GUIDED_PROGRESS, ...draft.guided });
     // Whatever the draft held, Featured starts selected again each time Preview opens (see the effect below).
     featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
@@ -890,15 +933,32 @@ export function PostAdWizard({
     applyPreset();
   }
 
+  // The page starts on the city being browsed. The guided ad fills in as it is answered, so it names no city before the pin gives one.
+  const adCityName = guidedActive && !pin ? "" : (cities.find((c) => c.id === cityId)?.name ?? "");
   const suggestedTitle = suggestListingTitle({
     category,
     transactionType,
     attributes,
     area: areaQuery,
-    city: cities.find((c) => c.id === cityId)?.name ?? "",
+    city: adCityName,
     marketId: market.id,
   });
   const title = titleIsOwn ? ownTitle : (suggestedTitle ?? "");
+  const suggestedDescription = suggestListingDescription({
+    note: sellerNote,
+    category,
+    transactionType,
+    attributes,
+    area: areaQuery,
+    city: adCityName,
+    marketId: market.id,
+  })?.slice(0, DESCRIPTION_MAX_LENGTH);
+  const description = descriptionIsOwn ? ownDescription : (suggestedDescription ?? "");
+  /** Typed, even when emptied: clearing the box to write something new must not bring the suggestion back. */
+  function typeDescription(value: string) {
+    setOwnDescription(value.slice(0, DESCRIPTION_MAX_LENGTH));
+    setDescriptionIsOwn(true);
+  }
 
   // Off while posting for someone else: one seller's ad must never come back as the admin's own
   // next post.
@@ -921,7 +981,10 @@ export function PostAdWizard({
         areaQuery,
         areaId,
         pin,
-        description,
+        // Like the title: one written from the seller's note is written again when the draft comes back.
+        description: descriptionIsOwn ? ownDescription : "",
+        sellerNote,
+        guided: formVariant === "guided" ? guided : undefined,
         attributes,
         selectedBoostPlan,
         postedAs,
@@ -943,7 +1006,11 @@ export function PostAdWizard({
     areaQuery,
     areaId,
     pin,
-    description,
+    ownDescription,
+    descriptionIsOwn,
+    sellerNote,
+    guided,
+    formVariant,
     attributes,
     selectedBoostPlan,
     assistedMode,
@@ -981,6 +1048,8 @@ export function PostAdWizard({
     setAreaId(null);
     setPin(null);
     setDescription("");
+    setSellerNote("");
+    setGuided(NEW_GUIDED_PROGRESS);
     setAttributes({});
     featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(null);
@@ -1005,6 +1074,8 @@ export function PostAdWizard({
    * tree without a remount or reload.
    */
   const reviewHistoryEntryRef = useRef(false);
+  /** The next popstate is our own `history.back()` (a Change link, or Back after the fee-only message had its say), not the seller leaving. */
+  const ownBackRef = useRef(false);
   const stepRef = useRef(step);
   const pendingRef = useRef(pending);
   useEffect(() => {
@@ -1025,6 +1096,8 @@ export function PostAdWizard({
     function onPopState(event: PopStateEvent) {
       if (!reviewHistoryEntryRef.current || event.state?.postAdReview) return;
       reviewHistoryEntryRef.current = false;
+      const ownBack = ownBackRef.current;
+      ownBackRef.current = false;
       if (stepRef.current !== "review") {
         // Left the preview without popping it (posted, or started over): this entry now only
         // duplicates `/post`, so continue to where Back would have gone without it.
@@ -1033,7 +1106,7 @@ export function PostAdWizard({
         // Mid-upload: stay on the preview, where the progress and any error are shown.
         window.history.pushState({ postAdReview: true }, "");
         reviewHistoryEntryRef.current = true;
-      } else if (feeOnlyNudgeRef.current("back")) {
+      } else if (!ownBack && feeOnlyNudgeRef.current("back")) {
         // Featured was just taken off and the fee-only message is up: stay on the preview, history entry restored.
         window.history.pushState({ postAdReview: true }, "");
         reviewHistoryEntryRef.current = true;
@@ -1048,7 +1121,15 @@ export function PostAdWizard({
   /** Where to land on Details after an Edit link on Preview, read once Details is showing. */
   const editTargetRef = useRef<PreviewEditTarget | null>(null);
   function editFromPreview(target: PreviewEditTarget) {
-    editTargetRef.current = target;
+    if (guidedActive) {
+      setGuidedBackToPreview(target !== "details");
+      setGuided((prev) => ({
+        ...prev,
+        current: target === "details" ? GUIDED_SUMMARY : target === "title" || target === "description" ? "copy" : target,
+      }));
+    } else {
+      editTargetRef.current = target;
+    }
     backToDetails();
   }
   useEffect(() => {
@@ -1066,6 +1147,12 @@ export function PostAdWizard({
     return () => window.clearTimeout(timer);
   }, [step]);
 
+  /** Publishing was refused over the photos: back to where they can be changed. */
+  function backToPhotos() {
+    if (guidedActive) editFromPreview("photos");
+    else backToDetails();
+  }
+
   /** The ← Back button on Preview: the fee-only message first, once, when Featured is in the total. */
   function backFromPreview() {
     if (feeOnlyNudgeRef.current("back")) return;
@@ -1076,6 +1163,7 @@ export function PostAdWizard({
     setError(null);
     setSellerTypeMissing(false);
     if (reviewHistoryEntryRef.current && window.history.state?.postAdReview) {
+      ownBackRef.current = true;
       window.history.back();
     } else {
       setStep("details");
@@ -1167,7 +1255,10 @@ export function PostAdWizard({
   // A skip lasts only for the visit to Preview: each time the seller arrives on it, Featured is selected again.
   const lastStepRef = useRef<Step>(step);
   useEffect(() => {
-    if (step === "review" && lastStepRef.current !== "review") featuredChoiceMadeRef.current = false;
+    if (step === "review" && lastStepRef.current !== "review") {
+      featuredChoiceMadeRef.current = false;
+      setGuidedBackToPreview(false);
+    }
     lastStepRef.current = step;
     if (!previewBoostDisplay || selectedBoostPlan) return;
     if (featuredChoiceMadeRef.current && previewBoostDisplay.allowSkippingBoost !== false) return;
@@ -1440,8 +1531,14 @@ export function PostAdWizard({
   function selectCategory(next: ListingCategory) {
     userStartedRef.current = true;
     discardOfferedDraft();
+    // Guided: "change" beside what you are posting leads here, and picking the same thing again must not throw the answers away.
+    if (formVariant === "guided" && next === category && transactionType) {
+      setStep("details");
+      return;
+    }
     setCategory(next);
-    setAttributes({ ...defaultAttributesFor(next, market.id), ...fromBrokerDefault(next, profileSellerType) });
+    setAttributes(startingAttributes(next, profileSellerType));
+    setGuided((prev) => ({ ...NEW_GUIDED_PROGRESS, fullForm: prev.fullForm }));
     // A category swap can invalidate "price per unit" (the new category might have no area field
     // at all, or a different one) — reset to the plain default rather than risk submitting a
     // priceUnit that no longer matches anything.
@@ -1466,6 +1563,11 @@ export function PostAdWizard({
   }
 
   function selectTransactionType(next: TransactionType) {
+    if (formVariant === "guided" && transactionType && next !== transactionType) {
+      // A month's rent is not a sale price: ask again.
+      setPrice("");
+      setGuided((prev) => ({ ...NEW_GUIDED_PROGRESS, fullForm: prev.fullForm }));
+    }
     setTransactionType(next);
     setPriceQualifier(
       category
@@ -1939,7 +2041,8 @@ export function PostAdWizard({
     marketId: market.id,
   });
   // The AI copy helper writes the title and description, so only the other problems stop it.
-  const firstOtherIssue = issues.find((issue) => issue.group === "other") ?? null;
+  // In the guided flow photos can be put off until after the text, and the writer does not look at them.
+  const firstOtherIssue = issues.find((issue) => issue.group === "other" && !(guidedActive && issue.target === "photos")) ?? null;
   const otherFieldsIssue: { text: string; missing: boolean } | null = firstOtherIssue
     ? { text: firstOtherIssue.text, missing: firstOtherIssue.missing }
     : null;
@@ -2010,7 +2113,7 @@ export function PostAdWizard({
   }
   // Redesigned form only: how each required field is drawn (a soft red border while empty, solid red once its problem is on screen, green once
   // filled). The same list that drives the "N left" chip says which fields are unfilled. See requiredFieldState.ts.
-  const showRequiredBorders = formVariant === "v2";
+  const showRequiredBorders = newLook;
   const requiredKeys =
     showRequiredBorders && category && transactionType
       ? categoryFieldsFor(category, market.id).filter((f) => f.required && fieldIsVisible(f, transactionType, attributes, market.id)).map((f) => f.key)
@@ -2122,7 +2225,8 @@ export function PostAdWizard({
     if (event.type === "focus" && isTextEntry(event.target)) setTypingInDetails(true);
     const holder = (event.target as HTMLElement).closest<HTMLElement>('[id^="post-field-"]');
     const target = holder ? holder.id.slice("post-field-".length) : null;
-    if (target) lastTouchedRef.current = target;
+    // Guided: the question on screen instead (set by onQuestion), so `details_exit` says which one people leave at.
+    if (target && !guidedActive) lastTouchedRef.current = target;
     if (!firstTouchSentRef.current) {
       firstTouchSentRef.current = true;
       reportPostFieldEvent("first_touch", {
@@ -2189,7 +2293,7 @@ export function PostAdWizard({
     // fetch, no rate-limit hit.
     if (!opts?.listingId) {
       if (
-        ((titleIsOwn && ownTitle.trim()) || description.trim()) &&
+        ((titleIsOwn && ownTitle.trim()) || (descriptionIsOwn && ownDescription.trim())) &&
         !window.confirm("Replace your current Title and Description with AI-generated versions?")
       ) {
         return;
@@ -2238,6 +2342,7 @@ export function PostAdWizard({
             lat: pin?.lat,
             lng: pin?.lng,
             language: generationLanguage || undefined,
+            sellerNote: sellerNote.trim() || undefined,
           },
     );
     if (!opts?.listingId) {
@@ -2386,7 +2491,7 @@ export function PostAdWizard({
     // the visitor back to Details with something to actually do about it, instead of a repeatable
     // server error, is what turned one real session into four identical failures over 40 minutes.
     if (photos.length < MIN_PHOTOS) {
-      backToDetails();
+      backToPhotos();
       setPhotoNotice({
         kind: "file",
         text: `Add at least ${MIN_PHOTOS} photos before posting — only ${photos.length} ${photos.length === 1 ? "is" : "are"} ready.`,
@@ -2618,7 +2723,7 @@ export function PostAdWizard({
         setSavedAtPreview(true);
       } else if (saved.duplicatePhotoNos?.length) {
         setDuplicatePhotoNos(saved.duplicatePhotoNos);
-        backToDetails();
+        backToPhotos();
         setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
       } else if (saved.slotCap) {
         setSlotCap(saved.slotCap);
@@ -2662,7 +2767,7 @@ export function PostAdWizard({
       // leaving the error here would be a dead end that only fails the same way again.
       if (result.duplicatePhotoNos?.length) {
         setDuplicatePhotoNos(result.duplicatePhotoNos);
-        backToDetails();
+        backToPhotos();
         setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
         return;
       }
@@ -2715,6 +2820,408 @@ export function PostAdWizard({
     // Once per arrival on Preview, with that render's values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, token]);
+
+  /** "Use details from your last ad?", and what it filled in. */
+  function renderLastAdBlock() {
+    return (
+      <>
+        {lastAdPreview && lastAdPreview.copiedKeys.length > 0 && (
+          <div className="max-w-[720px] rounded-xl border border-border bg-surface-alt/60 px-4 py-3 flex flex-wrap items-center gap-3">
+            <p className="m-0 text-[13px] text-text flex-1 min-w-[220px]">
+              <span className="font-bold">Use details from your last ad?</span> We can fill in{" "}
+              {lastAdPreview.copiedKeys.length} {lastAdPreview.copiedKeys.length === 1 ? "answer" : "answers"} (furnishing,
+              amenities, preferences and how you let or sell). Size, price and photos stay yours to enter.
+            </p>
+            <button type="button" onClick={useLastAd} className={secondaryButtonClass}>
+              Fill them in
+            </button>
+          </div>
+        )}
+        {lastAdCopied && lastAdCopied.length > 0 && (
+          <p className="m-0 text-xs text-green max-w-[720px]" role="status">
+            Filled in from your last ad: {lastAdCopied.slice(0, 5).join(", ")}
+            {lastAdCopied.length > 5 ? ` and ${lastAdCopied.length - 5} more` : ""}. Check them and change anything that differs.
+          </p>
+        )}
+      </>
+    );
+  }
+
+  /** The map, and the city and area it resolved to. `bare` leaves out the heading: the guided flow asks in its own words. */
+  function renderLocationBlock(bare = false) {
+    return (
+      <>
+        <div id="post-field-location" className={`max-w-[720px] ${ringFor("location")}`}>
+          {!bare && (
+            <>
+              <RequiredLabel text={newLook ? "Where is the property?" : "Pin your exact location"} />
+              <p className="text-xs text-muted mt-0 mb-2">
+                {newLook
+                  ? "Search for its address, or use your current location if you are there now. City and area are set from the pin, and buyers see the map on your ad."
+                  : "Search an address or drag the pin to the property. City and area are set from the pin, and buyers see the map on your ad."}
+              </p>
+            </>
+          )}
+          <LocationMapPicker
+            variant={newLook ? "v2" : "v1"}
+            requiredState={stateOf("location")}
+            defaultCenter={
+              cities.find((c) => c.id === cityId) ??
+              cities[0] ?? { lat: 20.5937, lng: 78.9629 }
+            }
+            initialPin={pin}
+            onPinChange={onPinChange}
+            onPinMethod={onPinMethod}
+            hidePinUntilPlaced
+          />
+          {pinLookupNote && (
+            <p className="text-xs text-muted mt-1.5">{pinLookupNote}</p>
+          )}
+          {fieldMessage("location")}
+        </div>
+
+        {pin && (
+          <div className="max-w-[720px]">
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <div className="text-xs text-muted mb-1">City</div>
+                <div className="text-sm text-text font-bold">
+                  {pinNoCity ? "Choose the nearest city below" : cities.find((c) => c.id === cityId)?.name ?? "…"}
+                </div>
+              </div>
+              <div className="flex-1">
+                <div className="text-xs text-muted mb-1">Area / locality</div>
+                <div className="text-sm text-text font-bold">
+                  {pinLookingUp ? "Looking up…" : areaQuery.trim() || "Move the pin a little"}
+                </div>
+              </div>
+            </div>
+            {areaAlternatives.length > 0 && (
+              <p className="text-xs text-muted mt-1.5 mb-0">
+                Not right? Use:{" "}
+                {areaAlternatives.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => {
+                      setAreaQuery(name);
+                      setAreaId(null);
+                    }}
+                    className="mr-2 underline bg-transparent border-0 p-0 cursor-pointer text-xs text-muted"
+                  >
+                    {name}
+                  </button>
+                ))}
+              </p>
+            )}
+            {pinNoCity && (
+              <div className="mt-3 max-w-[320px]">
+                <SelectField required value={cityId} onChange={(e) => setCityId(e.target.value)}>
+                  <option value="">Select a city</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  function renderPriceBlock() {
+    if (!category || !transactionType) return null;
+    return (
+      <div id="post-field-price" className={`flex flex-col gap-3 ${ringFor("price")}`} onBlur={() => markTouched("price")}>
+        {priceUnitAreaField && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPriceMode("total")}
+              className={`text-[12.5px] font-bold px-3 py-1.5 rounded-md border ${priceMode === "total" ? "border-green bg-green/10 text-text" : "border-border text-muted"}`}
+            >
+              Total price
+            </button>
+            <button
+              type="button"
+              onClick={() => setPriceMode("perUnit")}
+              className={`text-[12.5px] font-bold px-3 py-1.5 rounded-md border ${priceMode === "perUnit" ? "border-green bg-green/10 text-text" : "border-border text-muted"}`}
+            >
+              Price per {areaUnitShortLabel(currentAreaUnit, 1)}
+            </button>
+          </div>
+        )}
+        <div className="flex gap-3">
+          <div className="flex-1" data-req={stateOf("price")}>
+            <RequiredLabel text={priceMode === "perUnit" ? `Price per ${areaUnitShortLabel(currentAreaUnit, 1)} (${market.currencySymbol})` : `Price (${market.currencySymbol})`} />
+            <input
+              type="number"
+              // Native constraints have to agree with `priceValid` above, or a browser
+              // that enforces them (native form submission) blocks a legitimate
+              // "Contact for price" pg/coworking post that the JS state already allows.
+              required={!priceOnRequestAllowed}
+              min={priceOnRequestAllowed ? 0 : 1}
+              max={priceMode === "perUnit" ? undefined : maxPriceFor(transactionType)}
+              inputMode="numeric"
+              value={price}
+              // clampPrice's own max (maxPriceFor(transactionType), a whole-price
+              // bound) is generous enough to never actually trigger for a realistic
+              // per-unit figure — safe to reuse as-is for both modes.
+              onChange={(e) => setPrice(clampPrice(e.target.value, transactionType))}
+              className={fieldClass}
+            />
+            <PriceWordsHint
+              value={price}
+              suffix={priceMode === "perUnit" ? ` per ${areaUnitShortLabel(currentAreaUnit, 1)}` : ""}
+            />
+            {pricedPerUnit && (
+              <PerUnitTotalHint total={totalPrice} area={priceArea > 0 ? formatArea(priceArea, currentAreaUnit, market.id) : null} />
+            )}
+            {showsAnnualRate(category, transactionType, market.id) && (
+              <AnnualRateInput
+                price={price}
+                area={Number(attributes.sqft)}
+                unit={(attributes.sqftUnit as AreaUnit | undefined) ?? "sqft"}
+                onMonthly={(monthly) => setPrice(clampPrice(monthly, transactionType))}
+              />
+            )}
+            {priceIssue && <p className="text-xs text-danger mt-1.5 m-0">{priceIssue}</p>}
+            {!priceIssue && fieldMessage("price")}
+          </div>
+          <div className="flex-1">
+            <RequiredLabel text="Price qualifier" />
+            <SelectField value={priceQualifier} onChange={(e) => setPriceQualifier(e.target.value)}>
+              {getPriceQualifierOptions(category, transactionType, market.id).map(
+                (opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ),
+              )}
+            </SelectField>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* Was a small gold pill above the fields it fills, easy to scan straight past (users
+            * kept missing it and writing the title/description by hand). Promoted to the same
+            * loud gold-callout treatment the "restored draft" banner above uses, with its own
+            * headline, so it reads as a real option instead of a stray button. Still one button
+            * for both fields (handleGenerateCopy always requests both for this no-listingId
+            * call) — "generate title, then separately remember to also generate description"
+            * is exactly the friction this whole control exists to remove. */
+  function renderAiWriterBlock() {
+    if (!aiWriterAvailable) return null;
+    return (
+      <div className="max-w-[720px] rounded-xl border-2 border-[color:var(--gold)] bg-[color:var(--gold)]/10 p-3.5 flex flex-col gap-2.5">
+        <div>
+          <div className="font-lora font-bold text-[15px] text-text">✨ Let AI write your title and description</div>
+          <p className="m-0 mt-0.5 text-[13px] text-text-soft">
+            {guidedActive ? "Generate" : "Fill in the details above, then generate"} a polished title and description from{" "}
+            {guidedActive ? "your answers and your own words" : "them"}
+            {market.indiaContent ? " — in English or your own language." : "."}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          {market.indiaContent && (
+            <>
+              <label className="text-[13px] font-bold text-text-soft shrink-0">Language:</label>
+              <SelectField
+                narrow
+                value={generationLanguage}
+                onChange={(e) => setGenerationLanguage(e.target.value as IndianLanguage | "")}
+              >
+                <option value="">English</option>
+                {INDIAN_LANGUAGES.map((lang) => (
+                  <option key={lang} value={lang}>
+                    {INDIAN_LANGUAGE_LABELS[lang]}
+                  </option>
+                ))}
+              </SelectField>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => void handleGenerateCopy("title")}
+            disabled={!canGenerateCopy || generatingTitle || generatingDescription}
+            title={canGenerateCopy ? undefined : "Fill in the required details above first"}
+            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-on-green bg-green border-0 rounded-lg px-4 py-2 cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            {generatingTitle || generatingDescription ? "Generating…" : "✨ AI Generate Title + Description"}
+          </button>
+        </div>
+        {aiUsage && (
+          <p
+            className={`text-xs m-0 ${
+              aiUsage.remaining <= 0 ? "text-danger font-bold" : aiUsage.remaining <= 2 ? "text-gold-ink" : "text-muted"
+            }`}
+          >
+            {aiUsage.remaining <= 0
+              ? "You've used today's AI-generate limit — try again tomorrow, or write it yourself."
+              : `${aiUsage.remaining} of ${aiUsage.limit} AI generations left today.`}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  function renderTitleBlock() {
+    return (
+      <div id="post-field-title" data-req={stateOf("title")} className={ringFor("title")} onBlur={() => markTouched("title")}>
+        <label className={labelClass}>
+          Title <RequiredPill done={!issues.some((i) => i.target === "title")} text={`Required: at least ${TITLE_MIN_LENGTH} characters`} />
+        </label>
+        {/* Counter sits beside the input — reads as attached to the text box it's counting.
+          * Counts up rather than down, so it reads as progress rather than a warning, and
+          * turns amber near the cap instead of only at it — a poster who has run out of room
+          * mid-sentence wants to know a few characters earlier. */}
+        <div className="flex items-center gap-2 max-w-[720px]">
+          <input
+            required
+            value={title}
+            maxLength={TITLE_MAX_LENGTH}
+            onChange={(e) => {
+              // Typed, even when emptied: clearing the box to write a new title must not bring the suggestion back.
+              setOwnTitle(e.target.value.slice(0, TITLE_MAX_LENGTH));
+              setTitleIsOwn(true);
+            }}
+            className={`${fieldClass} flex-1`}
+          />
+          <span
+            className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-danger" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
+          >
+            {title.length}/{TITLE_MAX_LENGTH}
+          </span>
+        </div>
+        {!titleIsOwn && suggestedTitle && (
+          <p className="text-xs text-muted mt-1 mb-0">Written from your answers. Change it if you like.</p>
+        )}
+        {fieldMessage("title")}
+      </div>
+    );
+  }
+
+  function renderDescriptionBlock() {
+    return (
+      <div id="post-field-description" data-req={stateOf("description")} className={ringFor("description")} onBlur={() => markTouched("description")}>
+        <label className={labelClass}>
+          Description <RequiredPill done={!issues.some((i) => i.target === "description")} text={`Required: at least ${DESCRIPTION_MIN_LENGTH} characters`} />
+        </label>
+        <textarea
+          required
+          value={description}
+          onChange={(e) => typeDescription(e.target.value)}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          rows={5}
+          placeholder="Describe the place in your own words — the layout, what the neighbourhood is like, what's nearby, why someone would want to live here."
+          className={`${fieldClass} resize-y min-h-[120px] max-w-[720px]`}
+        />
+        <p className="text-xs text-muted mt-1">
+          At least {DESCRIPTION_MIN_LENGTH} characters — ads with a real description get more responses.
+        </p>
+        {aiGenerateError && <p className="text-xs text-danger mt-1">{aiGenerateError}</p>}
+        {fieldMessage("description")}
+      </div>
+    );
+  }
+
+  /** The ad as it will look, from what is filled in so far. */
+  function renderLiveCard() {
+    if (!category || !transactionType) return null;
+    return (
+      <ListingPreviewCard
+        photoUrls={photos.map((p) => p.previewUrl)}
+        category={category}
+        transactionType={transactionType}
+        title={title.trim() || "Your title appears here"}
+        building={guidedActive}
+        price={guidedActive && price === "" && guided.answered.includes("price") ? "0" : price}
+        priceUnit={priceMode === "perUnit" && priceUnitAreaField ? currentAreaUnit : undefined}
+        priceArea={priceArea}
+        priceQualifier={priceQualifier}
+        areaName={areaQuery}
+        cityName={cities.find((c) => c.id === cityId)?.name ?? ""}
+        attributes={attributes}
+      />
+    );
+  }
+
+  /** The answers to "Are you the owner or an agent?", for categories with no "Posted by" field, while the profile has no answer. */
+  function renderOwnerTypeButtons() {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["owner", "Owner"],
+            ["agent", "Agent / broker"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => {
+              setPostedAs(value);
+              setSellerTypeMissing(false);
+              setError(null);
+            }}
+            className={transactionButtonClass(postedAs === value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  /** The hand-off for someone who gives up on the form: the Contact form, which takes photos, and staff post it with
+   * admin-assisted posting (docs/plans/recover-sellers-who-leave-without-posting.md, 2b). Not for staff posting on
+   * someone's behalf already. */
+  function renderPostForMe() {
+    if (isAdmin) return null;
+    return (
+      <p className="m-0 max-w-[720px] text-right text-[12.5px] text-muted">
+        Stuck?{" "}
+        <Link
+          href={POST_FOR_ME_PATH}
+          target="_blank"
+          onClick={() => pushDataLayerEvent("post_for_me_clicked", { placement: "details" })}
+          className="text-green font-bold"
+        >
+          Let us post it for you
+        </Link>
+      </p>
+    );
+  }
+
+  /** The wizard's own answers in a few words, for the guided flow's lists. Category fields are worded by `questionAnswerText`. */
+  function guidedAnswers(): Record<string, string> {
+    const priced = Number(price) > 0;
+    const amount = priced ? formatMoney(market.id, Number(price)) : "Contact for price";
+    const qualifier =
+      category && transactionType
+        ? getPriceQualifierOptions(category, transactionType, market.id).find((o) => o.value === priceQualifier)?.label
+        : undefined;
+    const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+    return {
+      price:
+        priced && pricedPerUnit
+          ? `${amount} per ${areaUnitShortLabel(currentAreaUnit, 1)}`
+          : priced && qualifier
+            ? `${amount}, ${qualifier}`
+            : amount,
+      location: confirmPlace,
+      photos: videos.length > 0 ? `${count(photos.length, "photo")}, ${count(videos.length, "video")}` : count(photos.length, "photo"),
+      copy: title,
+      ...(askSellerType ? { poster: postedAs === "agent" ? "Agent" : "Owner" } : {}),
+    };
+  }
+
+  const categoryLabel = marketPostCategories(market.id).find((c) => c.value === category)?.label ?? "";
 
   const currentStepIndex = STEP_TRACKER_ORDER.indexOf(step);
 
@@ -2886,7 +3393,75 @@ export function PostAdWizard({
         </div>
       )}
 
-      {step === "details" && category && transactionType && (
+      {step === "details" && category && transactionType && guidedActive && (
+        <div
+          className="flex flex-col gap-4"
+          onFocusCapture={onDetailsFocus}
+          onBlurCapture={onDetailsBlur}
+          onPointerDownCapture={onDetailsFocus}
+        >
+          <GuidedPostFlow
+            category={category}
+            transactionType={transactionType}
+            subject={`${categoryLabel}, ${transactionType === "sell" ? "for sale" : transactionType === "lease" ? "for lease" : "for rent"}`}
+            attributes={attributes}
+            onAttributesChange={setAttributes}
+            issues={issues}
+            errors={attributeErrors}
+            otherMessages={shownMessages}
+            fieldNote={brokerageNote}
+            askSellerType={askSellerType}
+            priceEmpty={price === ""}
+            answers={guidedAnswers()}
+            progress={guided}
+            onProgressChange={setGuided}
+            backToPreview={guidedBackToPreview}
+            note={sellerNote}
+            onNoteChange={setSellerNote}
+            descriptionIsOwn={descriptionIsOwn}
+            onRewriteDescription={() => setDescription("")}
+            preparingMedia={preparingMedia}
+            blocks={{
+              lastAd: renderLastAdBlock(),
+              price: renderPriceBlock(),
+              location: renderLocationBlock(true),
+              photos: (
+                <>
+                  {renderPhotosBlock()}
+                  {renderVideoBlock()}
+                </>
+              ),
+              ownerType: <div id="post-field-owner_type">{renderOwnerTypeButtons()}</div>,
+              title: renderTitleBlock(),
+              description: renderDescriptionBlock(),
+              // It needs every other answer first, so it is offered once it can work.
+              aiWriter: canGenerateCopy ? renderAiWriterBlock() : null,
+              card: renderLiveCard(),
+            }}
+            savedLabel={
+              draftSavedAt === null
+                ? null
+                : `Saved on this device at ${new Date(draftSavedAt).toLocaleTimeString(market.locale, { hour: "numeric", minute: "2-digit" })}`
+            }
+            onTouched={(targets) => targets.forEach(markTouched)}
+            onQuestion={(id) => {
+              lastTouchedRef.current = id;
+            }}
+            onEvent={(event, detail) => reportPostFieldEvent(event, { ...detail, category })}
+            onChangeSubject={() => setStep("category")}
+            onUseFullForm={() => {
+              reportPostFieldEvent("switched_to_form", { field: guided.current, category, left: issues.length });
+              setGuided((prev) => ({ ...prev, fullForm: true }));
+              window.scrollTo(0, 0);
+            }}
+            onPreview={onPreviewTap}
+          />
+          {renderPostForMe()}
+          <PostExitPrompt enabled={!isAdmin && issues.length > 0} minPhotos={MIN_PHOTOS} guided />
+        </div>
+      )}
+
+      {step === "details" && category && transactionType && !guidedActive && (
         // Two columns from 1024px (most laptops), not only from 1280px: the live preview and checklist beside the form
         // (docs/plans/post-preview-confirmation-ux-plan.md, F).
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8 lg:items-start xl:grid-cols-[minmax(0,820px)_340px] xl:gap-10">
@@ -2948,99 +3523,22 @@ export function PostAdWizard({
               {new Date(draftSavedAt).toLocaleTimeString(market.locale, { hour: "numeric", minute: "2-digit" })}
             </p>
           )}
-          {lastAdPreview && lastAdPreview.copiedKeys.length > 0 && (
-            <div className="max-w-[720px] rounded-xl border border-border bg-surface-alt/60 px-4 py-3 flex flex-wrap items-center gap-3">
-              <p className="m-0 text-[13px] text-text flex-1 min-w-[220px]">
-                <span className="font-bold">Use details from your last ad?</span> We can fill in{" "}
-                {lastAdPreview.copiedKeys.length} {lastAdPreview.copiedKeys.length === 1 ? "answer" : "answers"} (furnishing,
-                amenities, preferences and how you let or sell). Size, price and photos stay yours to enter.
-              </p>
-              <button type="button" onClick={useLastAd} className={secondaryButtonClass}>
-                Fill them in
-              </button>
-            </div>
+          {formVariant === "guided" && !assistedMode && (
+            <button
+              type="button"
+              onClick={() => {
+                setGuided((prev) => ({ ...prev, fullForm: false, current: null }));
+                window.scrollTo(0, 0);
+              }}
+              className="self-start min-h-[44px] sm:min-h-0 bg-transparent border-0 p-0 text-[13px] text-green font-bold underline cursor-pointer"
+            >
+              Answer one question at a time instead
+            </button>
           )}
-          {lastAdCopied && lastAdCopied.length > 0 && (
-            <p className="m-0 text-xs text-green max-w-[720px]" role="status">
-              Filled in from your last ad: {lastAdCopied.slice(0, 5).join(", ")}
-              {lastAdCopied.length > 5 ? ` and ${lastAdCopied.length - 5} more` : ""}. Check them and change anything that differs.
-            </p>
-          )}
-          <div id="post-field-location" className={`max-w-[720px] ${ringFor("location")}`}>
-            <RequiredLabel text={formVariant === "v2" ? "Where is the property?" : "Pin your exact location"} />
-            <p className="text-xs text-muted mt-0 mb-2">
-              {formVariant === "v2"
-                ? "Search for its address, or use your current location if you are there now. City and area are set from the pin, and buyers see the map on your ad."
-                : "Search an address or drag the pin to the property. City and area are set from the pin, and buyers see the map on your ad."}
-            </p>
-            <LocationMapPicker
-              variant={formVariant}
-              requiredState={stateOf("location")}
-              defaultCenter={
-                cities.find((c) => c.id === cityId) ??
-                cities[0] ?? { lat: 20.5937, lng: 78.9629 }
-              }
-              initialPin={pin}
-              onPinChange={onPinChange}
-              onPinMethod={onPinMethod}
-              hidePinUntilPlaced
-            />
-            {pinLookupNote && (
-              <p className="text-xs text-muted mt-1.5">{pinLookupNote}</p>
-            )}
-            {fieldMessage("location")}
-          </div>
+          {renderLastAdBlock()}
+          {renderLocationBlock()}
 
-          {pin && (
-            <div className="max-w-[720px]">
-              <div className="flex gap-3">
-                <div className="flex-1">
-                  <div className="text-xs text-muted mb-1">City</div>
-                  <div className="text-sm text-text font-bold">
-                    {pinNoCity ? "Choose the nearest city below" : cities.find((c) => c.id === cityId)?.name ?? "…"}
-                  </div>
-                </div>
-                <div className="flex-1">
-                  <div className="text-xs text-muted mb-1">Area / locality</div>
-                  <div className="text-sm text-text font-bold">
-                    {pinLookingUp ? "Looking up…" : areaQuery.trim() || "Move the pin a little"}
-                  </div>
-                </div>
-              </div>
-              {areaAlternatives.length > 0 && (
-                <p className="text-xs text-muted mt-1.5 mb-0">
-                  Not right? Use:{" "}
-                  {areaAlternatives.map((name) => (
-                    <button
-                      key={name}
-                      type="button"
-                      onClick={() => {
-                        setAreaQuery(name);
-                        setAreaId(null);
-                      }}
-                      className="mr-2 underline bg-transparent border-0 p-0 cursor-pointer text-xs text-muted"
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </p>
-              )}
-              {pinNoCity && (
-                <div className="mt-3 max-w-[320px]">
-                  <SelectField required value={cityId} onChange={(e) => setCityId(e.target.value)}>
-                    <option value="">Select a city</option>
-                    {cities.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </SelectField>
-                </div>
-              )}
-            </div>
-          )}
-
-          {formVariant === "v2" ? (
+          {newLook ? (
             <div className="max-w-[720px] rounded-xl border border-border bg-surface-alt/40 p-4 flex flex-col gap-4">
               <div>
                 <div className="font-lora font-bold text-[16px] text-text">Show your property</div>
@@ -3071,76 +3569,7 @@ export function PostAdWizard({
               schoolLocation={pin}
               sectionExtras={{
                 pricing: (
-                  <div id="post-field-price" className={`flex flex-col gap-3 ${ringFor("price")}`} onBlur={() => markTouched("price")}>
-                    {priceUnitAreaField && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPriceMode("total")}
-                          className={`text-[12.5px] font-bold px-3 py-1.5 rounded-md border ${priceMode === "total" ? "border-green bg-green/10 text-text" : "border-border text-muted"}`}
-                        >
-                          Total price
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPriceMode("perUnit")}
-                          className={`text-[12.5px] font-bold px-3 py-1.5 rounded-md border ${priceMode === "perUnit" ? "border-green bg-green/10 text-text" : "border-border text-muted"}`}
-                        >
-                          Price per {areaUnitShortLabel(currentAreaUnit, 1)}
-                        </button>
-                      </div>
-                    )}
-                    <div className="flex gap-3">
-                      <div className="flex-1" data-req={stateOf("price")}>
-                        <RequiredLabel text={priceMode === "perUnit" ? `Price per ${areaUnitShortLabel(currentAreaUnit, 1)} (${market.currencySymbol})` : `Price (${market.currencySymbol})`} />
-                        <input
-                          type="number"
-                          // Native constraints have to agree with `priceValid` above, or a browser
-                          // that enforces them (native form submission) blocks a legitimate
-                          // "Contact for price" pg/coworking post that the JS state already allows.
-                          required={!priceOnRequestAllowed}
-                          min={priceOnRequestAllowed ? 0 : 1}
-                          max={priceMode === "perUnit" ? undefined : maxPriceFor(transactionType)}
-                          inputMode="numeric"
-                          value={price}
-                          // clampPrice's own max (maxPriceFor(transactionType), a whole-price
-                          // bound) is generous enough to never actually trigger for a realistic
-                          // per-unit figure — safe to reuse as-is for both modes.
-                          onChange={(e) => setPrice(clampPrice(e.target.value, transactionType))}
-                          className={fieldClass}
-                        />
-                        <PriceWordsHint
-                          value={price}
-                          suffix={priceMode === "perUnit" ? ` per ${areaUnitShortLabel(currentAreaUnit, 1)}` : ""}
-                        />
-                        {pricedPerUnit && (
-                          <PerUnitTotalHint total={totalPrice} area={priceArea > 0 ? formatArea(priceArea, currentAreaUnit, market.id) : null} />
-                        )}
-                        {showsAnnualRate(category, transactionType, market.id) && (
-                          <AnnualRateInput
-                            price={price}
-                            area={Number(attributes.sqft)}
-                            unit={(attributes.sqftUnit as AreaUnit | undefined) ?? "sqft"}
-                            onMonthly={(monthly) => setPrice(clampPrice(monthly, transactionType))}
-                          />
-                        )}
-                        {priceIssue && <p className="text-xs text-danger mt-1.5 m-0">{priceIssue}</p>}
-                        {!priceIssue && fieldMessage("price")}
-                      </div>
-                      <div className="flex-1">
-                        <RequiredLabel text="Price qualifier" />
-                        <SelectField value={priceQualifier} onChange={(e) => setPriceQualifier(e.target.value)}>
-                          {getPriceQualifierOptions(category, transactionType, market.id).map(
-                            (opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ),
-                          )}
-                        </SelectField>
-                      </div>
-                    </div>
-                  </div>
+                  renderPriceBlock()
                 ),
               }}
             />
@@ -3148,115 +3577,11 @@ export function PostAdWizard({
 
           {formVariant === "v1" && renderVideoBlock()}
 
-          {/* Was a small gold pill above the fields it fills, easy to scan straight past (users
-            * kept missing it and writing the title/description by hand). Promoted to the same
-            * loud gold-callout treatment the "restored draft" banner above uses, with its own
-            * headline, so it reads as a real option instead of a stray button. Still one button
-            * for both fields (handleGenerateCopy always requests both for this no-listingId
-            * call) — "generate title, then separately remember to also generate description"
-            * is exactly the friction this whole control exists to remove. */}
-          {aiWriterAvailable && (
-            <div className="max-w-[720px] rounded-xl border-2 border-[color:var(--gold)] bg-[color:var(--gold)]/10 p-3.5 flex flex-col gap-2.5">
-              <div>
-                <div className="font-lora font-bold text-[15px] text-text">✨ Let AI write your title and description</div>
-                <p className="m-0 mt-0.5 text-[13px] text-text-soft">
-                  Fill in the details above, then generate a polished title and description from them
-                  {market.indiaContent ? " — in English or your own language." : "."}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {market.indiaContent && (
-                  <>
-                    <label className="text-[13px] font-bold text-text-soft shrink-0">Language:</label>
-                    <SelectField
-                      narrow
-                      value={generationLanguage}
-                      onChange={(e) => setGenerationLanguage(e.target.value as IndianLanguage | "")}
-                    >
-                      <option value="">English</option>
-                      {INDIAN_LANGUAGES.map((lang) => (
-                        <option key={lang} value={lang}>
-                          {INDIAN_LANGUAGE_LABELS[lang]}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => void handleGenerateCopy("title")}
-                  disabled={!canGenerateCopy || generatingTitle || generatingDescription}
-                  title={canGenerateCopy ? undefined : "Fill in the required details above first"}
-                  className="inline-flex items-center gap-1.5 text-[14px] font-bold text-on-green bg-green border-0 rounded-lg px-4 py-2 cursor-pointer disabled:opacity-50 shrink-0"
-                >
-                  {generatingTitle || generatingDescription ? "Generating…" : "✨ AI Generate Title + Description"}
-                </button>
-              </div>
-              {aiUsage && (
-                <p
-                  className={`text-xs m-0 ${
-                    aiUsage.remaining <= 0 ? "text-danger font-bold" : aiUsage.remaining <= 2 ? "text-gold-ink" : "text-muted"
-                  }`}
-                >
-                  {aiUsage.remaining <= 0
-                    ? "You've used today's AI-generate limit — try again tomorrow, or write it yourself."
-                    : `${aiUsage.remaining} of ${aiUsage.limit} AI generations left today.`}
-                </p>
-              )}
-            </div>
-          )}
+          {renderAiWriterBlock()}
 
-          <div id="post-field-title" data-req={stateOf("title")} className={ringFor("title")} onBlur={() => markTouched("title")}>
-            <label className={labelClass}>
-              Title <RequiredPill done={!issues.some((i) => i.target === "title")} text={`Required: at least ${TITLE_MIN_LENGTH} characters`} />
-            </label>
-            {/* Counter sits beside the input — reads as attached to the text box it's counting.
-              * Counts up rather than down, so it reads as progress rather than a warning, and
-              * turns amber near the cap instead of only at it — a poster who has run out of room
-              * mid-sentence wants to know a few characters earlier. */}
-            <div className="flex items-center gap-2 max-w-[720px]">
-              <input
-                required
-                value={title}
-                maxLength={TITLE_MAX_LENGTH}
-                onChange={(e) => {
-                  // Typed, even when emptied: clearing the box to write a new title must not bring the suggestion back.
-                  setOwnTitle(e.target.value.slice(0, TITLE_MAX_LENGTH));
-                  setTitleIsOwn(true);
-                }}
-                className={`${fieldClass} flex-1`}
-              />
-              <span
-                className={`text-xs tabular-nums shrink-0 ${title.length >= TITLE_MAX_LENGTH ? "text-danger" : title.length > TITLE_MAX_LENGTH - 20 ? "text-gold" : "text-muted"}`}
-              >
-                {title.length}/{TITLE_MAX_LENGTH}
-              </span>
-            </div>
-            {!titleIsOwn && suggestedTitle && (
-              <p className="text-xs text-muted mt-1 mb-0">Written from your answers. Change it if you like.</p>
-            )}
-            {fieldMessage("title")}
-          </div>
+          {renderTitleBlock()}
 
-          <div id="post-field-description" data-req={stateOf("description")} className={ringFor("description")} onBlur={() => markTouched("description")}>
-            <label className={labelClass}>
-              Description <RequiredPill done={!issues.some((i) => i.target === "description")} text={`Required: at least ${DESCRIPTION_MIN_LENGTH} characters`} />
-            </label>
-            <textarea
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value.slice(0, DESCRIPTION_MAX_LENGTH))}
-              maxLength={DESCRIPTION_MAX_LENGTH}
-              rows={5}
-              placeholder="Describe the place in your own words — the layout, what the neighbourhood is like, what's nearby, why someone would want to live here."
-              className={`${fieldClass} resize-y min-h-[120px] max-w-[720px]`}
-            />
-            <p className="text-xs text-muted mt-1">
-              At least {DESCRIPTION_MIN_LENGTH} characters — ads with a real description get more responses.
-            </p>
-            {aiGenerateError && <p className="text-xs text-danger mt-1">{aiGenerateError}</p>}
-            {fieldMessage("description")}
-          </div>
+          {renderDescriptionBlock()}
 
           {/* Asked here, before Preview, not on the preview itself: there it sat under the ad card
             * and sellers kept tapping Post ad straight into "Tap Owner or Agent". */}
@@ -3269,27 +3594,7 @@ export function PostAdWizard({
               }`}
             >
               <RequiredLabel text="Are you the owner or an agent?" />
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    ["owner", "Owner"],
-                    ["agent", "Agent / broker"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => {
-                      setPostedAs(value);
-                      setSellerTypeMissing(false);
-                      setError(null);
-                    }}
-                    className={transactionButtonClass(postedAs === value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {renderOwnerTypeButtons()}
               <span className="text-[12px] text-muted">
                 Shown on your ads so buyers know who they&rsquo;re talking to. You can change it in
                 your profile.
@@ -3329,22 +3634,7 @@ export function PostAdWizard({
               {issues.length > 1 ? ` (and ${issues.length - 1} more)` : ""}
             </p>
           )}
-          {/* The hand-off for someone who gives up on the form: the Contact form, which takes photos, and staff post it with
-            * admin-assisted posting (docs/plans/recover-sellers-who-leave-without-posting.md, 2b). Not for staff posting on
-            * someone's behalf already. */}
-          {!isAdmin && (
-            <p className="m-0 max-w-[720px] text-right text-[12.5px] text-muted">
-              Stuck?{" "}
-              <Link
-                href={POST_FOR_ME_PATH}
-                target="_blank"
-                onClick={() => pushDataLayerEvent("post_for_me_clicked", { placement: "details" })}
-                className="text-green font-bold"
-              >
-                Let us post it for you
-              </Link>
-            </p>
-          )}
+          {renderPostForMe()}
           <PostExitPrompt enabled={!isAdmin && issues.length > 0} minPhotos={MIN_PHOTOS} />
         </div>
         <aside
@@ -3353,19 +3643,7 @@ export function PostAdWizard({
         >
           <div>
             <p className="m-0 mb-2 text-[13px] font-bold text-muted">How your ad will look</p>
-            <ListingPreviewCard
-              photoUrls={photos.map((p) => p.previewUrl)}
-              category={category}
-              transactionType={transactionType}
-              title={title.trim() || "Your title appears here"}
-              price={price}
-              priceUnit={priceMode === "perUnit" && priceUnitAreaField ? currentAreaUnit : undefined}
-              priceArea={priceArea}
-              priceQualifier={priceQualifier}
-              areaName={areaQuery}
-              cityName={cities.find((c) => c.id === cityId)?.name ?? ""}
-              attributes={attributes}
-            />
+            {renderLiveCard()}
           </div>
           <div className="rounded-xl border border-border bg-surface p-4">
             <p className="m-0 mb-2 text-[13px] font-bold text-text">
@@ -3839,7 +4117,7 @@ export function PostAdWizard({
                   )}
                   <textarea
                     value={description}
-                    onChange={(e) => setDescription(e.target.value.slice(0, DESCRIPTION_MAX_LENGTH))}
+                    onChange={(e) => typeDescription(e.target.value)}
                     rows={5}
                     className={`${fieldClass} resize-y min-h-[100px]`}
                   />
