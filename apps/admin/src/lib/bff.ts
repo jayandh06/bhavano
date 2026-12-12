@@ -1,3 +1,4 @@
+import type { BulkPublishCheckDto, BulkPublishInput } from "@bhavano/types/bulkPublish";
 import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
 import type { LoginSettingsDto, MoveToMobileAudienceDto, MoveToMobileSendResultDto } from "@bhavano/types/loginSettings";
 import type { OwnerAlertSettingsDto } from "@bhavano/types/ownerAlerts";
@@ -405,6 +406,20 @@ export function approveListing(accessToken: string, id: string): Promise<Listing
 /** Admin override: publish a `pending_checkout` listing without Razorpay confirmation. */
 export function forcePublishListing(accessToken: string, id: string): Promise<ListingDetailDto> {
   return authedBffFetch(accessToken, `/admin/listings/${id}/force-publish`, { method: "POST" });
+}
+
+/** What publishing the selected unpaid ads would do. Changes nothing. */
+export function checkBulkPublish(accessToken: string, listingIds: string[]): Promise<BulkPublishCheckDto> {
+  return authedBffFetch(accessToken, "/admin/listings/bulk-publish/check", {
+    method: "POST",
+    body: JSON.stringify({ listingIds }),
+    cache: "no-store",
+  });
+}
+
+/** Puts the selected unpaid ads live without payment — see BFF AdminService.bulkPublish. */
+export function bulkPublishListings(accessToken: string, input: BulkPublishInput): Promise<SendPostedNotificationResponseDto> {
+  return authedBffFetch(accessToken, "/admin/listings/bulk-publish", { method: "POST", body: JSON.stringify(input) });
 }
 
 /** Permanent hard-delete with full R2 + DB cleanup — see BFF ListingsService.deleteCompletely. */

@@ -3231,6 +3231,19 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
     expect(recordPageView).not.toHaveBeenCalled();
   });
 
+  it('posts to the Facebook Page unless told not to, and says whether it put the ad live', async () => {
+    const usual = makeService();
+    expect(await usual.service.completePendingPublish('listing1', undefined, 'staff')).toBe(true);
+    expect(usual.notificationsService.publishToFacebookPage).toHaveBeenCalledTimes(1);
+
+    const large = makeService();
+    expect(await large.service.completePendingPublish('listing1', undefined, 'staff', { skipFacebook: true })).toBe(true);
+    expect(large.notificationsService.publishToFacebookPage).not.toHaveBeenCalled();
+
+    const alreadyLive = makeService({ publishState: 'live' });
+    expect(await alreadyLive.service.completePendingPublish('listing1')).toBe(false);
+  });
+
   it('flips a scheduled ad live and clears its publishAt', async () => {
     const { service, updateMany } = makeService({ publishState: 'scheduled' });
 
@@ -3246,7 +3259,7 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
     it('publishes each scheduled ad whose time has come, and only those', async () => {
       const { service, findMany } = makeService({ publishState: 'scheduled' });
       findMany.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
-      const publish = jest.spyOn(service, 'completePendingPublish').mockResolvedValue(undefined);
+      const publish = jest.spyOn(service, 'completePendingPublish').mockResolvedValue(true);
       const now = new Date('2026-10-22T10:00:00Z');
 
       const published = await service.publishDueScheduled(now);
@@ -3264,7 +3277,7 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
       const publish = jest
         .spyOn(service, 'completePendingPublish')
         .mockRejectedValueOnce(new Error('boom'))
-        .mockResolvedValueOnce(undefined);
+        .mockResolvedValueOnce(true);
 
       expect(await service.publishDueScheduled()).toBe(1);
       expect(publish).toHaveBeenCalledTimes(2);

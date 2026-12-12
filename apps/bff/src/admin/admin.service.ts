@@ -56,6 +56,10 @@ import {
   type BoostPriceSettings,
 } from '@bhavano/types/boostPricing';
 import { ACTIVE_PROMO_CODE, promoPriceFor } from '@bhavano/types/promoCode';
+import { platformFeeFor } from '@bhavano/types/platformFeePricing';
+import { RECENT_CHECKOUT_MINUTES, summarizeBulkPublish, type BulkPublishCheckDto } from '@bhavano/types/bulkPublish';
+import { holdsForPayment } from '../listings/holds-for-payment';
+import { bulkPublishEligibility } from './bulk-publish-rules';
 import { ListingsService } from '../listings/listings.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -632,32 +636,135 @@ export class AdminService {
   }
 
   /** Waives the publish-checkout gate — support cases where payment was settled offline, fee
-   * waived, or Razorpay never confirmed. Never silent: a moderation-thread note records who
-   * overrode. Idempotent when already live. */
+   * waived, or Razorpay never confirmed. Never silent: a moderation-thread note and the ad's edit
+   * history record who overrode. Idempotent when already live. */
   async forcePublishListing(id: string, adminId: string): Promise<ListingDetailDto> {
+    await this.publishAsStaff(id, adminId);
+    return this.listingsService.findOne(id, { id: adminId, role: 'admin' });
+  }
+
+  /** Puts one held ad live without payment, for both the single-ad button and the bulk one. Returns whether this call is the
+   * one that put it live, so a double click or two admins never leave two notes. */
+  private async publishAsStaff(id: string, adminId: string, options: { skipFacebook?: boolean } = {}): Promise<boolean> {
     const existing = await this.prisma.listing.findUnique({
       where: { id },
       select: { id: true, publishState: true, previewOnly: true },
     });
     if (!existing) throw new NotFoundException(`Listing ${id} not found`);
 
-    const wasPending = existing.publishState === 'pending_checkout';
-    const wasScheduled = existing.publishState === 'scheduled';
-    await this.listingsService.completePendingPublish(id, undefined, 'staff');
+    const wentLive = await this.listingsService.completePendingPublish(id, undefined, 'staff', options);
+    if (!wentLive) return false;
 
-    if (wasPending) {
-      await this.sendModerationMessage(
-        id,
-        adminId,
-        existing.previewOnly
-          ? 'An admin published this saved ad before you posted it. No payment was taken.'
-          : 'An admin published this ad without payment (fee waived / settled offline).',
+    // The ad is live from here on, so nothing below may report the publish as failed.
+    await this.prisma.listingEditLog
+      .create({
+        data: {
+          listingId: id,
+          actorType: 'admin',
+          actorId: adminId,
+          action: 'published_by_staff',
+          changes: { publishState: { before: existing.publishState, after: 'live' } },
+        },
+      })
+      .catch((error: unknown) => this.logger.warn(`Failed to log staff publish of ${id}: ${String(error)}`));
+
+    // Closes the order the seller left unpaid, as their own cancel does. A payment they still complete is honoured by the
+    // webhook, which matches on the Razorpay order and not on this status.
+    await this.prisma.payment
+      .updateMany({ where: { listingId: id, purpose: 'listing_publish', status: 'created' }, data: { status: 'failed' } })
+      .catch((error: unknown) => this.logger.warn(`Failed to close the unpaid order of ${id}: ${String(error)}`));
+
+    const note =
+      existing.publishState === 'scheduled'
+        ? 'An admin published this ad ahead of its scheduled time.'
+        : existing.publishState !== 'pending_checkout'
+          ? null
+          : existing.previewOnly
+            ? 'An admin published this saved ad before you posted it. No payment was taken.'
+            : 'An admin published this ad without payment (fee waived / settled offline).';
+    if (note) {
+      await this.sendModerationMessage(id, adminId, note).catch((error: unknown) =>
+        this.logger.warn(`Failed to send the staff-publish note for ${id}: ${String(error)}`),
       );
-    } else if (wasScheduled) {
-      await this.sendModerationMessage(id, adminId, 'An admin published this ad ahead of its scheduled time.');
     }
+    return true;
+  }
 
-    return this.listingsService.findOne(id, { id: adminId, role: 'admin' });
+  /** What bulk publishing the selected ads would do — the confirmation on admin Listings. Changes nothing. */
+  async checkBulkPublish(listingIds: string[]): Promise<BulkPublishCheckDto> {
+    const ids = [...new Set(listingIds)];
+    const [rows, feeSettings] = await Promise.all([
+      this.prisma.listing.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          publishState: true,
+          previewOnly: true,
+          status: true,
+          moderationState: true,
+          owner: { select: { deletedAt: true } },
+          payments: {
+            where: {
+              purpose: 'listing_publish',
+              status: 'created',
+              createdAt: { gte: new Date(Date.now() - RECENT_CHECKOUT_MINUTES * 60 * 1000) },
+            },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      }),
+      this.platformFeeSettingsService.getSettings(),
+    ]);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+
+    return {
+      items: ids.map((listingId) => {
+        const row = byId.get(listingId);
+        if (!row) {
+          return { listingId, title: listingId, kind: null, skipReason: 'No longer exists', fee: 0, checkoutOpenedRecently: false };
+        }
+        const eligibility = bulkPublishEligibility({ ...row, ownerDeleted: !!row.owner.deletedAt });
+        const owesFee = row.publishState === 'pending_checkout' && holdsForPayment(row.category, feeSettings, false);
+        return {
+          listingId,
+          title: row.title,
+          ...eligibility,
+          fee: owesFee ? platformFeeFor(row.category, feeSettings) : 0,
+          checkoutOpenedRecently: row.payments.length > 0,
+        };
+      }),
+    };
+  }
+
+  /** Puts the selected unpaid ads live, one after another, each exactly as the single-ad button does. One failure does not stop
+   * the rest. docs/plans/admin-listings-bulk-publish.md. */
+  async bulkPublish(listingIds: string[], includePreviewOnly: boolean, adminId: string): Promise<SendPostedNotificationResponseDto> {
+    const { items } = await this.checkBulkPublish(listingIds);
+    const { skipsFacebook } = summarizeBulkPublish(items, includePreviewOnly);
+    const results: SendPostedNotificationResultDto[] = [];
+    for (const { listingId, kind, skipReason } of items) {
+      if (kind === null) {
+        results.push({ listingId, success: false, error: skipReason ?? 'Cannot be published' });
+        continue;
+      }
+      if (kind === 'preview' && !includePreviewOnly) {
+        results.push({ listingId, success: false, error: 'Only saved at Preview, never posted by the seller' });
+        continue;
+      }
+      try {
+        const wentLive = await this.publishAsStaff(listingId, adminId, { skipFacebook: skipsFacebook });
+        results.push(wentLive ? { listingId, success: true } : { listingId, success: false, error: 'Already live' });
+      } catch (error) {
+        this.logger.error(`Bulk publish failed for ${listingId}: ${error instanceof Error ? error.message : String(error)}`);
+        results.push({ listingId, success: false, error: 'Something went wrong, try again' });
+      }
+    }
+    const sent = results.filter((r) => r.success).length;
+    this.logger.log(`Bulk publish by ${adminId}: ${sent} of ${items.length} went live`);
+    return { sent, failed: results.length - sent, results };
   }
 
   /** Admin override of a listing's status (active/sold/rented/deactivated) — see

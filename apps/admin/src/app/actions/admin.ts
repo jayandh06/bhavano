@@ -1,5 +1,6 @@
 "use server";
 
+import type { BulkPublishCheckItemDto, BulkPublishInput } from "@bhavano/types/bulkPublish";
 import { revalidatePath } from "next/cache";
 import type { LoginSettingsDto, MoveToMobileSendResultDto } from "@bhavano/types/loginSettings";
 import type { OwnerAlertSettingsDto } from "@bhavano/types/ownerAlerts";
@@ -43,6 +44,8 @@ import {
   fetchUserLoginHistory,
   fetchAreas,
   flagListing,
+  bulkPublishListings,
+  checkBulkPublish,
   forcePublishListing,
   grantBoost,
   revokeBoost,
@@ -153,6 +156,33 @@ export async function forcePublishListingAction(listingId: string): Promise<Acti
       success: false,
       error: error instanceof Error ? error.message : "Failed to publish listing",
     };
+  }
+}
+
+/** The confirmation for publishing several unpaid ads at once. Read-only. */
+export async function checkBulkPublishAction(
+  listingIds: string[],
+): Promise<{ success: true; items: BulkPublishCheckItemDto[] } | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    return { success: true, items: (await checkBulkPublish(accessToken, listingIds)).items };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to check these ads" };
+  }
+}
+
+/** Puts the selected unpaid ads live without payment. Each ad's outcome comes back on its own. */
+export async function bulkPublishAction(
+  input: BulkPublishInput,
+): Promise<SendPostedNotificationResponseDto | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const result = await bulkPublishListings(accessToken, input);
+    revalidatePath("/");
+    for (const { listingId, success } of result.results) if (success) revalidatePath(`/listings/${listingId}`);
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to publish these ads" };
   }
 }
 

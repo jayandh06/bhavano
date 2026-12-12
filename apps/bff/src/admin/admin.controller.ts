@@ -90,6 +90,8 @@ import { SendWelcomeDto } from './dto/send-welcome.dto';
 import { GrantAgentProDto } from './dto/grant-agent-pro.dto';
 import { SetReraVerifiedDto } from './dto/set-rera-verified.dto';
 import { SendPostedNotificationDto } from './dto/notify-posted.dto';
+import { BulkPublishCheckRequestDto, BulkPublishRequestDto } from './dto/bulk-publish.dto';
+import type { BulkPublishCheckDto } from '@bhavano/types/bulkPublish';
 import { ListPaymentsDto } from './dto/list-payments.dto';
 import { UpdateRateLimitsDto } from './dto/update-rate-limits.dto';
 import { UpdateContactRevealSettingsDto } from './dto/update-contact-reveal-settings.dto';
@@ -233,6 +235,18 @@ export class AdminController {
   @Post('listings/:id/approve')
   approveListing(@Param('id') id: string, @CurrentUser() user: RequestUser): Promise<ListingDetailDto> {
     return this.adminService.approveListing(id, user.id);
+  }
+
+  /** What publishing the selected unpaid ads would do, for the confirmation on admin Listings. Read-only. */
+  @Post('listings/bulk-publish/check')
+  checkBulkPublish(@Body() dto: BulkPublishCheckRequestDto): Promise<BulkPublishCheckDto> {
+    return this.adminService.checkBulkPublish(dto.listingIds);
+  }
+
+  /** Puts the selected unpaid ads live without payment — see AdminService.bulkPublish. */
+  @Post('listings/bulk-publish')
+  bulkPublish(@Body() dto: BulkPublishRequestDto, @CurrentUser() user: RequestUser): Promise<SendPostedNotificationResponseDto> {
+    return this.adminService.bulkPublish(dto.listingIds, dto.includePreviewOnly, user.id);
   }
 
   /** Support override: flip `pending_checkout` → `live` without a successful Razorpay payment
