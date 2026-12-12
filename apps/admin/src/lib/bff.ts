@@ -27,7 +27,7 @@ import type {
   BulkAreaOverviewResult,
 } from "@bhavano/types/areaOverview";
 import type { PostEntrySource } from "@bhavano/types/postEntry";
-import type { NotificationDaySummaryDto, NotificationLogEntryDto } from "@bhavano/types/notificationLog";
+import type { NotificationLogEntryDto, NotificationOverviewDto } from "@bhavano/types/notificationLog";
 import type {
   AdminConversationRowsPage,
   ImpersonationPlatform,
@@ -1507,29 +1507,27 @@ export function fetchClaimVerificationSends(
   });
 }
 
-export interface NotificationLogQuery {
-  from?: string;
-  to?: string;
+export interface NotificationLogDetailFilters {
   channel?: string;
+  category?: string;
   kind?: string;
   userId?: string;
 }
 
-export function fetchNotificationDailySummary(
+export interface NotificationLogQuery extends NotificationLogDetailFilters {
+  from?: string;
+  to?: string;
+}
+
+export function fetchNotificationOverview(
   accessToken: string,
   query: NotificationLogQuery = {},
-): Promise<NotificationDaySummaryDto[]> {
+): Promise<NotificationOverviewDto> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== "") params.set(key, String(value));
   }
-  return authedBffFetch(accessToken, `/admin/notifications/daily-summary?${params.toString()}`, { cache: "no-store" });
-}
-
-export interface NotificationLogDetailFilters {
-  channel?: string;
-  kind?: string;
-  userId?: string;
+  return authedBffFetch(accessToken, `/admin/notifications/overview?${params.toString()}`, { cache: "no-store" });
 }
 
 export function fetchNotificationDayDetail(

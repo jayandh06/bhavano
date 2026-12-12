@@ -1368,114 +1368,102 @@ describe('AdminService.getListingNotificationHistory', () => {
   });
 });
 
-describe('AdminService.getNotificationDailySummary', () => {
-  it('buckets ListingNotificationLog and UserNotificationLog rows by IST calendar day and channel', async () => {
+describe('AdminService.getNotificationOverview', () => {
+  const listingRow = (over: Record<string, unknown>) => ({
+    kind: 'boost_promo',
+    channel: 'email',
+    sentAt: new Date('2026-10-10T04:00:00Z'),
+    userId: null,
+    providerMessageId: null,
+    deliveryStatus: null,
+    deliveryStatusAt: null,
+    listing: { ownerId: 'owner1' },
+    ...over,
+  });
+
+  it('buckets both tables by the market calendar day and channel, newest day first', async () => {
     const { service } = makeService({
       listingNotificationLog: {
         findMany: jest.fn().mockResolvedValue([
-          // 2026-10-09T19:00Z + 5:30 = 2026-10-10 local -> buckets into 2026-10-10
-          { sentAt: new Date('2026-10-09T19:00:00Z'), channel: 'email' },
-          { sentAt: new Date('2026-10-09T20:00:00Z'), channel: 'whatsapp' },
+          // 2026-10-09T19:00Z + 5:30 = 2026-10-10 local
+          listingRow({ sentAt: new Date('2026-10-09T19:00:00Z') }),
+          listingRow({ sentAt: new Date('2026-10-09T20:00:00Z'), channel: 'whatsapp', deliveryStatus: 'read' }),
         ]),
       },
       userNotificationLog: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ kind: 'welcome', channel: 'email', sentAt: new Date('2026-10-08T10:00:00Z'), userId: 'u2' }]),
+      },
+      user: { findMany: jest.fn().mockResolvedValue([{ id: 'owner1', name: 'Ravi', phone: null, email: 'ravi@example.com' }]) },
+    });
+
+    const result = await service.getNotificationOverview({});
+
+    expect(result.days.map((d) => [d.date, d.total, d.email, d.whatsapp, d.read])).toEqual([
+      ['2026-10-10', 2, 1, 1, 1],
+      ['2026-10-08', 1, 1, 0, 0],
+    ]);
+    expect(result.topRecipients[0]).toEqual({
+      userId: 'owner1',
+      total: 2,
+      promotions: 2,
+      userName: 'Ravi',
+      userPhone: null,
+      userEmail: 'ravi@example.com',
+    });
+    expect(result.people).toBe(2);
+  });
+
+  it('counts an opened in-app message as read', async () => {
+    const { service } = makeService({
+      listingNotificationLog: {
         findMany: jest.fn().mockResolvedValue([
-          { sentAt: new Date('2026-10-09T19:30:00Z'), channel: 'push' },
-          // 2026-10-08T10:00Z + 5:30 -> 2026-10-08
-          { sentAt: new Date('2026-10-08T10:00:00Z'), channel: 'email' },
+          listingRow({ channel: 'in_app', providerMessageId: 'm1' }),
+          listingRow({ channel: 'in_app', providerMessageId: 'm2' }),
         ]),
       },
+      userNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
+      message: { findMany: jest.fn().mockResolvedValue([{ id: 'm1', readAt: new Date(), deletedAt: null }]) },
+      user: { findMany: jest.fn().mockResolvedValue([]) },
     });
-
-    const result = await service.getNotificationDailySummary({});
-
-    expect(result).toEqual([
-      { date: '2026-10-08', email: 1, whatsapp: 0, push: 0, inApp: 0 },
-      { date: '2026-10-10', email: 1, whatsapp: 1, push: 1, inApp: 0 },
-    ]);
+    const { totals } = await service.getNotificationOverview({});
+    expect(totals).toMatchObject({ total: 2, inApp: 2, trackable: 2, read: 1 });
   });
 
-  it('passes from/to through as a sentAt range to both tables', async () => {
-    const { service, prisma } = makeService({
-      listingNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
+  it('never credits the listing owner with a saved-search alert whose seeker was not recorded', async () => {
+    const { service } = makeService({
+      listingNotificationLog: { findMany: jest.fn().mockResolvedValue([listingRow({ kind: 'saved_search_match' })]) },
       userNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
     });
+    const result = await service.getNotificationOverview({});
+    expect(result.totals.total).toBe(1);
+    expect(result.people).toBe(0);
+  });
 
-    await service.getNotificationDailySummary({
+  it('filters by date, channel and recipient in the query, matching a direct userId or the listing owner', async () => {
+    const listingFind = jest.fn().mockResolvedValue([]);
+    const userFind = jest.fn().mockResolvedValue([]);
+    const { service } = makeService({
+      listingNotificationLog: { findMany: listingFind },
+      userNotificationLog: { findMany: userFind },
+    });
+
+    await service.getNotificationOverview({
       from: '2026-10-01T00:00:00+05:30',
       to: '2026-10-02T00:00:00+05:30',
-    });
-
-    const expectedWhere = {
-      sentAt: {
-        gte: new Date('2026-10-01T00:00:00+05:30'),
-        lte: new Date('2026-10-02T00:00:00+05:30'),
-      },
-    };
-    // unbound-method is a false positive on these two models specifically (their generated
-    // Prisma delegate type overloads differently from the simpler ones elsewhere in this file) -
-    // a plain jest mock has no real `this` to lose.
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    expect(prisma.listingNotificationLog.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expectedWhere }),
-    );
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    expect(prisma.userNotificationLog.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expectedWhere }),
-    );
-  });
-
-  it('returns an empty array when nothing was sent in range', async () => {
-    const { service } = makeService({
-      listingNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
-      userNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
-    });
-    expect(await service.getNotificationDailySummary({})).toEqual([]);
-  });
-
-  it("passes channel/kind straight through to both tables' where clause", async () => {
-    const { service, prisma } = makeService({
-      listingNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
-      userNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
-    });
-
-    await service.getNotificationDailySummary({
       channel: 'whatsapp',
-      kind: 'pending_checkout_reminder',
+      userId: 'user1',
     });
 
-    const expectedWhere = {
+    const where = {
+      sentAt: { gte: new Date('2026-10-01T00:00:00+05:30'), lte: new Date('2026-10-02T00:00:00+05:30') },
       channel: 'whatsapp',
-      kind: 'pending_checkout_reminder',
     };
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    expect(prisma.listingNotificationLog.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expectedWhere }),
+    expect(listingFind).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ...where, OR: [{ userId: 'user1' }, { listing: { ownerId: 'user1' } }] } }),
     );
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    expect(prisma.userNotificationLog.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expectedWhere }),
-    );
-  });
-
-  it("filters ListingNotificationLog rows to either a direct userId or the listing's owner, and UserNotificationLog rows by userId directly", async () => {
-    const { service, prisma } = makeService({
-      listingNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
-      userNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
-    });
-
-    await service.getNotificationDailySummary({ userId: 'user1' });
-
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    expect(prisma.listingNotificationLog.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { OR: [{ userId: 'user1' }, { listing: { ownerId: 'user1' } }] },
-      }),
-    );
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    expect(prisma.userNotificationLog.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: 'user1' } }),
-    );
+    expect(userFind).toHaveBeenCalledWith(expect.objectContaining({ where: { ...where, userId: 'user1' } }));
   });
 });
 
@@ -1768,19 +1756,22 @@ describe('AdminService in-app message logging', () => {
     user: null,
   });
 
-  it('counts in-app sends in the daily summary', async () => {
+  it('filters a day by category, drops the follow-up marker rows and shows the opening of an in-app message', async () => {
     const { service } = makeService({
       listingNotificationLog: {
         findMany: jest.fn().mockResolvedValue([
-          { sentAt: new Date('2026-10-10T04:00:00Z'), channel: 'in_app' },
-          { sentAt: new Date('2026-10-10T05:00:00Z'), channel: 'in_app' },
+          row('m1', '2026-10-10T04:00:00Z'),
+          { ...row('', '2026-10-10T04:00:01Z'), kind: 'boost_followup_1d', providerMessageId: null },
+          { ...row('', '2026-10-10T05:00:00Z'), kind: 'posted', channel: 'email', providerMessageId: null },
         ]),
       },
       userNotificationLog: { findMany: jest.fn().mockResolvedValue([]) },
+      message: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'm1', readAt: null, deletedAt: null, body: 'Get more calls\n\non your ad' }]),
+      },
     });
-    expect(await service.getNotificationDailySummary({})).toEqual([
-      { date: '2026-10-10', email: 0, whatsapp: 0, push: 0, inApp: 2 },
-    ]);
+    const entries = await service.getNotificationDayDetail('2026-10-10', { category: 'promotion' });
+    expect(entries.map((e) => [e.kind, e.messagePreview])).toEqual([['boost_promo', 'Get more calls on your ad']]);
   });
 
   it('reports each in-app message as read (with the time), delivered or deleted', async () => {

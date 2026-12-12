@@ -29,6 +29,7 @@ import type {
   SessionTrailDto,
   UserLoginHistoryPage,
 } from "@bhavano/types";
+import type { NotificationLogDetailFilters } from "@/lib/bff";
 import type { NotificationLogEntryDto } from "@bhavano/types/notificationLog";
 import { requireAdmin } from "@/lib/requireAdmin";
 import {
@@ -586,7 +587,7 @@ export async function fetchSessionTrailAction(
  * when that day is clicked, mirroring PageVisitsTable's fetch-once-per-row cache. */
 export async function fetchNotificationDayDetailAction(
   date: string,
-  filters: { channel?: string; kind?: string; userId?: string } = {},
+  filters: NotificationLogDetailFilters = {},
 ): Promise<{ success: true; entries: NotificationLogEntryDto[] } | { success: false; error: string }> {
   const { accessToken } = await requireAdmin();
   try {

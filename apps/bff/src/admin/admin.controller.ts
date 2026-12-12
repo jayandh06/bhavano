@@ -82,7 +82,7 @@ import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
 import type { PostDetailsBlockersDto, PostFunnelDto } from '@bhavano/types/postFunnel';
 import { NotificationLogQueryDto } from './dto/notification-log-query.dto';
 import type {
-  NotificationDaySummaryDto,
+  NotificationOverviewDto,
   NotificationLogEntryDto,
 } from '@bhavano/types/notificationLog';
 import { ListUsersDto } from './dto/list-users.dto';
@@ -477,11 +477,11 @@ export class AdminController {
     return this.adminService.getPostFunnel(query);
   }
 
-  @Get('notifications/daily-summary')
-  getNotificationDailySummary(
+  @Get('notifications/overview')
+  getNotificationOverview(
     @Query() query: NotificationLogQueryDto,
-  ): Promise<NotificationDaySummaryDto[]> {
-    return this.adminService.getNotificationDailySummary(query);
+  ): Promise<NotificationOverviewDto> {
+    return this.adminService.getNotificationOverview(query);
   }
 
   @Get('notifications/daily-summary/detail')
