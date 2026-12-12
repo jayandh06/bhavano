@@ -61,4 +61,5 @@ Deploy `bff` and `admin` together, `bff` first: between the two, this one admin 
 ## Status
 
 - Checked 2026-12-12: unit tests, typecheck, and in a browser against made-up data (light, dark, phone width).
-- Not checked against the live database. Not deployed yet.
+- Deployed 2026-12-12 to India and the US: `bff` and `admin`, `sha-ec0bb993`, no migration (PR #306). Health checks pass on both and the
+  new endpoint answers. Nobody has compared the counts with the live database yet.
