@@ -50,7 +50,7 @@ Three days of data, and staff force-publishing mixes the picture. Treat the shar
 1. **Stop pre-selecting Featured.** The total a seller first sees should be ₹50. Five of six abandoned checkouts were the
    pre-selected total, and the one-screen plan already says to go back if posting drops. Offer Featured as an upgrade next to
    the fee line ("Add Featured, ₹399"), and again on the confirmation screen.
-2. **Make the free path official and slower, and sell speed.** Staff already do this by hand. Turn it into a choice on
+2. **Not now (owner, 2026-12-12).** **Make the free path official and slower, and sell speed.** Staff already do this by hand. Turn it into a choice on
    Preview: "Free: goes live after review, within 24 hours" or "₹50: live now". Nobody is lost, payers get a real benefit,
    and the fee stops being a wall. The review queue becomes a product, not a back door.
 3. **Say the price at the start.** Show "₹50 to go live instantly, or free after review" on the post landing card and the
@@ -60,8 +60,14 @@ Three days of data, and staff force-publishing mixes the picture. Treat the shar
    post better ads). Show Razorpay, UPI and the refund policy beside the button.
 5. **Price Featured by urgency, not only by price band.** Lead with Featured for PG, coworking and higher-value sale listings,
    where it already sells; keep it quieter for low-rent ads.
-6. **Recover the ones who stop.** The reminder sequence exists ([`unpublished-preview-reminder-sequence.md`](unpublished-preview-reminder-sequence.md));
+6. **Not now (owner, 2026-12-12), as it depends on fix 2.** **Recover the ones who stop.** The reminder sequence exists ([`unpublished-preview-reminder-sequence.md`](unpublished-preview-reminder-sequence.md));
    make its first message offer the free-review path, not just "finish paying".
+
+## Decision: no free review path for now (2026-12-12)
+
+The owner decided not to build the free review path (fix 2) or offer it in the reminders (fix 6) for now. Reminders keep
+asking for the platform fee (R2 already says "Featured is optional"). Do not propose either again without new data. Unchanged
+by this: staff can still publish unpaid ads by hand from the Awaiting payment tab; nothing tells sellers about it.
 
 ## Measure for two weeks after any change
 
