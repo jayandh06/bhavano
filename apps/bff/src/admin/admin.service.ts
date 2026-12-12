@@ -56,9 +56,8 @@ import {
   type BoostPriceSettings,
 } from '@bhavano/types/boostPricing';
 import { ACTIVE_PROMO_CODE, promoPriceFor } from '@bhavano/types/promoCode';
-import { platformFeeFor } from '@bhavano/types/platformFeePricing';
 import { RECENT_CHECKOUT_MINUTES, summarizeBulkPublish, type BulkPublishCheckDto } from '@bhavano/types/bulkPublish';
-import { holdsForPayment } from '../listings/holds-for-payment';
+import { unpaidFeeFor } from '../listings/holds-for-payment';
 import { bulkPublishEligibility } from './bulk-publish-rules';
 import { ListingsService } from '../listings/listings.service';
 import { MessagingService } from '../messaging/messaging.service';
@@ -462,6 +461,10 @@ export class AdminService {
     return this.listingsService.listForAdmin(query);
   }
 
+  async countListings(query: ListAdminListingsDto): Promise<{ total: number }> {
+    return { total: await this.listingsService.countForAdmin(query) };
+  }
+
   listListingPerformance(query: ListListingPerformanceDto): Promise<ListingPerformancePage> {
     return this.listingsService.listPerformanceForAdmin(query);
   }
@@ -727,12 +730,11 @@ export class AdminService {
           return { listingId, title: listingId, kind: null, skipReason: 'No longer exists', fee: 0, checkoutOpenedRecently: false };
         }
         const eligibility = bulkPublishEligibility({ ...row, ownerDeleted: !!row.owner.deletedAt });
-        const owesFee = row.publishState === 'pending_checkout' && holdsForPayment(row.category, feeSettings, false);
         return {
           listingId,
           title: row.title,
           ...eligibility,
-          fee: owesFee ? platformFeeFor(row.category, feeSettings) : 0,
+          fee: unpaidFeeFor(row, feeSettings),
           checkoutOpenedRecently: row.payments.length > 0,
         };
       }),

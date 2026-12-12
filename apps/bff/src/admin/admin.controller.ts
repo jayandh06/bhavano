@@ -171,6 +171,12 @@ export class AdminController {
     return this.adminService.listListings(query);
   }
 
+  /** How many ads the same filters would list, for the counts on the Listings tabs. */
+  @Get('listings/count')
+  countListings(@Query() query: ListAdminListingsDto): Promise<{ total: number }> {
+    return this.adminService.countListings(query);
+  }
+
   /** docs/plans/admin-listing-performance-screen.md — a literal segment, not `listings/:id`, so
    * no conflict with the `listings/:id/...` detail routes below (all of which need a third
    * segment; this one has only two). */

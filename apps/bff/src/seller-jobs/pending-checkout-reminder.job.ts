@@ -37,6 +37,9 @@ export const FOLLOW_UP_STAGES = [
   { stage: 3, kind: 'pending_checkout_reminder_3', after: 'pending_checkout_reminder_2', minHours: 48, maxHours: 96 },
 ] as const;
 
+/** One kind per stage, for counting how many reminders an ad has had. */
+export const PENDING_CHECKOUT_REMINDER_KINDS = [REMINDER_KIND, ...FOLLOW_UP_STAGES.map((s) => s.kind)] as const;
+
 /** Every stage re-checks this at send time. An ad an admin published is no longer
  * `pending_checkout`; one an admin flagged (rejected) or deactivated, or that the owner marked
  * sold/rented, is not something to ask the seller to finish. */
