@@ -159,5 +159,6 @@ Titles and descriptions written from the answers appear only for sellers who got
 US sale, draft restored, photos put off, change links, switch to the full form) with writes blocked. **Not checked, because a browser
 cannot:** the map, current location, the keyboard and the bottom bar, the photo picker, Android back, uploading, paying and publishing.
 
-**Android on SDK 58:** no build had finished when this was written. Two runs (3 and 12 December) failed as Gradle started, unable to
-download the `foojay-resolver-convention` plugin, with a Gradle version newer than the SDK 57 builds used. The 12 December run was started again.
+**Android on SDK 58:** the first finished build is run 48959959057 (development, 1.7.0, 12 December). Its first attempt, and a run on
+3 December, failed as Gradle started, unable to download the `foojay-resolver-convention` plugin; running the same commit again passed.
+If it happens again, run the job again before looking for a fault.
