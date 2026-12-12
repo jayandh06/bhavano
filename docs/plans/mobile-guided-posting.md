@@ -1,7 +1,7 @@
 # Guided posting in the Android and iPhone apps
 
-Status: **built 2026-12-12 (rows 1 to 6), switched off, not deployed, not yet tried on a phone.** Version 1.7.0 and SDK 58 are in
-PR 308; this builds on it. Still to do: row 0's phone check and row 7. This is the "apps" half of phase 4 in
+Status: **built 2026-12-12 (rows 1 to 6), switched off, not yet released or tried on a phone.** Merged in PRs 308 (1.7.0 and
+SDK 58) and 309. Server and admin are deployed in both countries (section 12). Still to do: row 0's phone check and row 7. This is the "apps" half of phase 4 in
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md), which is live for everyone on the website (India and US, since
 2026-12-12). Section 2 describes the app **before** this change; section 11 says what was built and where it differs.
 
@@ -162,3 +162,9 @@ cannot:** the map, current location, the keyboard and the bottom bar, the photo 
 **Android on SDK 58:** the first finished build is run 48959959057 (development, 1.7.0, 12 December). Its first attempt, and a run on
 3 December, failed as Gradle started, unable to download the `foojay-resolver-convention` plugin; running the same commit again passed.
 If it happens again, run the job again before looking for a fault.
+
+## 12. Deployed
+
+**2026-12-12:** `bff` and `admin`, `sha-bc33a6f6`, India then the US, with the migration applied on both databases. Both settings endpoints
+answer `appGuidedPercent: 0` with the website's shares unchanged; health, site and admin pages answer 200. The website was not redeployed:
+its only change is where `guidedPost.ts` is imported from. Not checked: saving the new box on the signed-in admin page. No app release yet.
