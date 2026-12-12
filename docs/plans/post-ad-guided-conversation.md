@@ -214,6 +214,8 @@ the admin table shows which ones sellers answer. A draft already on the last car
 Making every field mandatory was considered and not done: an India apartment for rent would go from 8 required fields to 31, on the step most
 sellers already leave, and questions that do not apply would get made-up answers. Decide from the skip numbers whether a few, such as
 security deposit and available from, should become required. The full form is unchanged.
+Deployed 2026-12-12, web only, `sha-4054fea7`, India then the US. On both live sites the first optional card was seen with its Skip button;
+no ad was posted.
 
 **Title and description.** The title is written from the answers. The description is the seller's own sentence, or tapped ideas such as
 "On a quiet street", followed by the facts; without any words of theirs nothing is written, so ads do not share one template text. The AI
