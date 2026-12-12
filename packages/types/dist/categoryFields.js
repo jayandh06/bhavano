@@ -13,7 +13,6 @@ exports.listingAttributesIssue = listingAttributesIssue;
 exports.listingAttributeIssues = listingAttributeIssues;
 exports.listingCompleteness = listingCompleteness;
 exports.defaultAttributesFor = defaultAttributesFor;
-exports.withoutSeededZeros = withoutSeededZeros;
 exports.normalizeBrokerageAttributes = normalizeBrokerageAttributes;
 exports.brokerageFeeIssue = brokerageFeeIssue;
 exports.brokerageFeeNote = brokerageFeeNote;
@@ -415,16 +414,6 @@ function defaultAttributesFor(category, marketId = "in") {
     }
     return out;
 }
-/** A draft saved while required counters still started at "0" can hold one its seller never chose. Drops those, so the form
- * asks once; only for such old drafts, since in a newer one a 0 is the seller's own answer. */
-function withoutSeededZeros(category, attributes, marketId = "in") {
-    const out = { ...attributes };
-    for (const field of categoryFieldsFor(category, marketId)) {
-        if (field.required && field.startsBlank && out[field.key] === "0")
-            delete out[field.key];
-    }
-    return out;
-}
 /** Floor picker for house / apartment / villa — keep labels human ("2nd") and values stable
  * (`"2"`) for filters and detail display. Caps at 50; taller towers use Top. */
 function floorOrdinalLabel(n) {
@@ -738,7 +727,6 @@ const RESIDENTIAL_FIELDS = [
         maxDigits: 2,
         stepper: true,
         startsBlank: true,
-        placeholder: "0 for studio",
         section: "basics",
     },
     {
@@ -1123,6 +1111,8 @@ const RESIDENTIAL_FIELDS = [
         ],
     })),
 ];
+/** An apartment can be a studio or 1 RK, where 0 bedrooms is the right answer, so its empty box says so. */
+const APARTMENT_FIELDS = RESIDENTIAL_FIELDS.map((field) => field.key === "bedrooms" ? { ...field, placeholder: "0 for studio" } : field);
 /** A villa is a residence that also stands on its own land. */
 const VILLA_FIELDS = [
     ...RESIDENTIAL_FIELDS,
@@ -1207,10 +1197,10 @@ const ROOM_FIELDS = [
 ];
 exports.CATEGORY_FIELD_CONFIG = {
     house: RESIDENTIAL_FIELDS,
-    apartment: RESIDENTIAL_FIELDS,
+    apartment: APARTMENT_FIELDS,
     villa: VILLA_FIELDS,
     // US-only: a condo is an apartment and a townhouse a house for fields; the room has its own short set.
-    condo: RESIDENTIAL_FIELDS,
+    condo: APARTMENT_FIELDS,
     townhouse: RESIDENTIAL_FIELDS,
     room: ROOM_FIELDS,
     // US-only: its one list lives with the other US forms.

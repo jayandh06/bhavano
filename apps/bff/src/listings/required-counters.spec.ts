@@ -1,7 +1,8 @@
 import type { ListingCategory } from '@bhavano/types';
-import { categoryFieldsFor, defaultAttributesFor, listingAttributeIssues, withoutSeededZeros } from '@bhavano/types/categoryFields';
+import { categoryFieldsFor, defaultAttributesFor, listingAttributeIssues } from '@bhavano/types/categoryFields';
 import { MARKETS, type MarketId } from '@bhavano/types/market';
 import { postableTransactionTypes } from '@bhavano/types/postingRules';
+import { withoutUnaskedDefaults } from '@bhavano/types/postQuestions';
 
 /** A required counter nobody touched must be asked for; a 0 the seller chose (studio, 1 RK) must pass. See
  * docs/plans/required-counters-start-blank.md. */
@@ -34,8 +35,14 @@ describe('required counters', () => {
     expect(messages({ ...start, bedrooms: '0', bathrooms: '0' })).toEqual([]);
   });
 
+  it.each(['in', 'us'] as MarketId[])('mentions a studio for an apartment, not for a house: %s', (marketId) => {
+    const hint = (category: ListingCategory) => categoryFieldsFor(category, marketId).find((f) => f.key === 'bedrooms')?.placeholder;
+    expect(hint('apartment')).toBe('0 for studio');
+    expect(hint('house')).toBeUndefined();
+  });
+
   it.each(['in', 'us'] as MarketId[])('drops only the required zeros from a draft of the older form: %s', (marketId) => {
     const start = defaultAttributesFor('apartment', marketId);
-    expect(withoutSeededZeros('apartment', { ...start, bedrooms: '0', bathrooms: '2' }, marketId)).toEqual({ ...start, bathrooms: '2' });
+    expect(withoutUnaskedDefaults('apartment', { ...start, bedrooms: '0', bathrooms: '2' }, marketId)).toEqual({ ...start, bathrooms: '2' });
   });
 });

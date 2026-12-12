@@ -1,5 +1,6 @@
 import type { BoostPlanSelection, City, ListingCategory, SellerType, TransactionType } from "@bhavano/types";
-import { withoutSeededZeros } from "@bhavano/types/categoryFields";
+import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
+import type { GuidedProgress } from "./guidedPost";
 import { buildMarket } from "./marketRobots";
 
 /**
@@ -31,6 +32,10 @@ export interface PostAdDraft {
   selectedBoostPlan: BoostPlanSelection | null;
   /** The owner/agent answer, for categories without a "Posted by" field. Missing from older drafts, which ask again. */
   postedAs?: SellerType | null;
+  /** What the seller said in their own words in the guided questions; the description is written around it. */
+  sellerNote?: string;
+  /** Where they were in the guided questions. Missing for the forms. */
+  guided?: GuidedProgress;
 }
 
 /** What localStorage holds. `countersAsked`: saved since bedrooms and bathrooms started blank, so a 0 in it is the seller's own. */
@@ -150,9 +155,10 @@ export async function loadPostAdDraft(): Promise<{
     );
     const restored = await Promise.all((stored ?? []).map(restorePhoto));
     const photos = restored.filter((photo): photo is File => photo !== null);
-    const draft = saved.countersAsked
+    // The guided questions never started at 0, so their older drafts are right as they are.
+    const draft = saved.countersAsked || saved.draft.guided
       ? saved.draft
-      : { ...saved.draft, attributes: withoutSeededZeros(saved.draft.category, saved.draft.attributes ?? {}, buildMarket().id) };
+      : { ...saved.draft, attributes: withoutUnaskedDefaults(saved.draft.category, saved.draft.attributes ?? {}, buildMarket().id) };
     return { draft, savedAt: saved.savedAt, photos, droppedPhotos: restored.length - photos.length };
   } catch {
     return null;

@@ -1,7 +1,7 @@
 # Bedrooms and bathrooms start blank on the posting forms
 
 Status: built 2026-12-12, not deployed. Found while building the guided form
-([PR 298](https://github.com/jayandh06/bhavano/pull/298)).
+([post-ad-guided-conversation.md](post-ad-guided-conversation.md)).
 
 ## The problem
 
@@ -14,9 +14,9 @@ form let an apartment through with 0 bedrooms and 0 bathrooms the seller never c
   as US parking already was. An untouched one is reported as "Bedrooms is required", like any other missing field. Optional counters
   (balconies, parking, half bathrooms) still start at 0. A test fails if a required number is ever pre-filled.
 - **Answering 0.** The down button on a blank `startsBlank` counter now answers with the lowest value, so a studio needs no keyboard
-  (website, admin and apps). On the website the empty bedrooms box says "0 for studio".
+  (website, admin and apps). On the website the empty bedrooms box says "0 for studio" for apartments and condos.
 - **Saved drafts.** Drafts are kept for 7 days, and one saved before this change can hold a 0 nobody chose. Such a draft is asked again
-  (`withoutSeededZeros`). Drafts saved since carry `countersAsked`, so a chosen 0 survives a reload.
+  (`withoutUnaskedDefaults`, written for the guided form). Drafts saved since carry `countersAsked`, so a chosen 0 survives a reload.
 
 ## What did not change
 
@@ -30,10 +30,10 @@ form let an apartment through with 0 bedrooms and 0 bathrooms the seller never c
 - Refusing "0" in the shared checks: it breaks studios, old apps and edits of existing ads.
 - Tracking which fields were touched in each form: more state in three forms for what a blank already says.
 
-## With the guided form (PR 298)
+## With the guided form
 
-Its `withoutUnaskedDefaults` (`postQuestions.ts`) removes pre-filled required counters. With this change there are none left to remove, so it
-does nothing and can be deleted. Its test that `defaultAttributesFor("apartment").bedrooms` is "0" must go, whichever merges second.
+It used to remove the pre-filled zeros itself. It now starts from the same blank counters as the full form, so a 0 chosen in one is kept when
+the seller switches to the other.
 
 ## Checked
 

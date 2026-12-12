@@ -28,9 +28,10 @@ const COUNTRY_OPTIONS: { value: PostFunnelQuery["country"] | "any"; label: strin
 // Which Details form the session saw. The redesign (v2) is rolled out by percentage, so comparing the two is the point of the split;
 // sessions from before it was recorded are in neither. See docs/plans/post-ad-simpler-form.md.
 const VARIANT_OPTIONS: { value: PostFunnelQuery["variant"] | "any"; label: string }[] = [
-  { value: "any", label: "Both forms" },
+  { value: "any", label: "Every version" },
   { value: "v1", label: "Original form (v1)" },
   { value: "v2", label: "Redesigned form (v2)" },
+  { value: "guided", label: "Guided questions" },
 ];
 
 const LOGGED_IN_OPTIONS: { value: PostFunnelQuery["loggedIn"] | "any"; label: string }[] = [
@@ -257,6 +258,23 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
                 empty="No exits recorded yet."
               />
             </div>
+            {(details.questions ?? []).length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <SimpleTable
+                  title="Guided questions (docs/plans/post-ad-guided-conversation.md)"
+                  headers={["Question", "Answered", "Skipped", "Came back to it", "Left for the full form", "Median time"]}
+                  rows={details.questions.map((q) => [
+                    q.question,
+                    q.doneSessions,
+                    q.skippedSessions,
+                    q.changedSessions,
+                    q.switchedSessions,
+                    q.medianSeconds === null ? "—" : `${q.medianSeconds}s`,
+                  ])}
+                  empty="No guided questions answered yet."
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

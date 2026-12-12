@@ -276,6 +276,15 @@ describe("trailEntry: /post/field events", () => {
   });
 });
 
+describe("trailEntry: the guided questions", () => {
+  it("reads each step of the conversation", () => {
+    expect(trailEntry("/post/field?event=question_done&field=rooms&ms=6200&left=7").text).toBe("Guided \u2014 answered rooms (6s), 7 left");
+    expect(trailEntry("/post/field?event=question_skipped&field=photos").text).toBe("Guided \u2014 skipped photos");
+    expect(trailEntry("/post/field?event=question_back&field=price").text).toBe("Guided \u2014 went back to price");
+    expect(trailEntry("/post/field?event=switched_to_form&field=location").text).toBe("Guided \u2014 switched to the full form at location");
+  });
+});
+
 describe("trailEntry: the post form's exit question and the Finish your ad prompt", () => {
   it("reads the exit question's events", () => {
     expect(trailEntry("/post/exit-reason?event=shown&trigger=idle").text).toBe("Exit question shown (a minute idle)");

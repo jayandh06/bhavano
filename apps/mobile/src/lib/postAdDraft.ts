@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "react-native";
 import type { BoostPlanSelection, City, ListingCategory, TransactionType } from "@bhavano/types";
-import { withoutSeededZeros } from "@bhavano/types/categoryFields";
+import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
 import { getCurrentMarketId, marketKey, onMarketChange } from "./marketState";
 
 /**
@@ -85,7 +85,7 @@ export async function loadPostAdDraft(): Promise<{ draft: PostAdDraft; savedAt: 
     const present = await Promise.all(saved.draft.photoUris.map(fileStillThere));
     const attributes = saved.countersAsked
       ? saved.draft.attributes
-      : withoutSeededZeros(saved.draft.category, saved.draft.attributes ?? {}, getCurrentMarketId());
+      : withoutUnaskedDefaults(saved.draft.category, saved.draft.attributes ?? {}, getCurrentMarketId());
     return {
       draft: { ...saved.draft, attributes, photoUris: saved.draft.photoUris.filter((_, i) => present[i]) },
       savedAt: saved.savedAt,

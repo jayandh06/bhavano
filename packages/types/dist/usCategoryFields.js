@@ -104,7 +104,7 @@ const POOL_TYPE = {
  * pool may be the home's own (house, townhouse). */
 function homeFields({ lot, floor, poolType }) {
     return [
-        { ...count("bedrooms", "Bedrooms", "basics", true), min: undefined, placeholder: "0 for studio" },
+        { ...count("bedrooms", "Bedrooms", "basics", true), min: undefined, ...(floor ? { placeholder: "0 for studio" } : {}) },
         { ...count("bathrooms", "Full bathrooms", "basics", true), min: undefined },
         count("halfBathrooms", "Half bathrooms", "basics"),
         { key: "carpetAreaSqft", label: "Square feet", type: "number", min: 1, maxDigits: 6, required: true, section: "basics" },

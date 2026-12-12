@@ -38,6 +38,7 @@ export function ListingPreviewCard({
   attributes,
   featured = false,
   selectedForPublish = false,
+  building = false,
 }: {
   photoUrls: string[];
   category: ListingCategory;
@@ -54,6 +55,9 @@ export function ListingPreviewCard({
   areaName: string;
   cityName: string;
   attributes: Record<string, unknown>;
+  /** The guided posting flow, where the ad fills in answer by answer: what is not answered yet says so, instead of reading as an answer
+   * ("Contact for price", an empty photo). An empty `price` means not asked yet; "0" is a price on request. */
+  building?: boolean;
   /** Highlights the comparison state currently selected for publishing without changing its
    * real card treatment. */
   selectedForPublish?: boolean;
@@ -68,7 +72,7 @@ export function ListingPreviewCard({
   const market = useMarket();
   const priceNum = Number(price);
   const exactPrice =
-    priceNum > 0 ? `${formatMoney(market.id, priceNum)}${priceUnit ? `/${areaUnitShortLabel(priceUnit, priceNum)}` : ""}` : "Contact for price";
+    priceNum > 0 ? `${formatMoney(market.id, priceNum)}${priceUnit ? `/${areaUnitShortLabel(priceUnit, priceNum)}` : ""}` : building && price === "" ? "Price to come" : "Contact for price";
   const wordsPrice =
     priceNum > 0 ? `${formatInrInWords(priceNum, market.id)}${priceUnit ? `/${areaUnitShortLabel(priceUnit, 1)}` : ""}` : null;
   const totalPrice =
@@ -106,13 +110,13 @@ export function ListingPreviewCard({
       {/* Named explicitly, not left to the border alone to communicate — a 1.5px color
         * difference is easy to miss at a glance, especially the first time someone sees this
         * screen at all. */}
-      <div
+      {!building && <div
         key={featured ? "featured-caption" : "unfeatured-caption"}
         className={`text-center text-[12.5px] font-bold mb-2 animate-[fadein_0.4s_ease_both] ${featured ? "text-gold-ink" : "text-muted"}`}
       >
         {featured ? "✨ Preview — Featured" : "Preview — Normal ad"}
         {selectedForPublish && <span className="text-green"> · selected</span>}
-      </div>
+      </div>}
       {/* max-w is about a real grid card's width (LISTING_GRID_CLASS: ~290–390px) — without a
         * cap this stretched to the full width of whatever wide container the wizard's other
         * steps use (the details step's inputs go up to 720px), which no card in the real grid is
@@ -126,13 +130,21 @@ export function ListingPreviewCard({
             : "border border-border/70"
         } ${selectedForPublish ? "ring-2 ring-green ring-offset-2 ring-offset-surface" : ""}`}
       >
-        <div className="relative h-[200px]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- local blob: preview, not a next/image-eligible remote URL */}
-          <img
-            src={photoUrls[cyclePhotoIndex] ?? photoUrls[0]}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover"
-          />
+        <div className={`relative ${building && photoUrls.length === 0 ? "h-[120px]" : "h-[200px]"}`}>
+          {building && photoUrls.length === 0 ? (
+            <div className="absolute inset-0 bg-surface-alt grid place-items-center text-[13px] text-muted">
+              <span>
+                <Icon name="camera" /> Your photos go here
+              </span>
+            </div>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- local blob: preview, not a next/image-eligible remote URL
+            <img
+              src={photoUrls[cyclePhotoIndex] ?? photoUrls[0]}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          )}
           <div className="absolute top-3 left-3 flex gap-1.5">
             <span className="bg-green text-on-green text-[11px] font-bold px-2.5 py-1 rounded-md">
               {deriveTag({ category, transactionType }, market.id)}
@@ -162,7 +174,7 @@ export function ListingPreviewCard({
           </div>
           <div className="text-[15px] font-bold text-text leading-[1.35]">{title || "Untitled listing"}</div>
           <div className="text-[13px] text-muted flex items-center gap-[5px]">
-            <Icon name="pin" /> {areaName}, {cityName}
+            <Icon name="pin" /> {building && !areaName ? "Location to come" : `${areaName}, ${cityName}`}
           </div>
           {specs.length > 0 && (
             <div className="flex gap-3.5 text-[13px] text-text-soft font-semibold pt-0.5">

@@ -198,9 +198,6 @@ export declare function listingCompleteness(category: ListingCategory, transacti
  * with honest answers rather than blanks the poster has to fill in to say "none". Required counts
  * (bedrooms, bathrooms) start blank instead, so the form asks for them. */
 export declare function defaultAttributesFor(category: ListingCategory, marketId?: MarketId): Record<string, string>;
-/** A draft saved while required counters still started at "0" can hold one its seller never chose. Drops those, so the form
- * asks once; only for such old drafts, since in a newer one a 0 is the seller's own answer. */
-export declare function withoutSeededZeros(category: ListingCategory, attributes: Record<string, string | string[]>, marketId?: MarketId): Record<string, string | string[]>;
 export declare const BROKERAGE_FEE_FIXED = "fixed";
 export declare const BROKERAGE_FEE_PERCENT = "percent";
 /**

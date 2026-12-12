@@ -30,6 +30,11 @@ describe("bedrooms and bathrooms in a restored draft", () => {
     expect((await loadPostAdDraft())?.draft.attributes).toEqual({ bathrooms: "2", balconyCount: "0" });
   });
 
+  it("keeps a 0 chosen in the guided questions, which never started at 0", async () => {
+    localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), draft: { ...draft, guided: {} } }));
+    expect((await loadPostAdDraft())?.draft.attributes).toEqual(draft.attributes);
+  });
+
   it("keeps a 0 the seller chose since, so a studio survives a reload", async () => {
     savePostAdDraftFields(draft);
     expect((await loadPostAdDraft())?.draft.attributes).toEqual(draft.attributes);
