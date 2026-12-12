@@ -177,3 +177,11 @@ Admin → Settings → Post ad form to 0.
 
 **Store builds of 1.7.0** (from `bc33a6f6`): iPhone build 34 uploaded to App Store Connect for TestFlight; Android version code 20 is
 available to Play internal testers since 23:15 on 12 December. The public version is still 1.6.1 (19). `eas submit` cannot upload Android: no Google Play service account with release rights is saved in Expo.
+
+**Public release, 2026-12-12 about 23:30:** after the owner reported that the phone tests passed, both stores were sent 1.7.0. iPhone build 34
+is "Waiting for Review" and goes public to everyone by itself once Apple approves it. Android version code 20 was submitted for a full
+(100%) production rollout and goes public once Google approves it (managed publishing is off). Until then the public version is 1.6.1.
+Still to do after both are public: the owner raises the minimum version.
+
+**Store deadlines seen on the way:** Apple wants new age rating answers (location sharing, dating) by 15 January 2027; Google Play wants the
+Android code optimised (R8 obfuscation is at 1%, the threshold is 25%) by February 2027, or the app's visibility may suffer.
