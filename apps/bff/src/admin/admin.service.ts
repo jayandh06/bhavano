@@ -98,7 +98,8 @@ import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
 import { summarizePostFieldEvents, type PostDetailsBlockersDto, type PostFunnelDto } from '@bhavano/types/postFunnel';
 import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX } from '@bhavano/types/postFieldEvents';
 import { NotificationLogQueryDto } from './dto/notification-log-query.dto';
-import type { NotificationDaySummaryDto, NotificationLogEntryDto } from '@bhavano/types/notificationLog';
+import { isDuplicateMarker, notificationKindInfo, type NotificationLogEntryDto, type NotificationOverviewDto } from '@bhavano/types/notificationLog';
+import { buildNotificationOverview } from './notification-overview';
 import { normalizeOffChannels, normalizeOwnerAlertOrder } from '@bhavano/types/ownerAlerts';
 import { ListRequirementsDto } from './dto/list-requirements.dto';
 import { UpdateRequirementDto } from './dto/update-requirement.dto';
@@ -221,7 +222,7 @@ function visitMatches(
 }
 
 /** `YYYY-MM-DD` for the calendar day a UTC instant falls on in the market's zone (IST for India, Eastern for the US,
- * daylight saving included). Used by `getNotificationDailySummary` to bucket `ListingNotificationLog`/
+ * daylight saving included). Used by `getNotificationOverview` to bucket `ListingNotificationLog`/
  * `UserNotificationLog` rows by day regardless of the server's own timezone. */
 function marketDateKey(d: Date): string {
   return dayInZone(d, MARKET_TIME_ZONE);
@@ -417,6 +418,12 @@ const OWNER_ALERT_LOG_KINDS = new Set(['new_message', 'listing_interest', 'conta
 
 /** `ListingNotificationLog.channel` for a message delivered inside the app (an announcement thread). */
 const IN_APP_CHANNEL = 'in_app';
+
+interface InAppMessageState {
+  readAt: Date | null;
+  deletedAt: Date | null;
+  body?: string;
+}
 /** The title prefix the /post test scenarios give their ads (apps/web/src/lib/postAdScenarios.ts). */
 export const TEST_AD_TITLE_PREFIX = '[TEST]';
 
@@ -1838,28 +1845,16 @@ export class AdminService {
     };
   }
 
-  /** Per-IST-calendar-day count of notifications sent on each channel, across every kind in the
-   * system (`ListingNotificationLog` + `UserNotificationLog`) — see docs/plans/
-   * owner-win-back-notifications-and-mobile-email-capture.md's Part D. Fetch-then-bucket-in-JS,
-   * same style `getPostFunnel` already uses above — no day-truncation convention existed in this
-   * codebase before this, so this is the first rather than inventing raw SQL for it. */
-  async getNotificationDailySummary(
-    query: NotificationLogQueryDto,
-  ): Promise<NotificationDaySummaryDto[]> {
-    const { from, to, channel, kind, userId } = query;
-    const sentAtFilter =
-      from || to
-        ? {
-            sentAt: {
-              ...(from ? { gte: new Date(from) } : {}),
-              ...(to ? { lte: new Date(to) } : {}),
-            },
-          }
-        : {};
-    const commonWhere = {
-      ...sentAtFilter,
+  /** Counts for the admin notification log: per category, kind, day and person, across `ListingNotificationLog` and
+   * `UserNotificationLog` — see docs/plans/admin-notification-log-categories.md. Category and kind are applied in
+   * `buildNotificationOverview`, not in SQL, because the category tiles need the counts of the categories not picked. */
+  async getNotificationOverview(query: NotificationLogQueryDto): Promise<NotificationOverviewDto> {
+    const { from, to, channel, category, kind, userId } = query;
+    const where = {
+      ...(from || to
+        ? { sentAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lte: new Date(to) } : {}) } }
+        : {}),
       ...(channel ? { channel } : {}),
-      ...(kind ? { kind } : {}),
     };
 
     const [listingLogs, userLogs] = await Promise.all([
@@ -1867,55 +1862,65 @@ export class AdminService {
         // `userId` on this table is only ever set for `saved_search_match`'s seeker — every
         // other kind's recipient is the listing's own owner, so a recipient filter has to match
         // either one (see getNotificationDayDetail's identical OR for the same reason).
-        where: {
-          ...commonWhere,
-          ...(userId
-            ? { OR: [{ userId }, { listing: { ownerId: userId } }] }
-            : {}),
+        where: { ...where, ...(userId ? { OR: [{ userId }, { listing: { ownerId: userId } }] } : {}) },
+        select: {
+          kind: true,
+          channel: true,
+          sentAt: true,
+          userId: true,
+          providerMessageId: true,
+          deliveryStatus: true,
+          deliveryStatusAt: true,
+          listing: { select: { ownerId: true } },
         },
-        select: { sentAt: true, channel: true },
       }),
       this.prisma.userNotificationLog.findMany({
-        where: { ...commonWhere, ...(userId ? { userId } : {}) },
-        select: { sentAt: true, channel: true },
+        where: { ...where, ...(userId ? { userId } : {}) },
+        select: { kind: true, channel: true, sentAt: true, userId: true },
       }),
     ]);
 
-    const byDate = new Map<
-      string,
-      { email: number; whatsapp: number; push: number; inApp: number }
-    >();
-    for (const row of [...listingLogs, ...userLogs]) {
-      const key = marketDateKey(row.sentAt);
-      const entry = byDate.get(key) ?? {
-        email: 0,
-        whatsapp: 0,
-        push: 0,
-        inApp: 0,
-      };
-      if (row.channel === 'email') entry.email += 1;
-      else if (row.channel === 'whatsapp') entry.whatsapp += 1;
-      else if (row.channel === 'push') entry.push += 1;
-      else if (row.channel === IN_APP_CHANNEL) entry.inApp += 1;
-      byDate.set(key, entry);
-    }
+    const inAppById = await this.inAppMessagesFor(listingLogs);
+    const rows = [
+      ...listingLogs.map((row) => ({
+        kind: row.kind,
+        channel: row.channel,
+        sentAt: row.sentAt,
+        // Same rule as getNotificationDayDetail: an old saved_search_match row never named its recipient.
+        userId: row.userId ?? (row.kind === 'saved_search_match' ? null : row.listing.ownerId),
+        status: this.deliveryOf(row, inAppById).deliveryStatus,
+      })),
+      ...userLogs.map((row) => ({ ...row, status: null })),
+    ];
+    const { recipients, ...overview } = buildNotificationOverview(rows, { category, kind }, marketDateKey);
 
-    return [...byDate.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, counts]) => ({ date, ...counts }));
+    const users = recipients.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: recipients.map((r) => r.userId) } },
+          select: { id: true, name: true, phone: true, email: true },
+        })
+      : [];
+    const userById = new Map(users.map((u) => [u.id, u]));
+    return {
+      ...overview,
+      topRecipients: recipients.map((r) => {
+        const user = userById.get(r.userId);
+        return { ...r, userName: user?.name ?? null, userPhone: user?.phone ?? null, userEmail: user?.email ?? null };
+      }),
+    };
   }
 
   /** The actual notification sends for one calendar day (`YYYY-MM-DD`) in the market's zone — the lazy drill-down
-   * behind `getNotificationDailySummary`'s per-day counts, fetched only when that day is clicked,
+   * behind `getNotificationOverview`'s per-day counts, fetched only when that day is clicked,
    * mirroring `PageVisitsTable`'s own fetch-once-per-row cache on the admin UI side. */
   async getNotificationDayDetail(
     date: string,
-    filters: Pick<NotificationLogQueryDto, 'channel' | 'kind' | 'userId'> = {},
+    filters: Pick<NotificationLogQueryDto, 'channel' | 'category' | 'kind' | 'userId'> = {},
   ): Promise<NotificationLogEntryDto[]> {
     // Bounds in the market's zone; a US day on which the clocks change is 23 or 25 hours long, not 24.
     const dayStart = new Date(zonedDayStart(date, MARKET_TIME_ZONE));
     const dayEnd = new Date(new Date(zonedDayEnd(date, MARKET_TIME_ZONE)).getTime() + 1);
-    const { channel, kind, userId } = filters;
+    const { channel, category, kind, userId } = filters;
     const commonWhere = {
       sentAt: { gte: dayStart, lt: dayEnd },
       ...(channel ? { channel } : {}),
@@ -1956,7 +1961,7 @@ export class AdminService {
 
     // An in-app send logs the id of the message it created, so its read state is the message's own:
     // readAt is set when the owner opens the thread (see MessagingService.markRead).
-    const inAppById = await this.inAppMessagesFor(listingLogs);
+    const inAppById = await this.inAppMessagesFor(listingLogs, true);
 
     const fromListings: NotificationLogEntryDto[] = listingLogs.map((row) => {
       // `saved_search_match` notifies the matching seeker, not the listing's owner — `row.user`
@@ -1977,6 +1982,7 @@ export class AdminService {
         listingId: row.listing.id,
         listingTitle: row.listing.title,
         ...this.deliveryOf(row, inAppById),
+        ...this.previewOf(row, inAppById),
       };
     });
     const fromUsers: NotificationLogEntryDto[] = userLogs.map((row) => ({
@@ -1990,7 +1996,9 @@ export class AdminService {
     }));
 
     const entries = await this.withPreferredChannel([...fromListings, ...fromUsers]);
-    return entries.sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+    return entries
+      .filter((e) => !isDuplicateMarker(e) && (!category || notificationKindInfo(e.kind).category === category))
+      .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
   }
 
   /** Adds `preferredChannel` to the owner-alert rows, so the log shows the channel the owner chose next to the one that delivered. */
@@ -2010,14 +2018,15 @@ export class AdminService {
   /** The in-app messages behind a set of logged sends, keyed by message id. */
   private async inAppMessagesFor(
     rows: { channel: string; providerMessageId: string | null }[],
-  ): Promise<Map<string, { readAt: Date | null; deletedAt: Date | null }>> {
+    withBody = false,
+  ): Promise<Map<string, InAppMessageState>> {
     const ids = rows
       .filter((row) => row.channel === IN_APP_CHANNEL && row.providerMessageId)
       .map((row) => row.providerMessageId as string);
     if (ids.length === 0) return new Map();
     const messages = await this.prisma.message.findMany({
       where: { id: { in: ids } },
-      select: { id: true, readAt: true, deletedAt: true },
+      select: { id: true, readAt: true, deletedAt: true, ...(withBody ? { body: true } : {}) },
     });
     return new Map(messages.map((m) => [m.id, m]));
   }
@@ -2027,7 +2036,7 @@ export class AdminService {
    * in their inbox). Email and push report nothing, so those stay null. */
   private deliveryOf(
     row: { channel: string; providerMessageId: string | null; deliveryStatus: string | null; deliveryStatusAt: Date | null },
-    inAppById: Map<string, { readAt: Date | null; deletedAt: Date | null }>,
+    inAppById: Map<string, InAppMessageState>,
   ): { deliveryStatus: string | null; deliveryStatusAt: string | null } {
     if (row.channel === IN_APP_CHANNEL) {
       const message = row.providerMessageId ? inAppById.get(row.providerMessageId) : undefined;
@@ -2040,6 +2049,17 @@ export class AdminService {
       deliveryStatus: row.deliveryStatus ?? null,
       deliveryStatusAt: row.deliveryStatusAt?.toISOString() ?? null,
     };
+  }
+
+  /** The opening of an in-app message, so the log shows what was said. A deleted message keeps its text out of the log. */
+  private previewOf(
+    row: { channel: string; providerMessageId: string | null },
+    inAppById: Map<string, InAppMessageState>,
+  ): { messagePreview?: string } {
+    const message = row.channel === IN_APP_CHANNEL && row.providerMessageId ? inAppById.get(row.providerMessageId) : undefined;
+    if (!message?.body || message.deletedAt) return {};
+    const text = message.body.replace(/\s+/g, ' ').trim();
+    return { messagePreview: text.length > 160 ? `${text.slice(0, 159)}…` : text };
   }
 
   /** Listing-scoped notification history for the moderation detail page. */

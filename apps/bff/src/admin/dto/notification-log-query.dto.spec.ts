@@ -10,7 +10,7 @@ async function errorsFor(channel: string) {
 describe('NotificationLogQueryDto channel', () => {
   // The admin page's Channel filter offers every one of these; a value the DTO refuses makes the
   // whole page fail with a 400 (this happened for in_app).
-  it.each(['email', 'whatsapp', 'push', 'in_app'])('accepts %s', async (channel) => {
+  it.each(['email', 'whatsapp', 'push', 'sms', 'in_app', 'skipped'])('accepts %s', async (channel) => {
     expect(await errorsFor(channel)).toHaveLength(0);
   });
 

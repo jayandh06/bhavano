@@ -1,3 +1,5 @@
+import { notificationKindInfo } from "@bhavano/types/notificationLog";
+import { notificationChannelLabel } from "@/lib/notificationLog";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -401,8 +403,8 @@ export default async function ListingModerationPage({
                   {notificationHistory.map((entry, index) => (
                     <tr key={`${entry.kind}-${entry.channel}-${entry.sentAt}-${index}`} style={{ borderTop: "1px solid var(--border)" }}>
                       <td style={{ ...engagementTdStyle, whiteSpace: "nowrap" }}>{formatDateTime(entry.sentAt)}</td>
-                      <td style={engagementTdStyle}>{entry.kind.replace(/_/g, " ")}</td>
-                      <td style={engagementTdStyle}>{entry.channel}</td>
+                      <td style={engagementTdStyle} title={notificationKindInfo(entry.kind).description}>{notificationKindInfo(entry.kind).label}</td>
+                      <td style={engagementTdStyle}>{notificationChannelLabel(entry.channel)}</td>
                       <td style={engagementTdStyle}>
                         {entry.userName ?? entry.userPhone ?? entry.userEmail ?? (entry.userId ? "User" : "Unknown")}
                       </td>
