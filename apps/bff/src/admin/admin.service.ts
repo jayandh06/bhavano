@@ -643,7 +643,7 @@ export class AdminService {
 
     const wasPending = existing.publishState === 'pending_checkout';
     const wasScheduled = existing.publishState === 'scheduled';
-    await this.listingsService.completePendingPublish(id);
+    await this.listingsService.completePendingPublish(id, undefined, 'staff');
 
     if (wasPending) {
       await this.sendModerationMessage(

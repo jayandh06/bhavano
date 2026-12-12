@@ -29,6 +29,12 @@ const DROPPED_KEYS = new Set([
   "sid",
 ]);
 
+/** Who or what put an ad live. The server stores it as `by=<value>` in the query of the `/post/success` trail row, so admin's
+ * Page visits can tell the seller's own publish from staff's. The path stays bare: the post funnel matches it exactly.
+ * Rows written before this existed have no `by`. */
+export const PUBLISHED_BY = ["seller", "payment", "schedule", "staff"] as const;
+export type PublishedBy = (typeof PUBLISHED_BY)[number];
+
 const MAX_VALUE = 80;
 const MAX_QUERY = 300;
 

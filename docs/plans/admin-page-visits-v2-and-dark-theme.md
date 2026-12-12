@@ -184,6 +184,25 @@ B7 and B8 are still **not built**.
       changed).
     - The row number is the run's first position in the raw trail, so the numbers still match the page count.
 
+### Who caused each trail entry (2026-12-12)
+
+Asked for: it wasn't clear which trail entries were the user's actions, which were information, and which came from staff.
+Built, not deployed. Every entry now says who caused it, in words and by colour, and the trail can be filtered by it.
+
+- **Kinds** (`trailKind()` and `TRAIL_KINDS` in `lib/pageTrail.ts`), worked out from the path, so old visits get them too:
+  Visitor opened (pages and post-form steps), Visitor action, Shown to visitor (prompts nobody asked for), Problem,
+  Automatic (our system wrote it), Staff.
+- **Page names:** known pages show a name beside the path ("My listings", "Listing"). Unknown ones show the path alone.
+- **"Ad went live"** (`/post/success`) and "Requirement posted" used to read as pages the visitor opened. Our server writes
+  them, so they are now events: no link, no time on page, and never the entry or exit.
+- **Who published the ad:** the row's `query` now holds `by=seller|payment|schedule|staff` (`PUBLISHED_BY` in
+  `@bhavano/types/pageViewQuery`). The path stays bare, because the post funnel matches it exactly. No migration.
+  - Rows from before the BFF deploy read "who published it wasn't recorded". They could be staff.
+- **Not in the trail:** staff's other work in admin (flagging, editing, messages) and notifications sent to the user. Staff
+  using View as user have never been recorded.
+- **Known gap:** a staff or scheduled publish still updates the session's last activity, so that visit moves to the day the
+  ad went live.
+
 ### As built (2026-12-05, fourth batch): B7
 
 Every Part B item is now built.

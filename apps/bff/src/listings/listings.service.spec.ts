@@ -3203,7 +3203,15 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
 
     await service.completePendingPublish('listing1');
 
-    expect(recordPageView).toHaveBeenCalledWith({ sessionId: 'session-abc', path: '/post/success' });
+    expect(recordPageView).toHaveBeenCalledWith({ sessionId: 'session-abc', path: '/post/success', query: 'by=seller' });
+  });
+
+  it('records who put the ad live, keeping the path bare for the post funnel', async () => {
+    const { service, recordPageView } = makeService({ createSessionId: 'session-abc' });
+
+    await service.completePendingPublish('listing1', undefined, 'staff');
+
+    expect(recordPageView).toHaveBeenCalledWith({ sessionId: 'session-abc', path: '/post/success', query: 'by=staff' });
   });
 
   it('skips the write when no session was ever captured (admin/outreach-created listing)', async () => {

@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.PUBLISHED_BY = void 0;
 exports.sanitizePageViewQuery = sanitizePageViewQuery;
 exports.readablePageViewQuery = readablePageViewQuery;
 /** The query string worth keeping on a page-view row: the filters and options that say *which*
@@ -32,6 +33,10 @@ const DROPPED_KEYS = new Set([
     "session",
     "sid",
 ]);
+/** Who or what put an ad live. The server stores it as `by=<value>` in the query of the `/post/success` trail row, so admin's
+ * Page visits can tell the seller's own publish from staff's. The path stays bare: the post funnel matches it exactly.
+ * Rows written before this existed have no `by`. */
+exports.PUBLISHED_BY = ["seller", "payment", "schedule", "staff"];
 const MAX_VALUE = 80;
 const MAX_QUERY = 300;
 function safeDecode(part) {

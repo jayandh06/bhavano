@@ -1,0 +1,94 @@
+# Admin Listings: publish several unpaid ads at once, and make the page easier to work from
+
+**Status: plan, 2026-12-12. Nothing built.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
+listings pending payment and other features". Read as the **admin** Listings page (`/`, "Listing moderation"), where staff
+already put unpaid ads live, not the seller's My listings. Admin is `noindex`, so there is no SEO impact.
+
+Related: `listing-platform-fee-and-checkout-gate.md` (force-publish), `fee-and-featured-payment-dropoff-2026-12.md` (why
+sellers stop at payment, and the decision not to offer sellers a free path), `unpublished-preview-reminder-sequence.md`,
+`admin-remembered-filters.md`, `admin-numbered-pagination.md`.
+
+## Today
+
+- The **Awaiting payment** tab lists unpaid ads, but publishing one means opening it, pressing "Publish without payment",
+  confirming, and going back. Staff did this for 36 ads between 5 and 8 December.
+- Rows can be selected, but the bar only sends messages (posted notification, Feature promo, Feature message).
+- The tab mixes two kinds of ad. On 8 December, 15 of the 18 waiting ads had only been **saved at Preview** (`previewOnly`:
+  the seller never pressed Pay). The other 3 were posted and not paid.
+- The table doesn't show what is owed, how long the ad has waited, whether a payment was tried, or which reminders went out.
+
+## Phase 1: publish selected ads (about 1 day)
+
+**On the page.** Select rows, then **Publish without payment (N)**. A confirmation lists:
+- how many will go live, by kind: payment pending, saved at Preview, scheduled;
+- the total platform fee being waived;
+- how many will be skipped, and why;
+- that each owner gets the "ad is live" message and a note in the ad's thread.
+
+Saved-at-Preview ads are **left out unless staff tick "Include N ads the seller never posted"**, because the seller never
+asked for those to go live. The single-ad screen already warns about this.
+
+Afterwards: "12 published, 2 skipped", naming each skipped ad. Ads that failed stay selected.
+
+**On the server.** `POST /admin/listings/force-publish` with `{ listingIds, includePreviewOnly }`, 50 ads at most.
+- It calls the existing `forcePublishListing` for each ad, one after another, so a bulk publish can't behave differently from
+  a single one. One failure doesn't stop the rest. It returns a result per ad, in the same shape as the other bulk actions.
+- Rules are checked on the server for each ad. Skipped: already live, awaiting claim, flagged, not `active`, owner deleted,
+  saved at Preview without the tick.
+- The same ad published twice (two admins, double click) is already safe: `completePendingPublish` only acts for the call
+  that changes the row.
+- Page visits marks each one "Staff: Ad went live, published by staff" (shipped with the trail change of 2026-12-12).
+
+**What every publish sets off, so a batch multiplies it:** the owner's posted message (WhatsApp costs money), alerts to
+matching buyers, a Facebook Page post, the Google Ads "ad posted" conversion (and Meta's), and referral credit. Doing them one
+after another spreads the load, but two need a choice: see Decisions 2 and 3.
+
+**Open payments.** A seller may still have a Razorpay window open when staff publish. If they then pay, the money is taken for
+an ad that is already live. Phase 1 marks the ad's unpaid `listing_publish` order `failed`, as the seller's own cancel does.
+That doesn't stop Razorpay taking the payment, so the confirmation also warns when an order was opened in the last 30 minutes.
+
+**Also needed:** an audit line per ad. Today only the thread note records it; write a `ListingEditLog` row (`admin`,
+`publishState` pending → live), so "who waived this fee" can be answered.
+
+**Tests:** each skip rule, one failure in the middle of a batch, the Preview tick, the 50 limit, and the confirmation counts.
+
+## Phase 2: see what needs doing (about 1 day)
+
+1. **Split the tab:** within Awaiting payment, a filter for *All / Payment pending / Saved at Preview*.
+2. **Columns for that tab:** fee owed, waiting since ("6 h"), payment tried (never / opened / failed), reminders sent (1 to 3),
+   owner's other live ads. These are off elsewhere, and use the existing column chooser (`?cols=`).
+3. **Counts on tabs:** "Awaiting payment (18)". Loaded separately, so the list never waits for them.
+4. **Oldest first** by default on Awaiting payment, so nobody is forgotten.
+
+## Phase 3: more bulk actions (about 1 day)
+
+Same bar, same per-ad results. The bar shows only actions that fit the selected ads, so it doesn't become a row of eight.
+
+1. **Mark reviewed**: the most common action on Needs review, today one ad at a time.
+2. **Send payment reminder**: the existing reminder, sent now. It keeps the existing rule that each stage goes once.
+3. **Deactivate**: for batches of junk. Reversible, unlike delete. **No bulk delete**: it can't be undone.
+
+## Phase 4: comfort (about half a day)
+
+1. Sticky header and first column, as on Page visits.
+2. Select a range with Shift-click, and keep the selection when moving between pages.
+3. Filter chips with a remove link, reusing Page visits' `activeFilterChips`.
+4. CSV export of the current filter, without names, phones or emails, as decided for Page visits.
+
+## Decisions needed
+
+1. **Saved-at-Preview ads:** allow them in bulk behind the tick (recommended), or only one at a time?
+2. **Facebook posts:** post every ad in a batch (today's behaviour for single ads), or skip Facebook for batches over 5?
+   Recommended: skip, so the Page doesn't get 30 posts in a minute.
+3. **Google Ads:** staff-published unpaid ads are reported as "ad posted" conversions today. Keep it that way
+   (recommended, so the numbers stay comparable), or stop for unpaid ads? A large batch will show as a spike either way.
+4. **Who can do it:** every admin can waive fees today. Keep that, or limit bulk publish to certain people?
+
+## Risk to keep in mind
+
+Of the 77 ads in the 8 December analysis, 23 were paid for and 36 were put live free by staff. One-click publishing makes
+waiving easier still. The waived total in the confirmation, and the audit row, are there to keep that visible.
+
+## Order
+
+Phase 1 first and on its own. Then 2, 3 and 4, each in its own PR. No phase needs a database change.

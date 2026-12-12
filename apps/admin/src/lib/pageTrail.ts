@@ -1,4 +1,4 @@
-import { readablePageViewQuery } from "@bhavano/types/pageViewQuery";
+import { readablePageViewQuery, type PublishedBy } from "@bhavano/types/pageViewQuery";
 import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX, postFieldTargetLabel } from "@bhavano/types/postFieldEvents";
 import { marketPath, type MarketId } from "@bhavano/types/market";
 
@@ -116,7 +116,35 @@ const EXIT_REASON_LABELS: Record<string, string> = {
   other: "something else",
 };
 
+/** The trail rows our own server writes, not the visitor's browser or app. */
+const AD_LIVE_PATH = "/post/success";
+const REQUIREMENT_POSTED_PATH = "/requirement/success";
+
+/** `by=` on an ad-live row (PUBLISHED_BY in @bhavano/types/pageViewQuery), as words. */
+const PUBLISHED_BY_LABELS: Record<PublishedBy, string> = {
+  seller: "Ad went live \u2014 the seller posted it",
+  payment: "Ad went live \u2014 payment received",
+  schedule: "Ad went live \u2014 at its scheduled time",
+  staff: "Ad went live \u2014 published by staff",
+};
+
+/** The path without its query, and the query's params. Null params when the path can't be parsed. */
+function splitPath(path: string): { pathname: string; params: URLSearchParams } {
+  const at = path.indexOf("?");
+  return at === -1
+    ? { pathname: path, params: new URLSearchParams() }
+    : { pathname: path.slice(0, at), params: new URLSearchParams(path.slice(at + 1)) };
+}
+
 export function trailEntry(path: string): { text: string; isError: boolean } {
+  const { pathname, params: query } = splitPath(path);
+  if (pathname === AD_LIVE_PATH) {
+    const by = query.get("by") as PublishedBy | null;
+    return { text: (by && PUBLISHED_BY_LABELS[by]) || "Ad went live (who published it wasn't recorded)", isError: false };
+  }
+  if (pathname === REQUIREMENT_POSTED_PATH) return { text: "Requirement posted", isError: false };
+  if (pathname === `${AD_LIVE_PATH}/share-whatsapp`) return { text: "Ad live \u2014 shared on WhatsApp", isError: false };
+  if (pathname === `${AD_LIVE_PATH}/share-poster`) return { text: "Ad live \u2014 shared the ad poster", isError: false };
   if (path.startsWith("/get-app")) return { text: getAppLabel(path), isError: false };
   if (path.startsWith("/app-install")) return { text: appInstallLabel(path), isError: false };
   for (const [slug, label] of Object.entries(POST_STEP_LABELS)) {
@@ -398,6 +426,8 @@ const EVENT_MARKER_PREFIXES = [
   "/post/login-required",
   "/get-app",
   "/app-install",
+  AD_LIVE_PATH,
+  REQUIREMENT_POSTED_PATH,
 ];
 
 /** The real page to open for a trail entry, or null for an event marker (see trailEntry above) —
@@ -406,6 +436,86 @@ const EVENT_MARKER_PREFIXES = [
 export function trailEntryHref(path: string, query?: string | null, marketId: MarketId = "in"): string | null {
   if (EVENT_MARKER_PREFIXES.some((prefix) => path.startsWith(prefix))) return null;
   return publicUrl(`${path}${query ? `?${query}` : ""}`, marketId);
+}
+
+/** Who caused a trail entry, so a tap reads differently from a prompt the site put up or a row our server wrote.
+ * Paths are all the trail stores, so this is worked out from the path. */
+export type TrailKind = "page" | "action" | "shown" | "problem" | "system" | "staff";
+
+export const TRAIL_KINDS: Record<TrailKind, { label: string; hint: string }> = {
+  page: { label: "Visitor opened", hint: "The visitor opened this page or reached this step of the post form." },
+  action: { label: "Visitor action", hint: "The visitor tapped, filled in, paid, shared or closed something." },
+  shown: { label: "Shown to visitor", hint: "The site put this in front of the visitor. They did not ask for it." },
+  problem: { label: "Problem", hint: "Something failed or stopped the visitor." },
+  system: { label: "Automatic", hint: "Recorded by our system, not by a tap: an ad going live, or the app's first launch." },
+  staff: { label: "Staff", hint: "Someone on our team did this in admin." },
+};
+
+export function trailKind(pv: { path: string; query?: string | null }): TrailKind {
+  const { pathname, params } = splitPath(pv.path);
+  if (pathname === AD_LIVE_PATH) {
+    const by = new URLSearchParams(pv.query ?? "").get("by");
+    return by === "staff" ? "staff" : by === "seller" ? "action" : "system";
+  }
+  if (pathname === REQUIREMENT_POSTED_PATH || pathname === "/app-install") return "system";
+  if (trailEntry(pv.path).isError) return "problem";
+  if (trailEntryHref(pv.path, pv.query) !== null) return "page";
+  if (pathname === "/post/login-required" || params.get("event") === "shown") return "shown";
+  return "action";
+}
+
+const PAGE_NAMES: Record<string, string> = {
+  "/": "Home",
+  "/about": "About",
+  "/account": "Account",
+  "/blog": "Blog",
+  "/checkout": "Checkout",
+  "/cities": "All cities",
+  "/contact": "Contact",
+  "/favourites": "Favourites",
+  "/help": "Help",
+  "/messages": "Messages",
+  "/my-listings": "My listings",
+  "/my-requirements": "My requirements",
+  "/plans": "Plans",
+  "/post": "Post an ad",
+  "/premium": "Plans",
+  "/privacy": "Privacy policy",
+  "/profile": "Profile",
+  "/purchases": "Purchases",
+  "/referrals": "Referrals",
+  "/requirement/new": "Post a requirement",
+  "/requirements": "Requirements",
+  "/requirements/matching": "Matching requirements",
+  "/saved": "Favourites",
+  "/saved-searches": "Saved searches",
+  "/terms": "Terms",
+  "/tools": "Tools",
+  "/trust": "Trust and safety",
+};
+
+const PAGE_NAME_PATTERNS: [RegExp, string][] = [
+  [/^\/my-listings\/[^/]+\/edit$/, "Edit an ad"],
+  [/^\/(my-requirements|requirement)\/[^/]+\/refine$/, "Edit a requirement"],
+  [/^\/messages\/new\//, "New message"],
+  [/^\/messages\//, "Message thread"],
+  [/^\/listings?\/[^/]+$/, "Listing"],
+  [/^\/agent\//, "Agent profile"],
+  [/^\/claim\//, "Claim an ad"],
+  [/^\/feedback\/post\//, "Feedback on posting"],
+  [/^\/blog\//, "Blog article"],
+  [/^\/tools\//, "Calculator"],
+  [/^\/requirements\//, "Requirements"],
+  // The canonical listing address ends in {slug}-{id}: a uuid or a cuid (LISTING_SLUG_ID in web's cityFromRoute.ts).
+  [/([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|-[a-z0-9]{20,})$/i, "Listing"],
+  [/\/(buy|rent-lease)(\/|$)/, "Search results"],
+];
+
+/** A page's plain name ("My listings", "Listing"), or null when the path says it better than we can (a city page, a page
+ * added since). Event markers and post-form steps have their own words, so they get none. */
+export function trailPageName(path: string): string | null {
+  if (trailEntryHref(path) === null || trailEntry(path).text !== path) return null;
+  return PAGE_NAMES[path] ?? PAGE_NAME_PATTERNS.find(([pattern]) => pattern.test(path))?.[1] ?? null;
 }
 
 /** What to show for a page view: the path with the filters that were on it, read as words

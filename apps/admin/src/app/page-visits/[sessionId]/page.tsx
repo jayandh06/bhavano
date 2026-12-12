@@ -100,11 +100,12 @@ export default async function SessionTrailPage({ params }: { params: Promise<{ s
         </div>
 
         <h2 style={{ fontSize: 15, fontWeight: 700, margin: "0 0 4px" }}>
-          Page trail — {visit.pageViewCount} page{visit.pageViewCount === 1 ? "" : "s"}
+          Page trail — {visit.pageViewCount} {visit.pageViewCount === 1 ? "entry" : "entries"}
         </h2>
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "0 0 16px", lineHeight: 1.6 }}>
-          Every real navigation this session made, oldest first. A navigation to an already-prefetched
-          (cached) link never reaches the server, so this is a best-effort trail, not a guaranteed-complete one.
+          What happened in this session, oldest first. The label on each entry says who caused it; hover over one for
+          what it means. Some page opens can be missing, because a page already loaded in the background isn&apos;t
+          always reported. Staff using View as user are never recorded here.
           {pageViews.length < visit.pageViewCount && ` Showing the first ${pageViews.length.toLocaleString()}.`}
         </p>
 
