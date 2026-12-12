@@ -35,6 +35,9 @@ import { formatDate, formatDateTime } from "@/lib/formatDateTime";
 import { buildSuffixSortHref, carriedValue, str, suffixSortDirectionFor, type SearchParams } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM, SKIP_REMEMBER_PARAM } from "@/lib/rememberedFilters";
 import { SortableHeader } from "@/components/SortableHeader";
+import { formatMoney } from "@bhavano/types/market";
+import { currentAdminMarket } from "@/lib/market";
+import { columnsParamFor, defaultSortFor, waitingText, type FilterTab } from "@/lib/listingTabs";
 
 /** The dashboard's listing moderation queue as an actual table — was previously a card list
  * with no view/like/message counts visible at all.
@@ -107,26 +110,37 @@ interface ListingColumn {
   nowrap?: boolean;
 }
 
-/** Which columns to render, from `?cols=` — falling back to the default set when absent, and
+/** What Awaiting payment shows until the admin chooses otherwise: what is needed to decide whether to wait, remind or publish. */
+const AWAITING_PAYMENT_COLUMNS = new Set([
+  "title", "owner", "status", "fee", "waiting", "checkouts", "reminders", "ownerLiveAds", "price",
+]);
+
+function isDefaultColumn(column: ListingColumn, tab: FilterTab): boolean {
+  return tab === "awaitingPayment" ? AWAITING_PAYMENT_COLUMNS.has(column.key) : column.defaultVisible;
+}
+
+/** Which columns to render, from `?cols=` (`?payCols=` on Awaiting payment) — falling back to the default set when absent, and
  * ignoring unknown keys so an old bookmark can't render a blank table. Order follows the column
  * registry, not the order the keys happen to appear in the URL. */
-function visibleColumnKeys(sp: SearchParams, all: ListingColumn[]): Set<string> {
-  const raw = str(sp.cols);
-  if (raw === undefined) return new Set(all.filter((c) => c.defaultVisible).map((c) => c.key));
+function visibleColumnKeys(sp: SearchParams, all: ListingColumn[], tab: FilterTab): Set<string> {
+  const raw = str(sp[columnsParamFor(tab)]);
+  if (raw === undefined) return new Set(all.filter((c) => isDefaultColumn(c, tab)).map((c) => c.key));
   const known = new Set(all.map((c) => c.key));
   const chosen = raw.split(",").map((k) => k.trim()).filter((k) => known.has(k));
   // An explicitly empty `?cols=` would otherwise render a table of nothing but checkboxes.
-  return chosen.length > 0 ? new Set(chosen) : new Set(all.filter((c) => c.defaultVisible).map((c) => c.key));
+  return chosen.length > 0 ? new Set(chosen) : new Set(all.filter((c) => isDefaultColumn(c, tab)).map((c) => c.key));
 }
 
 export function AdminListingsTable({
   items,
   sp,
+  tab,
   cities,
   areas,
 }: {
   items: AdminListingRowDto[];
   sp: SearchParams;
+  tab: FilterTab;
   /** Only id and name: the whole city list rides in the page payload, so the page slims it. */
   cities: Pick<City, "id" | "name">[];
   areas: Area[];
@@ -239,6 +253,52 @@ export function AdminListingsTable({
       ),
       defaultVisible: true,
       nowrap: true,
+    },
+    // The next five are filled in only for ads awaiting payment. The BFF can't sort by any but the waiting time.
+    {
+      key: "fee",
+      label: "Fee owed",
+      render: ({ awaitingPayment: a }) => (a ? (a.fee > 0 ? formatMoney(currentAdminMarket().id, a.fee) : "None") : dash),
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "waiting",
+      label: "Waiting",
+      sortField: "createdAt",
+      render: ({ awaitingPayment: a, createdAt }) =>
+        a ? <span title={`Saved ${formatDateTime(createdAt)}`}>{waitingText(a.waitingMinutes)}</span> : dash,
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "checkouts",
+      label: "Payment tried",
+      render: ({ awaitingPayment: a }) =>
+        a ? (
+          <WithDate
+            text={a.checkoutsOpened === 0 ? "Never" : a.checkoutsOpened === 1 ? "Opened once" : `Opened ${a.checkoutsOpened} times`}
+            at={a.lastCheckoutAt}
+          />
+        ) : (
+          dash
+        ),
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "reminders",
+      label: "Reminders sent",
+      render: ({ awaitingPayment: a }) =>
+        a ? <WithDate text={a.remindersSent === 0 ? "None" : `${a.remindersSent} of 3`} at={a.lastReminderAt} /> : dash,
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "ownerLiveAds",
+      label: "Owner's live ads",
+      render: ({ awaitingPayment: a }) => (a ? a.ownerLiveAds : dash),
+      defaultVisible: false,
     },
     {
       key: "moderation",
@@ -441,7 +501,7 @@ export function AdminListingsTable({
     },
   ];
 
-  const visibleKeys = visibleColumnKeys(sp, columns);
+  const visibleKeys = visibleColumnKeys(sp, columns, tab);
   const visible = columns.filter((c) => visibleKeys.has(c.key));
   const hasAnyFilter = visible.some((c) => c.filter);
 
@@ -609,7 +669,7 @@ export function AdminListingsTable({
 
       {summary && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 12px" }}>{summary}</p>}
 
-      <ColumnSelector columns={columns} visibleKeys={visibleKeys} sp={sp} />
+      <ColumnSelector columns={columns} visibleKeys={visibleKeys} sp={sp} param={columnsParamFor(tab)} />
 
       {hiddenActiveFilters.length > 0 && (
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "0 0 12px" }}>
@@ -654,8 +714,8 @@ export function AdminListingsTable({
                   {c.sortField ? (
                     <SortableHeader
                       label={c.label}
-                      href={buildSuffixSortHref("/", sp, c.sortField, "createdAt_desc")}
-                      direction={suffixSortDirectionFor(sp, c.sortField, "createdAt_desc")}
+                      href={buildSuffixSortHref("/", sp, c.sortField, defaultSortFor(tab))}
+                      direction={suffixSortDirectionFor(sp, c.sortField, defaultSortFor(tab))}
                     />
                   ) : (
                     c.label
@@ -801,10 +861,13 @@ function ColumnSelector({
   columns,
   visibleKeys,
   sp,
+  param,
 }: {
   columns: ListingColumn[];
   visibleKeys: Set<string>;
   sp: SearchParams;
+  /** The query param that holds this tab's column choice. */
+  param: string;
 }) {
   function hrefToggling(key: string): string {
     const next = new Set(visibleKeys);
@@ -813,13 +876,13 @@ function ColumnSelector({
 
     const params = new URLSearchParams();
     for (const [k, value] of Object.entries(sp)) {
-      if (k === "cols" || k === "page") continue;
+      if (k === param || k === "page") continue;
       const v = carriedValue(k, value);
       if (v !== undefined) params.set(k, v);
     }
     // Registry order, not click order, so the URL is stable regardless of how it was built.
     const ordered = columns.filter((c) => next.has(c.key)).map((c) => c.key);
-    if (ordered.length > 0) params.set("cols", ordered.join(","));
+    if (ordered.length > 0) params.set(param, ordered.join(","));
     return `/?${params.toString()}`;
   }
 
@@ -882,7 +945,7 @@ function ColumnSelector({
           * same page it's rendered on — and see AdminNav.tsx's comment for why that specific case
           * needs prefetching disabled. */}
         <Link
-          href={hrefResetting(sp)}
+          href={hrefResetting(sp, param)}
           prefetch={false}
           style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", alignSelf: "center" }}
         >
@@ -893,22 +956,32 @@ function ColumnSelector({
   );
 }
 
-/** Drops `cols` entirely rather than listing the defaults out — an absent param is what "default
+/** Drops the column choice entirely rather than listing the defaults out — an absent param is what "default
  * columns" means, so this keeps the URL clean and the default able to change later.
  *
  * When no other filter survives that drop, the result would otherwise be a bare "/" — the exact
  * shape middleware.ts's restore check is looking for, and this is a column reset, not a "please
  * bring back whatever filter I had" request. CLEAR_FILTERS_PARAM makes that explicit instead of
  * leaving it to look like a fresh arrival. */
-function hrefResetting(sp: SearchParams): string {
+function hrefResetting(sp: SearchParams, param: string): string {
   const params = new URLSearchParams();
   for (const [k, value] of Object.entries(sp)) {
-    if (k === "cols" || k === "page") continue;
+    if (k === param || k === "page") continue;
     const v = carriedValue(k, value);
     if (v !== undefined) params.set(k, v);
   }
   const qs = params.toString();
   return qs ? `/?${qs}` : `/?${CLEAR_FILTERS_PARAM}=1`;
+}
+
+/** A short fact with when it last happened under it. */
+function WithDate({ text, at }: { text: string; at: string | null }) {
+  return (
+    <>
+      {text}
+      {at && <div style={{ fontSize: 11.5, color: "var(--muted)" }}>{formatDateTime(at)}</div>}
+    </>
+  );
 }
 
 const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {

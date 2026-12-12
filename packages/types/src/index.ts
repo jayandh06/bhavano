@@ -900,6 +900,8 @@ export interface AdminListingRowDto {
   previewOnly?: boolean;
   /** When a `scheduled` ad goes live (ISO); null for every other state. */
   publishAt?: string | null;
+  /** Only for an ad in `pending_checkout`. */
+  awaitingPayment?: AwaitingPaymentDto;
   moderationState: ModerationState;
   adminReviewed: boolean;
   category: ListingCategory;
@@ -941,6 +943,22 @@ export interface AdminListingRowDto {
   createdAt: string;
   updatedAt: string;
   expiresAt: string;
+}
+
+/** What staff need to decide about an ad still waiting for payment: the extra columns on admin Listings' Awaiting payment tab. */
+export interface AwaitingPaymentDto {
+  /** Platform fee it owes now, in whole rupees or dollars; 0 when it waits only for a Featured payment. */
+  fee: number;
+  /** Minutes since the ad was saved. Worked out on the server, so the page shows the same text before and after it loads. */
+  waitingMinutes: number;
+  /** How many times the seller opened a payment window for this ad. Nothing records why one was not completed. */
+  checkoutsOpened: number;
+  lastCheckoutAt: string | null;
+  /** 0 to 3: which of the payment reminders have gone out. */
+  remindersSent: number;
+  lastReminderAt: string | null;
+  /** The same owner's other ads that buyers can see now. */
+  ownerLiveAds: number;
 }
 
 export interface AdminListingsPage {

@@ -293,6 +293,8 @@ export interface AdminListingsQuery {
   transactionType?: TransactionType;
   status?: ListingStatus;
   publishState?: ListingPublishState;
+  /** Splits ads awaiting payment: `payment` = posted and not paid, `preview` = only saved at Preview. */
+  unpaid?: "payment" | "preview";
   /** "exclude" hides listings created by the bulk-import tools, "only" shows just those. */
   bulkImport?: "exclude" | "only";
   cityId?: string;
@@ -319,7 +321,7 @@ export async function fetchDistrictSchoolNames(districtId: string): Promise<stri
   }
 }
 
-export function fetchAdminListings(accessToken: string, query: AdminListingsQuery): Promise<AdminListingsPage> {
+function adminListingsParams(query: AdminListingsQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.search) params.set("search", query.search);
   if (query.moderationState) params.set("moderationState", query.moderationState);
@@ -328,6 +330,7 @@ export function fetchAdminListings(accessToken: string, query: AdminListingsQuer
   if (query.transactionType) params.set("transactionType", query.transactionType);
   if (query.status) params.set("status", query.status);
   if (query.publishState) params.set("publishState", query.publishState);
+  if (query.unpaid) params.set("unpaid", query.unpaid);
   if (query.bulkImport) params.set("bulkImport", query.bulkImport);
   if (query.boosted) params.set("boosted", query.boosted);
   if (query.cityId) params.set("cityId", query.cityId);
@@ -340,7 +343,17 @@ export function fetchAdminListings(accessToken: string, query: AdminListingsQuer
   if (query.sort) params.set("sort", query.sort);
   if (query.offset !== undefined) params.set("offset", String(query.offset));
   if (query.limit) params.set("limit", String(query.limit));
-  return authedBffFetch(accessToken, `/admin/listings?${params.toString()}`, { cache: "no-store" });
+  return params;
+}
+
+export function fetchAdminListings(accessToken: string, query: AdminListingsQuery): Promise<AdminListingsPage> {
+  return authedBffFetch(accessToken, `/admin/listings?${adminListingsParams(query).toString()}`, { cache: "no-store" });
+}
+
+/** How many ads the same query would list. */
+export async function fetchAdminListingCount(accessToken: string, query: AdminListingsQuery): Promise<number> {
+  const path = `/admin/listings/count?${adminListingsParams(query).toString()}`;
+  return (await authedBffFetch<{ total: number }>(accessToken, path, { cache: "no-store" })).total;
 }
 
 export function fetchCities(q?: string, all?: boolean): Promise<City[]> {
