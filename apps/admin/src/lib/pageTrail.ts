@@ -90,6 +90,10 @@ const WIZARD_STEP_LABELS: Record<string, string> = {
  * GTM/GA4 sees these separately via pushDataLayerEvent, but that never reaches this trail, which
  * only reads PageView rows.
  *
+ * `/post/fee-only-nudge?event=shown|paid|kept_featured|closed|back&trigger=back|exit|return` is the message on Preview that
+ * takes Featured off and offers the platform fee alone when a seller starts to leave (reportFeeOnlyNudgeEvent in the web
+ * PostAdWizard, docs/plans/fee-and-featured-payment-dropoff-2026-12.md).
+ *
  * `/login-nudge?event=...&surface=...` is the same trick again, for the listing-detail login ask
  * (see reportLoginNudgeEvent in web's ListingLoginNudge.tsx) — shown/logged-in/dismissed for
  * either the dismissible card ("web_prompt") or Google One Tap ("one_tap"), the only way to see
@@ -236,6 +240,36 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
       return { text: path, isError: false };
     }
   }
+  if (path.startsWith("/post/fee-only-nudge")) {
+    try {
+      const params = new URL(path, "https://x.invalid").searchParams;
+      const event = params.get("event") ?? "unknown";
+      const trigger = params.get("trigger");
+      const how =
+        trigger === "back"
+          ? "pressed Back"
+          : trigger === "exit"
+            ? "mouse left the window"
+            : trigger === "return"
+              ? "came back to the tab"
+              : trigger;
+      const text =
+        event === "shown"
+          ? `Fee-only offer shown, Featured taken off${how ? ` (${how})` : ""}`
+          : event === "paid"
+            ? "Fee-only offer \u2014 tapped Pay fee and publish"
+            : event === "kept_featured"
+              ? "Fee-only offer \u2014 put Featured back"
+              : event === "closed"
+                ? "Fee-only offer \u2014 closed, stayed on Preview"
+                : event === "back"
+                  ? "Fee-only offer \u2014 went back to edit"
+                  : `Fee-only offer: ${event}`;
+      return { text, isError: false };
+    } catch {
+      return { text: path, isError: false };
+    }
+  }
   if (path.startsWith("/post/exit-reason")) {
     try {
       const params = new URL(path, "https://x.invalid").searchParams;
@@ -359,6 +393,7 @@ const EVENT_MARKER_PREFIXES = [
   "/post/action",
   "/post/field",
   "/post/boost-recovery",
+  "/post/fee-only-nudge",
   "/post/error",
   "/post/login-required",
   "/get-app",
