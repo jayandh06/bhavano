@@ -193,6 +193,8 @@ function Stepper({ field, value, onChange }: { field: FieldDef; value: string | 
   const min = field.min ?? 0;
   const max = maxValue ?? Number.MAX_SAFE_INTEGER;
   const step = (delta: number) => onChange(String(Math.min(max, Math.max(min, current + delta))));
+  // Down on a blank counter answers with the lowest value (0 bedrooms for a studio).
+  const unanswered = field.startsBlank === true && !value;
 
   return (
     <div style={{ display: "inline-flex", alignItems: "stretch", border: "1px solid var(--border)", borderRadius: 9, overflow: "hidden", background: "var(--surface)" }}>
@@ -220,7 +222,7 @@ function Stepper({ field, value, onChange }: { field: FieldDef; value: string | 
           type="button"
           aria-label={`Decrease ${field.label}`}
           onClick={() => step(-1)}
-          disabled={current <= min}
+          disabled={current <= min && !unanswered}
           style={{ ...stepperButtonStyle, borderTop: "1px solid var(--border)" }}
         >
           ▼

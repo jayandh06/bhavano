@@ -87,8 +87,9 @@ const fromBroker = {
     required: true,
     options: YES_NO,
 };
+/** An optional count starts at 0; a required one starts blank, so the poster is asked. */
 function count(key, label, section, required = false) {
-    return { key, label, type: "number", min: 0, maxDigits: 2, stepper: true, defaultValue: "0", section, ...(required ? { required } : {}) };
+    return { key, label, type: "number", min: 0, maxDigits: 2, stepper: true, section, ...(required ? { required, startsBlank: true } : { defaultValue: "0" }) };
 }
 /** Asked once Pool is ticked, on homes that can have their own: whose pool it is. */
 const POOL_TYPE = {
@@ -103,7 +104,7 @@ const POOL_TYPE = {
  * pool may be the home's own (house, townhouse). */
 function homeFields({ lot, floor, poolType }) {
     return [
-        { ...count("bedrooms", "Bedrooms", "basics", true), min: undefined },
+        { ...count("bedrooms", "Bedrooms", "basics", true), min: undefined, placeholder: "0 for studio" },
         { ...count("bathrooms", "Full bathrooms", "basics", true), min: undefined },
         count("halfBathrooms", "Half bathrooms", "basics"),
         { key: "carpetAreaSqft", label: "Square feet", type: "number", min: 1, maxDigits: 6, required: true, section: "basics" },

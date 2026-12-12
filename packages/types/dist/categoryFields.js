@@ -13,6 +13,7 @@ exports.listingAttributesIssue = listingAttributesIssue;
 exports.listingAttributeIssues = listingAttributeIssues;
 exports.listingCompleteness = listingCompleteness;
 exports.defaultAttributesFor = defaultAttributesFor;
+exports.withoutSeededZeros = withoutSeededZeros;
 exports.normalizeBrokerageAttributes = normalizeBrokerageAttributes;
 exports.brokerageFeeIssue = brokerageFeeIssue;
 exports.brokerageFeeNote = brokerageFeeNote;
@@ -402,14 +403,25 @@ function listingCompleteness(category, transactionType, attributes, marketId) {
         missing,
     };
 }
-/** The attributes a freshly-chosen category starts with — the counts, at zero. Called instead
+/** The attributes a freshly-chosen category starts with — the optional counts, at zero. Called instead
  * of resetting to an empty object so a stepper has a number to increment from and the form opens
- * with honest answers rather than blanks the poster has to fill in to say "none". */
+ * with honest answers rather than blanks the poster has to fill in to say "none". Required counts
+ * (bedrooms, bathrooms) start blank instead, so the form asks for them. */
 function defaultAttributesFor(category, marketId = "in") {
     const out = {};
     for (const field of categoryFieldsFor(category, marketId)) {
         if (field.defaultValue !== undefined)
             out[field.key] = field.defaultValue;
+    }
+    return out;
+}
+/** A draft saved while required counters still started at "0" can hold one its seller never chose. Drops those, so the form
+ * asks once; only for such old drafts, since in a newer one a 0 is the seller's own answer. */
+function withoutSeededZeros(category, attributes, marketId = "in") {
+    const out = { ...attributes };
+    for (const field of categoryFieldsFor(category, marketId)) {
+        if (field.required && field.startsBlank && out[field.key] === "0")
+            delete out[field.key];
     }
     return out;
 }
@@ -725,7 +737,8 @@ const RESIDENTIAL_FIELDS = [
         required: true,
         maxDigits: 2,
         stepper: true,
-        defaultValue: "0",
+        startsBlank: true,
+        placeholder: "0 for studio",
         section: "basics",
     },
     {
@@ -735,7 +748,7 @@ const RESIDENTIAL_FIELDS = [
         required: true,
         maxDigits: 2,
         stepper: true,
-        defaultValue: "0",
+        startsBlank: true,
         section: "basics",
     },
     {
