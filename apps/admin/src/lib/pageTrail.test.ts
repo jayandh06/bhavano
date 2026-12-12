@@ -84,6 +84,23 @@ describe("trailEntry", () => {
     });
   });
 
+  it("decodes the fee-only offer on leaving Preview, each trigger and outcome", () => {
+    expect(trailEntry("/post/fee-only-nudge?event=shown&trigger=back")).toEqual({
+      text: "Fee-only offer shown, Featured taken off (pressed Back)",
+      isError: false,
+    });
+    expect(trailEntry("/post/fee-only-nudge?event=shown&trigger=exit").text).toBe(
+      "Fee-only offer shown, Featured taken off (mouse left the window)",
+    );
+    expect(trailEntry("/post/fee-only-nudge?event=shown&trigger=return").text).toBe(
+      "Fee-only offer shown, Featured taken off (came back to the tab)",
+    );
+    expect(trailEntry("/post/fee-only-nudge?event=paid&trigger=return").text).toBe("Fee-only offer \u2014 tapped Pay fee and publish");
+    expect(trailEntry("/post/fee-only-nudge?event=kept_featured&trigger=exit").text).toBe("Fee-only offer \u2014 put Featured back");
+    expect(trailEntry("/post/fee-only-nudge?event=closed&trigger=exit").text).toBe("Fee-only offer \u2014 closed, stayed on Preview");
+    expect(trailEntry("/post/fee-only-nudge?event=back&trigger=back").text).toBe("Fee-only offer \u2014 went back to edit");
+  });
+
   it("decodes the login-nudge card's shown/logged-in/dismissed events", () => {
     expect(trailEntry("/login-nudge?event=shown&surface=web_prompt")).toEqual({
       text: "Login nudge shown (card)",
@@ -161,6 +178,7 @@ describe("trailEntryHref", () => {
   it("has no link for a boost-recovery, error, or login-nudge marker — none are real pages", () => {
     expect(trailEntryHref("/post/boost-recovery?event=shown&trigger=idle")).toBeNull();
     expect(trailEntryHref("/post/error?stage=checkout")).toBeNull();
+    expect(trailEntryHref("/post/fee-only-nudge?event=shown&trigger=back")).toBeNull();
     expect(trailEntryHref("/login-nudge?event=shown&surface=one_tap")).toBeNull();
     expect(trailEntryHref("/get-app?event=click&placement=strip")).toBeNull();
     expect(trailEntryHref("/app-install?source=google-play&medium=organic")).toBeNull();

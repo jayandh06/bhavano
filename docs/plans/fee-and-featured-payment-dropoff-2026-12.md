@@ -92,8 +92,11 @@ when the seller starts to leave).
   and publish** (starts the normal Post flow), **Keep Featured (₹N more)** (puts the same duration back), and, after Back,
   **Go back and edit my ad**. Closing it leaves Featured off.
 - **Measured by:** dataLayer events `fee_only_nudge_shown` / `_paid` / `_kept_featured` / `_closed` / `_back` with
-  `trigger`, and admin Page visits entries `/post/fee-only-nudge?event=…&trigger=back|exit|return`. The admin trail does not
-  have readable labels for these yet; they show as the raw path.
+  `trigger`, and admin Page visits entries `/post/fee-only-nudge?event=…&trigger=back|exit|return`. Admin → Page visits
+  shows them in words ("Fee-only offer shown, Featured taken off (pressed Back)", "Fee-only offer — tapped Pay fee and
+  publish", …) since 2026-12-12 (`trailEntry` in `apps/admin/src/lib/pageTrail.ts`). First day in production (2026-12-11, 6
+  sessions reached Preview after the deploy): shown 3 times, one each by Back, mouse exit and returning to the tab; outcomes
+  went back to edit, tapped Pay fee and publish, closed and stayed on Preview.
 - **Web only.** The mobile app's Preview is unchanged.
 - **Tested by** `apps/web/e2e/post-ad-preview-back.spec.ts` in CI (Back shows the message with Featured off, Keep Featured
   restores it, the next Back goes straight to the form). Not tried by hand locally (no local database on 2026-12-11).
