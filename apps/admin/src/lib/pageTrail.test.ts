@@ -3,6 +3,8 @@ import {
   trailEntry,
   trailEntryHref,
   publicPath,
+  trailKind,
+  trailPageName,
   trailText,
 } from "./pageTrail";
 
@@ -317,3 +319,62 @@ describe("paths on the US admin", () => {
   });
 });
 
+
+describe("trailKind: who caused an entry", () => {
+  const kind = (path: string, query?: string) => trailKind({ path, query });
+
+  it("separates pages opened from taps, prompts and problems", () => {
+    expect(kind("/my-listings")).toBe("page");
+    expect(kind("/bengaluru/buy", "bedrooms=2")).toBe("page");
+    expect(kind("/post/details?from=footer")).toBe("page");
+    expect(kind("/post/action?screen=offer&event=pay_tapped&days=15")).toBe("action");
+    expect(kind("/login-nudge?event=dismissed&surface=one_tap")).toBe("action");
+    expect(kind("/post/success/share-whatsapp")).toBe("action");
+    expect(kind("/login-nudge?event=shown&surface=one_tap")).toBe("shown");
+    expect(kind("/post/fee-only-nudge?event=shown&trigger=back")).toBe("shown");
+    expect(kind("/post/login-required?step=review")).toBe("shown");
+    expect(kind("/post/error?stage=publish&reason=x")).toBe("problem");
+    expect(kind("/post/field?event=preview_blocked&field=photos&left=2")).toBe("problem");
+  });
+
+  it("marks what our server wrote, and staff's publish apart from the seller's", () => {
+    expect(kind("/post/success", "by=seller")).toBe("action");
+    expect(kind("/post/success", "by=payment")).toBe("system");
+    expect(kind("/post/success")).toBe("system");
+    expect(kind("/post/success", "by=staff")).toBe("staff");
+    expect(kind("/requirement/success")).toBe("system");
+    expect(kind("/app-install?source=google-play&medium=organic")).toBe("system");
+  });
+});
+
+describe("an ad going live", () => {
+  const text = (query?: string) => trailText({ path: "/post/success", query });
+
+  it("says who published it, and says so when that was never recorded", () => {
+    expect(text("by=seller")).toBe("Ad went live — the seller posted it");
+    expect(text("by=payment")).toBe("Ad went live — payment received");
+    expect(text("by=schedule")).toBe("Ad went live — at its scheduled time");
+    expect(text("by=staff")).toBe("Ad went live — published by staff");
+    expect(text()).toBe("Ad went live (who published it wasn't recorded)");
+  });
+
+  it("is not a page anyone can open", () => {
+    expect(trailEntryHref("/post/success", "by=staff")).toBeNull();
+    expect(trailEntryHref("/requirement/success")).toBeNull();
+  });
+});
+
+describe("trailPageName", () => {
+  it("names the pages staff see most", () => {
+    expect(trailPageName("/")).toBe("Home");
+    expect(trailPageName("/my-listings/abc/edit")).toBe("Edit an ad");
+    expect(trailPageName("/bengaluru/buy/apartment")).toBe("Search results");
+    expect(trailPageName("/bengaluru/hsr-layout/buy/apartment/2-bhk-cmrkwg8gk00004qquau1sbbim")).toBe("Listing");
+  });
+
+  it("leaves unknown pages, form steps and events to their own text", () => {
+    expect(trailPageName("/bengaluru")).toBeNull();
+    expect(trailPageName("/post/details?from=footer")).toBeNull();
+    expect(trailPageName("/login-nudge?event=shown&surface=one_tap")).toBeNull();
+  });
+});

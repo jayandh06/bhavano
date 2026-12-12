@@ -454,7 +454,7 @@ describe('PaymentsService.createListingPublishOrder — skipping Boost with no p
     expect(prisma.payment.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ amount: 0, status: 'paid', boostDays: null }),
     });
-    expect(completePendingPublish).toHaveBeenCalledWith('l1', undefined);
+    expect(completePendingPublish).toHaveBeenCalledWith('l1', undefined, 'payment');
   });
 });
 

@@ -48,6 +48,7 @@ import type {
 import { LISTING_RENEW_ATTENTION_WINDOW_DAYS } from '@bhavano/types/listingLimits';
 import { categoryImagePlaceholder } from '@bhavano/types/tokens';
 import { slugify } from '@bhavano/types/slugify';
+import type { PublishedBy } from '@bhavano/types/pageViewQuery';
 import { deriveTag } from '@bhavano/types/listingTag';
 import {
   brokerageFeeIssue,
@@ -1626,10 +1627,11 @@ export class ListingsService {
      * screen, and PostedConfirmationService sends it after the delay otherwise. Only honoured while
      * the delay is above zero. */
     deferPostedConfirmation = false,
+    publishedBy: PublishedBy = 'seller',
   ): Promise<void> {
     if (sessionId) {
       this.analyticsService
-        .recordPageView({ sessionId, path: '/post/success' })
+        .recordPageView({ sessionId, path: '/post/success', query: `by=${publishedBy}` })
         .catch(() => undefined);
     }
 
@@ -1762,7 +1764,7 @@ export class ListingsService {
     let published = 0;
     for (const { id } of due) {
       try {
-        await this.completePendingPublish(id);
+        await this.completePendingPublish(id, undefined, 'schedule');
         published += 1;
       } catch (error) {
         this.logger.error(`Scheduled go-live failed for ${id}: ${error instanceof Error ? error.message : error}`);
@@ -1772,7 +1774,11 @@ export class ListingsService {
   }
 
   /** Idempotent — flips `pending_checkout` or `scheduled` → `live` and runs deferred post-live side effects. */
-  async completePendingPublish(listingId: string, trackingAuthorized?: boolean): Promise<void> {
+  async completePendingPublish(
+    listingId: string,
+    trackingAuthorized?: boolean,
+    publishedBy: PublishedBy = 'seller',
+  ): Promise<void> {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
       include: { city: true, area: true, ...LISTING_MEDIA_INCLUDE },
@@ -1817,6 +1823,8 @@ export class ListingsService {
       // preserved on the row since the listing first went to pending_checkout. Without it,
       // /post/success was never recorded for any listing that needed checkout before going live.
       listing.createSessionId ?? undefined,
+      false,
+      publishedBy,
     );
   }
 
