@@ -1628,6 +1628,7 @@ export class ListingsService {
      * the delay is above zero. */
     deferPostedConfirmation = false,
     publishedBy: PublishedBy = 'seller',
+    skipFacebook = false,
   ): Promise<void> {
     if (sessionId) {
       this.analyticsService
@@ -1718,7 +1719,8 @@ export class ListingsService {
     // owner on file: a bulk-imported listing is still a real ad on the site and still gets
     // shared). `formatListingPrice` is called here, not inside NotificationsService, because this
     // is the only place that already has the category's per-unit area-field config in hand.
-    this.notificationsService
+    // `skipFacebook`: a large admin batch, which would otherwise flood the Page with posts.
+    if (!skipFacebook) this.notificationsService
       .publishToFacebookPage({
         id: listing.id,
         slug: listing.slug,
@@ -1778,12 +1780,13 @@ export class ListingsService {
     listingId: string,
     trackingAuthorized?: boolean,
     publishedBy: PublishedBy = 'seller',
-  ): Promise<void> {
+    { skipFacebook = false }: { skipFacebook?: boolean } = {},
+  ): Promise<boolean> {
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },
       include: { city: true, area: true, ...LISTING_MEDIA_INCLUDE },
     });
-    if (!listing || listing.publishState === 'live') return;
+    if (!listing || listing.publishState === 'live') return false;
 
     const publishedAt = new Date();
     // Conditional, so the scheduled-publish job and a payment webhook that arrive together cannot
@@ -1792,7 +1795,7 @@ export class ListingsService {
       where: { id: listingId, publishState: { not: 'live' } },
       data: { publishState: 'live', publishedAt, publishAt: null, previewOnly: false },
     });
-    if (flipped.count === 0) return;
+    if (flipped.count === 0) return false;
 
     const owner = await this.prisma.user.findUnique({
       where: { id: listing.ownerId },
@@ -1808,7 +1811,7 @@ export class ListingsService {
         acquisitionFbp: true,
       },
     });
-    if (owner?.deletedAt) return;
+    if (owner?.deletedAt) return true;
 
     const liveListing = { ...listing, publishState: 'live' as const, publishedAt };
     const isBulkImportOwner = owner?.phone === BULK_IMPORT_OWNER_PHONE;
@@ -1825,7 +1828,9 @@ export class ListingsService {
       listing.createSessionId ?? undefined,
       false,
       publishedBy,
+      skipFacebook,
     );
+    return true;
   }
 
   /** Publishing needs a *verified* phone: buyers reach a seller by phone, and a proven number is

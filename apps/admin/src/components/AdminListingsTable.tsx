@@ -17,13 +17,17 @@ import type {
   SendPostedNotificationResponseDto,
   TransactionType,
 } from "@bhavano/types";
+import { MAX_BULK_PUBLISH, type BulkPublishCheckItemDto } from "@bhavano/types/bulkPublish";
 import { listingPriceText } from "@bhavano/types/priceWords";
 import {
+  bulkPublishAction,
+  checkBulkPublishAction,
   fetchListingDetailAction,
   sendBoostMessageAction,
   sendBoostPromotionAction,
   sendPostedNotificationAction,
 } from "@/app/actions/admin";
+import { BulkPublishPanel } from "@/components/BulkPublishPanel";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { ListingRowDetail } from "@/components/ListingRowDetail";
 import type { AdminListingSortField } from "@/lib/bff";
@@ -131,6 +135,9 @@ export function AdminListingsTable({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
+  // What the server says publishing the selection would do; open while the admin is confirming. Any change to the selection
+  // closes it, so what is confirmed is always what was checked.
+  const [publishCheck, setPublishCheck] = useState<BulkPublishCheckItemDto[] | null>(null);
   // Expand-on-demand, cached, multiple rows can stay open at once — same shape as
   // ConversationsTable/PageVisitsTable, fetching the full ListingDetailDto only once per listing.
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -446,10 +453,12 @@ export function AdminListingsTable({
   );
 
   function toggleAll() {
+    setPublishCheck(null);
     setSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)));
   }
 
   function toggleOne(id: string) {
+    setPublishCheck(null);
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -458,7 +467,42 @@ export function AdminListingsTable({
     });
   }
 
-  /** Both bulk actions report the same shape, so they share one handler — only which server
+  const selectedItems = items.filter((item) => selected.has(item.id));
+  const notLive = selectedItems.filter((item) => item.publishState !== "live");
+  const unpublishedCount = notLive.filter(
+    (item) => item.publishState !== "awaiting_claim" && item.moderationState !== "flagged",
+  ).length;
+
+  async function onCheckPublish() {
+    setPending(true);
+    setSummary(null);
+    const result = await checkBulkPublishAction(notLive.map((item) => item.id));
+    setPending(false);
+    if (result.success) setPublishCheck(result.items);
+    else setSummary(`Failed: ${result.error}`);
+  }
+
+  async function onPublish(includePreviewOnly: boolean) {
+    if (!publishCheck) return;
+    setPending(true);
+    const result = await bulkPublishAction({ listingIds: publishCheck.map((i) => i.listingId), includePreviewOnly });
+    setPending(false);
+    setPublishCheck(null);
+    if ("success" in result) {
+      // The request may have got part way before it failed, so show the real state rather than assume nothing happened.
+      setSummary(`Failed: ${result.error}. Some ads may already be live, so check the list before trying again.`);
+      router.refresh();
+      return;
+    }
+    const titles = new Map(publishCheck.map((i) => [i.listingId, i.title]));
+    const skipped = result.results.filter((r) => !r.success);
+    const detail = skipped.map((r) => `${titles.get(r.listingId) ?? r.listingId}: ${r.error}`).join("; ");
+    setSummary(`${result.sent} published${skipped.length > 0 ? `, ${skipped.length} skipped. ${detail}` : ""}`);
+    setSelected(new Set(skipped.map((r) => r.listingId)));
+    router.refresh();
+  }
+
+  /** Both message actions report the same shape, so they share one handler — only which server
    * action runs differs. */
   async function onSend(send: (listingIds: string[]) => Promise<SendPostedNotificationResponseDto | { success: false; error: string }>) {
     const listingIds = Array.from(selected);
@@ -490,6 +534,7 @@ export function AdminListingsTable({
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: 12,
             marginBottom: 12,
@@ -500,6 +545,17 @@ export function AdminListingsTable({
           }}
         >
           <span style={{ fontSize: 13, fontWeight: 700 }}>{selected.size} selected</span>
+          {unpublishedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => void onCheckPublish()}
+              disabled={pending || publishCheck !== null || notLive.length > MAX_BULK_PUBLISH}
+              style={actionButtonStyle}
+              title={notLive.length > MAX_BULK_PUBLISH ? `Select ${MAX_BULK_PUBLISH} unpublished ads or fewer` : undefined}
+            >
+              Publish without payment ({unpublishedCount})
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void onSend(sendPostedNotificationAction)}
@@ -539,6 +595,16 @@ export function AdminListingsTable({
             </span>
           )}
         </div>
+      )}
+
+      {publishCheck && (
+        <BulkPublishPanel
+          items={publishCheck}
+          alreadyLive={selectedItems.length - notLive.length}
+          pending={pending}
+          onConfirm={(includePreviewOnly) => void onPublish(includePreviewOnly)}
+          onCancel={() => setPublishCheck(null)}
+        />
       )}
 
       {summary && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 12px" }}>{summary}</p>}

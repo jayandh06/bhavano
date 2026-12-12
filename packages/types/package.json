@@ -93,6 +93,10 @@
       "types": "./dist/goLive.d.ts",
       "default": "./dist/goLive.js"
     },
+    "./bulkPublish": {
+      "types": "./dist/bulkPublish.d.ts",
+      "default": "./dist/bulkPublish.js"
+    },
     "./pageViewQuery": {
       "types": "./dist/pageViewQuery.d.ts",
       "default": "./dist/pageViewQuery.js"

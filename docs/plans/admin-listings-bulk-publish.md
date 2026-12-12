@@ -1,6 +1,6 @@
 # Admin Listings: publish several unpaid ads at once, and make the page easier to work from
 
-**Status: plan, 2026-12-12. Nothing built.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
+**Status: Phase 1 built 2026-12-12, not deployed. Phases 2 to 4 not started.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
 listings pending payment and other features". Read as the **admin** Listings page (`/`, "Listing moderation"), where staff
 already put unpaid ads live, not the seller's My listings. Admin is `noindex`, so there is no SEO impact.
 
@@ -52,6 +52,18 @@ That doesn't stop Razorpay taking the payment, so the confirmation also warns wh
 
 **Tests:** each skip rule, one failure in the middle of a batch, the Preview tick, the 50 limit, and the confirmation counts.
 
+**As built (2026-12-12):**
+- Two endpoints: `POST /admin/listings/bulk-publish/check` (read-only, feeds the confirmation) and
+  `POST /admin/listings/bulk-publish` (`{ listingIds, includePreviewOnly }`, 1 to 50 ads). Both use the same rules
+  (`apps/bff/src/admin/bulk-publish-rules.ts`), and the publish checks them again.
+- The confirmation is a panel under the selection bar. Changing the selection closes it.
+- The single-ad button and the bulk one share `AdminService.publishAsStaff`, so **the single-ad button now also** writes the
+  history row (`published_by_staff`) and closes the unpaid `listing_publish` order. A failed thread note no longer makes a
+  publish that worked look failed, and a double click leaves one note.
+- If the seller still completes a payment for a closed order, the webhook honours it (it goes by the Razorpay order). Featured,
+  if bought, is activated. The platform fee is taken for an ad already live, so refund it by hand.
+- Facebook is skipped when more than 5 ads are going live, not when more than 5 are selected.
+
 ## Phase 2: see what needs doing (about 1 day)
 
 1. **Split the tab:** within Awaiting payment, a filter for *All / Payment pending / Saved at Preview*.
@@ -75,7 +87,10 @@ Same bar, same per-ad results. The bar shows only actions that fit the selected 
 3. Filter chips with a remove link, reusing Page visits' `activeFilterChips`.
 4. CSV export of the current filter, without names, phones or emails, as decided for Page visits.
 
-## Decisions needed
+## Decisions
+
+Answered by the user on 2026-12-12 ("Yes, build it", on the suggested answers): 1. allowed behind the tick. 2. skip Facebook
+above 5. 3. keep counting them as conversions. 4. every admin. The questions as they were put:
 
 1. **Saved-at-Preview ads:** allow them in bulk behind the tick (recommended), or only one at a time?
 2. **Facebook posts:** post every ad in a batch (today's behaviour for single ads), or skip Facebook for batches over 5?

@@ -55,6 +55,7 @@ const ACTION_LABELS: Record<string, string> = {
   video_added: "Video added",
   video_removed: "Video removed",
   claimed: "Claimed by seller",
+  published_by_staff: "Published by staff without payment",
 };
 
 /** `changes` values are `unknown` (see ListingFieldChange) since different actions touch
