@@ -4170,7 +4170,7 @@ export class ListingsService {
    * Coerces number-typed attributes to actual JSON numbers.
    *
    * Every client sends them as strings — the posting wizard's inputs are text, and
-   * `CATEGORY_FIELD_CONFIG`'s own `defaultValue` for bedrooms is the string `"0"`. Stored that
+   * `CATEGORY_FIELD_CONFIG`'s own `defaultValue` for a count is the string `"0"`. Stored that
    * way, `attributes.bedrooms` was `"2"`, and the bedroom filter compares against the number 2:
    * so **every BHK filter and every `/{n}bhk` facet page returned nothing at all**, whatever was
    * ticked. One production row even held `"02"`, which no string comparison would have matched

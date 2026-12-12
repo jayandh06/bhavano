@@ -139,7 +139,8 @@ export function CategoryFieldsForm({
     onAttributesChange((prev) => {
       const raw = prev[field.key];
       const min = field.min ?? 0;
-      if ((typeof raw !== "string" || raw === "") && delta < 0) return prev;
+      // Down on a blank counter answers with the lowest value where a blank shows as a dash (0 bedrooms for a studio).
+      if ((typeof raw !== "string" || raw === "") && delta < 0) return field.startsBlank ? { ...prev, [field.key]: String(min) } : prev;
       const current = typeof raw === "string" ? Number(raw) || 0 : 0;
       const next = Math.min(maxCountFor(field), Math.max(min, current + delta));
       return { ...prev, [field.key]: String(next) };

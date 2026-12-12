@@ -236,4 +236,5 @@ tests, against a stand-in server; the first US questions by eye.
 - Placing the pin inside the guided card: Google Maps refuses the local address, so tests start with a pin.
 - A real Android phone and iPhone, and a real publish, free and paid. Do these with `/post?form=guided` before raising the percentage.
 
-**Separate, not fixed:** the full form accepts an apartment with 0 bedrooms, because the counter starts at 0 and that passes the checks.
+**Separate, fixed afterwards:** the full form accepted an apartment with 0 bedrooms, because the counter started at 0 and that passes the checks.
+See [required-counters-start-blank.md](required-counters-start-blank.md).

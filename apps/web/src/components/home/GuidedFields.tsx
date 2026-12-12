@@ -95,7 +95,7 @@ function CountField({
       </div>
       {more && (
         <div className="max-w-[180px]">
-          <CategoryFieldInput field={{ ...field, stepper: false, defaultValue: undefined }} value={value} onChange={onChange} />
+          <CategoryFieldInput field={{ ...field, stepper: false, defaultValue: undefined, placeholder: undefined }} value={value} onChange={onChange} />
         </div>
       )}
     </div>

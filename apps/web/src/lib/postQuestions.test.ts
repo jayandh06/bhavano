@@ -64,7 +64,7 @@ const name = (c: (typeof CASES)[number]) => `${c.marketId} ${c.category} ${c.tra
 
 describe("guided questions", () => {
   it.each(CASES.map((c) => [name(c), c] as const))("%s: answering every required question leaves nothing to fix", (_, c) => {
-    const attributes: Attributes = withoutUnaskedDefaults(c.category, defaultAttributesFor(c.category, c.marketId), c.marketId);
+    const attributes: Attributes = defaultAttributesFor(c.category, c.marketId);
     const questions = requiredPostQuestions({ ...c, attributes, askSellerType: !categoryFieldsFor(c.category, c.marketId).some((f) => f.key === "fromBroker") });
     for (const q of questions) for (const field of q.fields) if (field.required) attributes[field.key] = answer(field);
     expect(listingAttributeIssues(c.category, c.transactionType, attributes, undefined, c.marketId)).toEqual([]);
@@ -72,7 +72,7 @@ describe("guided questions", () => {
   });
 
   it.each(CASES.map((c) => [name(c), c] as const))("%s: every problem belongs to exactly one question, so a seller is never stuck", (_, c) => {
-    const attributes = withoutUnaskedDefaults(c.category, defaultAttributesFor(c.category, c.marketId), c.marketId);
+    const attributes = defaultAttributesFor(c.category, c.marketId);
     const input = { ...c, attributes, askSellerType: !categoryFieldsFor(c.category, c.marketId).some((f) => f.key === "fromBroker") };
     const questions = requiredPostQuestions(input);
     for (const issue of issuesFor(c, attributes)) {
@@ -142,10 +142,10 @@ describe("guided questions", () => {
     expect(questionIssues(questions.find((q) => q.id === "floor")!, issues).map((i) => i.target)).toEqual(["attr:floor"]);
   });
 
-  it("drops a starting 0 nobody chose, so bedrooms are always asked, and keeps real answers", () => {
+  it("drops a starting 0 nobody chose from an older draft, so bedrooms are always asked, and keeps real answers", () => {
     const start = defaultAttributesFor("apartment", "in");
-    expect(start.bedrooms).toBe("0");
-    const out = withoutUnaskedDefaults("apartment", { ...start, bathrooms: "2" }, "in");
+    expect(start.bedrooms).toBeUndefined();
+    const out = withoutUnaskedDefaults("apartment", { ...start, bedrooms: "0", bathrooms: "2" }, "in");
     expect(out.bedrooms).toBeUndefined();
     expect(out.bathrooms).toBe("2");
     expect(out.balconyCount).toBe("0");
