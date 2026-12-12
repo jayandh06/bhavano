@@ -72,6 +72,20 @@ That doesn't stop Razorpay taking the payment, so the confirmation also warns wh
 3. **Counts on tabs:** "Awaiting payment (18)". Loaded separately, so the list never waits for them.
 4. **Oldest first** by default on Awaiting payment, so nobody is forgotten.
 
+**As built (2026-12-12):**
+- The split is `?unpaid=payment|preview`, shown as chips under the tabs. It applies to this tab only and is dropped on a tab switch.
+- **Payment tried** counts how often the seller opened a payment window, with the last time. It does not say "failed": an order is
+  marked `failed` only when the seller tries again or cancels, and nothing records a declined card.
+- **Reminders sent** counts stages (0 to 3), not messages: one stage can go out on push, email and WhatsApp.
+- **Waiting** runs from when the ad was saved, and sorts as Created does.
+- This tab keeps its own column choice, `?payCols=`, and starts with nine columns. With the shared `?cols=`, anyone with a saved
+  choice would never have seen the new ones.
+- Counts come from `GET /admin/listings/count`, which takes the list's own filters, so a tab's number is what clicking it shows
+  (Needs review counts the last day by default). A failed count shows no number. Each render gives its counts new `Suspense` keys;
+  reused ones held the list back until every count had loaded.
+- The extra facts are looked up only for the unpaid ads on the page being shown.
+- Fixed on the way: "Only bulk imports" replaced the tab's own filter, so Awaiting payment listed every bulk import.
+
 ## Phase 3: more bulk actions (about 1 day)
 
 Same bar, same per-ad results. The bar shows only actions that fit the selected ads, so it doesn't become a row of eight.

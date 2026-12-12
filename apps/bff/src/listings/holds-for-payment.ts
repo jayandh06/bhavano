@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { ListingCategory } from '@bhavano/types';
-import { platformFeeApplies, type PlatformFeeSettings } from '@bhavano/types/platformFeePricing';
+import { platformFeeApplies, platformFeeFor, type PlatformFeeSettings } from '@bhavano/types/platformFeePricing';
 import { MARKET } from '../market/market-config';
 import { PLATFORM_FEE_SETTINGS_ID } from '../plans/plans.constants';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +13,12 @@ import type { PrismaService } from '../prisma/prisma.service';
 export function holdsForPayment(category: ListingCategory, settings: PlatformFeeSettings, wantsBoost: boolean): boolean {
   if (!MARKET.paymentsEnabled || settings.allowLivePublishWithPendingPayment) return false;
   return platformFeeApplies(category, settings) || wantsBoost;
+}
+
+/** The platform fee this ad owes as the settings stand now; 0 when it owes none. */
+export function unpaidFeeFor(listing: { publishState: string; category: ListingCategory }, settings: PlatformFeeSettings): number {
+  if (listing.publishState !== 'pending_checkout' || !holdsForPayment(listing.category, settings, false)) return 0;
+  return platformFeeFor(listing.category, settings);
 }
 
 export const UNPAID_FEE_MESSAGE = "This ad's platform fee is not paid yet. Pay it to publish the ad first.";

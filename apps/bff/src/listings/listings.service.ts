@@ -13,6 +13,7 @@ import { ConfigService } from '@nestjs/config';
 import type {
   AdminListingRowDto,
   AdminListingsPage,
+  AwaitingPaymentDto,
   AssistedListingInfoDto,
   ClaimSource,
   ListingClaimPreviewDto,
@@ -139,7 +140,8 @@ import { postAdValueRupees } from '../ads/post-ad-value';
 import { websiteUrl, WEBSITE_URL_MESSAGE } from '@bhavano/types/websiteUrl';
 import { ContactRevealService, type ContactRevealState } from '../contact-reveal/contact-reveal.service';
 import { PlatformFeeSettingsService } from '../plans/platform-fee-settings.service';
-import { holdsForPayment } from './holds-for-payment';
+import { holdsForPayment, unpaidFeeFor } from './holds-for-payment';
+import { PENDING_CHECKOUT_REMINDER_KINDS } from '../seller-jobs/pending-checkout-reminder.job';
 import type { LastListingDetailsDto } from '@bhavano/types/listingReuse';
 import { scrubPhonesInText } from './scrub-listing-phones';
 import { BULK_IMPORT_OWNER_PHONE, isBulkImportOwner } from './bulk-import-owner';
@@ -983,9 +985,8 @@ export class ListingsService {
     return { items: pages.slice(offset, offset + limit), featuredRail };
   }
 
-  /** Admin moderation queue — every listing regardless of status/moderationState/expiry
-   * (unlike the public `list()`, which only ever shows approved, active, unexpired ones). */
-  async listForAdmin(query: ListAdminListingsDto): Promise<AdminListingsPage> {
+  /** The filters of the admin moderation queue, shared by the list and the counts on its tabs so the two always agree. */
+  private adminListingsWhere(query: ListAdminListingsDto): Prisma.ListingWhereInput {
     const {
       search,
       moderationState,
@@ -994,6 +995,7 @@ export class ListingsService {
       transactionType,
       status,
       publishState,
+      unpaid,
       bulkImport,
       boosted,
       cityId,
@@ -1003,12 +1005,24 @@ export class ListingsService {
       createdTo,
       updatedFrom,
       updatedTo,
-      sort,
-      offset,
-      limit,
     } = query;
     const now = new Date();
-    const where: Prisma.ListingWhereInput = {
+    // ANDed rather than spread, so none of these overwrites `publishState` or the OR the bulk-import filter uses.
+    const and: Prisma.ListingWhereInput[] = [
+      ...(unpaid ? [{ publishState: 'pending_checkout' as const, previewOnly: unpaid === 'preview' }] : []),
+      // Featured filter, matching the row highlight: "now" is a boost still running (the same test as isBoosted), "ended" a past
+      // boost with none running.
+      ...(boosted === 'now' ? [{ boostedUntil: { gt: now } }] : []),
+      ...(boosted === 'ended'
+        ? [{ listingBoosts: { some: {} }, OR: [{ boostedUntil: null }, { boostedUntil: { lte: now } }] }]
+        : []),
+      ...(boosted === 'ever' ? [{ listingBoosts: { some: {} } }] : []),
+      ...(boosted === 'never' ? [{ listingBoosts: { none: {} } }] : []),
+      ...(bulkImport === 'only'
+        ? [{ owner: { phone: BULK_IMPORT_OWNER_PHONE }, publishState: { not: 'awaiting_claim' as const } }]
+        : []),
+    ];
+    return {
       ...(search ? { title: { contains: search, mode: 'insensitive' } } : {}),
       ...(moderationState ? { moderationState } : {}),
       ...(publishState ? { publishState } : {}),
@@ -1019,28 +1033,11 @@ export class ListingsService {
       ...(cityId ? { cityId } : {}),
       ...(areaId ? { areaId } : {}),
       ...(userId ? { ownerId: userId } : {}),
-      // Featured filter, matching the row highlight: "now" is a boost still running (the same test as isBoosted), "ended" a past boost
-      // with none running. In AND, not spread, because the bulk-import filter below already uses OR.
-      ...(boosted
-        ? {
-            AND: [
-              boosted === 'now'
-                ? { boostedUntil: { gt: now } }
-                : boosted === 'ended'
-                  ? { listingBoosts: { some: {} }, OR: [{ boostedUntil: null }, { boostedUntil: { lte: now } }] }
-                  : boosted === 'ever'
-                    ? { listingBoosts: { some: {} } }
-                    : { listingBoosts: { none: {} } },
-            ],
-          }
-        : {}),
+      ...(and.length > 0 ? { AND: and } : {}),
       // A bulk import is a listing still owned by the Bulk Import account (what bulk_upload_listings.py and
       // OutreachService.createListingFromContact create under) — an admin-assisted listing awaiting its claim is
       // owned by it too but is a different thing, so it is left out of both sides. "exclude" is written as
       // positive conditions because a plain NOT over a nullable phone would also drop owners with no phone.
-      ...(bulkImport === 'only'
-        ? { owner: { phone: BULK_IMPORT_OWNER_PHONE }, publishState: { not: 'awaiting_claim' as const } }
-        : {}),
       ...(bulkImport === 'exclude'
         ? {
             OR: [
@@ -1067,6 +1064,76 @@ export class ListingsService {
           }
         : {}),
     };
+  }
+
+  /** How many ads the admin queue would list for these filters: the numbers on its tabs. */
+  async countForAdmin(query: ListAdminListingsDto): Promise<number> {
+    return this.prisma.listing.count({ where: this.adminListingsWhere(query) });
+  }
+
+  /** The Awaiting payment columns, for the unpaid ads among one page of rows. Looked up separately so a page without any costs
+   * nothing. docs/plans/admin-listings-bulk-publish.md, phase 2. */
+  private async awaitingPaymentFacts(
+    rows: Pick<Listing, 'id' | 'ownerId' | 'category' | 'publishState' | 'createdAt'>[],
+  ): Promise<Map<string, AwaitingPaymentDto>> {
+    const unpaid = rows.filter((row) => row.publishState === 'pending_checkout');
+    if (unpaid.length === 0) return new Map();
+    const ids = unpaid.map((row) => row.id);
+    const now = Date.now();
+    const [settings, checkouts, reminders, live] = await Promise.all([
+      this.platformFeeSettingsService.getSettings(),
+      // Every attempt, whatever its status: an unpaid order is marked `failed` only when the seller tries again or cancels.
+      this.prisma.payment.groupBy({
+        by: ['listingId'],
+        where: { listingId: { in: ids }, purpose: { in: ['listing_publish', 'listing_boost'] } },
+        _count: { _all: true },
+        _max: { createdAt: true },
+      }),
+      // One row per stage: a stage sent on push, email and WhatsApp logs three rows but is one reminder.
+      this.prisma.listingNotificationLog.groupBy({
+        by: ['listingId', 'kind'],
+        where: { listingId: { in: ids }, kind: { in: [...PENDING_CHECKOUT_REMINDER_KINDS] } },
+        _max: { sentAt: true },
+      }),
+      this.prisma.listing.groupBy({
+        by: ['ownerId'],
+        where: {
+          ownerId: { in: [...new Set(unpaid.map((row) => row.ownerId))] },
+          publishState: 'live',
+          status: 'active',
+          moderationState: 'approved',
+        },
+        _count: { _all: true },
+      }),
+    ]);
+    const checkoutsById = new Map(checkouts.map((c) => [c.listingId, c]));
+    const liveByOwner = new Map(live.map((l) => [l.ownerId, l._count._all]));
+    return new Map(
+      unpaid.map((row) => {
+        const checkout = checkoutsById.get(row.id);
+        const sent = reminders.filter((log) => log.listingId === row.id);
+        const lastReminder = Math.max(0, ...sent.map((log) => log._max.sentAt?.getTime() ?? 0));
+        return [
+          row.id,
+          {
+            fee: unpaidFeeFor(row, settings),
+            waitingMinutes: Math.max(0, Math.floor((now - row.createdAt.getTime()) / 60_000)),
+            checkoutsOpened: checkout?._count._all ?? 0,
+            lastCheckoutAt: checkout?._max.createdAt?.toISOString() ?? null,
+            remindersSent: sent.length,
+            lastReminderAt: lastReminder ? new Date(lastReminder).toISOString() : null,
+            ownerLiveAds: liveByOwner.get(row.ownerId) ?? 0,
+          },
+        ];
+      }),
+    );
+  }
+
+  /** Admin moderation queue — every listing regardless of status/moderationState/expiry
+   * (unlike the public `list()`, which only ever shows approved, active, unexpired ones). */
+  async listForAdmin(query: ListAdminListingsDto): Promise<AdminListingsPage> {
+    const { sort, offset, limit } = query;
+    const where = this.adminListingsWhere(query);
 
     const [rows, total] = await Promise.all([
       this.prisma.listing.findMany({
@@ -1102,6 +1169,8 @@ export class ListingsService {
       this.prisma.listing.count({ where }),
     ]);
 
+    const awaitingPayment = await this.awaitingPaymentFacts(rows);
+
     return {
       items: rows.map((row) => {
         // Split here rather than in two queries — see the include's own comment.
@@ -1109,6 +1178,7 @@ export class ListingsService {
         const promos = row.notificationLogs.filter((log) => log.kind === 'boost_promo');
         return {
         ...this.toAdminQueueRowDto(row),
+        awaitingPayment: awaitingPayment.get(row.id),
         postedNotificationSent: posted.length > 0,
         postedNotificationChannel: posted[0]?.channel ?? null,
         postedNotificationSentAt: posted[0]?.sentAt.toISOString() ?? null,

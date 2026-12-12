@@ -1,122 +1,52 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { Suspense } from "react";
-import type {
-  ListingCategory,
-  ListingPublishState,
-  ListingStatus,
-  ModerationState,
-  TransactionType,
-} from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { AdminListingSort, fetchAdminListings, fetchAllCitiesCached, fetchAreas, fetchTestAdCount } from "@/lib/bff";
-import { buildPageHref, carriedValue, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
+import { AdminListingSort, fetchAdminListingCount, fetchAdminListings, fetchAllCitiesCached, fetchAreas, fetchTestAdCount } from "@/lib/bff";
+import { buildPageHref, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM } from "@/lib/rememberedFilters";
-import { bulkImportChoice, bulkImportQueryValue } from "@/lib/bulkImportFilter";
-import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
+import { bulkImportChoice } from "@/lib/bulkImportFilter";
+import {
+  TABS,
+  UNPAID_SPLIT,
+  createdRangeFor,
+  defaultSortFor,
+  hrefForTab,
+  listingFiltersFor,
+  parseTab,
+  parseUnpaid,
+  type FilterTab,
+} from "@/lib/listingTabs";
 import { UserPicker } from "@/components/UserPicker";
 import { Pagination } from "@/components/Pagination";
 import { AdminListingsTable } from "@/components/AdminListingsTable";
 import { RemoveTestAds } from "@/components/RemoveTestAds";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 
-type FilterTab = "needsReview" | "flagged" | "awaitingClaim" | "awaitingPayment" | "scheduled" | "all";
-
-const TABS: { value: FilterTab; label: string }[] = [
-  { value: "needsReview", label: "Needs review" },
-  { value: "flagged", label: "Flagged" },
-  { value: "awaitingClaim", label: "Awaiting claim" },
-  { value: "awaitingPayment", label: "Awaiting payment" },
-  { value: "scheduled", label: "Going live" },
-  { value: "all", label: "All listings" },
-];
-
-function tabToQuery(tab: FilterTab): {
-  moderationState?: ModerationState;
-  adminReviewed?: boolean;
-  publishState?: ListingPublishState;
-} {
-  if (tab === "needsReview") return { adminReviewed: false };
-  if (tab === "flagged") return { moderationState: "flagged" };
-  if (tab === "awaitingClaim") return { publishState: "awaiting_claim" };
-  // Unpaid ads, and ads their seller saw on Preview but never posted. Nothing deletes them; an admin decides.
-  if (tab === "awaitingPayment") return { publishState: "pending_checkout" };
-  // Free ads held off the site until their Posted confirmation time (Settings -> Posted confirmation).
-  if (tab === "scheduled") return { publishState: "scheduled" };
-  return {};
-}
-
-/** Every other filter field survives a tab switch by carrying the full current query string
- * forward — only `tab` itself gets overwritten, and `page` is dropped (a tab switch changes the
- * result set, so a page number from the old tab can easily be out of range for the new one). */
-function hrefForTab(sp: SearchParams, tab: FilterTab): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(sp)) {
-    if (key === "page") continue;
-    const v = carriedValue(key, value);
-    if (v !== undefined) params.set(key, v);
-  }
-  params.set("tab", tab);
-  return `/?${params.toString()}`;
-}
-
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { accessToken } = await requireAdmin();
   const sp = await searchParams;
-  const tabParam = str(sp.tab) ?? "needsReview";
-  const tab: FilterTab = TABS.some((t) => t.value === tabParam) ? (tabParam as FilterTab) : "needsReview";
+  const tab = parseTab(sp);
+  const unpaid = parseUnpaid(sp);
+  const renderId = randomUUID();
 
-  const search = str(sp.search);
   const userId = str(sp.userId);
   const userLabel = str(sp.userLabel);
-  // Silent default to a 1-day window, same pattern as page-visits/page.tsx's DEFAULT_TRAFFIC —
-  // confirmed with the user that this applies to Listings too, so the moderation queue defaults
-  // to "created today" rather than unbounded history. Doesn't redirect the URL to show it.
-  // Awaiting claim is a short list (unclaimed ads are deleted after 14 days) that staff need in
-  // full, so it gets no default window. Neither do unpaid ads or the ones that are about to go live.
-  const noDefaultWindow = tab === "awaitingClaim" || tab === "awaitingPayment" || tab === "scheduled";
-  const createdFrom = str(sp.createdFrom) ?? (noDefaultWindow ? undefined : marketDaysAgo(1));
-  const createdTo = str(sp.createdTo) ?? (noDefaultWindow ? undefined : marketToday());
+  // The bare YYYY-MM-DD strings, for the date inputs and DateRangeFilter's preset matching. listingFiltersFor widens the same
+  // range to full days for the query.
+  const { createdFrom, createdTo } = createdRangeFor(sp, tab);
   const updatedFrom = str(sp.updatedFrom);
   const updatedTo = str(sp.updatedTo);
-  // Bulk imports are hidden unless the admin chose otherwise (see lib/bulkImportFilter.ts).
   const bulkImportSelected = bulkImportChoice(str(sp.bulkImport));
-  const bulkImport = bulkImportQueryValue(bulkImportSelected);
-  const category = str(sp.category) as ListingCategory | undefined;
-  const transactionType = str(sp.transactionType) as TransactionType | undefined;
-  const status = str(sp.status) as ListingStatus | undefined;
   const cityId = str(sp.cityId);
-  const areaId = str(sp.areaId);
-  const boostedRaw = str(sp.boosted);
-  const boosted = boostedRaw === "now" || boostedRaw === "ended" || boostedRaw === "ever" || boostedRaw === "never" ? boostedRaw : undefined;
   const sort = str(sp.sort) as AdminListingSort | undefined;
   const currentPage = parsePage(str(sp.page));
   const limit = parsePageSize(str(sp.limit));
 
   const [result, allCities, areas] = await Promise.all([
     fetchAdminListings(accessToken, {
-      ...tabToQuery(tab),
-      bulkImport,
-      boosted,
-      search,
-      category,
-      transactionType,
-      status,
-      cityId,
-      areaId,
-      userId,
-      // Widened to full market-zone day instants here, same as page-visits/page.tsx already does for
-      // from/to — the BFF does `new Date(createdFrom)` directly on whatever it's given, and a
-      // bare "YYYY-MM-DD" parses as UTC midnight. For a single-day range (the "1 day" preset
-      // sends the *same* date string for both ends) that made gte and lte the exact same instant
-      // — a zero-width window that could only ever match a listing created at that literal
-      // millisecond, i.e. none. createdFrom/createdTo (the bare strings) stay as they are for the
-      // <input> defaultValue and DateRangeFilter's preset-matching, which both need the
-      // unwidened YYYY-MM-DD form.
-      createdFrom: marketDayStart(createdFrom),
-      createdTo: marketDayEnd(createdTo),
-      updatedFrom: marketDayStart(updatedFrom),
-      updatedTo: marketDayEnd(updatedTo),
-      sort,
+      ...listingFiltersFor(sp, tab),
+      sort: sort ?? defaultSortFor(tab),
       offset: (currentPage - 1) * limit,
       limit,
     }),
@@ -139,7 +69,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <TestAdsBanner accessToken={accessToken} />
         </Suspense>
 
-        <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: tab === "awaitingPayment" ? 12 : 20 }}>
           {/* prefetch={false} — same reasoning as SortableHeader.tsx/Pagination.tsx: all three
             * tabs are always visible together, so Next would proactively prefetch every one on
             * load (each one harmless data-wise, since hrefForTab always carries a real query, but
@@ -160,9 +90,38 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               }}
             >
               {t.label}
+              {t.value !== "all" && <ListingCount accessToken={accessToken} sp={{ ...sp, unpaid: undefined }} tab={t.value} renderId={renderId} />}
             </Link>
           ))}
         </div>
+
+        {tab === "awaitingPayment" && (
+          <nav aria-label="Ads awaiting payment" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
+            {UNPAID_SPLIT.map((option) => {
+              const active = unpaid === option.value;
+              return (
+                <Link
+                  key={option.label}
+                  href={hrefForTab(sp, tab, option.value)}
+                  prefetch={false}
+                  aria-current={active ? "page" : undefined}
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    padding: "5px 12px",
+                    borderRadius: 999,
+                    border: `1px solid ${active ? "var(--green)" : "var(--border)"}`,
+                    color: active ? "var(--green)" : "var(--text-soft)",
+                    background: active ? "var(--surface-alt)" : "transparent",
+                  }}
+                >
+                  {option.label}
+                  {option.value && <ListingCount accessToken={accessToken} sp={{ ...sp, unpaid: option.value }} tab={tab} renderId={renderId} />}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         {/* One form for the whole screen (same shape as logins/page.tsx): top-bar fields and
           * column-header filters submit together via the single "Apply filters" button. A second
@@ -219,6 +178,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {/* Sort / columns / page size are link-driven, not inputs — carry them so Apply
               * doesn't silently drop them. Column filter values come from the table header. */}
             {sort && <input type="hidden" name="sort" value={sort} />}
+            {/* The Awaiting payment split and its own column choice (`unpaid`, `payCols`) are carried by the table. */}
             {str(sp.cols) && <input type="hidden" name="cols" value={str(sp.cols)} />}
             {str(sp.limit) && <input type="hidden" name="limit" value={str(sp.limit)} />}
 
@@ -239,7 +199,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {/* Rendered even with no results — its header carries the column filters, so replacing
               it with a "nothing here" paragraph would take away the controls needed to widen
               whichever filter just emptied the table. The empty state is a row inside it. */}
-          <AdminListingsTable items={result.items} sp={sp} cities={cities} areas={areas} />
+          <AdminListingsTable items={result.items} sp={sp} tab={tab} cities={cities} areas={areas} />
         </form>
         <Pagination
           currentPage={currentPage}
@@ -252,6 +212,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </div>
     </div>
   );
+}
+
+/** " (18)" after a tab's name: how many ads it lists with the current filters. Streams in on its own, so the list never waits for
+ * it. `renderId` must differ on every render: a Suspense boundary that is reused, as it would be for a tab whose filters didn't
+ * change, holds the whole navigation back until its count has loaded. */
+function ListingCount({ accessToken, sp, tab, renderId }: { accessToken: string; sp: SearchParams; tab: FilterTab; renderId: string }) {
+  return (
+    <Suspense key={renderId} fallback={<span style={{ fontWeight: 400 }}> (…)</span>}>
+      <ListingCountValue accessToken={accessToken} filters={listingFiltersFor(sp, tab)} />
+    </Suspense>
+  );
+}
+
+async function ListingCountValue({ accessToken, filters }: { accessToken: string; filters: ReturnType<typeof listingFiltersFor> }) {
+  // A failed count leaves the tab without a number; it never breaks the queue.
+  const total = await fetchAdminListingCount(accessToken, filters).catch(() => null);
+  return total === null ? null : <span style={{ fontWeight: 400 }}> ({total})</span>;
 }
 
 async function TestAdsBanner({ accessToken }: { accessToken: string }) {
