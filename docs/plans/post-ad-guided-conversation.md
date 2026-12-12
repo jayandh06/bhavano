@@ -241,4 +241,5 @@ Checked after: sites, APIs and admin return 200, no errors in the API logs, `gui
 India and 50 in the US), an ordinary visit to `/post` gets the full form, and `/post?form=guided` works in both with no console
 errors. In India the pin was placed on the real map and filled in city, area and title. No ad was created.
 
-**Separate, not fixed:** the full form accepts an apartment with 0 bedrooms, because the counter starts at 0 and that passes the checks.
+**Separate, fixed afterwards:** the full form accepted an apartment with 0 bedrooms, because the counter started at 0 and that passes the checks.
+See [required-counters-start-blank.md](required-counters-start-blank.md).

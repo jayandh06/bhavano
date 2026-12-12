@@ -402,9 +402,10 @@ function listingCompleteness(category, transactionType, attributes, marketId) {
         missing,
     };
 }
-/** The attributes a freshly-chosen category starts with — the counts, at zero. Called instead
+/** The attributes a freshly-chosen category starts with — the optional counts, at zero. Called instead
  * of resetting to an empty object so a stepper has a number to increment from and the form opens
- * with honest answers rather than blanks the poster has to fill in to say "none". */
+ * with honest answers rather than blanks the poster has to fill in to say "none". Required counts
+ * (bedrooms, bathrooms) start blank instead, so the form asks for them. */
 function defaultAttributesFor(category, marketId = "in") {
     const out = {};
     for (const field of categoryFieldsFor(category, marketId)) {
@@ -725,7 +726,7 @@ const RESIDENTIAL_FIELDS = [
         required: true,
         maxDigits: 2,
         stepper: true,
-        defaultValue: "0",
+        startsBlank: true,
         section: "basics",
     },
     {
@@ -735,7 +736,7 @@ const RESIDENTIAL_FIELDS = [
         required: true,
         maxDigits: 2,
         stepper: true,
-        defaultValue: "0",
+        startsBlank: true,
         section: "basics",
     },
     {
@@ -1110,6 +1111,8 @@ const RESIDENTIAL_FIELDS = [
         ],
     })),
 ];
+/** An apartment can be a studio or 1 RK, where 0 bedrooms is the right answer, so its empty box says so. */
+const APARTMENT_FIELDS = RESIDENTIAL_FIELDS.map((field) => field.key === "bedrooms" ? { ...field, placeholder: "0 for studio" } : field);
 /** A villa is a residence that also stands on its own land. */
 const VILLA_FIELDS = [
     ...RESIDENTIAL_FIELDS,
@@ -1194,10 +1197,10 @@ const ROOM_FIELDS = [
 ];
 exports.CATEGORY_FIELD_CONFIG = {
     house: RESIDENTIAL_FIELDS,
-    apartment: RESIDENTIAL_FIELDS,
+    apartment: APARTMENT_FIELDS,
     villa: VILLA_FIELDS,
     // US-only: a condo is an apartment and a townhouse a house for fields; the room has its own short set.
-    condo: RESIDENTIAL_FIELDS,
+    condo: APARTMENT_FIELDS,
     townhouse: RESIDENTIAL_FIELDS,
     room: ROOM_FIELDS,
     // US-only: its one list lives with the other US forms.

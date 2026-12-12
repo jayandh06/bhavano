@@ -64,11 +64,12 @@ export interface FieldDef {
      * faster than a keyboard and they are visible on every device, unlike `<input type=number>`
      * spinners, which browsers show only on hover on desktop and not at all on a phone. */
     stepper?: boolean;
-    /** A counter that stays empty until the poster sets it, where a pre-filled 0 would state something they never said. */
+    /** A counter that stays empty until the poster sets it, where a pre-filled 0 would state something they never said. Every
+     * required counter needs this: a pre-filled 0 passes the checks, so nobody is ever asked (ads went out with 0 bedrooms). */
     startsBlank?: boolean;
-    /** Seeded into a new listing's attributes when its category is chosen. Only counts use this:
-     * "how many bedrooms" starting at 0 is a real answer and lets the stepper work from a number,
-     * whereas an empty price or area would be a guess presented as fact. */
+    /** Seeded into a new listing's attributes when its category is chosen. Only optional counts use this:
+     * "how many balconies" starting at 0 is a fair answer and lets the stepper work from a number,
+     * whereas a pre-filled price, area or required count would be a guess presented as fact. */
     defaultValue?: string;
     transactionTypes?: TransactionType[];
     section?: FieldSection;
@@ -192,9 +193,10 @@ export interface ListingCompleteness {
  * left is the specifics a buyer actually filters and decides on.
  */
 export declare function listingCompleteness(category: ListingCategory, transactionType: TransactionType, attributes: Record<string, string | string[]>, marketId?: MarketId): ListingCompleteness;
-/** The attributes a freshly-chosen category starts with — the counts, at zero. Called instead
+/** The attributes a freshly-chosen category starts with — the optional counts, at zero. Called instead
  * of resetting to an empty object so a stepper has a number to increment from and the form opens
- * with honest answers rather than blanks the poster has to fill in to say "none". */
+ * with honest answers rather than blanks the poster has to fill in to say "none". Required counts
+ * (bedrooms, bathrooms) start blank instead, so the form asks for them. */
 export declare function defaultAttributesFor(category: ListingCategory, marketId?: MarketId): Record<string, string>;
 export declare const BROKERAGE_FEE_FIXED = "fixed";
 export declare const BROKERAGE_FEE_PERCENT = "percent";

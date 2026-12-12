@@ -66,7 +66,6 @@ import { getAccessTokenAction } from "@/app/actions/auth";
 import { getUserContactAction, saveAlertPrimaryChannelAction } from "@/app/actions/users";
 import { fetchAiGenerateUsageAction, fetchAiWriterAvailableAction, generateListingCopyAction } from "@/app/actions/ai";
 import { suggestListingDescription } from "@bhavano/types/listingDescriptionSuggestion";
-import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
 import { GUIDED_SUMMARY, NEW_GUIDED_PROGRESS, type GuidedProgress } from "@/lib/guidedPost";
 import { INDIAN_LANGUAGE_LABELS, INDIAN_LANGUAGES, type AiGenerateUsageDto, type IndianLanguage } from "@bhavano/types/listingCopyAssist";
 import { reportClientErrorAction } from "@/app/actions/clientErrors";
@@ -733,8 +732,7 @@ export function PostAdWizard({
   const presetRef = useRef({ category: presetCategory, transactionType: presetTransactionType, sellerType: profileSellerType });
 
   function startingAttributes(next: ListingCategory, sellerType: SellerType | null) {
-    const defaults = { ...defaultAttributesFor(next, market.id), ...fromBrokerDefault(next, sellerType) };
-    return formVariant === "guided" ? withoutUnaskedDefaults(next, defaults, market.id) : defaults;
+    return { ...defaultAttributesFor(next, market.id), ...fromBrokerDefault(next, sellerType) };
   }
 
   /** Same state selectCategory/selectTransactionType would leave behind; an invalid pair (lease on
@@ -778,10 +776,7 @@ export function PostAdWizard({
     setPin(draft.pin);
     setDescription(draft.description);
     setSellerNote(draft.sellerNote ?? "");
-    // A draft begun on a form carries the counters' untouched zeros, which the guided flow would take for answers.
-    setAttributes(
-      formVariant === "guided" && !draft.guided ? withoutUnaskedDefaults(draft.category, draft.attributes, market.id) : draft.attributes,
-    );
+    setAttributes(draft.attributes);
     setGuided({ ...NEW_GUIDED_PROGRESS, ...draft.guided });
     // Whatever the draft held, Featured starts selected again each time Preview opens (see the effect below).
     featuredChoiceMadeRef.current = false;

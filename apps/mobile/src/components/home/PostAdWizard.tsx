@@ -182,8 +182,9 @@ function maxCountFor(field: FieldConfig): number {
   return 10 ** (field.maxDigits ?? 2) - 1;
 }
 
-/** Counters start at 0 and yes/no toggles at "no", so the form opens in a stated, submittable
- * state instead of a page of blanks the seller must confirm one by one. Only fields the seller
+/** Optional counters start at 0 and yes/no toggles at "no", so the form opens in a stated state
+ * instead of a page of blanks the seller must confirm one by one. Required counters (bedrooms,
+ * bathrooms) are `startsBlank`, so they are asked for. Only fields the seller
  * has not touched are seeded — selectCategory clears attributes first, so this never overwrites. */
 function defaultAttributesFor(category: ListingCategory, marketId: MarketId): Record<string, string | string[]> {
   const defaults: Record<string, string | string[]> = {};
@@ -1155,7 +1156,8 @@ export function PostAdWizard({
     setAttributes((prev) => {
       const raw = prev[field.key];
       const min = field.min ?? 0;
-      if ((typeof raw !== "string" || raw === "") && delta < 0) return prev;
+      // Down on a blank counter answers with the lowest value where a blank shows as a dash (0 bedrooms for a studio).
+      if ((typeof raw !== "string" || raw === "") && delta < 0) return field.startsBlank ? { ...prev, [field.key]: String(min) } : prev;
       const current = typeof raw === "string" ? Number(raw) || 0 : 0;
       const next = Math.min(maxCountFor(field), Math.max(min, current + delta));
       return { ...prev, [field.key]: String(next) };

@@ -1,5 +1,7 @@
 import type { BoostPlanSelection, City, ListingCategory, SellerType, TransactionType } from "@bhavano/types";
+import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
 import type { GuidedProgress } from "./guidedPost";
+import { buildMarket } from "./marketRobots";
 
 /**
  * The post-ad form, saved on this device while it is filled in, so a page reload (a sign-in that
@@ -34,6 +36,13 @@ export interface PostAdDraft {
   sellerNote?: string;
   /** Where they were in the guided questions. Missing for the forms. */
   guided?: GuidedProgress;
+}
+
+/** What localStorage holds. `countersAsked`: saved since bedrooms and bathrooms started blank, so a 0 in it is the seller's own. */
+interface StoredDraft {
+  savedAt: number;
+  countersAsked?: true;
+  draft: PostAdDraft;
 }
 
 const FIELDS_KEY = "bhavano:post-ad-draft";
@@ -119,7 +128,7 @@ export function peekPostAdDraft(): { savedAt: number; category: ListingCategory;
   try {
     const raw = localStorage.getItem(FIELDS_KEY);
     if (!raw) return null;
-    const saved = JSON.parse(raw) as { savedAt: number; draft: PostAdDraft };
+    const saved = JSON.parse(raw) as StoredDraft;
     if (!saved?.draft?.category || !Number.isFinite(saved.savedAt) || Date.now() - saved.savedAt > MAX_AGE_MS) return null;
     return { savedAt: saved.savedAt, category: saved.draft.category, transactionType: saved.draft.transactionType };
   } catch {
@@ -136,7 +145,7 @@ export async function loadPostAdDraft(): Promise<{
   try {
     const raw = localStorage.getItem(FIELDS_KEY);
     if (!raw) return null;
-    const saved = JSON.parse(raw) as { savedAt: number; draft: PostAdDraft };
+    const saved = JSON.parse(raw) as StoredDraft;
     if (!saved?.draft?.category || Date.now() - saved.savedAt > MAX_AGE_MS) {
       await clearPostAdDraft();
       return null;
@@ -146,7 +155,11 @@ export async function loadPostAdDraft(): Promise<{
     );
     const restored = await Promise.all((stored ?? []).map(restorePhoto));
     const photos = restored.filter((photo): photo is File => photo !== null);
-    return { draft: saved.draft, savedAt: saved.savedAt, photos, droppedPhotos: restored.length - photos.length };
+    // The guided questions never started at 0, so their older drafts are right as they are.
+    const draft = saved.countersAsked || saved.draft.guided
+      ? saved.draft
+      : { ...saved.draft, attributes: withoutUnaskedDefaults(saved.draft.category, saved.draft.attributes ?? {}, buildMarket().id) };
+    return { draft, savedAt: saved.savedAt, photos, droppedPhotos: restored.length - photos.length };
   } catch {
     return null;
   }
@@ -154,7 +167,7 @@ export async function loadPostAdDraft(): Promise<{
 
 export function savePostAdDraftFields(draft: PostAdDraft): void {
   try {
-    localStorage.setItem(FIELDS_KEY, JSON.stringify({ savedAt: Date.now(), draft }));
+    localStorage.setItem(FIELDS_KEY, JSON.stringify({ savedAt: Date.now(), countersAsked: true, draft } satisfies StoredDraft));
     sessionStorage.setItem(TAB_KEY, "1");
   } catch {
     // Storage full or disabled (private mode) — the form still works, it just isn't kept.

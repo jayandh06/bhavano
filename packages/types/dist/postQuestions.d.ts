@@ -40,9 +40,9 @@ export declare function questionIssues(question: PostQuestion, issues: DetailsIs
 export declare function questionForTarget(questions: PostQuestion[], target: string): PostQuestion | null;
 /** The first unfinished question. Ones the seller put off ("I'll add photos later") come after the rest. */
 export declare function nextPostQuestion(questions: PostQuestion[], isDone: (question: PostQuestion) => boolean, deferred?: readonly string[]): PostQuestion | null;
-/** Required counters start the full form at 0, which passes its checks untouched: an ad could go out with 0 bedrooms because
- * nobody was asked. The guided flow drops those starting values, so an unanswered one counts as missing and a 0 can only be a
- * choice ("Studio"). Values that differ from the starting one are the seller's and stay. */
+/** Required counters (bedrooms, bathrooms) used to start the full form at 0, which passed its checks untouched: an ad could go out with 0
+ * bedrooms because nobody was asked. They start blank now; this drops the zeros from a draft saved before that, so the form asks once.
+ * Not for newer drafts, where a 0 is the seller's own answer ("Studio"). */
 export declare function withoutUnaskedDefaults(category: ListingCategory, attributes: Record<string, string | string[]>, marketId?: MarketId): Record<string, string | string[]>;
 /** The answer to a question about category fields, in a few words ("2 bedrooms, 2 bathrooms"), or "" when nothing is answered.
  * The wizard's own questions (price, location, photos, text) are worded by the form that holds them. */

@@ -178,13 +178,13 @@ function nextPostQuestion(questions, isDone, deferred = []) {
     const open = questions.filter((q) => !isDone(q));
     return open.find((q) => !deferred.includes(q.id)) ?? open[0] ?? null;
 }
-/** Required counters start the full form at 0, which passes its checks untouched: an ad could go out with 0 bedrooms because
- * nobody was asked. The guided flow drops those starting values, so an unanswered one counts as missing and a 0 can only be a
- * choice ("Studio"). Values that differ from the starting one are the seller's and stay. */
+/** Required counters (bedrooms, bathrooms) used to start the full form at 0, which passed its checks untouched: an ad could go out with 0
+ * bedrooms because nobody was asked. They start blank now; this drops the zeros from a draft saved before that, so the form asks once.
+ * Not for newer drafts, where a 0 is the seller's own answer ("Studio"). */
 function withoutUnaskedDefaults(category, attributes, marketId = "in") {
     const out = { ...attributes };
     for (const field of (0, categoryFields_1.categoryFieldsFor)(category, marketId)) {
-        if (field.required && field.defaultValue !== undefined && out[field.key] === field.defaultValue)
+        if (field.required && field.startsBlank && out[field.key] === "0")
             delete out[field.key];
     }
     return out;
