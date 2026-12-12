@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import * as Location from "expo-location";
 import MapView, { Marker, type LatLng, type MapPressEvent, type MarkerDragStartEndEvent } from "react-native-maps";
 import type { PlaceAutocompletePrediction, ReverseGeocodeResultDto } from "@bhavano/types";
+import type { PinSetMethod } from "@bhavano/types/postFieldEvents";
+import { Icon } from "../Icon";
 import { useAppTheme } from "../../theme/ThemeContext";
 import { placeAutocomplete, resolvePlaceId, reverseGeocodeGoogle } from "../../lib/bffClient";
 
@@ -22,11 +25,18 @@ export function LocationMapPicker({
   defaultCenter,
   initialPin,
   onPinChange,
+  forPosting = false,
+  onPinMethod,
 }: {
   defaultCenter: { lat: number; lng: number };
   /** A pin already placed (a restored draft, or back from the preview). The map opens on it. */
   initialPin?: { lat: number; lng: number } | null;
   onPinChange: (pin: { lat: number; lng: number }, suggestion: ReverseGeocodeResultDto | null) => void;
+  /** Posting an ad: no marker until the seller places one (one drawn at the city centre looked like a set location), "Use my current
+   * location", and messages that do not point at city and area boxes this form does not have. */
+  forPosting?: boolean;
+  /** How the pin was placed. */
+  onPinMethod?: (method: PinSetMethod) => void;
 }) {
   const start = initialPin ?? defaultCenter;
   const { colors } = useAppTheme();
@@ -49,6 +59,10 @@ export function LocationMapPicker({
     return () => cancelAnimationFrame(raf);
   }, []);
   const [marker, setMarker] = useState<LatLng>({ latitude: start.lat, longitude: start.lng });
+  const [placed, setPlaced] = useState(!forPosting || !!initialPin);
+  const [locating, setLocating] = useState(false);
+  // The latest pin wins: an answer about an earlier one, arriving late, is dropped.
+  const lookupRef = useRef(0);
   const [resolving, setResolving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,18 +70,48 @@ export function LocationMapPicker({
   const [predictions, setPredictions] = useState<PlaceAutocompletePrediction[]>([]);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function handlePinMove(coordinate: LatLng) {
+  async function handlePinMove(coordinate: LatLng, method: PinSetMethod) {
+    const lookup = ++lookupRef.current;
     setMarker(coordinate);
+    setPlaced(true);
+    onPinMethod?.(method);
     onPinChange({ lat: coordinate.latitude, lng: coordinate.longitude }, null);
     setResolving(true);
     setError(null);
     try {
       const suggestion = await reverseGeocodeGoogle(coordinate.latitude, coordinate.longitude);
+      if (lookup !== lookupRef.current) return;
       onPinChange({ lat: coordinate.latitude, lng: coordinate.longitude }, suggestion);
     } catch {
-      setError("Couldn't look up that location — you can still pick a city/area below.");
+      if (lookup !== lookupRef.current) return;
+      setError(
+        forPosting
+          ? "Couldn't look up that spot. Check your connection, then tap the map again."
+          : "Couldn't look up that location — you can still pick a city/area below.",
+      );
     } finally {
-      setResolving(false);
+      if (lookup === lookupRef.current) setResolving(false);
+    }
+  }
+
+  /** Asks for the phone's location only when this is tapped. */
+  async function useCurrentLocation() {
+    setLocating(true);
+    setError(null);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        setError("Location access is off for Bhavano. Search for the address or tap the map instead.");
+        return;
+      }
+      const { coords } = await Location.getCurrentPositionAsync({});
+      const coordinate: LatLng = { latitude: coords.latitude, longitude: coords.longitude };
+      mapRef.current?.animateToRegion({ ...coordinate, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 400);
+      void handlePinMove(coordinate, "gps");
+    } catch {
+      setError("Couldn't find where you are. Search for the address or tap the map instead.");
+    } finally {
+      setLocating(false);
     }
   }
 
@@ -88,20 +132,29 @@ export function LocationMapPicker({
   }
 
   async function onPickPrediction(prediction: PlaceAutocompletePrediction) {
+    const lookup = ++lookupRef.current;
     setSearchQuery(prediction.description);
     setPredictions([]);
     setResolving(true);
     setError(null);
     try {
       const result = await resolvePlaceId(prediction.placeId);
+      if (lookup !== lookupRef.current) return;
       const coordinate: LatLng = { latitude: result.lat, longitude: result.lng };
       setMarker(coordinate);
+      setPlaced(true);
+      onPinMethod?.("search");
       mapRef.current?.animateToRegion({ ...coordinate, latitudeDelta: 0.05, longitudeDelta: 0.05 }, 400);
       onPinChange({ lat: result.lat, lng: result.lng }, result);
     } catch {
-      setError("Couldn't look up that place — you can still tap the map or pick a city/area below.");
+      if (lookup !== lookupRef.current) return;
+      setError(
+        forPosting
+          ? "Couldn't look up that place. Try again, or tap the map."
+          : "Couldn't look up that place — you can still tap the map or pick a city/area below.",
+      );
     } finally {
-      setResolving(false);
+      if (lookup === lookupRef.current) setResolving(false);
     }
   }
 
@@ -127,6 +180,19 @@ export function LocationMapPicker({
           </View>
         )}
       </View>
+      {forPosting && (
+        <Pressable
+          onPress={() => void useCurrentLocation()}
+          disabled={locating}
+          accessibilityRole="button"
+          style={[styles.locateButton, { borderColor: colors.green, backgroundColor: colors.surface }]}
+        >
+          {locating ? <ActivityIndicator size="small" color={colors.green} /> : <Icon name="compass" size={16} color={colors.green} />}
+          <Text style={{ color: colors.green, fontSize: 14, fontWeight: "700" }}>
+            {locating ? "Finding you…" : "Use my current location"}
+          </Text>
+        </Pressable>
+      )}
       {mapReady ? (
         <MapView
           ref={mapRef}
@@ -143,19 +209,24 @@ export function LocationMapPicker({
             latitudeDelta: initialPin ? 0.01 : 0.05,
             longitudeDelta: initialPin ? 0.01 : 0.05,
           }}
-          onPress={(e: MapPressEvent) => handlePinMove(e.nativeEvent.coordinate)}
+          onPress={(e: MapPressEvent) => void handlePinMove(e.nativeEvent.coordinate, "tap")}
         >
-          <Marker
-            coordinate={marker}
-            draggable
-            onDragEnd={(e: MarkerDragStartEndEvent) => handlePinMove(e.nativeEvent.coordinate)}
-          />
+          {placed && (
+            <Marker
+              coordinate={marker}
+              draggable
+              onDragEnd={(e: MarkerDragStartEndEvent) => void handlePinMove(e.nativeEvent.coordinate, "drag")}
+            />
+          )}
         </MapView>
       ) : (
         // Same footprint as the map itself, so nothing shifts once it swaps in a frame later.
         <View style={[styles.map, styles.mapPlaceholder, { backgroundColor: colors.surfaceAlt }]}>
           <ActivityIndicator size="small" color={colors.green} />
         </View>
+      )}
+      {!placed && (
+        <Text style={[styles.hint, { color: colors.muted }]}>Nothing is set yet. Search above, or tap the map where the place is.</Text>
       )}
       {resolving && (
         <View style={styles.hintRow}>
@@ -172,6 +243,16 @@ const styles = StyleSheet.create({
   searchInput: { borderWidth: 1, borderRadius: 9, paddingVertical: 12, paddingHorizontal: 14, fontSize: 14 },
   suggestionsBox: { borderWidth: 1, borderRadius: 9, marginTop: 4, overflow: "hidden" },
   suggestionRow: { paddingVertical: 10, paddingHorizontal: 14 },
+  locateButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 9,
+    marginTop: 8,
+  },
   map: { width: "100%", height: 220, borderRadius: 10, marginTop: 8 },
   mapPlaceholder: { alignItems: "center", justifyContent: "center" },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },

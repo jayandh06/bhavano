@@ -1,8 +1,9 @@
 # Guided posting in the Android and iPhone apps
 
-Status: **proposal, 2026-12-12. No guided screens built.** The app version is set to 1.7.0 (row 0). This is the "apps" half of phase 4 in
+Status: **built 2026-12-12 (rows 1 to 6), switched off, not deployed, not yet tried on a phone.** Version 1.7.0 and SDK 58 are in
+PR 308; this builds on it. Still to do: row 0's phone check and row 7. This is the "apps" half of phase 4 in
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md), which is live for everyone on the website (India and US, since
-2026-12-12). Written against `origin/master` `ec0bb993`.
+2026-12-12). Section 2 describes the app **before** this change; section 11 says what was built and where it differs.
 
 ## 1. Goal
 
@@ -130,9 +131,33 @@ The other website-only Preview pieces (total box, trust line, the "post for the 
 iPhone), the exit question, "Let us post it for you" and "Finish your ad", the new confirmation page, taking photos with the camera, and
 AI reading typed answers (not built on the website either). See [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md).
 
-## 10. Decisions for the owner
+## 10. Decisions
 
-1. A separate percentage for the apps, starting at 0 (recommended), or follow the website's 100?
-2. **Decided 2026-12-12:** Android and iPhone both go to 1.7.0 on SDK 58. Guided posting in that same release is recommended, since it
-   starts switched off, but is not confirmed.
-3. Start now and check the website's numbers around 26 December (recommended), or wait for them before starting?
+1. **Built as recommended:** the apps have their own percentage, `appGuidedPercent`, starting at 0. Not explicitly confirmed by the owner.
+2. **Decided 2026-12-12:** Android and iPhone both go to 1.7.0 on SDK 58. Guided posting is meant for that release, switched off.
+3. **Decided 2026-12-12:** start building now. Look at the website's numbers around 26 December before switching the apps on.
+
+## 11. What was built (2026-12-12)
+
+- **Shared:** `packages/types/src/guidedPost.ts` (moved from the website, which imports it from there), with `inGuidedShare` deciding the
+  form on both sides. `categoryFields.defaultAttributesFor` starts a guided ad: the app's own version also fills in the first choice of
+  multi-selects, which would count questions nobody answered.
+- **Server and admin:** `PostFormSettings.appGuidedPercent` (migration `20261212180000_post_form_app_guided_percent`, default 0) and a third
+  box on Admin → Settings → Post ad form. Deploy these before switching anything on; an app that gets no share shows the three-part form.
+- **App:** `GuidedPostFlow.tsx`, `GuidedFields.tsx`, `lib/postForm.ts`. The last share heard is remembered, so a slow answer does not
+  change the form a seller gets next time. The form is fixed when a category is picked or a draft opens on Details.
+- **Labels in the funnel:** `guided`; `v1` for the app's own three-part form; `admin` when a `?form=guided` or `?form=full` link forced it.
+  The category step carries no label until the form is fixed; the funnel takes a session's form from its Details step.
+- **Choosing the same category again** after "change" keeps the answers. A different category starts again; switching between sale and
+  rent asks for the price again.
+
+**These reach every app seller in 1.7.0, whatever the percentage:** no pin on the map until one is placed, "Use my current location",
+"Change" links on Preview, and Android's back button going back one step instead of leaving the form (ignored while an ad is uploading).
+Titles and descriptions written from the answers appear only for sellers who got the guided questions.
+
+**Checked:** type checks and unit tests of all four apps, Android and iPhone bundles, and the flow in a browser (India rent, the start of a
+US sale, draft restored, photos put off, change links, switch to the full form) with writes blocked. **Not checked, because a browser
+cannot:** the map, current location, the keyboard and the bottom bar, the photo picker, Android back, uploading, paying and publishing.
+
+**Android on SDK 58:** no build had finished when this was written. Two runs (3 and 12 December) failed as Gradle started, unable to
+download the `foojay-resolver-convention` plugin, with a Gradle version newer than the SDK 57 builds used. The 12 December run was started again.

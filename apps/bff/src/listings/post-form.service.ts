@@ -9,16 +9,23 @@ export interface PostFormSettingsDto {
   /** Share of visitors who answer guided questions instead of filling in a form (docs/plans/post-ad-guided-conversation.md). Taken from the
    * other end of the 0-99 range than `v2Percent`, and wins where the two overlap. */
   guidedPercent: number;
+  /** Share of app installs that get the guided questions. Separate from the website's, so an app release does not switch everyone over the
+   * moment it is installed (docs/plans/mobile-guided-posting.md). */
+  appGuidedPercent: number;
 }
 
 /** Nobody until an admin sets it: deploying never changes what visitors see on its own. */
-export const DEFAULT_POST_FORM_SETTINGS: PostFormSettingsDto = { v2Percent: 0, guidedPercent: 0 };
+export const DEFAULT_POST_FORM_SETTINGS: PostFormSettingsDto = { v2Percent: 0, guidedPercent: 0, appGuidedPercent: 0 };
 
 // Belt and braces: the DTO already bounds it, but a bad row must never switch a new form on for everyone by accident.
 const bounded = (percent: number) => (Number.isInteger(percent) ? Math.min(100, Math.max(0, percent)) : 0);
 
 function toDto(row: PostFormSettingsDto): PostFormSettingsDto {
-  return { v2Percent: bounded(row.v2Percent), guidedPercent: bounded(row.guidedPercent) };
+  return {
+    v2Percent: bounded(row.v2Percent),
+    guidedPercent: bounded(row.guidedPercent),
+    appGuidedPercent: bounded(row.appGuidedPercent),
+  };
 }
 
 @Injectable()
@@ -33,9 +40,13 @@ export class PostFormService {
     );
   }
 
-  /** `guidedPercent` may be missing (an admin page from before it existed): the saved value is then left alone. */
-  async updateSettings(input: { v2Percent: number; guidedPercent?: number }): Promise<PostFormSettingsDto> {
-    const data = { v2Percent: input.v2Percent, ...(input.guidedPercent === undefined ? {} : { guidedPercent: input.guidedPercent }) };
+  /** `guidedPercent` and `appGuidedPercent` may be missing (an admin page from before they existed): the saved value is then left alone. */
+  async updateSettings(input: { v2Percent: number; guidedPercent?: number; appGuidedPercent?: number }): Promise<PostFormSettingsDto> {
+    const data = {
+      v2Percent: input.v2Percent,
+      ...(input.guidedPercent === undefined ? {} : { guidedPercent: input.guidedPercent }),
+      ...(input.appGuidedPercent === undefined ? {} : { appGuidedPercent: input.appGuidedPercent }),
+    };
     return toDto(
       await this.prisma.postFormSetting.upsert({
         where: { id: POST_FORM_SETTINGS_ID },

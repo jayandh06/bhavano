@@ -1,7 +1,11 @@
-import type { ListingCategory } from "@bhavano/types";
-import type { FieldDef } from "@bhavano/types/categoryFields";
-import type { MarketId } from "@bhavano/types/market";
-import { nextPostQuestion, questionAnswerText, type PostQuestion } from "@bhavano/types/postQuestions";
+import type { ListingCategory } from "./index";
+import type { FieldDef } from "./categoryFields";
+import type { MarketId } from "./market";
+import { rolloutBucket } from "./loginNudge";
+import { nextPostQuestion, questionAnswerText, type PostQuestion } from "./postQuestions";
+
+/** The rules of the guided posting flow that are not about any one screen, shared by the website and the apps so both ask in the same order
+ * and say the same things. */
 
 /** Where a seller is in the guided questions (docs/plans/post-ad-guided-conversation.md). Saved with the draft; the answers themselves
  * are the form's own fields, so switching to the full form and back loses nothing. */
@@ -101,4 +105,18 @@ export function addNoteIdea(note: string, idea: string): string {
   const text = note.trim();
   if (!text) return idea;
   return /[.!?,]$/.test(text) ? `${text} ${idea}` : `${text}, ${idea.charAt(0).toLowerCase()}${idea.slice(1)}`;
+}
+
+/** A rollout share from the admin setting: a whole number from 0 to 100, and 0 (nobody) for anything else, so a bad value can never switch
+ * a new form on for everyone. */
+export function normalizeRolloutPercent(value: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value)) return 0;
+  return Math.min(100, Math.max(0, value));
+}
+
+/** Whether this visitor or app install is in the guided share. Cut from the top of the 0-99 range (the website's v2 form takes the bottom).
+ * Without a key there is no fixed place in the range, so only 100 includes them. */
+export function inGuidedShare(percent: number, viewerKey: string): boolean {
+  if (percent >= 100) return true;
+  return percent > 0 && viewerKey !== "" && rolloutBucket(viewerKey) >= 100 - percent;
 }

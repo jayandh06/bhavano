@@ -16,7 +16,7 @@ function parsePercent(value: string): number | null {
 
 /** What visitors actually get. The guided share is taken from the opposite end of the 0-99 range, so it eats into the original
  * form first and the redesigned one last (see resolvePostFormVariant in apps/web/src/lib/postFormVariant.ts). */
-function split({ v2Percent, guidedPercent }: PostFormSettings) {
+function split({ v2Percent, guidedPercent }: Pick<PostFormSettings, "v2Percent" | "guidedPercent">) {
   const v2 = Math.min(v2Percent, 100 - guidedPercent);
   return { guided: guidedPercent, v2, v1: 100 - guidedPercent - v2 };
 }
@@ -24,14 +24,21 @@ function split({ v2Percent, guidedPercent }: PostFormSettings) {
 export function PostFormSettingsForm({ initial }: { initial: PostFormSettings }) {
   const [v2, setV2] = useState(String(initial.v2Percent));
   const [guided, setGuided] = useState(String(initial.guidedPercent));
+  const [appGuided, setAppGuided] = useState(String(initial.appGuidedPercent));
   const [saved, setSaved] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const v2Percent = parsePercent(v2);
   const guidedPercent = parsePercent(guided);
-  const next = v2Percent === null || guidedPercent === null ? null : { v2Percent, guidedPercent };
-  const changed = next !== null && (next.v2Percent !== saved.v2Percent || next.guidedPercent !== saved.guidedPercent);
+  const appGuidedPercent = parsePercent(appGuided);
+  const next =
+    v2Percent === null || guidedPercent === null || appGuidedPercent === null ? null : { v2Percent, guidedPercent, appGuidedPercent };
+  const changed =
+    next !== null &&
+    (next.v2Percent !== saved.v2Percent ||
+      next.guidedPercent !== saved.guidedPercent ||
+      next.appGuidedPercent !== saved.appGuidedPercent);
   const shares = next && split(next);
 
   async function onSave() {
@@ -42,7 +49,7 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
     setSaving(false);
     if (result.success) {
       setSaved(next);
-      setMessage({ type: "success", text: "Saved. The website picks the change up within about 30 seconds." });
+      setMessage({ type: "success", text: "Saved. The website picks the change up within about 30 seconds, the apps the next time Post ad is opened." });
     } else {
       setMessage({ type: "error", text: result.error });
     }
@@ -67,7 +74,7 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
 
       {shares && (
         <p style={{ fontSize: 13, color: "var(--text)", margin: 0 }}>
-          Visitors will get: <strong>guided {shares.guided}%</strong>, <strong>redesigned {shares.v2}%</strong>,{" "}
+          Website visitors will get: <strong>guided {shares.guided}%</strong>, <strong>redesigned {shares.v2}%</strong>,{" "}
           <strong>original {shares.v1}%</strong>.
         </p>
       )}
@@ -79,6 +86,14 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
         </a>{" "}
         with Country set to India and use <em>Form version</em>.
       </p>
+
+      <PercentCard
+        title="Apps: share of installs that get the guided questions"
+        value={appGuided}
+        onChange={setAppGuided}
+        live={saved.appGuidedPercent}
+        note="Android and iPhone, version 1.7.0 and later. Everyone else keeps the app's own form. 0 switches it off with no store release."
+      />
 
       {message && (
         <p style={{ fontSize: 13, color: message.type === "success" ? "var(--green)" : "var(--danger)", margin: 0 }}>{message.text}</p>

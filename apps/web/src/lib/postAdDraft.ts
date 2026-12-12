@@ -1,6 +1,6 @@
 import type { BoostPlanSelection, City, ListingCategory, SellerType, TransactionType } from "@bhavano/types";
 import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
-import type { GuidedProgress } from "./guidedPost";
+import type { GuidedProgress } from "@bhavano/types/guidedPost";
 import { buildMarket } from "./marketRobots";
 
 /**

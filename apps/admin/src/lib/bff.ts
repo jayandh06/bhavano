@@ -1230,6 +1230,8 @@ export function updateLoginNudgeSettings(
 export interface PostFormSettings {
   v2Percent: number;
   guidedPercent: number;
+  /** Share of Android and iPhone installs that get the guided questions. */
+  appGuidedPercent: number;
 }
 
 export function fetchPostFormSettings(accessToken: string): Promise<PostFormSettings> {

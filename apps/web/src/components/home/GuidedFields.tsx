@@ -5,7 +5,7 @@ import type { ListingCategory } from "@bhavano/types";
 import type { FieldDef, FieldOption } from "@bhavano/types/categoryFields";
 import type { AreaUnit } from "@bhavano/types/areaUnit";
 import { marketAreaUnits } from "@bhavano/types/market";
-import { countChoices } from "@/lib/guidedPost";
+import { countChoices } from "@bhavano/types/guidedPost";
 import { labelClass } from "@/lib/formStyles";
 import { useMarket } from "@/lib/useMarket";
 import { AreaUnitField, CategoryField, CategoryFieldInput, isYesNoField } from "./CategoryFieldsAccordion";

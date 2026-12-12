@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, Alert, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { PHOTO_LIMITS } from "@bhavano/types/photoLimits";
 import { audienceFor } from "@bhavano/types/audience";
 import { featuredBenefits } from "@bhavano/types/featuredBenefits";
@@ -34,6 +34,7 @@ import {
   brokerageFeeNote,
   CATEGORY_FIELD_CONFIG,
   categoryFieldsFor,
+  defaultAttributesFor as unansweredAttributesFor,
   fieldIsVisible,
   groupFieldsBySection,
   groupSectionFields,
@@ -86,7 +87,12 @@ import { INDIAN_LANGUAGE_LABELS, INDIAN_LANGUAGES, type AiGenerateUsageDto, type
 import { getAnalyticsSessionId, recordAppPageView } from "../../lib/analyticsSession";
 import { detailsPartOfTarget, issueCountForFields, postDetailsIssues, previewButtonLabel } from "@bhavano/types/postDetailsIssues";
 import { reuseAttributes, type LastListingDetailsDto } from "@bhavano/types/listingReuse";
-import { postFieldEventPath, type PostFieldEvent } from "@bhavano/types/postFieldEvents";
+import { postFieldEventPath, type PinSetMethod, type PostFieldEvent } from "@bhavano/types/postFieldEvents";
+import { GUIDED_SUMMARY, NEW_GUIDED_PROGRESS, type GuidedProgress } from "@bhavano/types/guidedPost";
+import { optionalPostQuestions, questionForTarget, requiredPostQuestions } from "@bhavano/types/postQuestions";
+import { suggestListingTitle } from "@bhavano/types/listingTitleSuggestion";
+import { suggestListingDescription } from "@bhavano/types/listingDescriptionSuggestion";
+import { appPostFormLabel, fetchPostForm, rememberedPostForm, type AppPostForm } from "../../lib/postForm";
 import { checkPickedPhoto, PhotoUploadError } from "../../lib/pickedPhoto";
 import { logPostAdSuccess, logPostError, logPostLoginRequired, logPostStepView } from "../../lib/firebaseAnalytics";
 import {
@@ -105,6 +111,7 @@ import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { fetchListingById, fetchMyListing, releasePostedConfirmation } from "../../lib/bffClient";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import { LocationMapPicker } from "./LocationMapPicker";
+import { GuidedPostFlow } from "./GuidedPostFlow";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { ScreenHeader } from "./ScreenHeader";
 import { ACTIVE_PROMO_CODE } from "@bhavano/types/promoCode";
@@ -121,7 +128,7 @@ import { IosBoostSheet } from "./IosPurchaseSheets";
 import { useMarket } from "../../lib/market";
 import { useSchoolLists } from "../../lib/useSchoolLists";
 import { SchoolSection } from "./SchoolSection";
-import { marketAreaUnits, type MarketId, entitlementFor } from "@bhavano/types/market";
+import { formatMoney, marketAreaUnits, type MarketId, entitlementFor } from "@bhavano/types/market";
 import { AnnualRateInput } from "./AnnualRateInput";
 
 type FieldConfig = (typeof CATEGORY_FIELD_CONFIG)[ListingCategory][number];
@@ -270,6 +277,18 @@ const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
   lease: "Lease out",
 };
 
+/** The parts of the ad a seller may want to change from Preview, as on the website. "details" is everything else. */
+const PREVIEW_EDIT_TARGETS = [
+  { target: "photos", label: "Photos" },
+  { target: "location", label: "Location" },
+  { target: "price", label: "Price" },
+  { target: "details", label: "Details" },
+  { target: "title", label: "Title" },
+  { target: "description", label: "Description" },
+] as const;
+
+type PreviewEditTarget = (typeof PREVIEW_EDIT_TARGETS)[number]["target"] | "owner_type";
+
 type Step = "category" | "transactionType" | "details" | "review" | "offer" | "success";
 
 /** The first screen asks what the seller wants to do, then what they are listing. The old separate
@@ -309,6 +328,7 @@ export function PostAdWizard({
   defaultCityId,
   accessToken,
   entry = "bottom_tab",
+  forcedForm = null,
 }: {
   cities: City[];
   defaultCityId?: string;
@@ -319,6 +339,8 @@ export function PostAdWizard({
    * docs/plans/post-ad-funnel-step-tracking-and-entry-attribution.md. Threaded into every step's
    * analytics event, same as web's own `entry` prop. */
   entry?: string;
+  /** From a `?form=` link, for testing; otherwise the install's share of the rollout decides. */
+  forcedForm?: AppPostForm | null;
 }) {
   const market = useMarket();
   const { colors } = useAppTheme();
@@ -352,6 +374,25 @@ export function PostAdWizard({
   );
 
   const [step, setStep] = useState<Step>("category");
+  // Guided questions or the three-part form (docs/plans/mobile-guided-posting.md). Read while the seller is choosing what to post, then
+  // fixed, so nobody waits for the answer and the form never changes midway. No answer means the three-part form.
+  const nextFormRef = useRef<AppPostForm>(forcedForm ?? "full");
+  const formRef = useRef<AppPostForm | null>(null);
+  const [form, setForm] = useState<AppPostForm | null>(null);
+  function fixForm(): AppPostForm {
+    if (!formRef.current) {
+      formRef.current = nextFormRef.current;
+      setForm(formRef.current);
+    }
+    return formRef.current;
+  }
+  const [guided, setGuided] = useState<GuidedProgress>(NEW_GUIDED_PROGRESS);
+  /** A "Change" link on Preview led to one guided question; finishing it goes straight back. */
+  const [guidedBackToPreview, setGuidedBackToPreview] = useState(false);
+  useEffect(() => {
+    if (step !== "details") setGuidedBackToPreview(false);
+  }, [step]);
+  const guidedActive = form === "guided" && !guided.fullForm;
   // The "details" step mounts everything at once — city picker, the whole grouped attribute
   // grid, price fields, photo/video pickers — commonly 30+ native views in a single Fabric
   // commit. On Android that has crashed with "IllegalStateException: addViewAt: Failed to
@@ -388,11 +429,13 @@ export function PostAdWizard({
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     void logPostStepView({ step, entry });
     const path = STEP_SYNTHETIC_PATH[step];
+    // Not known yet on the first look at the category step; the funnel reads a session's form from its Details step.
+    const formPart = formRef.current ? `&form=${appPostFormLabel(formRef.current, forcedForm !== null)}` : "";
     // `loggedIn` rides along too — mirrors web StepTracker's own addition. Approximated from the
     // `accessToken` prop rather than re-reading SecureStore, same as every other `loggedIn` check
     // in this component.
-    if (path) void recordAppPageView(`${path}?from=${encodeURIComponent(entry)}&loggedIn=${accessToken ? 1 : 0}`);
-  }, [step, entry, accessToken]);
+    if (path) void recordAppPageView(`${path}?from=${encodeURIComponent(entry)}&loggedIn=${accessToken ? 1 : 0}${formPart}`);
+  }, [step, entry, accessToken, forcedForm]);
   const [category, setCategory] = useState<ListingCategory | null>(null);
   const [transactionType, setTransactionType] = useState<TransactionType | null>(null);
 
@@ -416,12 +459,36 @@ export function PostAdWizard({
   // "Whole price vs price per unit" — see web's identical toggle in PostAdWizard.tsx for the
   // full reasoning. Only offered for a sell/lease listing whose category has an area field.
   const [priceMode, setPriceMode] = useState<"total" | "perUnit">("total");
-  const [title, setTitle] = useState("");
+  /** What the seller, a draft or the AI writer put in the title box. In the guided questions the box shows a title written from the answers
+   * until there is one (`suggestedTitle`, below). */
+  const [ownTitle, setOwnTitle] = useState("");
+  const [titleIsOwn, setTitleIsOwn] = useState(false);
+  /** Set the title from code. Empty hands the box back to the suggestion. */
+  function setTitle(value: string) {
+    setOwnTitle(value);
+    setTitleIsOwn(value.trim() !== "");
+  }
+  /** Typed, even when emptied: clearing the box to write a new title must not bring the suggestion back. */
+  function typeTitle(value: string) {
+    setOwnTitle(value.slice(0, TITLE_MAX_LENGTH));
+    setTitleIsOwn(true);
+  }
   const [areaQuery, setAreaQuery] = useState("");
   const [areaId, setAreaId] = useState<string | null>(null);
   // Other names Google gave for the pin; one tap swaps a wrong guess. Cleared on manual edits.
   const [areaAlternatives, setAreaAlternatives] = useState<string[]>([]);
-  const [description, setDescription] = useState("");
+  /** Works like the title: the seller's own text, or one written around what they said they love about the place (`sellerNote`). */
+  const [ownDescription, setOwnDescription] = useState("");
+  const [descriptionIsOwn, setDescriptionIsOwn] = useState(false);
+  const [sellerNote, setSellerNote] = useState("");
+  function setDescription(value: string) {
+    setOwnDescription(value);
+    setDescriptionIsOwn(value.trim() !== "");
+  }
+  function typeDescription(value: string) {
+    setOwnDescription(value.slice(0, DESCRIPTION_MAX_LENGTH));
+    setDescriptionIsOwn(true);
+  }
   // AI "Generate" assist for title/description — see docs/plans/ai-listing-copy-assist.md.
   const [generatingTitle, setGeneratingTitle] = useState(false);
   const [generatingDescription, setGeneratingDescription] = useState(false);
@@ -455,6 +522,20 @@ export function PostAdWizard({
   const categoryHasPostedBy = !!category && hasFromBrokerField(category);
   const askSellerType = !profile?.sellerType && !categoryHasPostedBy;
   const [photoUris, setPhotoUris] = useState<string[]>([]);
+  // Only for someone who had the guided questions (and may have moved to the full form since): the three-part form asks for both texts.
+  const suggestion = {
+    category,
+    transactionType,
+    attributes,
+    area: areaQuery,
+    // The form starts on the city being browsed. The guided ad names no city before the pin gives one.
+    city: pin ? (cityOptions.find((c) => c.id === cityId)?.name ?? "") : "",
+    marketId: market.id,
+  };
+  const suggestedTitle = form === "guided" ? suggestListingTitle(suggestion) : null;
+  const title = titleIsOwn ? ownTitle : (suggestedTitle ?? "");
+  const suggestedDescription = form === "guided" ? suggestListingDescription({ note: sellerNote, ...suggestion }) : null;
+  const description = descriptionIsOwn ? ownDescription : (suggestedDescription?.slice(0, DESCRIPTION_MAX_LENGTH) ?? "");
   const [videos, setVideos] = useState<SelectedVideo[]>([]);
   const [videoError, setVideoError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -562,6 +643,8 @@ export function PostAdWizard({
     setAreaQuery(draft.areaQuery);
     setAreaId(draft.areaId);
     setDescription(draft.description ?? "");
+    setSellerNote(draft.sellerNote ?? "");
+    setGuided({ ...NEW_GUIDED_PROGRESS, ...draft.guided });
     setPin(draft.pin);
     setAttributes(draft.attributes);
     setPhotoUris(draft.photoUris);
@@ -571,6 +654,7 @@ export function PostAdWizard({
     setSelectedBoostPlan(draft.listingId ? draft.selectedBoostPlan : null);
     if (draft.listingId) setListingId(draft.listingId);
     // The preview is only shown after the account check in onPreview, so resume one step back.
+    if (draft.step === "details" || draft.step === "review") fixForm();
     setStep(draft.step === "review" ? "details" : draft.step === "transactionType" ? "category" : draft.step);
   }
 
@@ -618,8 +702,19 @@ export function PostAdWizard({
 
   useEffect(() => {
     let cancelled = false;
-    void loadPostAdDraft().then((saved) => {
+    let heard = false;
+    if (!forcedForm) {
+      void fetchPostForm()
+        .then((next) => {
+          heard = true;
+          nextFormRef.current = next;
+        })
+        .catch(() => undefined);
+    }
+    // The last known form with the draft, so one picked up by itself opens the way it was left.
+    void Promise.all([loadPostAdDraft(), rememberedPostForm()]).then(([saved, remembered]) => {
       if (cancelled) return;
+      if (!forcedForm && !heard) nextFormRef.current = remembered;
       if (saved && !userStartedRef.current) {
         if (saved.resume) {
           applyDraft(saved.draft);
@@ -666,12 +761,14 @@ export function PostAdWizard({
         price,
         priceQualifier,
         priceMode,
-        title,
+        title: titleIsOwn ? ownTitle : "",
         cityId,
         city: cityOptions.find((c) => c.id === cityId) ?? null,
         areaQuery,
         areaId,
-        description,
+        description: descriptionIsOwn ? ownDescription : "",
+        sellerNote,
+        guided: form === "guided" ? guided : undefined,
         pin,
         attributes,
         photoUris,
@@ -687,12 +784,17 @@ export function PostAdWizard({
     price,
     priceQualifier,
     priceMode,
-    title,
+    ownTitle,
+    titleIsOwn,
     cityId,
     cityOptions,
     areaQuery,
     areaId,
-    description,
+    ownDescription,
+    descriptionIsOwn,
+    sellerNote,
+    guided,
+    form,
     pin,
     attributes,
     photoUris,
@@ -723,6 +825,8 @@ export function PostAdWizard({
     setAreaQuery("");
     setAreaId(null);
     setDescription("");
+    setSellerNote("");
+    setGuided(NEW_GUIDED_PROGRESS);
     setPin(null);
     setAttributes({});
     featuredChoiceMadeRef.current = false;
@@ -1025,8 +1129,16 @@ export function PostAdWizard({
   function selectCategory(next: ListingCategory) {
     userStartedRef.current = true;
     discardOfferedDraft();
+    // Guided: "change" beside what you are posting leads here, and picking the same thing again must not throw the answers away.
+    if (formRef.current === "guided" && next === category && transactionType) {
+      setStep("details");
+      return;
+    }
     setCategory(next);
-    setAttributes({ ...defaultAttributesFor(next, market.id), ...fromBrokerDefault(next, profile?.sellerType ?? null) });
+    // The guided questions count only what was answered, so nothing but counters starts filled in.
+    const starting = fixForm() === "guided" ? unansweredAttributesFor(next, market.id) : defaultAttributesFor(next, market.id);
+    setAttributes({ ...starting, ...fromBrokerDefault(next, profile?.sellerType ?? null) });
+    setGuided((prev) => ({ ...NEW_GUIDED_PROGRESS, fullForm: prev.fullForm }));
     // A category swap can invalidate "price per unit" (the new category might have no area field
     // at all, or a different one) — reset to the plain default.
     setPriceMode("total");
@@ -1050,6 +1162,11 @@ export function PostAdWizard({
   }
 
   function selectTransactionType(next: TransactionType) {
+    if (formRef.current === "guided" && transactionType && next !== transactionType) {
+      // A month's rent is not a sale price: ask again.
+      setPrice("");
+      setGuided((prev) => ({ ...NEW_GUIDED_PROGRESS, fullForm: prev.fullForm }));
+    }
     setTransactionType(next);
     setPriceQualifier(category ? getPriceQualifierOptions(category, next, market.id)[0]?.value ?? "" : "");
     // Price-per-unit is sell/lease only — switching to rent must not carry a stale "perUnit"
@@ -1516,7 +1633,8 @@ export function PostAdWizard({
     marketId: market.id,
   });
   // The AI copy helper writes the title and description, so only the other problems stop it.
-  const firstOtherIssue = issues.find((issue) => issue.group === "other") ?? null;
+  // In the guided questions photos can be put off until after the text, and the writer does not look at them.
+  const firstOtherIssue = issues.find((issue) => issue.group === "other" && !(guidedActive && issue.target === "photos")) ?? null;
   const otherFieldsIssue: { text: string; missing: boolean } | null = firstOtherIssue
     ? { text: firstOtherIssue.text, missing: firstOtherIssue.missing }
     : null;
@@ -1587,6 +1705,9 @@ export function PostAdWizard({
   const leftViaPreviewRef = useRef(false);
   const categoryRef = useRef<string | null>(null);
   categoryRef.current = category;
+  const issuesLeftRef = useRef(0);
+  issuesLeftRef.current = issues.length;
+  const pinMethodsSentRef = useRef(new Set<PinSetMethod>());
   function reportFieldEvent(event: PostFieldEvent, detail: { field?: string | null; ms?: number; left?: number } = {}) {
     void recordAppPageView(postFieldEventPath(event, { ...detail, category: categoryRef.current }));
   }
@@ -1596,6 +1717,7 @@ export function PostAdWizard({
     firstTouchSentRef.current = false;
     lastTouchedRef.current = null;
     leftViaPreviewRef.current = false;
+    pinMethodsSentRef.current.clear();
     return () => {
       if (leftViaPreviewRef.current) return;
       leftViaPreviewRef.current = true;
@@ -1604,6 +1726,7 @@ export function PostAdWizard({
           field: lastTouchedRef.current,
           category: categoryRef.current,
           ms: Date.now() - detailsStartRef.current,
+          left: issuesLeftRef.current,
         }),
       );
     };
@@ -1614,6 +1737,12 @@ export function PostAdWizard({
     firstTouchSentRef.current = true;
     reportFieldEvent("first_touch", { ms: Date.now() - detailsStartRef.current });
     return false;
+  }
+  function onPinMethod(method: PinSetMethod) {
+    lastTouchedRef.current = "location";
+    if (pinMethodsSentRef.current.has(method)) return;
+    pinMethodsSentRef.current.add(method);
+    reportFieldEvent("pin_set", { field: method, ms: Date.now() - detailsStartRef.current });
   }
   /** Every missing item across all three screens, opened from the bar at the bottom ("To post, you need"). */
   const [checklistOpen, setChecklistOpen] = useState(false);
@@ -1636,10 +1765,41 @@ export function PostAdWizard({
       void onPreview();
       return;
     }
-    setAttemptedPreview(true);
-    goToTarget(issues[0].target);
+    if (guidedActive && category && transactionType) {
+      // Straight to the question it belongs to, marking only that problem: the rest have not been asked about yet.
+      const input = { category, transactionType, attributes, marketId: market.id, askSellerType };
+      const question = questionForTarget([...requiredPostQuestions(input), ...optionalPostQuestions(input)], issues[0].target);
+      markTouched(issues[0].target);
+      setGuided((prev) => ({ ...prev, current: question?.id ?? null }));
+    } else {
+      setAttemptedPreview(true);
+      goToTarget(issues[0].target);
+    }
     reportFieldEvent("preview_blocked", { field: issues[0].target, left: issues.length });
   }
+  /** A "Change" link on Preview, or a problem found while posting: to that part of Details. */
+  const editTargetRef = useRef<PreviewEditTarget | null>(null);
+  function editFromPreview(target: PreviewEditTarget) {
+    if (guidedActive) {
+      const question =
+        target === "details" ? GUIDED_SUMMARY : target === "title" || target === "description" ? "copy" : target === "owner_type" ? "poster" : target;
+      setGuidedBackToPreview(target !== "details");
+      setGuided((prev) => ({ ...prev, current: question }));
+    } else {
+      setDetailsPart(target === "details" ? 1 : detailsPartOfTarget(target));
+      editTargetRef.current = target === "details" ? null : target;
+    }
+    setStep("details");
+  }
+  useEffect(() => {
+    const target = editTargetRef.current;
+    if (!detailsReady || !target) return;
+    editTargetRef.current = null;
+    const timer = setTimeout(() => scrollToTarget(target), 150);
+    return () => clearTimeout(timer);
+    // `scrollToTarget` only reads refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailsReady]);
   function onChipTap() {
     const first = partIssues[0] ?? issues[0];
     if (!first) return;
@@ -1712,7 +1872,7 @@ export function PostAdWizard({
     // through for the listingId/regenerate-banner call below, which stays single-field
     // (description only, Featured-tier) and unrelated to this.
     if (!opts?.listingId) {
-      if (title.trim() || description.trim()) {
+      if ((titleIsOwn && ownTitle.trim()) || (descriptionIsOwn && ownDescription.trim())) {
         const confirmed = await new Promise<boolean>((resolve) => {
           Alert.alert(
             "Replace your current Title and Description?",
@@ -1780,6 +1940,7 @@ export function PostAdWizard({
               lat: pin?.lat,
               lng: pin?.lng,
               language: generationLanguage || undefined,
+              sellerNote: sellerNote.trim() || undefined,
             },
         activeToken,
       );
@@ -1897,7 +2058,7 @@ export function PostAdWizard({
     if (askSellerType && !postedAs) {
       setError(null);
       setSellerTypeMissing(true);
-      setStep("details");
+      editFromPreview("owner_type");
       return;
     }
 
@@ -2057,7 +2218,7 @@ export function PostAdWizard({
             `appear${e.duplicatePhotoNos.length === 1 ? "s" : ""} to already be in use on another listing — ` +
             `remove ${e.duplicatePhotoNos.length === 1 ? "it" : "them"} or replace with a different photo.`,
         );
-        setStep("details");
+        editFromPreview("photos");
         return;
       }
       // This device's draft was saved by another account.
@@ -2089,6 +2250,593 @@ export function PostAdWizard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, accessToken, postAccessToken]);
 
+  // The parts of Details, as functions so the three-part form and the guided questions show the same ones.
+
+  function renderRestoredNotice() {
+    return (
+      <>
+        {draftRestored && step !== "success" && step !== "offer" && (
+          // Deliberately loud: someone who tapped "Post ad" and landed mid-form, possibly in a
+          // category they did not choose today, has to understand why before they publish into it.
+          <View
+            accessibilityRole="alert"
+            style={{
+              gap: 6,
+              marginBottom: 16,
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              borderRadius: 12,
+              borderWidth: 2,
+              borderColor: colors.gold,
+              backgroundColor: colors.surfaceAlt,
+            }}
+          >
+            <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700" }}>
+              We restored the ad you were writing on this device
+            </Text>
+            <Text style={{ color: colors.textSoft, fontSize: 13 }}>
+              {(() => {
+                const label = marketPostCategories(market.id).find((c) => c.value === category)?.label;
+                return label ? `You are continuing your ${label} ad from where you left off. ` : "";
+              })()}
+              Check the category and details before you post, or start a new ad.
+            </Text>
+            <Pressable
+              onPress={startOver}
+              hitSlop={8}
+              style={{
+                alignSelf: "flex-start",
+                marginTop: 4,
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 8,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+              }}
+            >
+              <Text style={{ color: colors.text, fontSize: 13, fontWeight: "700" }}>Start a new ad instead</Text>
+            </Pressable>
+          </View>
+        )}
+      </>
+    );
+  }
+
+  function renderLastAdOffer() {
+    return (
+      <>
+        {lastAdPreview && lastAdPreview.copiedKeys.length > 0 && (
+          <View style={{ borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 12, gap: 8, marginBottom: 6 }}>
+            <Text style={{ color: colors.text, fontSize: 13 }}>
+              <Text style={{ fontWeight: "700" }}>Use details from your last ad? </Text>
+              We can fill in {lastAdPreview.copiedKeys.length} {lastAdPreview.copiedKeys.length === 1 ? "answer" : "answers"} (furnishing,
+              amenities, preferences and how you let or sell). Size, price and photos stay yours to enter.
+            </Text>
+            <Pressable onPress={useLastAd} style={[styles.reviewButton, { borderWidth: 1, borderColor: colors.border, alignSelf: "flex-start", paddingVertical: 8 }]}>
+              <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>Fill them in</Text>
+            </Pressable>
+          </View>
+        )}
+      </>
+    );
+  }
+
+  function renderLastAdCopied() {
+    return (
+      <>
+        {lastAdCopied && lastAdCopied.length > 0 && (
+          <Text style={{ fontSize: 12, color: colors.green, marginBottom: 6 }}>
+            Filled in from your last ad: {lastAdCopied.slice(0, 5).join(", ")}
+            {lastAdCopied.length > 5 ? ` and ${lastAdCopied.length - 5} more` : ""}. Check them and change anything that differs.
+          </Text>
+        )}
+      </>
+    );
+  }
+
+  /** `bare` leaves out the heading, for the guided questions, which ask in their own words. */
+  function renderLocation(bare = false) {
+    return (
+      <>
+        <View ref={anchor("location")} collapsable={false} />
+        {!bare && (
+          <>
+            <Text style={[styles.label, { color: colors.textSoft }]}>
+              Pin your exact location
+              <RequiredPill done={!issues.some((i) => i.target === "location")} />
+            </Text>
+            <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6 }}>
+              Search an address, or tap the map where the property is. City and area are set from the pin, and buyers see the map on your ad.
+            </Text>
+          </>
+        )}
+        {/* The pin picker is explicitly optional (see the label above it), and City/Area right
+          * below are the real fallback — a native map failure (e.g. a missing/invalid Google
+          * Maps API key, which react-native-maps can throw on rather than degrade from) must
+          * not take the rest of this form down with it. */}
+        <ErrorBoundary
+          fallback={
+            <Text style={[styles.label, { color: colors.muted, fontStyle: "italic" }]}>
+              Map unavailable right now. Please try again in a moment to set the location.
+            </Text>
+          }
+        >
+          <LocationMapPicker
+            defaultCenter={cityOptions.find((c) => c.id === cityId) ?? cities[0] ?? { lat: 20.5937, lng: 78.9629 }}
+            initialPin={pin}
+            onPinChange={onPinChange}
+            onPinMethod={onPinMethod}
+            forPosting
+          />
+        </ErrorBoundary>
+        {pinLookupNote ? (
+          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>{pinLookupNote}</Text>
+        ) : null}
+
+        {pin ? (
+          <View style={{ marginTop: 10 }}>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, color: colors.muted }}>City</Text>
+                <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>
+                  {pinNoCity ? "Choose the nearest city below" : cityOptions.find((c) => c.id === cityId)?.name ?? "…"}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 12, color: colors.muted }}>Area / locality</Text>
+                <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>
+                  {pinLookingUp ? "Looking up…" : areaQuery.trim() || "Move the pin a little"}
+                </Text>
+              </View>
+            </View>
+            {areaAlternatives.length > 0 && (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+                <Text style={{ fontSize: 12, color: colors.muted }}>Not right? Use: </Text>
+                {areaAlternatives.map((name) => (
+                  <Pressable
+                    key={name}
+                    onPress={() => {
+                      setAreaQuery(name);
+                      setAreaId(null);
+                    }}
+                    style={{ marginRight: 10 }}
+                  >
+                    <Text style={{ fontSize: 12, color: colors.muted, textDecorationLine: "underline" }}>{name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {pinNoCity && (
+              <View style={[styles.chipRow, { marginTop: 10 }]}>
+                {cityOptions.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => setCityId(c.id)}
+                    style={[styles.chip, { borderColor: colors.border, backgroundColor: cityId === c.id ? colors.surfaceAlt : "transparent" }]}
+                  >
+                    <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>{c.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        {msg("location")}
+      </>
+    );
+  }
+
+  function renderPhotos() {
+    return (
+      <>
+        <View ref={anchor("photos")} collapsable={false} />
+        <Text style={[styles.label, { color: colors.textSoft }]}>
+          Photos ({MIN_PHOTOS}-{MAX_PHOTOS})
+          <RequiredPill done={photoUris.length >= MIN_PHOTOS} text={`Required: at least ${MIN_PHOTOS} (${photoUris.length} added)`} />
+        </Text>
+        {photoUris.length < MAX_PHOTOS && (
+          <Pressable onPress={pickPhotos} style={[styles.photoButton, { borderColor: colors.green, backgroundColor: colors.surfaceAlt }]}>
+            <Icon name="camera" size={24} color={colors.green} />
+            <Text style={{ color: colors.green, fontWeight: "700", fontSize: 15 }}>
+              {photoUris.length > 0 ? "Add more photos" : "Add photos"}
+            </Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>
+              {MAX_PHOTOS - photoUris.length} more allowed
+            </Text>
+          </Pressable>
+        )}
+        {/* An extra, not a restriction: 3-6 photos and a video stay free
+          * (docs/plans/featured-ad-benefits-and-media-limits.md). */}
+        {market.paymentsEnabled && (
+          <View
+            style={{
+              marginTop: 8,
+              borderRadius: 8,
+              borderWidth: 1,
+              borderColor: colors.gold + "80",
+              backgroundColor: colors.gold + "1A",
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: "700", color: colors.gold }}>✨ Make it Featured to show more</Text>
+            <Text style={{ fontSize: 12, color: colors.text, marginTop: 2 }}>
+              {photoUris.length >= MAX_PHOTOS ? `You’ve added ${MAX_PHOTOS} photos. ` : ""}
+              Featured ads can have up to {PHOTO_LIMITS.elevated.maxPhotos} photos and 5 videos of up to 3 minutes each. You can upgrade right after you post.
+            </Text>
+          </View>
+        )}
+        {photoUris.length > 0 && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+            {photoUris.map((uri, i) => (
+              <View key={uri}>
+                <Image
+                  source={{ uri }}
+                  style={[styles.photoThumb, duplicatePhotoNos.includes(i + 1) && { borderWidth: 2, borderColor: "#c0554b" }]}
+                />
+                <Pressable
+                  onPress={() => removePhoto(uri)}
+                  style={[styles.removeBadge, { backgroundColor: colors.surface }]}
+                >
+                  <Icon name="close" size={13} color="#c0554b" />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
+        {photoNotice && <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{photoNotice}</Text>}
+        {msg("photos")}
+
+        <Text style={[styles.label, { color: colors.textSoft, marginTop: 18 }]}>
+          Video (optional, up to {videoEntitlement.maxVideos})
+        </Text>
+        <Text style={{ color: colors.muted, fontSize: 12 }}>
+          Up to {videoEntitlement.maxDurationSec}s each.
+          {videoEntitlement.canUpgradeByBoosting ? (
+            <Text style={{ fontWeight: "700", color: colors.gold }}>
+              {" "}✨ Featured ads can add up to 5 videos, up to 3 minutes each.
+            </Text>
+          ) : null}
+        </Text>
+        {videos.length < videoEntitlement.maxVideos && (
+          <Pressable onPress={pickVideo} style={[styles.photoButton, { borderColor: colors.green, backgroundColor: colors.surfaceAlt, marginTop: 8 }]}>
+            <Icon name="video" size={24} color={colors.green} />
+            <Text style={{ color: colors.green, fontWeight: "700", fontSize: 15 }}>
+              {videos.length > 0 ? "Add another video" : "Add a video"}
+            </Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>
+              MP4 or MOV · up to {videoEntitlement.maxDurationSec}s
+            </Text>
+          </Pressable>
+        )}
+        {videos.length > 0 && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+            {videos.map((video) => (
+              <View key={video.uri}>
+                {/* No live thumbnail/preview player — that needs expo-av/expo-video, a new
+                    native dependency this app doesn't otherwise have, just to show what upload
+                    already confirms happened. A duration badge is enough to say "this is your
+                    video, and it's this long." */}
+                <View style={[styles.videoThumb, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+                  <Icon name="video" size={22} color={colors.textSoft} />
+                  {video.durationSec !== undefined && (
+                    <Text style={{ color: colors.textSoft, fontSize: 11, fontWeight: "700", marginTop: 4 }}>
+                      {Math.round(video.durationSec)}s
+                    </Text>
+                  )}
+                </View>
+                <Pressable
+                  onPress={() => removeVideo(video.uri)}
+                  style={[styles.removeBadge, { backgroundColor: colors.surface }]}
+                >
+                  <Icon name="close" size={13} color="#c0554b" />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
+        {videoError && <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{videoError}</Text>}
+      </>
+    );
+  }
+
+  function renderPrice() {
+    if (!category || !transactionType) return null;
+    return (
+      <View style={{ gap: 4, marginBottom: 4 }}>
+        {priceUnitAreaField && (
+          <View style={styles.chipRow}>
+            <Pressable
+              onPress={() => setPriceMode("total")}
+              style={[styles.chip, { borderColor: colors.border, backgroundColor: priceMode === "total" ? colors.surfaceAlt : "transparent" }]}
+            >
+              <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>Total price</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setPriceMode("perUnit")}
+              style={[styles.chip, { borderColor: colors.border, backgroundColor: priceMode === "perUnit" ? colors.surfaceAlt : "transparent" }]}
+            >
+              <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>
+                Price per {areaUnitShortLabel(currentAreaUnit, 1)}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+        <View ref={anchor("price")} collapsable={false} />
+        <Text style={[styles.label, { color: colors.textSoft }]}>
+          {priceMode === "perUnit" ? `Price per ${areaUnitShortLabel(currentAreaUnit, 1)} (${market.currencySymbol})` : `Price (${market.currencySymbol})`}
+          <RequiredMark />
+        </Text>
+        <TextInput
+          value={price}
+          onChangeText={(v) => setPrice(clampPrice(v, transactionType))}
+          keyboardType="number-pad"
+          placeholder="e.g. 25000"
+          placeholderTextColor={colors.muted}
+          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
+        />
+        <PriceWordsHint
+          value={price}
+          suffix={priceMode === "perUnit" ? ` per ${areaUnitShortLabel(currentAreaUnit, 1)}` : ""}
+        />
+        {pricedPerUnit && (
+          <PerUnitTotalHint total={totalPrice} area={priceArea > 0 ? formatArea(priceArea, currentAreaUnit, market.id) : null} />
+        )}
+        {showsAnnualRate(category, transactionType, market.id) && (
+          <AnnualRateInput
+            price={price}
+            area={Number(attributes.sqft)}
+            unit={(attributes.sqftUnit as AreaUnit | undefined) ?? "sqft"}
+            onMonthly={(monthly) => setPrice(clampPrice(monthly, transactionType))}
+          />
+        )}
+        {price.length > 0 && !priceIsValid(price, category) ? (
+          <Text style={styles.fieldError}>Enter a price greater than 0.</Text>
+        ) : priceIssue ? (
+          <Text style={styles.fieldError}>{priceIssue}</Text>
+        ) : (
+          msg("price")
+        )}
+        <Text style={[styles.label, { color: colors.textSoft }]}>Price qualifier *</Text>
+        <View style={styles.chipRow}>
+          {getPriceQualifierOptions(category, transactionType, market.id).map((opt) => (
+            <Pressable
+              key={opt.value}
+              onPress={() => setPriceQualifier(opt.value)}
+              style={[styles.chip, { borderColor: colors.border, backgroundColor: priceQualifier === opt.value ? colors.surfaceAlt : "transparent" }]}
+            >
+              <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>{opt.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    );
+  }
+
+  function renderAiWriter() {
+    return (
+      <>
+        {/* Governs the combined AI Generate button below. Replaces English (unlike the
+            Featured-regenerate banner's own picker further down, which is additive) — see
+            generationLanguage's own comment above. */}
+        {aiWriterAvailable && market.indiaContent && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <Text style={{ fontSize: 13, fontWeight: "700", color: colors.textSoft }}>✨ AI-generate in:</Text>
+          <Pressable
+            onPress={() => setGenerationLanguagePickerOpen((open) => !open)}
+            style={[styles.readOnlyRow, { borderColor: colors.border, backgroundColor: colors.surface, marginBottom: 0 }]}
+          >
+            <Text style={{ fontSize: 13, color: colors.text }}>
+              {generationLanguage ? INDIAN_LANGUAGE_LABELS[generationLanguage] : "English"}
+            </Text>
+          </Pressable>
+        </View>
+        )}
+        {aiWriterAvailable && generationLanguagePickerOpen && (
+          <View style={[styles.readOnlyRow, { flexDirection: "column", alignItems: "stretch", borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <Pressable onPress={() => { setGenerationLanguage(""); setGenerationLanguagePickerOpen(false); }} style={{ paddingVertical: 8 }}>
+              <Text style={{ fontSize: 13, color: colors.text }}>English</Text>
+            </Pressable>
+            {INDIAN_LANGUAGES.map((lang) => (
+              <Pressable key={lang} onPress={() => { setGenerationLanguage(lang); setGenerationLanguagePickerOpen(false); }} style={{ paddingVertical: 8 }}>
+                <Text style={{ fontSize: 13, color: colors.text }}>{INDIAN_LANGUAGE_LABELS[lang]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {/* One button, not two — a single tap fills both fields together (handleGenerateCopy
+            always requests both for this no-listingId call). Gold, not a plain bordered chip:
+            this is the one control on this screen that writes fields for you, and a quieter
+            style made it easy to miss. Gold is already this app's "something special" accent
+            (colors.gold, reused from the boost/Featured badges above). */}
+        {aiWriterAvailable && (
+          <Pressable
+            onPress={() => void handleGenerateCopy("title")}
+            disabled={!canGenerateCopy || generatingTitle || generatingDescription}
+            style={[
+              styles.aiGenerateButton,
+              {
+                borderColor: colors.gold,
+                backgroundColor: `${colors.gold}1a`,
+                opacity: !canGenerateCopy || generatingTitle || generatingDescription ? 0.5 : 1,
+              },
+            ]}
+          >
+            {generatingTitle || generatingDescription ? (
+              <ActivityIndicator size="small" color={colors.gold} />
+            ) : (
+              <Text style={{ fontSize: 11, fontWeight: "700", color: colors.gold }}>✨ AI Generate Title + Description</Text>
+            )}
+          </Pressable>
+        )}
+        {aiWriterAvailable && aiUsage && (
+          <Text
+            style={{
+              fontSize: 12,
+              fontWeight: aiUsage.remaining <= 0 ? "700" : "400",
+              color: aiUsage.remaining <= 0 ? "#c0554b" : aiUsage.remaining <= 2 ? colors.gold : colors.muted,
+            }}
+          >
+            {aiUsage.remaining <= 0
+              ? "You've used today's AI-generate limit — try again tomorrow, or write it yourself."
+              : `${aiUsage.remaining} of ${aiUsage.limit} AI generations left today.`}
+          </Text>
+        )}
+      </>
+    );
+  }
+
+  function renderTitle() {
+    return (
+      <>
+        <View ref={anchor("title")} collapsable={false} />
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={[styles.label, { color: colors.textSoft, marginTop: 0, marginBottom: 0 }]}>
+            Title
+            <RequiredPill done={!issues.some((i) => i.target === "title")} />
+          </Text>
+          {/* Counts up rather than down, so it reads as progress instead of a warning, and
+              turns amber before the cap rather than at it — running out mid-sentence is worth
+              knowing a few characters early. */}
+          <Text
+            style={{
+              fontSize: 12,
+              color:
+                title.length >= TITLE_MAX_LENGTH
+                  ? "#b3413a"
+                  : title.length > TITLE_MAX_LENGTH - 20
+                    ? colors.green
+                    : colors.muted,
+            }}
+          >
+            {title.length}/{TITLE_MAX_LENGTH}
+          </Text>
+        </View>
+        <TextInput
+          value={title}
+          maxLength={TITLE_MAX_LENGTH}
+          onChangeText={typeTitle}
+          onFocus={() => (lastTouchedRef.current = "title")}
+          onBlur={() => markTouched("title")}
+          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
+        />
+        {!titleIsOwn && suggestedTitle ? (
+          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>Written from your answers. Change it if you like.</Text>
+        ) : null}
+        {msg("title")}
+      </>
+    );
+  }
+
+  function renderDescription() {
+    return (
+      <>
+        <View ref={anchor("description")} collapsable={false} />
+        <Text style={[styles.label, { color: colors.textSoft }]}>
+          Description
+          <RequiredPill done={!issues.some((i) => i.target === "description")} />
+        </Text>
+        <TextInput
+          value={description}
+          onChangeText={typeDescription}
+          onFocus={() => (lastTouchedRef.current = "description")}
+          onBlur={() => markTouched("description")}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          multiline
+          numberOfLines={5}
+          textAlignVertical="top"
+          placeholder="Describe the place in your own words — the layout, the neighbourhood, what's nearby."
+          placeholderTextColor={colors.muted}
+          style={[styles.input, { minHeight: 110, borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
+        />
+        <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
+          At least {DESCRIPTION_MIN_LENGTH} characters — ads with a real description get more responses.
+        </Text>
+        {aiGenerateError ? (
+          <Text style={{ fontSize: 12, color: "#b3413a", marginTop: 4 }}>{aiGenerateError}</Text>
+        ) : null}
+        {msg("description")}
+      </>
+    );
+  }
+
+  function renderOwnerTypeButtons() {
+    return (
+      <View style={styles.chipRow}>
+        {(
+          [
+            ["owner", "Owner"],
+            ["agent", "Agent / broker"],
+          ] as const
+        ).map(([value, label]) => (
+          <Pressable
+            key={value}
+            onPress={() => {
+              setPostedAs(value);
+              setSellerTypeMissing(false);
+              setError(null);
+            }}
+            style={[
+              styles.chip,
+              {
+                borderColor: postedAs === value ? colors.green : colors.border,
+                backgroundColor: postedAs === value ? colors.surfaceAlt : "transparent",
+              },
+            ]}
+          >
+            <Text style={{ color: colors.text, fontSize: 13, fontWeight: "700" }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
+
+  /** The ad as it stands, for "See your ad". */
+  function renderLiveCard() {
+    if (!category || !transactionType) return null;
+    return (
+      <ListingPreviewCard
+        building
+        photoUris={photoUris}
+        category={category}
+        transactionType={transactionType}
+        title={title.trim() || "Your title appears here"}
+        price={price === "" && guided.answered.includes("price") ? "0" : price}
+        priceUnit={priceMode === "perUnit" && priceUnitAreaField ? currentAreaUnit : undefined}
+        priceArea={priceArea}
+        priceQualifier={priceQualifier}
+        areaName={areaQuery}
+        cityName={cityOptions.find((c) => c.id === cityId)?.name ?? ""}
+        attributes={attributes}
+      />
+    );
+  }
+
+  /** The wizard's own answers in a few words, for the guided questions' lists. Category fields are worded by `questionAnswerText`. */
+  function guidedAnswers(): Record<string, string> {
+    const priced = Number(price) > 0;
+    const amount = priced ? formatMoney(market.id, Number(price)) : "Contact for price";
+    const qualifier =
+      category && transactionType
+        ? getPriceQualifierOptions(category, transactionType, market.id).find((o) => o.value === priceQualifier)?.label
+        : undefined;
+    const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+    return {
+      price:
+        priced && pricedPerUnit
+          ? `${amount} per ${areaUnitShortLabel(currentAreaUnit, 1)}`
+          : priced && qualifier
+            ? `${amount}, ${qualifier}`
+            : amount,
+      location: [areaQuery.trim(), cityOptions.find((c) => c.id === cityId)?.name ?? ""].filter(Boolean).join(", "),
+      photos: videos.length > 0 ? `${count(photoUris.length, "photo")}, ${count(videos.length, "video")}` : count(photoUris.length, "photo"),
+      copy: title,
+      ...(askSellerType ? { poster: postedAs === "agent" ? "Agent" : "Owner" } : {}),
+    };
+  }
+
   // The step this wizard would land on if the visitor tapped back right now, or null on the
   // first step ("category"), which has nothing before it in the wizard. Centralizing this
   // (rather than each step computing its own bottom "Back" button, as before) is what lets a
@@ -2099,6 +2847,45 @@ export function PostAdWizard({
     return null;
   }
   const prevStep = previousStep();
+  /** What Back does inside the guided questions, from GuidedPostFlow. */
+  const guidedBackRef = useRef<(() => void) | null>(null);
+  function goBack() {
+    if (!prevStep) return;
+    if (step === "details" && guidedActive && guidedBackRef.current) {
+      guidedBackRef.current();
+      return;
+    }
+    if (step === "details" && detailsPart > 0) {
+      onPartBack();
+      return;
+    }
+    if (step === "review") {
+      setError(null);
+      setSellerTypeMissing(false);
+    }
+    setStep(prevStep);
+  }
+  // Android's back button does what the header arrow does, instead of leaving the form. True when it was used here.
+  const hardwareBackRef = useRef<() => boolean>(() => false);
+  hardwareBackRef.current = () => {
+    if (openField) {
+      optionSheetRef.current?.dismiss();
+      return true;
+    }
+    // Mid-upload: stay on Preview, where the progress and any error are shown.
+    if (pending) return true;
+    if (!prevStep) return false;
+    goBack();
+    return true;
+  };
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== "android") return;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => hardwareBackRef.current());
+      return () => sub.remove();
+    }, []),
+  );
+  const showGuided = step === "details" && !!category && !!transactionType && detailsReady && guidedActive;
 
   // react-native-keyboard-controller's KeyboardAwareScrollView — see ProfileFields' identical
   // comment for why this replaces a KeyboardAvoidingView+ScrollView pair: that combination only
@@ -2111,22 +2898,77 @@ export function PostAdWizard({
     <View style={{ flex: 1 }}>
     <ScreenHeader
       title={step === "details" ? "Add details" : step === "review" ? "Preview your ad" : "Post an Ad"}
-      onBack={
-        prevStep
-          ? () => {
-              if (step === "details" && detailsPart > 0) {
-                onPartBack();
-                return;
-              }
-              if (step === "review") {
-                setError(null);
-                setSellerTypeMissing(false);
-              }
-              setStep(prevStep);
-            }
-          : undefined
-      }
+      onBack={prevStep ? goBack : undefined}
     />
+    {showGuided && category && transactionType && (
+      <GuidedPostFlow
+        category={category}
+        transactionType={transactionType}
+        subject={`${marketPostCategories(market.id).find((c) => c.value === category)?.label ?? ""}, ${
+          transactionType === "sell" ? "for sale" : transactionType === "lease" ? "for lease" : "for rent"
+        }`}
+        attributes={attributes}
+        onAttributesChange={setAttributes}
+        issues={issues}
+        messages={shownMessages}
+        fieldNote={brokerageNote}
+        askSellerType={askSellerType}
+        priceEmpty={price === ""}
+        answers={guidedAnswers()}
+        progress={guided}
+        onProgressChange={setGuided}
+        backToPreview={guidedBackToPreview}
+        note={sellerNote}
+        onNoteChange={setSellerNote}
+        descriptionIsOwn={descriptionIsOwn}
+        onRewriteDescription={() => setDescription("")}
+        blocks={{
+          notice: renderRestoredNotice(),
+          lastAd: (
+            <>
+              {renderLastAdOffer()}
+              {renderLastAdCopied()}
+            </>
+          ),
+          price: renderPrice(),
+          location: renderLocation(true),
+          photos: renderPhotos(),
+          ownerType: renderOwnerTypeButtons(),
+          title: renderTitle(),
+          description: renderDescription(),
+          // It needs every other answer first, so it is offered once it can work.
+          aiWriter: canGenerateCopy ? renderAiWriter() : null,
+          card: renderLiveCard(),
+        }}
+        savedLabel={
+          draftSavedAt === null
+            ? null
+            : `Saved on this device at ${new Date(draftSavedAt).toLocaleTimeString(market.locale, { hour: "numeric", minute: "2-digit" })}`
+        }
+        scrollRef={scrollRef}
+        contentTopRef={contentTopRef}
+        backRef={guidedBackRef}
+        onScrollToTarget={scrollToTarget}
+        onTouchStart={noteFirstTouch}
+        onTouched={(targets) => targets.forEach(markTouched)}
+        onOpenOptions={(field) => {
+          setOpenField(field);
+          optionSheetRef.current?.present();
+        }}
+        onQuestion={(id) => {
+          lastTouchedRef.current = id;
+        }}
+        onEvent={reportFieldEvent}
+        onChangeSubject={() => setStep("category")}
+        onUseFullForm={() => {
+          reportFieldEvent("switched_to_form", { field: guided.current, left: issues.length });
+          setDetailsPart(0);
+          setGuided((prev) => ({ ...prev, fullForm: true }));
+        }}
+        onPreview={onPreviewTap}
+      />
+    )}
+    {!showGuided && (
     <KeyboardAwareScrollView
       ref={scrollRef as never /* the library types this ref as `never` on React Native 0.88 */}
       style={{ flex: 1 }}
@@ -2149,50 +2991,7 @@ export function PostAdWizard({
         </View>
       )}
 
-      {draftRestored && step !== "success" && step !== "offer" && (
-        // Deliberately loud: someone who tapped "Post ad" and landed mid-form, possibly in a
-        // category they did not choose today, has to understand why before they publish into it.
-        <View
-          accessibilityRole="alert"
-          style={{
-            gap: 6,
-            marginBottom: 16,
-            paddingHorizontal: 16,
-            paddingVertical: 14,
-            borderRadius: 12,
-            borderWidth: 2,
-            borderColor: colors.gold,
-            backgroundColor: colors.surfaceAlt,
-          }}
-        >
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700" }}>
-            We restored the ad you were writing on this device
-          </Text>
-          <Text style={{ color: colors.textSoft, fontSize: 13 }}>
-            {(() => {
-              const label = marketPostCategories(market.id).find((c) => c.value === category)?.label;
-              return label ? `You are continuing your ${label} ad from where you left off. ` : "";
-            })()}
-            Check the category and details before you post, or start a new ad.
-          </Text>
-          <Pressable
-            onPress={startOver}
-            hitSlop={8}
-            style={{
-              alignSelf: "flex-start",
-              marginTop: 4,
-              paddingHorizontal: 12,
-              paddingVertical: 7,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-            }}
-          >
-            <Text style={{ color: colors.text, fontSize: 13, fontWeight: "700" }}>Start a new ad instead</Text>
-          </Pressable>
-        </View>
-      )}
+      {renderRestoredNotice()}
 
       {step === "category" && (
         <View style={{ gap: 22 }}>
@@ -2336,214 +3135,14 @@ export function PostAdWizard({
               </Text>
             )}
           </View>
-          {lastAdPreview && lastAdPreview.copiedKeys.length > 0 && (
-            <View style={{ borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 12, gap: 8, marginBottom: 6 }}>
-              <Text style={{ color: colors.text, fontSize: 13 }}>
-                <Text style={{ fontWeight: "700" }}>Use details from your last ad? </Text>
-                We can fill in {lastAdPreview.copiedKeys.length} {lastAdPreview.copiedKeys.length === 1 ? "answer" : "answers"} (furnishing,
-                amenities, preferences and how you let or sell). Size, price and photos stay yours to enter.
-              </Text>
-              <Pressable onPress={useLastAd} style={[styles.reviewButton, { borderWidth: 1, borderColor: colors.border, alignSelf: "flex-start", paddingVertical: 8 }]}>
-                <Text style={{ color: colors.text, fontWeight: "700", fontSize: 13 }}>Fill them in</Text>
-              </Pressable>
-            </View>
-          )}
-          {lastAdCopied && lastAdCopied.length > 0 && detailsPart === 1 && (
-            <Text style={{ fontSize: 12, color: colors.green, marginBottom: 6 }}>
-              Filled in from your last ad: {lastAdCopied.slice(0, 5).join(", ")}
-              {lastAdCopied.length > 5 ? ` and ${lastAdCopied.length - 5} more` : ""}. Check them and change anything that differs.
-            </Text>
-          )}
+          {renderLastAdOffer()}
+          {detailsPart === 1 && renderLastAdCopied()}
 
           {detailsPart === 0 && (
             <>
-          <View ref={anchor("location")} collapsable={false} />
-          <Text style={[styles.label, { color: colors.textSoft }]}>
-            Pin your exact location
-            <RequiredPill done={!issues.some((i) => i.target === "location")} />
-          </Text>
-          <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6 }}>
-            Search an address or drag the pin to the property. City and area are set from the pin, and buyers see the map on your ad.
-          </Text>
-          {/* The pin picker is explicitly optional (see the label above it), and City/Area right
-            * below are the real fallback — a native map failure (e.g. a missing/invalid Google
-            * Maps API key, which react-native-maps can throw on rather than degrade from) must
-            * not take the rest of this form down with it. */}
-          <ErrorBoundary
-            fallback={
-              <Text style={[styles.label, { color: colors.muted, fontStyle: "italic" }]}>
-                Map unavailable right now. Please try again in a moment to set the location.
-              </Text>
-            }
-          >
-            <LocationMapPicker
-              defaultCenter={cityOptions.find((c) => c.id === cityId) ?? cities[0] ?? { lat: 20.5937, lng: 78.9629 }}
-              initialPin={pin}
-              onPinChange={onPinChange}
-            />
-          </ErrorBoundary>
-          {pinLookupNote ? (
-            <Text style={{ fontSize: 12, color: colors.muted, marginTop: 6 }}>{pinLookupNote}</Text>
-          ) : null}
+          {renderLocation()}
 
-          {pin ? (
-            <View style={{ marginTop: 10 }}>
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, color: colors.muted }}>City</Text>
-                  <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>
-                    {pinNoCity ? "Choose the nearest city below" : cityOptions.find((c) => c.id === cityId)?.name ?? "…"}
-                  </Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 12, color: colors.muted }}>Area / locality</Text>
-                  <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>
-                    {pinLookingUp ? "Looking up…" : areaQuery.trim() || "Move the pin a little"}
-                  </Text>
-                </View>
-              </View>
-              {areaAlternatives.length > 0 && (
-                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
-                  <Text style={{ fontSize: 12, color: colors.muted }}>Not right? Use: </Text>
-                  {areaAlternatives.map((name) => (
-                    <Pressable
-                      key={name}
-                      onPress={() => {
-                        setAreaQuery(name);
-                        setAreaId(null);
-                      }}
-                      style={{ marginRight: 10 }}
-                    >
-                      <Text style={{ fontSize: 12, color: colors.muted, textDecorationLine: "underline" }}>{name}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-              {pinNoCity && (
-                <View style={[styles.chipRow, { marginTop: 10 }]}>
-                  {cityOptions.map((c) => (
-                    <Pressable
-                      key={c.id}
-                      onPress={() => setCityId(c.id)}
-                      style={[styles.chip, { borderColor: colors.border, backgroundColor: cityId === c.id ? colors.surfaceAlt : "transparent" }]}
-                    >
-                      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>{c.name}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
-            </View>
-          ) : null}
-
-          {msg("location")}
-
-          <View ref={anchor("photos")} collapsable={false} />
-          <Text style={[styles.label, { color: colors.textSoft }]}>
-            Photos ({MIN_PHOTOS}-{MAX_PHOTOS})
-            <RequiredPill done={photoUris.length >= MIN_PHOTOS} text={`Required: at least ${MIN_PHOTOS} (${photoUris.length} added)`} />
-          </Text>
-          {photoUris.length < MAX_PHOTOS && (
-            <Pressable onPress={pickPhotos} style={[styles.photoButton, { borderColor: colors.green, backgroundColor: colors.surfaceAlt }]}>
-              <Icon name="camera" size={24} color={colors.green} />
-              <Text style={{ color: colors.green, fontWeight: "700", fontSize: 15 }}>
-                {photoUris.length > 0 ? "Add more photos" : "Add photos"}
-              </Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>
-                {MAX_PHOTOS - photoUris.length} more allowed
-              </Text>
-            </Pressable>
-          )}
-          {/* An extra, not a restriction: 3-6 photos and a video stay free
-            * (docs/plans/featured-ad-benefits-and-media-limits.md). */}
-          {market.paymentsEnabled && (
-            <View
-              style={{
-                marginTop: 8,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: colors.gold + "80",
-                backgroundColor: colors.gold + "1A",
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-              }}
-            >
-              <Text style={{ fontSize: 12, fontWeight: "700", color: colors.gold }}>✨ Make it Featured to show more</Text>
-              <Text style={{ fontSize: 12, color: colors.text, marginTop: 2 }}>
-                {photoUris.length >= MAX_PHOTOS ? `You’ve added ${MAX_PHOTOS} photos. ` : ""}
-                Featured ads can have up to {PHOTO_LIMITS.elevated.maxPhotos} photos and 5 videos of up to 3 minutes each. You can upgrade right after you post.
-              </Text>
-            </View>
-          )}
-          {photoUris.length > 0 && (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
-              {photoUris.map((uri, i) => (
-                <View key={uri}>
-                  <Image
-                    source={{ uri }}
-                    style={[styles.photoThumb, duplicatePhotoNos.includes(i + 1) && { borderWidth: 2, borderColor: "#c0554b" }]}
-                  />
-                  <Pressable
-                    onPress={() => removePhoto(uri)}
-                    style={[styles.removeBadge, { backgroundColor: colors.surface }]}
-                  >
-                    <Icon name="close" size={13} color="#c0554b" />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          )}
-          {photoNotice && <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{photoNotice}</Text>}
-          {msg("photos")}
-
-          <Text style={[styles.label, { color: colors.textSoft, marginTop: 18 }]}>
-            Video (optional, up to {videoEntitlement.maxVideos})
-          </Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            Up to {videoEntitlement.maxDurationSec}s each.
-            {videoEntitlement.canUpgradeByBoosting ? (
-              <Text style={{ fontWeight: "700", color: colors.gold }}>
-                {" "}✨ Featured ads can add up to 5 videos, up to 3 minutes each.
-              </Text>
-            ) : null}
-          </Text>
-          {videos.length < videoEntitlement.maxVideos && (
-            <Pressable onPress={pickVideo} style={[styles.photoButton, { borderColor: colors.green, backgroundColor: colors.surfaceAlt, marginTop: 8 }]}>
-              <Icon name="video" size={24} color={colors.green} />
-              <Text style={{ color: colors.green, fontWeight: "700", fontSize: 15 }}>
-                {videos.length > 0 ? "Add another video" : "Add a video"}
-              </Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>
-                MP4 or MOV · up to {videoEntitlement.maxDurationSec}s
-              </Text>
-            </Pressable>
-          )}
-          {videos.length > 0 && (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
-              {videos.map((video) => (
-                <View key={video.uri}>
-                  {/* No live thumbnail/preview player — that needs expo-av/expo-video, a new
-                      native dependency this app doesn't otherwise have, just to show what upload
-                      already confirms happened. A duration badge is enough to say "this is your
-                      video, and it's this long." */}
-                  <View style={[styles.videoThumb, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-                    <Icon name="video" size={22} color={colors.textSoft} />
-                    {video.durationSec !== undefined && (
-                      <Text style={{ color: colors.textSoft, fontSize: 11, fontWeight: "700", marginTop: 4 }}>
-                        {Math.round(video.durationSec)}s
-                      </Text>
-                    )}
-                  </View>
-                  <Pressable
-                    onPress={() => removeVideo(video.uri)}
-                    style={[styles.removeBadge, { backgroundColor: colors.surface }]}
-                  >
-                    <Icon name="close" size={13} color="#c0554b" />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          )}
-          {videoError && <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{videoError}</Text>}
+          {renderPhotos()}
 
           {error && <Text style={{ color: "#c0554b", fontSize: 13, marginTop: 8 }}>{error}</Text>}
 
@@ -2581,75 +3180,7 @@ export function PostAdWizard({
                 return fields.some((f) => f.required) || section === "pricing" ? <Text style={{ color: "#2f7d4f", fontSize: 12 }}>  ✓</Text> : null;
               })()}
             </Text>
-            {section === "pricing" && (
-              <View style={{ gap: 4, marginBottom: 4 }}>
-                {priceUnitAreaField && (
-                  <View style={styles.chipRow}>
-                    <Pressable
-                      onPress={() => setPriceMode("total")}
-                      style={[styles.chip, { borderColor: colors.border, backgroundColor: priceMode === "total" ? colors.surfaceAlt : "transparent" }]}
-                    >
-                      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>Total price</Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => setPriceMode("perUnit")}
-                      style={[styles.chip, { borderColor: colors.border, backgroundColor: priceMode === "perUnit" ? colors.surfaceAlt : "transparent" }]}
-                    >
-                      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>
-                        Price per {areaUnitShortLabel(currentAreaUnit, 1)}
-                      </Text>
-                    </Pressable>
-                  </View>
-                )}
-                <View ref={anchor("price")} collapsable={false} />
-                <Text style={[styles.label, { color: colors.textSoft }]}>
-                  {priceMode === "perUnit" ? `Price per ${areaUnitShortLabel(currentAreaUnit, 1)} (${market.currencySymbol})` : `Price (${market.currencySymbol})`}
-                  <RequiredMark />
-                </Text>
-                <TextInput
-                  value={price}
-                  onChangeText={(v) => setPrice(clampPrice(v, transactionType))}
-                  keyboardType="number-pad"
-                  placeholder="e.g. 25000"
-                  placeholderTextColor={colors.muted}
-                  style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
-                />
-                <PriceWordsHint
-                  value={price}
-                  suffix={priceMode === "perUnit" ? ` per ${areaUnitShortLabel(currentAreaUnit, 1)}` : ""}
-                />
-                {pricedPerUnit && (
-                  <PerUnitTotalHint total={totalPrice} area={priceArea > 0 ? formatArea(priceArea, currentAreaUnit, market.id) : null} />
-                )}
-                {showsAnnualRate(category, transactionType, market.id) && (
-                  <AnnualRateInput
-                    price={price}
-                    area={Number(attributes.sqft)}
-                    unit={(attributes.sqftUnit as AreaUnit | undefined) ?? "sqft"}
-                    onMonthly={(monthly) => setPrice(clampPrice(monthly, transactionType))}
-                  />
-                )}
-                {price.length > 0 && !priceIsValid(price, category) ? (
-                  <Text style={styles.fieldError}>Enter a price greater than 0.</Text>
-                ) : priceIssue ? (
-                  <Text style={styles.fieldError}>{priceIssue}</Text>
-                ) : (
-                  msg("price")
-                )}
-                <Text style={[styles.label, { color: colors.textSoft }]}>Price qualifier *</Text>
-                <View style={styles.chipRow}>
-                  {getPriceQualifierOptions(category, transactionType, market.id).map((opt) => (
-                    <Pressable
-                      key={opt.value}
-                      onPress={() => setPriceQualifier(opt.value)}
-                      style={[styles.chip, { borderColor: colors.border, backgroundColor: priceQualifier === opt.value ? colors.surfaceAlt : "transparent" }]}
-                    >
-                      <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: "700" }}>{opt.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            )}
+            {section === "pricing" && renderPrice()}
             {/* Two per row: these are mostly one-word labels over a small control, so a full-width
                 row wasted most of its width and made the section three screens long. Long sections are split into the
                 shared sub-groups (Rooms, Size & floor, ...), the same ones the website shows. */}
@@ -2681,131 +3212,11 @@ export function PostAdWizard({
 
           {detailsPart === 2 && (
             <>
-          {/* Governs the combined AI Generate button below. Replaces English (unlike the
-              Featured-regenerate banner's own picker further down, which is additive) — see
-              generationLanguage's own comment above. */}
-          {aiWriterAvailable && market.indiaContent && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <Text style={{ fontSize: 13, fontWeight: "700", color: colors.textSoft }}>✨ AI-generate in:</Text>
-            <Pressable
-              onPress={() => setGenerationLanguagePickerOpen((open) => !open)}
-              style={[styles.readOnlyRow, { borderColor: colors.border, backgroundColor: colors.surface, marginBottom: 0 }]}
-            >
-              <Text style={{ fontSize: 13, color: colors.text }}>
-                {generationLanguage ? INDIAN_LANGUAGE_LABELS[generationLanguage] : "English"}
-              </Text>
-            </Pressable>
-          </View>
-          )}
-          {aiWriterAvailable && generationLanguagePickerOpen && (
-            <View style={[styles.readOnlyRow, { flexDirection: "column", alignItems: "stretch", borderColor: colors.border, backgroundColor: colors.surface }]}>
-              <Pressable onPress={() => { setGenerationLanguage(""); setGenerationLanguagePickerOpen(false); }} style={{ paddingVertical: 8 }}>
-                <Text style={{ fontSize: 13, color: colors.text }}>English</Text>
-              </Pressable>
-              {INDIAN_LANGUAGES.map((lang) => (
-                <Pressable key={lang} onPress={() => { setGenerationLanguage(lang); setGenerationLanguagePickerOpen(false); }} style={{ paddingVertical: 8 }}>
-                  <Text style={{ fontSize: 13, color: colors.text }}>{INDIAN_LANGUAGE_LABELS[lang]}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          {/* One button, not two — a single tap fills both fields together (handleGenerateCopy
-              always requests both for this no-listingId call). Gold, not a plain bordered chip:
-              this is the one control on this screen that writes fields for you, and a quieter
-              style made it easy to miss. Gold is already this app's "something special" accent
-              (colors.gold, reused from the boost/Featured badges above). */}
-          {aiWriterAvailable && (
-            <Pressable
-              onPress={() => void handleGenerateCopy("title")}
-              disabled={!canGenerateCopy || generatingTitle || generatingDescription}
-              style={[
-                styles.aiGenerateButton,
-                {
-                  borderColor: colors.gold,
-                  backgroundColor: `${colors.gold}1a`,
-                  opacity: !canGenerateCopy || generatingTitle || generatingDescription ? 0.5 : 1,
-                },
-              ]}
-            >
-              {generatingTitle || generatingDescription ? (
-                <ActivityIndicator size="small" color={colors.gold} />
-              ) : (
-                <Text style={{ fontSize: 11, fontWeight: "700", color: colors.gold }}>✨ AI Generate Title + Description</Text>
-              )}
-            </Pressable>
-          )}
-          {aiWriterAvailable && aiUsage && (
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: aiUsage.remaining <= 0 ? "700" : "400",
-                color: aiUsage.remaining <= 0 ? "#c0554b" : aiUsage.remaining <= 2 ? colors.gold : colors.muted,
-              }}
-            >
-              {aiUsage.remaining <= 0
-                ? "You've used today's AI-generate limit — try again tomorrow, or write it yourself."
-                : `${aiUsage.remaining} of ${aiUsage.limit} AI generations left today.`}
-            </Text>
-          )}
+          {renderAiWriter()}
 
-          <View ref={anchor("title")} collapsable={false} />
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={[styles.label, { color: colors.textSoft, marginTop: 0, marginBottom: 0 }]}>
-              Title
-              <RequiredPill done={!issues.some((i) => i.target === "title")} />
-            </Text>
-            {/* Counts up rather than down, so it reads as progress instead of a warning, and
-                turns amber before the cap rather than at it — running out mid-sentence is worth
-                knowing a few characters early. */}
-            <Text
-              style={{
-                fontSize: 12,
-                color:
-                  title.length >= TITLE_MAX_LENGTH
-                    ? "#b3413a"
-                    : title.length > TITLE_MAX_LENGTH - 20
-                      ? colors.green
-                      : colors.muted,
-              }}
-            >
-              {title.length}/{TITLE_MAX_LENGTH}
-            </Text>
-          </View>
-          <TextInput
-            value={title}
-            maxLength={TITLE_MAX_LENGTH}
-            onChangeText={(v) => setTitle(v.slice(0, TITLE_MAX_LENGTH))}
-            onFocus={() => (lastTouchedRef.current = "title")}
-            onBlur={() => markTouched("title")}
-            style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
-          />
-          {msg("title")}
+          {renderTitle()}
 
-          <View ref={anchor("description")} collapsable={false} />
-          <Text style={[styles.label, { color: colors.textSoft }]}>
-            Description
-            <RequiredPill done={!issues.some((i) => i.target === "description")} />
-          </Text>
-          <TextInput
-            value={description}
-            onChangeText={(v) => setDescription(v.slice(0, DESCRIPTION_MAX_LENGTH))}
-            onFocus={() => (lastTouchedRef.current = "description")}
-            onBlur={() => markTouched("description")}
-            maxLength={DESCRIPTION_MAX_LENGTH}
-            multiline
-            numberOfLines={5}
-            textAlignVertical="top"
-            placeholder="Describe the place in your own words — the layout, the neighbourhood, what's nearby."
-            placeholderTextColor={colors.muted}
-            style={[styles.input, { minHeight: 110, borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
-          />
-          <Text style={{ fontSize: 12, color: colors.muted, marginTop: 4 }}>
-            At least {DESCRIPTION_MIN_LENGTH} characters — ads with a real description get more responses.
-          </Text>
-          {aiGenerateError ? (
-            <Text style={{ fontSize: 12, color: "#b3413a", marginTop: 4 }}>{aiGenerateError}</Text>
-          ) : null}
-          {msg("description")}
+          {renderDescription()}
 
           {/* Asked here, before Preview, not on the preview itself: there it sat under the ad card
             * and sellers kept tapping Post ad straight into the error. */}
@@ -2826,32 +3237,7 @@ export function PostAdWizard({
                 Are you the owner or an agent?
                 <RequiredMark />
               </Text>
-              <View style={styles.chipRow}>
-                {(
-                  [
-                    ["owner", "Owner"],
-                    ["agent", "Agent / broker"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <Pressable
-                    key={value}
-                    onPress={() => {
-                      setPostedAs(value);
-                      setSellerTypeMissing(false);
-                      setError(null);
-                    }}
-                    style={[
-                      styles.chip,
-                      {
-                        borderColor: postedAs === value ? colors.green : colors.border,
-                        backgroundColor: postedAs === value ? colors.surfaceAlt : "transparent",
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: "700" }}>{label}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              {renderOwnerTypeButtons()}
               <Text style={{ color: colors.muted, fontSize: 12 }}>
                 Shown on your ads so buyers know who they&rsquo;re talking to.
               </Text>
@@ -2869,6 +3255,25 @@ export function PostAdWizard({
       {step === "review" && category && transactionType && (
         <View style={{ gap: 12 }}>
           <Text style={{ color: colors.text, fontSize: 18, fontWeight: "700", textAlign: "center" }}>Does your ad look right?</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 12 }}>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>Change:</Text>
+            {PREVIEW_EDIT_TARGETS.map(({ target, label }) => (
+              <Pressable
+                key={target}
+                onPress={() => {
+                  setError(null);
+                  setSellerTypeMissing(false);
+                  editFromPreview(target);
+                }}
+                disabled={pending}
+                accessibilityRole="button"
+                accessibilityLabel={`Change ${label.toLowerCase()}`}
+                style={{ minHeight: 44, justifyContent: "center", opacity: pending ? 0.5 : 1 }}
+              >
+                <Text style={{ color: colors.green, fontSize: 13, fontWeight: "700", textDecorationLine: "underline" }}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
           {/* What the actual browse-grid ListingCard will look like once this is posted — same
             * photo/badge/price/title/location/specs a buyer sees, not a plain text summary, so a
             * mistake (wrong cover photo, an odd-reading price, a spec that didn't come through) is
@@ -3285,7 +3690,7 @@ export function PostAdWizard({
                   ) : null}
                   <TextInput
                     value={description}
-                    onChangeText={(v) => setDescription(v.slice(0, DESCRIPTION_MAX_LENGTH))}
+                    onChangeText={typeDescription}
                     multiline
                     numberOfLines={5}
                     textAlignVertical="top"
@@ -3330,7 +3735,8 @@ export function PostAdWizard({
         </View>
       )}
     </KeyboardAwareScrollView>
-    {step === "details" && detailsReady && (
+    )}
+    {step === "details" && detailsReady && !showGuided && (
       <View
         style={{
           position: "absolute",

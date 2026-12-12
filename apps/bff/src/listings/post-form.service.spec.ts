@@ -7,16 +7,16 @@ function makeService(postFormSetting: Record<string, jest.Mock>) {
 
 describe('PostFormService.getSettings', () => {
   it('returns the stored shares', async () => {
-    const findUnique = jest.fn().mockResolvedValue({ id: POST_FORM_SETTINGS_ID, v2Percent: 50, guidedPercent: 10 });
+    const findUnique = jest.fn().mockResolvedValue({ id: POST_FORM_SETTINGS_ID, v2Percent: 50, guidedPercent: 10, appGuidedPercent: 20 });
     const create = jest.fn();
-    expect(await makeService({ findUnique, create }).getSettings()).toEqual({ v2Percent: 50, guidedPercent: 10 });
+    expect(await makeService({ findUnique, create }).getSettings()).toEqual({ v2Percent: 50, guidedPercent: 10, appGuidedPercent: 20 });
     expect(create).not.toHaveBeenCalled();
   });
 
   it('creates the row with nobody on the new forms the first time, so deploying never changes what visitors see', async () => {
     const findUnique = jest.fn().mockResolvedValue(null);
     const create = jest.fn(({ data }: { data: object }) => Promise.resolve(data));
-    expect(await makeService({ findUnique, create }).getSettings()).toEqual({ v2Percent: 0, guidedPercent: 0 });
+    expect(await makeService({ findUnique, create }).getSettings()).toEqual({ v2Percent: 0, guidedPercent: 0, appGuidedPercent: 0 });
     expect(create).toHaveBeenCalledWith({ data: { id: POST_FORM_SETTINGS_ID, ...DEFAULT_POST_FORM_SETTINGS } });
   });
 
@@ -26,8 +26,8 @@ describe('PostFormService.getSettings', () => {
       [-5, 0],
       [12.5, 0],
     ] as const) {
-      const findUnique = jest.fn().mockResolvedValue({ id: POST_FORM_SETTINGS_ID, v2Percent: stored, guidedPercent: stored });
-      expect(await makeService({ findUnique, create: jest.fn() }).getSettings()).toEqual({ v2Percent: expected, guidedPercent: expected });
+      const findUnique = jest.fn().mockResolvedValue({ id: POST_FORM_SETTINGS_ID, v2Percent: stored, guidedPercent: stored, appGuidedPercent: stored });
+      expect(await makeService({ findUnique, create: jest.fn() }).getSettings()).toEqual({ v2Percent: expected, guidedPercent: expected, appGuidedPercent: expected });
     }
   });
 });
@@ -35,19 +35,20 @@ describe('PostFormService.getSettings', () => {
 describe('PostFormService.updateSettings', () => {
   it('upserts the single row with the new shares', async () => {
     const upsert = jest.fn(({ update }: { update: object }) => Promise.resolve({ id: POST_FORM_SETTINGS_ID, ...update }));
-    const result = await makeService({ upsert }).updateSettings({ v2Percent: 25, guidedPercent: 5 });
-    expect(result).toEqual({ v2Percent: 25, guidedPercent: 5 });
+    const result = await makeService({ upsert }).updateSettings({ v2Percent: 25, guidedPercent: 5, appGuidedPercent: 60 });
+    expect(result).toEqual({ v2Percent: 25, guidedPercent: 5, appGuidedPercent: 60 });
     expect(upsert).toHaveBeenCalledWith({
       where: { id: POST_FORM_SETTINGS_ID },
-      update: { v2Percent: 25, guidedPercent: 5 },
-      create: { id: POST_FORM_SETTINGS_ID, v2Percent: 25, guidedPercent: 5 },
+      update: { v2Percent: 25, guidedPercent: 5, appGuidedPercent: 60 },
+      create: { id: POST_FORM_SETTINGS_ID, v2Percent: 25, guidedPercent: 5, appGuidedPercent: 60 },
     });
   });
 
-  it('leaves the guided share alone when an older admin page does not send it', async () => {
-    const upsert = jest.fn(() => Promise.resolve({ id: POST_FORM_SETTINGS_ID, v2Percent: 25, guidedPercent: 40 }));
+  it('leaves the guided shares alone when an older admin page does not send them', async () => {
+    const upsert = jest.fn(() => Promise.resolve({ id: POST_FORM_SETTINGS_ID, v2Percent: 25, guidedPercent: 40, appGuidedPercent: 70 }));
     const result = await makeService({ upsert }).updateSettings({ v2Percent: 25 });
     expect(result.guidedPercent).toBe(40);
+    expect(result.appGuidedPercent).toBe(70);
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ update: { v2Percent: 25 } }));
   });
 });

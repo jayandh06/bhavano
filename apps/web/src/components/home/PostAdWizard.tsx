@@ -66,7 +66,7 @@ import { getAccessTokenAction } from "@/app/actions/auth";
 import { getUserContactAction, saveAlertPrimaryChannelAction } from "@/app/actions/users";
 import { fetchAiGenerateUsageAction, fetchAiWriterAvailableAction, generateListingCopyAction } from "@/app/actions/ai";
 import { suggestListingDescription } from "@bhavano/types/listingDescriptionSuggestion";
-import { GUIDED_SUMMARY, NEW_GUIDED_PROGRESS, type GuidedProgress } from "@/lib/guidedPost";
+import { GUIDED_SUMMARY, NEW_GUIDED_PROGRESS, type GuidedProgress } from "@bhavano/types/guidedPost";
 import { INDIAN_LANGUAGE_LABELS, INDIAN_LANGUAGES, type AiGenerateUsageDto, type IndianLanguage } from "@bhavano/types/listingCopyAssist";
 import { reportClientErrorAction } from "@/app/actions/clientErrors";
 import {

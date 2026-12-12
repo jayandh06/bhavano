@@ -34,6 +34,7 @@ export function ListingPreviewCard({
   cityName,
   attributes,
   featured = false,
+  building = false,
 }: {
   photoUris: string[];
   category: ListingCategory;
@@ -55,6 +56,8 @@ export function ListingPreviewCard({
    * treatment as the real ListingCard.tsx's `item.isBoosted` block, so this preview never
    * promises a look the real card won't have. */
   featured?: boolean;
+  /** The ad is still being written (the guided questions): say what is to come, rather than show a finished ad with gaps. */
+  building?: boolean;
 }) {
   const market = useMarket();
   const { colors } = useAppTheme();
@@ -87,7 +90,7 @@ export function ListingPreviewCard({
 
   const priceNum = Number(price);
   const exactPrice =
-    priceNum > 0 ? `${formatMoney(market.id, priceNum)}${priceUnit ? `/${areaUnitShortLabel(priceUnit, priceNum)}` : ""}` : "Contact for price";
+    priceNum > 0 ? `${formatMoney(market.id, priceNum)}${priceUnit ? `/${areaUnitShortLabel(priceUnit, priceNum)}` : ""}` : building && price === "" ? "Price to come" : "Contact for price";
   const wordsPrice =
     priceNum > 0 ? `${formatInrInWords(priceNum, market.id)}${priceUnit ? `/${areaUnitShortLabel(priceUnit, 1)}` : ""}` : null;
   const totalPrice =
@@ -100,17 +103,19 @@ export function ListingPreviewCard({
     <View>
       {/* Named explicitly, not left to the border alone to communicate — matches web's identical
         * caption above ListingPreviewCard.tsx's card. */}
-      <Text
-        style={{
-          textAlign: "center",
-          fontSize: 12.5,
-          fontWeight: "700",
-          color: featured ? colors.gold : colors.muted,
-          marginBottom: 8,
-        }}
-      >
-        {featured ? "✨ Preview — Featured" : "Preview — standard listing"}
-      </Text>
+      {!building && (
+        <Text
+          style={{
+            textAlign: "center",
+            fontSize: 12.5,
+            fontWeight: "700",
+            color: featured ? colors.gold : colors.muted,
+            marginBottom: 8,
+          }}
+        >
+          {featured ? "✨ Preview — Featured" : "Preview — standard listing"}
+        </Text>
+      )}
       <View
         style={[
           styles.card,
@@ -128,8 +133,12 @@ export function ListingPreviewCard({
             { borderColor: colors.gold, opacity: pulse, borderRadius: styles.card.borderRadius },
           ]}
         />
-        <View style={styles.imageArea}>
-          <Image source={{ uri: photoUris[photoIndex] ?? photoUris[0] }} style={StyleSheet.absoluteFill} />
+        <View style={building && photoUris.length === 0 ? [styles.imageToCome, { backgroundColor: colors.surfaceAlt }] : styles.imageArea}>
+          {building && photoUris.length === 0 ? (
+            <Text style={{ color: colors.muted, fontSize: 13 }}>Photos to come</Text>
+          ) : (
+            <Image source={{ uri: photoUris[photoIndex] ?? photoUris[0] }} style={StyleSheet.absoluteFill} />
+          )}
           <View style={styles.tagRow}>
             <View style={[styles.tag, { backgroundColor: colors.green }]}>
               <Text style={{ color: colors.onGreen, fontSize: 10, fontWeight: "700" }}>
@@ -164,7 +173,7 @@ export function ListingPreviewCard({
           <View style={styles.metaRow}>
             <Icon name="pin" size={11} color={colors.muted} />
             <Text style={{ fontSize: 12, color: colors.muted }}>
-              {areaName}, {cityName}
+              {building && !areaName ? "Location to come" : [areaName, cityName].filter(Boolean).join(", ")}
             </Text>
           </View>
           {specs.length > 0 && (
@@ -187,6 +196,7 @@ const styles = StyleSheet.create({
   // aspectRatio, not a fixed height — matches ListingCard.tsx's own imageArea so a wide device
   // doesn't squash or stretch the preview relative to how the browse-grid card will look.
   imageArea: { aspectRatio: 4 / 3, overflow: "hidden" },
+  imageToCome: { height: 120, alignItems: "center", justifyContent: "center" },
   tagRow: { position: "absolute", top: 10, left: 10, flexDirection: "row", gap: 6 },
   tag: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 5 },
   featuredTag: { flexDirection: "row", alignItems: "center", gap: 3 },
