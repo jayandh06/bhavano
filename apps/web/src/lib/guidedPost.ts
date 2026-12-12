@@ -1,12 +1,12 @@
 import type { ListingCategory } from "@bhavano/types";
 import type { FieldDef } from "@bhavano/types/categoryFields";
 import type { MarketId } from "@bhavano/types/market";
-import { nextPostQuestion, type PostQuestion } from "@bhavano/types/postQuestions";
+import { nextPostQuestion, questionAnswerText, type PostQuestion } from "@bhavano/types/postQuestions";
 
 /** Where a seller is in the guided questions (docs/plans/post-ad-guided-conversation.md). Saved with the draft; the answers themselves
  * are the form's own fields, so switching to the full form and back loses nothing. */
 export interface GuidedProgress {
-  /** Questions gone through with Next. Only matters where an empty answer is allowed ("Contact for price"). */
+  /** Questions gone through, where an empty answer is allowed: the price ("Contact for price") and the optional ones, skipped or not. */
   answered: string[];
   /** Put off until the end ("I'll add photos later"). */
   deferred: string[];
@@ -20,7 +20,7 @@ export const GUIDED_SUMMARY = "summary";
 export const NEW_GUIDED_PROGRESS: GuidedProgress = { answered: [], deferred: [], current: null, fullForm: false };
 
 /** What to show. A question stays up while it is being answered (typing the third bedroom digit must not move on), and the summary
- * only shows once nothing required is open. */
+ * only shows once nothing required is open and every optional question has been offered. */
 export function guidedStep(input: {
   progress: GuidedProgress;
   required: PostQuestion[];
@@ -30,22 +30,36 @@ export function guidedStep(input: {
   const { progress, required, optional, isDone } = input;
   const onScreen = [...required, ...optional].find((q) => q.id === progress.current);
   if (onScreen) return onScreen;
-  return nextPostQuestion(required, isDone, progress.deferred) ?? GUIDED_SUMMARY;
+  const open = nextPostQuestion(required, isDone, progress.deferred);
+  if (open) return open;
+  // Already on the summary (a change link from Preview leads there): not sent back into the optional ones.
+  if (progress.current === GUIDED_SUMMARY) return GUIDED_SUMMARY;
+  return optional.find((q) => !progress.answered.includes(q.id)) ?? GUIDED_SUMMARY;
 }
 
-/** Where Next goes from `from`: the first unfinished question, or after the required ones the next optional one, then the summary. */
+/** Where Next or Skip goes from `from`: the first unfinished question, then each optional one not offered yet, then the summary. Sellers
+ * used to reach Preview without ever seeing the optional ones; now each is shown once, and can be skipped. */
 export function guidedNext(input: {
   from: PostQuestion;
   deferred: readonly string[];
+  answered: readonly string[];
   required: PostQuestion[];
   optional: PostQuestion[];
   isDone: (question: PostQuestion) => boolean;
 }): string {
-  const { from, deferred, required, optional, isDone } = input;
+  const { from, deferred, answered, required, optional, isDone } = input;
   const open = nextPostQuestion(required, (q) => (q.id === from.id && !deferred.includes(q.id)) || isDone(q), deferred);
   if (open) return open.id;
-  if (from.required) return GUIDED_SUMMARY;
-  return optional[optional.findIndex((q) => q.id === from.id) + 1]?.id ?? GUIDED_SUMMARY;
+  return optional.find((q) => q.id !== from.id && !answered.includes(q.id))?.id ?? GUIDED_SUMMARY;
+}
+
+/** What the seller said to an optional question, in a few words, or "" when nothing. A counter still at its starting 0 is not an answer. */
+export function optionalAnswerText(question: PostQuestion, attributes: Record<string, string | string[]>, marketId: MarketId): string {
+  const said: Record<string, string | string[]> = { ...attributes };
+  for (const field of question.fields) if (said[field.key] === field.defaultValue) delete said[field.key];
+  const any = question.fields.some((f) => said[f.key] !== undefined && said[f.key].length > 0);
+  // Only "no" answers have no words of their own.
+  return any ? questionAnswerText(question, said, marketId) || "Added" : "";
 }
 
 /** Room counts as one-tap answers. "More" opens a number box, for anything not listed. */

@@ -14,7 +14,7 @@ import {
   requiredPostQuestions,
   type PostQuestion,
 } from "@bhavano/types/postQuestions";
-import { addNoteIdea, GUIDED_SUMMARY, guidedNext, guidedStep, noteIdeas, type GuidedProgress } from "@/lib/guidedPost";
+import { addNoteIdea, GUIDED_SUMMARY, guidedNext, guidedStep, noteIdeas, optionalAnswerText, type GuidedProgress } from "@/lib/guidedPost";
 import { fieldClass, outlineButtonClass, primaryButtonClass, secondaryButtonClass } from "@/lib/formStyles";
 import { scrollToTarget } from "@/lib/postDetailsFocus";
 import { useMarket } from "@/lib/useMarket";
@@ -119,7 +119,8 @@ export function GuidedPostFlow({
   const step = guidedStep({ progress, required, optional, isDone });
   const stepId = step === GUIDED_SUMMARY ? GUIDED_SUMMARY : step.id;
   const question = step === GUIDED_SUMMARY ? null : step;
-  const answerOf = (q: PostQuestion) => answers[q.id] ?? questionAnswerText(q, attributes, market.id);
+  const answerOf = (q: PostQuestion) =>
+    q.required ? (answers[q.id] ?? questionAnswerText(q, attributes, market.id)) : optionalAnswerText(q, attributes, market.id);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -174,21 +175,23 @@ export function GuidedPostFlow({
   }
 
   function leave(from: PostQuestion, how: "done" | "skipped") {
+    // Next on an optional question left empty is a skip, so the admin's table tells the two apart.
+    const event = how === "done" && (from.required || answerOf(from) !== "") ? "question_done" : "question_skipped";
     // Photos put off stay unfinished and come back last; skipping an optional question needs nothing remembered.
     const putOff = how === "skipped" && from.required;
     const others = progress.deferred.filter((id) => id !== from.id);
     const deferred = putOff ? [...others, from.id] : others;
-    const answered = how === "done" && !progress.answered.includes(from.id) ? [...progress.answered, from.id] : progress.answered;
+    const answered = !putOff && !progress.answered.includes(from.id) ? [...progress.answered, from.id] : progress.answered;
     const left = required.filter((q) => !isDone(q) && (q.id !== from.id || putOff)).length;
-    onEvent(how === "done" ? "question_done" : "question_skipped", { field: from.id, ms: Date.now() - shownAtRef.current, left });
+    onEvent(event, { field: from.id, ms: Date.now() - shownAtRef.current, left });
     setShowAllAnswers(false);
     setSheetOpen(false);
-    if (backToPreview && how === "done" && left === 0) {
+    if (backToPreview && !putOff && left === 0) {
       onProgressChange((prev) => ({ ...prev, answered, deferred, current: GUIDED_SUMMARY }));
       onPreview();
       return;
     }
-    const next = guidedNext({ from, deferred, required, optional, isDone });
+    const next = guidedNext({ from, deferred, answered, required, optional, isDone });
     onProgressChange((prev) => ({ ...prev, answered, deferred, current: next }));
   }
 
@@ -247,7 +250,7 @@ export function GuidedPostFlow({
     else next();
   }
 
-  const position = question ? required.findIndex((q) => q.id === question.id) : -1;
+  const position = question ? (question.required ? required : optional).findIndex((q) => q.id === question.id) : -1;
   const before = question ? required.slice(0, question.required ? position : required.length).filter((q) => isDone(q)) : [];
   const shownAnswers = showAllAnswers ? before : before.slice(-RECENT_ANSWERS);
   const hiddenAnswers = before.length - shownAnswers.length;
@@ -458,13 +461,19 @@ export function GuidedPostFlow({
         >
           <div>
             {question && (
-              <div className="text-xs font-bold text-muted mb-1">{question.required ? `Question ${position + 1} of ${required.length}` : "Optional"}</div>
+              <div className="text-xs font-bold text-muted mb-1">
+                {question.required ? `Question ${position + 1} of ${required.length}` : `Optional, ${position + 1} of ${optional.length}`}
+              </div>
             )}
             <h2 ref={headingRef} tabIndex={-1} className="font-lora text-[22px] leading-snug font-semibold text-text m-0 outline-none">
               {question ? question.prompt : "That's everything we need. Is this right?"}
             </h2>
             <p className="m-0 mt-1 text-[13px] text-text-soft">
-              {question ? question.hint : "Check your answers, then see your ad the way buyers will. Nothing goes live until you say so."}
+              {question
+                ? question.required
+                  ? question.hint
+                  : "These details help the right people find your ad. Fill in what applies, or skip."
+                : "Check your answers, then see your ad the way buyers will. Nothing goes live until you say so."}
             </p>
           </div>
 
@@ -502,18 +511,20 @@ export function GuidedPostFlow({
           ) : (
             <>
               <dl className="m-0 flex flex-col">
-                {required.map((q) => (
+                {[...required, ...optional].map((q) => (
                   <div key={q.id} className="flex items-center gap-3 border-b border-border last:border-0 py-1.5">
                     <dt className="shrink-0 w-[92px] sm:w-[140px] text-[13px] text-muted">{q.label}</dt>
-                    <dd className="m-0 min-w-0 flex-1 text-[14px] font-bold text-text break-words">{answerOf(q)}</dd>
+                    <dd className={`m-0 min-w-0 flex-1 text-[14px] break-words ${answerOf(q) ? "font-bold text-text" : "text-muted"}`}>
+                      {answerOf(q) || "Not added"}
+                    </dd>
                     <dd className="m-0">
                       <button
                         type="button"
                         onClick={() => change(q.id)}
-                        aria-label={`Change ${q.label.toLowerCase()}`}
+                        aria-label={`${answerOf(q) ? "Change" : "Add"} ${q.label.toLowerCase()}`}
                         className="min-h-[44px] bg-transparent border-0 px-1 text-[13px] text-green font-bold underline cursor-pointer"
                       >
-                        Change
+                        {answerOf(q) ? "Change" : "Add"}
                       </button>
                     </dd>
                   </div>
@@ -523,18 +534,7 @@ export function GuidedPostFlow({
                 <button type="button" onClick={onPreview} disabled={preparingMedia} className={`${primaryButtonClass} min-h-[48px]`}>
                   {preparingMedia ? "Preparing media…" : "Preview my ad"}
                 </button>
-                {optional.length > 0 && (
-                  <button type="button" onClick={() => goTo(optional[0].id)} className={`${outlineButtonClass} min-h-[48px]`}>
-                    Add more details
-                  </button>
-                )}
               </div>
-              {optional.length > 0 && (
-                <p className="m-0 text-[13px] text-muted">
-                  {optional.length} optional {optional.length === 1 ? "question" : "questions"}. They help the right people find your ad, and you can
-                  skip any of them.
-                </p>
-              )}
             </>
           )}
         </div>

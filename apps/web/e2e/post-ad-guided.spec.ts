@@ -80,7 +80,17 @@ for (const [name, viewport] of [
       await expect(page.locator("#post-field-photos")).toHaveAttribute("data-req", "ok", { timeout: 20_000 });
       await next(page);
 
+      // Every optional question is offered before the end, and each can be skipped.
+      await expect(card(page)).toHaveAttribute("data-guided-question", /^extra_/);
+      await expect(card(page)).toContainText(/Optional, 1 of \d/);
+      for (const id of ["extra_pricing", "extra_basics", "extra_preferences", "extra_amenities"]) {
+        await onQuestion(page, id);
+        await expect(card(page).getByRole("button", { name: "Preview my ad" })).toHaveCount(0);
+        await card(page).getByRole("button", { name: "Skip", exact: true }).click();
+      }
+
       await onQuestion(page, "summary");
+      await expect(card(page)).toContainText("Not added");
       await expect(card(page)).toContainText("2 bedrooms, 2 bathrooms");
       await expect(card(page)).toContainText("₹25,000");
       await expect(card(page)).toContainText("3 photos");

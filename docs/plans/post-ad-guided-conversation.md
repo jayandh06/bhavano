@@ -96,7 +96,7 @@ plot, 1 for coworking, storage, furniture and interiors (India, current config).
   writer needs sign-in today, so see decision 3.
 
 **Optional questions.** After the last required answer: "Your ad is ready. Three quick extras get more enquiries" with
-two equal buttons, **Preview my ad** and **Add extras**. Extras are grouped into at most 4 or 5 cards using
+two equal buttons, **Preview my ad** and **Add extras** (changed later: the extras are asked first, see section 11). Extras are grouped into at most 4 or 5 cards using
 `SECTION_FIELD_GROUPS` (deposit and availability; amenities as one tick list; parking; tenants; legal), each with Skip.
 Never one question per optional field: an apartment for rent has 23 of them.
 
@@ -204,8 +204,15 @@ apartment for rent has 10 in India and 7 in the US. "What are you posting?" stay
 
 **Screens** (`GuidedPostFlow.tsx`, `GuidedFields.tsx`, inside `PostAdWizard`): as in sections 4 and 5. A one-tap answer moves on by
 itself. Photos can be put off with "I'll add them later" and come back last. The last card lists every answer with a change link and
-offers **Preview my ad** and **Add more details** (up to 5 optional questions). A change link on Preview opens that one question, then
-"Done, back to preview".
+offers **Preview my ad**. A change link on Preview opens that one question, then "Done, back to preview".
+
+**Optional questions come before Preview** (changed 2026-12-12). The last card used to offer "Add more details" beside "Preview my ad", and
+the owner was worried that sellers would go straight to Preview. Now each optional card (1 to 4 of them) is shown once after the required
+ones, with **Skip**, and the last card lists what was left out with an "Add" link. Next on an empty optional card is recorded as skipped, so
+the admin table shows which ones sellers answer. A draft already on the last card is not sent back.
+Making every field mandatory was considered and not done: an India apartment for rent would go from 8 required fields to 31, on the step most
+sellers already leave, and questions that do not apply would get made-up answers. Decide from the skip numbers whether a few, such as
+security deposit and available from, should become required. The full form is unchanged.
 
 **Title and description.** The title is written from the answers. The description is the seller's own sentence, or tapped ideas such as
 "On a quiet street", followed by the facts; without any words of theirs nothing is written, so ads do not share one template text. The AI

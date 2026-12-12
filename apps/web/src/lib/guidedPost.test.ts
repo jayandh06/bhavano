@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { categoryFieldsFor } from "@bhavano/types/categoryFields";
 import { optionalPostQuestions, questionAnswerText, requiredPostQuestions, type PostQuestion } from "@bhavano/types/postQuestions";
-import { addNoteIdea, countChoices, GUIDED_SUMMARY, guidedNext, guidedStep, NEW_GUIDED_PROGRESS, noteIdeas } from "./guidedPost";
+import { addNoteIdea, countChoices, GUIDED_SUMMARY, guidedNext, guidedStep, NEW_GUIDED_PROGRESS, noteIdeas, optionalAnswerText } from "./guidedPost";
 
 const input = { category: "apartment", transactionType: "rent", attributes: {}, marketId: "in", askSellerType: false } as const;
 const required = requiredPostQuestions({ ...input, attributes: {} });
@@ -28,18 +28,27 @@ describe("guidedStep", () => {
     expect(step({ current: GUIDED_SUMMARY }, everything)).toBe(GUIDED_SUMMARY);
   });
 
+  it("offers the optional questions before the summary, but never pulls a seller back from it", () => {
+    expect(step({}, everything)).toBe(optional[0]);
+    expect(step({ answered: [optional[0].id] }, everything)).toBe(optional[1]);
+    expect(step({ answered: optional.map((x) => x.id) }, everything)).toBe(GUIDED_SUMMARY);
+  });
+
   it("moves on when the question on screen no longer applies", () => {
     expect(step({ current: "field_gone" }, doneWith())).toBe(required[0]);
   });
 });
 
 describe("guidedNext", () => {
-  const next = (from: string, isDone: (x: PostQuestion) => boolean, deferred: string[] = []) =>
-    guidedNext({ from: q(from), deferred, required, optional, isDone });
+  const next = (from: string, isDone: (x: PostQuestion) => boolean, deferred: string[] = [], answered: string[] = []) =>
+    guidedNext({ from: q(from), deferred, answered, required, optional, isDone });
 
-  it("goes to the next open question and then the summary", () => {
+  const offered = optional.map((x) => x.id);
+
+  it("goes to the next open question, then the optional ones, then the summary", () => {
     expect(next("photos", (x) => x.id !== "copy")).toBe("copy");
-    expect(next("copy", everything)).toBe(GUIDED_SUMMARY);
+    expect(next("copy", everything)).toBe(optional[0].id);
+    expect(next("copy", everything, [], offered)).toBe(GUIDED_SUMMARY);
   });
 
   it("comes back to photos put off until later, last", () => {
@@ -49,13 +58,25 @@ describe("guidedNext", () => {
   });
 
   it("accepts a question finished with nothing in it (a price on request)", () => {
-    expect(next("price", (x) => x.id !== "price")).toBe(GUIDED_SUMMARY);
+    expect(next("price", (x) => x.id !== "price", [], offered)).toBe(GUIDED_SUMMARY);
   });
 
-  it("walks the optional questions one by one", () => {
+  it("offers each optional question once, and goes back to the summary after changing one", () => {
     expect(optional.length).toBeGreaterThan(1);
-    expect(next(optional[0].id, everything)).toBe(optional[1].id);
-    expect(next(optional[optional.length - 1].id, everything)).toBe(GUIDED_SUMMARY);
+    expect(next(optional[0].id, everything, [], offered.slice(0, 1))).toBe(optional[1].id);
+    expect(next(optional[optional.length - 1].id, everything, [], offered)).toBe(GUIDED_SUMMARY);
+    expect(next(optional[0].id, everything, [], offered)).toBe(GUIDED_SUMMARY);
+  });
+});
+
+describe("optionalAnswerText", () => {
+  const basics = q("extra_basics");
+  it("does not take a starting 0 for an answer", () => {
+    expect(optionalAnswerText(basics, { balconyCount: "0", openParkingCount: "0" }, "in")).toBe("");
+    expect(optionalAnswerText(basics, { balconyCount: "2", openParkingCount: "0" }, "in")).toBe("Balcony count: 2");
+  });
+  it("counts an answer of only No", () => {
+    expect(optionalAnswerText(q("extra_preferences"), { petsAllowed: "no" }, "in")).toBe("Added");
   });
 });
 
