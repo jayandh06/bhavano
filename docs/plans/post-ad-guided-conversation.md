@@ -1,6 +1,7 @@
 # Guided posting: answer questions on the left, watch the ad fill in on the right
 
-Status: phases 1, 2 and 2b built 2026-12-12 for the website (desktop and phone browser), not deployed. No seller sees it: the admin
+Status: phases 1, 2 and 2b built 2026-12-12 for the website (desktop and phone browser), deployed the same day
+to India and the US (`sha-f6ecb8a5`, PR 298). No seller sees it: the admin
 percentage starts at 0, and it opens only with `/post?form=guided` or the admins' version switch. Section 11 says what was built and
 what is still unchecked. Phase 3 (AI reading typed answers) and the apps are not started.
 
@@ -225,7 +226,8 @@ Post funnel has a guided filter and a table by question: reached, answered, skip
 
 **Different from the plan**
 - The typed-sentence box ("Or just type...") is phase 3, so it is not shown.
-- The location card uses the existing map picker as it is, without the new "Is this the right spot?" step or the far-from-city warning.
+- The location card uses the existing map picker. Once there is a pin, its button reads "Yes, that's the spot". There is no
+  far-from-city warning.
 - No ad thumbnail in the phone's top bar; "See your ad" opens the sheet.
 - US school fields are asked only in the full form.
 - The browser's Back during the questions leaves the page (the draft is kept). The card's own Back goes to the previous question.
@@ -238,10 +240,13 @@ Featured off, in every version of the form. See [fee-and-featured-payment-dropof
 tests, against a stand-in server; the first US questions by eye.
 
 **Not checked**
-- The migration has not been run on any database (Docker would not start on the development machine). CI or the deploy is its first run.
 - The real AI writer with a seller's note, and the admin screens in a browser.
-- Placing the pin inside the guided card: Google Maps refuses the local address, so tests start with a pin.
 - A real Android phone and iPhone, and a real publish, free and paid. Do these with `/post?form=guided` before raising the percentage.
+
+**Deployed 2026-12-12**, web, bff and admin, `sha-f6ecb8a5`, India then the US, with the migration applied on both databases.
+Checked after: sites, APIs and admin return 200, no errors in the API logs, `guidedPercent` is 0 in both (`v2Percent` is 100 in
+India and 50 in the US), an ordinary visit to `/post` gets the full form, and `/post?form=guided` works in both with no console
+errors. In India the pin was placed on the real map and filled in city, area and title. No ad was created.
 
 **Separate, fixed afterwards:** the full form accepted an apartment with 0 bedrooms, because the counter started at 0 and that passes the checks.
 See [required-counters-start-blank.md](required-counters-start-blank.md).
