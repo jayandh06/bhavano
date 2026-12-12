@@ -1,6 +1,7 @@
 # Guided posting in the Android and iPhone apps
 
-Status: **built 2026-12-12 (rows 1 to 6), switched off, not yet released or tried on a phone.** Merged in PRs 308 (1.7.0 and
+Status: **built 2026-12-12 (rows 1 to 6), set to 100% in both countries, not yet released or tried on a
+phone.** Merged in PRs 308 (1.7.0 and
 SDK 58) and 309. Server and admin are deployed in both countries (section 12). Still to do: row 0's phone check and row 7. This is the "apps" half of phase 4 in
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md), which is live for everyone on the website (India and US, since
 2026-12-12). Section 2 describes the app **before** this change; section 11 says what was built and where it differs.
@@ -168,3 +169,11 @@ If it happens again, run the job again before looking for a fault.
 **2026-12-12:** `bff` and `admin`, `sha-bc33a6f6`, India then the US, with the migration applied on both databases. Both settings endpoints
 answer `appGuidedPercent: 0` with the website's shares unchanged; health, site and admin pages answer 200. The website was not redeployed:
 its only change is where `guidedPost.ts` is imported from. Not checked: saving the new box on the signed-in admin page. No app release yet.
+
+**2026-12-12, later:** the owner asked for 100% in India and the US, before the release and before the website's numbers of 26 December.
+`appGuidedPercent` is 100 on both (set in the database, confirmed on both settings endpoints). Versions up to 1.6.1 do not read it, so it takes
+effect with 1.7.0: whoever installs that gets the guided questions. To turn it off without a release, set the third box on
+Admin → Settings → Post ad form to 0.
+
+**Store builds of 1.7.0** (from `bc33a6f6`): iPhone build 34 uploaded to App Store Connect for TestFlight; Android version code 20 is
+available to Play internal testers since 23:15 on 12 December. The public version is still 1.6.1 (19). `eas submit` cannot upload Android: no Google Play service account with release rights is saved in Expo.
