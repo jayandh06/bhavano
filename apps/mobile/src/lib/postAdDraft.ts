@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "react-native";
 import type { BoostPlanSelection, City, ListingCategory, TransactionType } from "@bhavano/types";
+import type { GuidedProgress } from "@bhavano/types/guidedPost";
 import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
 import { getCurrentMarketId, marketKey, onMarketChange } from "./marketState";
 
@@ -21,6 +22,7 @@ export interface PostAdDraft {
   price: string;
   priceQualifier: string;
   priceMode: "total" | "perUnit";
+  /** Only the seller's own title and description. Ones written from the answers are written again when the draft comes back. */
   title: string;
   cityId: string;
   /** The chosen city, so one resolved by the map pin (not in the screen's list) can be restored. */
@@ -29,6 +31,10 @@ export interface PostAdDraft {
   areaId: string | null;
   /** Absent in drafts saved while the form still had a Specs box instead. */
   description?: string;
+  /** What the seller said they love about the place, in the guided questions. */
+  sellerNote?: string;
+  /** Where they were in the guided questions. Absent when they had the three-part form. */
+  guided?: GuidedProgress;
   pin: { lat: number; lng: number } | null;
   attributes: Record<string, string | string[]>;
   photoUris: string[];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { categoryFieldsFor } from "@bhavano/types/categoryFields";
 import { optionalPostQuestions, questionAnswerText, requiredPostQuestions, type PostQuestion } from "@bhavano/types/postQuestions";
-import { addNoteIdea, countChoices, GUIDED_SUMMARY, guidedNext, guidedStep, NEW_GUIDED_PROGRESS, noteIdeas, optionalAnswerText } from "./guidedPost";
+import { addNoteIdea, countChoices, GUIDED_SUMMARY, guidedNext, guidedStep, NEW_GUIDED_PROGRESS, noteIdeas, optionalAnswerText } from "@bhavano/types/guidedPost";
 
 const input = { category: "apartment", transactionType: "rent", attributes: {}, marketId: "in", askSellerType: false } as const;
 const required = requiredPostQuestions({ ...input, attributes: {} });

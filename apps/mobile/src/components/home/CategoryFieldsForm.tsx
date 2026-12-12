@@ -391,6 +391,7 @@ export function CategoryFieldsForm({
 /** Exported for the edit screen's plain (non-counter, non-select) text fields, which need the
  * same digit-clamping PostAdWizard applies — kept here rather than a third copy. */
 export function sanitizeFieldInput(field: FieldConfig, value: string): string {
+  if (field.type === "area") return sanitizeAreaInput(value);
   if (field.type !== "number") return value;
   if (field.decimal) {
     const [whole, fraction] = sanitizeAreaInput(value).split(".");

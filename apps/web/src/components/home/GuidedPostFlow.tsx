@@ -14,7 +14,7 @@ import {
   requiredPostQuestions,
   type PostQuestion,
 } from "@bhavano/types/postQuestions";
-import { addNoteIdea, GUIDED_SUMMARY, guidedNext, guidedStep, noteIdeas, optionalAnswerText, type GuidedProgress } from "@/lib/guidedPost";
+import { addNoteIdea, GUIDED_SUMMARY, guidedNext, guidedStep, noteIdeas, optionalAnswerText, type GuidedProgress } from "@bhavano/types/guidedPost";
 import { fieldClass, outlineButtonClass, primaryButtonClass, secondaryButtonClass } from "@/lib/formStyles";
 import { scrollToTarget } from "@/lib/postDetailsFocus";
 import { useMarket } from "@/lib/useMarket";

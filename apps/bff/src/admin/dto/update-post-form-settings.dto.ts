@@ -13,4 +13,11 @@ export class UpdatePostFormSettingsDto {
   @Min(0)
   @Max(100)
   guidedPercent?: number;
+
+  /** Share of app installs (0 to 100) that get the guided questions. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  appGuidedPercent?: number;
 }

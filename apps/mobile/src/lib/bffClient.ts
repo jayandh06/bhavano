@@ -282,6 +282,11 @@ export function fetchSeekerContactSettings(): Promise<import("@bhavano/types/see
   return bffFetch("/seeker-contact/settings");
 }
 
+/** Which post-ad form app installs get (Admin -> Settings -> Post ad form). Public. A server from before the apps had a share sends none. */
+export function fetchPostFormSettings(): Promise<{ appGuidedPercent?: number }> {
+  return bffFetch("/listings/post-form-settings");
+}
+
 export function fetchLoginNudgeSettings(): Promise<PublicLoginNudgeDto> {
   return bffFetch<PublicLoginNudgeDto>("/listings/login-nudge-settings");
 }

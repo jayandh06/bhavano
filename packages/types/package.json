@@ -305,6 +305,10 @@
       "types": "./dist/postQuestions.d.ts",
       "default": "./dist/postQuestions.js"
     },
+    "./guidedPost": {
+      "types": "./dist/guidedPost.d.ts",
+      "default": "./dist/guidedPost.js"
+    },
     "./listingDescriptionSuggestion": {
       "types": "./dist/listingDescriptionSuggestion.d.ts",
       "default": "./dist/listingDescriptionSuggestion.js"

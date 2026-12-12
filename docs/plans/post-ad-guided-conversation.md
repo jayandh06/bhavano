@@ -3,7 +3,7 @@
 Status: phases 1, 2 and 2b built 2026-12-12 for the website (desktop and phone browser), deployed the same day
 to India and the US (`sha-f6ecb8a5`, PR 298). The admin
 percentage started at 0; where it is 0 the form opens only with `/post?form=guided` or the admins' version switch. Section 11 says what was built and
-what is still unchecked. Phase 3 (AI reading typed answers) and the apps are not started.
+what is still unchecked. Phase 3 (AI reading typed answers) is not started; the apps are built but switched off and not released: [mobile-guided-posting.md](mobile-guided-posting.md).
 
 **Switched on for everyone, on the owner's decision: India 2026-12-12 09:15 UTC, the US 09:23 UTC** (`guidedPercent` 0 to 100). `v2Percent` is
 unchanged (India 100, US 50) and applies again if guided is set back to 0. This skips the 10% and 50% steps in section 8 and leaves no comparison group in either country,
