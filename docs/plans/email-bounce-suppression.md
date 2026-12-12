@@ -79,3 +79,11 @@ and in Loki (`{service_name="bff"} |~ "EmailBounceJob"`).
   re-verifies it in the app.
 - One `value` row per address: if an address already has an outreach opt-out row, a bounce is not
   recorded on top of it (account email to it keeps going out). Rare enough to accept.
+
+## Dropped connection crashed the API (fixed 2026-12-12)
+
+On 2026-12-12 at 04:17 UTC, Zoho closed the connection while the US scan was logging in, and the whole US API restarted.
+ImapFlow reports a dropped connection twice: the call in progress rejects (which `run` already caught), and the client emits an
+`error` event. Nothing listened for the event, and Node ends the process on an unhandled one. `readBounces` now listens for it,
+so only that scan fails, and the next hour tries again. Reproduced against a fake IMAP server that hangs up during login, opening
+the mailbox, search and fetch: no crash and no hang at any of them.

@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
@@ -6,6 +7,13 @@ import {
   type ScannedBounce,
 } from './email-bounce.job';
 import { bounceReason } from './email-bounces';
+
+const mockImapFlow = jest.fn();
+jest.mock('imapflow', () => ({
+  ImapFlow: function (...args: unknown[]) {
+    return mockImapFlow(...args);
+  },
+}));
 
 type Row = { value: string; reason: string; createdAt: Date };
 
@@ -66,6 +74,36 @@ describe('describeImapError', () => {
     expect(describeImapError(err)).toBe(
       'Command failed — login rejected — You are yet to enable IMAP for your account.',
     );
+  });
+});
+
+describe('EmailBounceJob.run', () => {
+  it('survives the mail server hanging up, and can scan again next hour', async () => {
+    const clients: EventEmitter[] = [];
+    mockImapFlow.mockImplementation(() => {
+      const client = Object.assign(new EventEmitter(), {
+        connect: jest.fn().mockRejectedValue(new Error('Unexpected close')),
+      });
+      clients.push(client);
+      return client;
+    });
+    const settings: Record<string, string> = {
+      IMAP_HOST: 'imap.example.com',
+      IMAP_USER: 'info@example.com',
+      IMAP_PASS: 'test',
+    };
+    const job = new EmailBounceJob({} as PrismaService, {
+      get: (key: string) => settings[key],
+    } as unknown as ConfigService);
+
+    await expect(job.run()).resolves.toBeUndefined();
+    // With no listener, emitting 'error' throws, which in production ended the process.
+    expect(() =>
+      clients[0].emit('error', new Error('Connection not available')),
+    ).not.toThrow();
+
+    await job.run();
+    expect(clients).toHaveLength(2);
   });
 });
 

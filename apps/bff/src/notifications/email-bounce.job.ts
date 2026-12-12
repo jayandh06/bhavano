@@ -135,6 +135,12 @@ export class EmailBounceJob {
       auth: { user: settings.user, pass: settings.pass },
       logger: false,
     });
+    // ImapFlow also emits a dropped connection as an 'error' event, and Node ends the whole process on one nobody listens
+    // for: the API went down when Zoho hung up during login (2026-12-12). The call in progress rejects too, so `run` still
+    // reports the failed scan.
+    client.on('error', (error: unknown) => {
+      this.logger.debug(`Bounce scan connection error: ${describeImapError(error)}`);
+    });
     await client.connect();
     const found: ScannedBounce[] = [];
     let reports = 0;
