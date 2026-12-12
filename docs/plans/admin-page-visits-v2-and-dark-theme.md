@@ -187,7 +187,7 @@ B7 and B8 are still **not built**.
 ### Who caused each trail entry (2026-12-12)
 
 Asked for: it wasn't clear which trail entries were the user's actions, which were information, and which came from staff.
-Built, not deployed. Every entry now says who caused it, in words and by colour, and the trail can be filtered by it.
+Deployed 2026-12-12 to India, then the US: `bff` and `admin`, `sha-f142e57a` (PR 293), no migration. Every entry now says who caused it, in words and by colour, and the trail can be filtered by it.
 
 - **Kinds** (`trailKind()` and `TRAIL_KINDS` in `lib/pageTrail.ts`), worked out from the path, so old visits get them too:
   Visitor opened (pages and post-form steps), Visitor action, Shown to visitor (prompts nobody asked for), Problem,

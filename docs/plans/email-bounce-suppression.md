@@ -87,3 +87,4 @@ ImapFlow reports a dropped connection twice: the call in progress rejects (which
 `error` event. Nothing listened for the event, and Node ends the process on an unhandled one. `readBounces` now listens for it,
 so only that scan fails, and the next hour tries again. Reproduced against a fake IMAP server that hangs up during login, opening
 the mailbox, search and fetch: no crash and no hang at any of them.
+Deployed 2026-12-12 to India, then the US: `bff` only, `sha-71e8684e` (PR 295).
