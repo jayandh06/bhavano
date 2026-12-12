@@ -1,6 +1,6 @@
 # Admin Listings: publish several unpaid ads at once, and make the page easier to work from
 
-**Status: Phase 1 built 2026-12-12, not deployed. Phases 2 to 4 not started.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
+**Status: Phase 1 deployed 2026-12-12 to India, then the US (`bff` and `admin`, `sha-051dffdf`, PR 296, no migration). No real batch published yet at that point. Phases 2 to 4 not started.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
 listings pending payment and other features". Read as the **admin** Listings page (`/`, "Listing moderation"), where staff
 already put unpaid ads live, not the seller's My listings. Admin is `noindex`, so there is no SEO impact.
 
