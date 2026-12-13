@@ -2,8 +2,8 @@
 
 Status: **built 2026-12-12 (rows 1 to 6), set to 100% in both countries. Android 1.7.0 is live on Google Play (seen
 2026-12-13); iPhone 1.7.0 is waiting for Apple's review.** Merged in PRs 308 (1.7.0 and
-SDK 58) and 309. Server and admin are deployed in both countries (section 12). Still to do: the iPhone release (row 7) and,
-once both stores are public, the owner raises the minimum version. This is the "apps" half of phase 4 in
+SDK 58) and 309. Server and admin are deployed in both countries (section 12). The Android minimum version is 1.7.0 (set
+2026-12-13). Still to do: the iPhone release (row 7), then the iPhone minimum version. This is the "apps" half of phase 4 in
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md), which is live for everyone on the website (India and US, since
 2026-12-12). Section 2 describes the app **before** this change; section 11 says what was built and where it differs.
 
@@ -185,8 +185,9 @@ is "Waiting for Review" and goes public to everyone by itself once Apple approve
 Still to do after both are public: the owner raises the minimum version.
 
 **Android public, seen 2026-12-13:** Google approved version code 20. The Play Store listing for `com.finfolia.bhavano` shows
-version 1.7.0, updated 12 December 2026, so 1.7.0 is the public Android version. iPhone build 34 was still "Waiting for Review" at
-last note, so the minimum version is not raised yet.
+version 1.7.0, updated 12 December 2026, so 1.7.0 is the public Android version. On 2026-12-13 the owner set the Android minimum
+version to 1.7.0 in admin (Settings → App update), so older Android installs now get the "Update required" screen. The iPhone
+minimum stays empty until Apple approves build 34 (it was still "Waiting for Review" at last note).
 
 **Store deadlines seen on the way:** Apple wants new age rating answers (location sharing, dating) by 15 January 2027; Google Play wants the
 Android code optimised (R8 obfuscation is at 1%, the threshold is 25%) by February 2027, or the app's visibility may suffer.
