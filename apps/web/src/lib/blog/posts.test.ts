@@ -91,6 +91,13 @@ const KNOWN_ROUTES = new Set([
   "/blog/property-registration-process-india",
   "/blog/buying-property-in-india-as-an-nri",
   "/blog/tds-on-rent-and-property-purchase-india",
+  "/blog/how-to-choose-an-area-to-live-in-mumbai",
+  "/blog/how-to-choose-an-area-to-live-in-delhi-ncr",
+  "/blog/how-to-choose-an-area-to-live-in-kolkata",
+  "/blog/how-to-choose-an-area-to-live-in-ahmedabad",
+  "/blog/how-to-choose-an-area-to-live-in-jaipur",
+  "/blog/how-to-choose-an-area-to-live-in-lucknow",
+  "/blog/how-to-choose-an-area-to-live-in-coimbatore",
   // homeJourneyGuides.ts
   "/blog/how-to-photograph-your-property-for-a-listing",
   "/blog/how-to-set-the-right-rent-for-your-property",

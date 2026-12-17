@@ -69,3 +69,10 @@ Hyderabad, Chennai, Pune). Slugs: `rent-a-house-without-a-broker-india`, `owner-
   are legal or tax topics written from general knowledge, hedged, with no rates or thresholds. The area guides name
   well-known neighbourhoods by commute and housing type only; check the area lists against what you know of each city.
 - `owner-direct-vs-broker-listings` names no competitor portals on purpose (nothing here can be verified about them).
+
+## Written 2026-12-17: seven more city area guides
+`how-to-choose-an-area-to-live-in-{mumbai,delhi-ncr,kolkata,ahmedabad,jaipur,lucknow,coimbatore}` appended to
+`answerGuides.ts`, same shape as the Bengaluru/Hyderabad/Chennai/Pune guides (slugs in `KNOWN_ROUTES`, listed in
+`llms.txt`). Neighbourhood lists were written from general knowledge, by commute and housing type only, no prices.
+**Check each area list against someone who knows the city before promoting.** The Delhi NCR guide covers the region
+by city (Delhi, Gurugram, Noida, Ghaziabad, Faridabad) and notes that rules differ by state.
