@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ListingOwnerDto, SendWelcomeResponseDto, WelcomeChannel } from "@bhavano/types";
+import type { ListingOwnerDto, SendWelcomeResponseDto, UserRole, WelcomeChannel } from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { deleteUser, endImpersonation, grantAgentPro, mergeUsers, searchUsers, sendWelcome, setReraVerified, startImpersonation } from "@/lib/bff";
+import { deleteUser, endImpersonation, grantAgentPro, mergeUsers, searchUsers, sendWelcome, setReraVerified, setUserRole, startImpersonation } from "@/lib/bff";
 import { adminMarket } from "@/lib/market";
 import { publicSiteUrl } from "@/lib/pageTrail";
 
@@ -56,6 +56,20 @@ export async function setReraVerifiedAction(userId: string, verified: boolean): 
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to update RERA status" };
+  }
+}
+
+/** Make admin / Revoke admin on the user page. The BFF refuses your own account and revoking
+ * someone the ADMIN_EMAILS / ADMIN_PHONES allowlist would promote again; its message is shown. */
+export async function setUserRoleAction(userId: string, role: UserRole): Promise<ActionResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    await setUserRole(accessToken, userId, role);
+    revalidatePath(`/users/${userId}`);
+    revalidatePath("/users");
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to change admin access" };
   }
 }
 

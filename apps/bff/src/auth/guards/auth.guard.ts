@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
 import { IMPERSONATION_READ_ONLY_CODE, type UserRole } from '@bhavano/types';
 import { ImpersonationService } from '../../impersonation/impersonation.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
 export interface RequestUser {
   id: string;
@@ -134,20 +135,35 @@ export class OptionalAuthGuard implements CanActivate {
   }
 }
 
-/** Requires a valid Bearer JWT AND role: 'admin' — the role claim is trusted from the JWT
- * (set at login, see AuthService.issueSession) rather than re-checked against the DB on
- * every request. A viewing token never passes, even if its claims were somehow forged to say admin. */
+/** Requires a valid Bearer JWT AND role: 'admin'. The claim alone isn't enough: admin tokens live
+ * 90 days, so the role is also re-read from the database on every request, which is what makes
+ * "Revoke admin" on the user page take effect immediately (docs/plans/admin-grant-revoke-admin-role.md).
+ * A viewing token never passes, even if its claims were somehow forged to say admin. */
 @Injectable()
 export class AdminGuard implements CanActivate {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    /** Always injected in the app (PrismaModule is global); optional so unit tests can omit it. */
+    @Optional() private readonly prisma?: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const request = context.switchToHttp().getRequest<GuardRequest>();
     const user = extractUser(request, secretFrom(this.config));
     if (!user) throw new UnauthorizedException('Login required');
     if (user.role !== 'admin' || user.impersonatedBy)
       throw new ForbiddenException('Admin access required');
-    request.user = user;
-    return true;
+    if (!this.prisma) {
+      request.user = user;
+      return true;
+    }
+    return this.prisma.user
+      .findUnique({ where: { id: user.id }, select: { role: true, deletedAt: true, mergedIntoUserId: true } })
+      .then((row) => {
+        if (!row || row.role !== 'admin' || row.deletedAt || row.mergedIntoUserId)
+          throw new ForbiddenException('Admin access required');
+        request.user = user;
+        return true;
+      });
   }
 }

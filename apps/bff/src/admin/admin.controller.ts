@@ -89,6 +89,7 @@ import { ListUsersDto } from './dto/list-users.dto';
 import { SendWelcomeDto } from './dto/send-welcome.dto';
 import { GrantAgentProDto } from './dto/grant-agent-pro.dto';
 import { SetReraVerifiedDto } from './dto/set-rera-verified.dto';
+import { SetUserRoleDto } from './dto/set-user-role.dto';
 import { SendPostedNotificationDto } from './dto/notify-posted.dto';
 import { BulkPublishCheckRequestDto, BulkPublishRequestDto } from './dto/bulk-publish.dto';
 import type { BulkPublishCheckDto } from '@bhavano/types/bulkPublish';
@@ -569,6 +570,17 @@ export class AdminController {
   @Patch('users/:id/rera-verified')
   setReraVerified(@Param('id') id: string, @Body() dto: SetReraVerifiedDto): Promise<{ reraVerifiedAt: string | null }> {
     return this.adminService.setReraVerified(id, dto.verified);
+  }
+
+  /** Make admin / Revoke admin from the user page. Refuses your own account, and revoking someone
+   * the ADMIN_EMAILS / ADMIN_PHONES allowlist would promote again. */
+  @Patch('users/:id/role')
+  setUserRole(
+    @Param('id') id: string,
+    @Body() dto: SetUserRoleDto,
+    @CurrentUser() user: RequestUser,
+  ): Promise<{ role: 'user' | 'admin' }> {
+    return this.adminService.setUserRole(id, dto.role, user.id);
   }
 
   @Get('rate-limits')

@@ -1,6 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { isOnAdminAllowlist } from '../auth/admin-allowlist';
 import { Prisma } from '@prisma/client';
 import type {
+  UserRole,
   ActivityEventDto,
   AdminConversationsPage,
   AdminDiscountCodesPage,
@@ -462,6 +465,8 @@ export class AdminService {
     private readonly savedSearchesService: SavedSearchesService,
     private readonly pushService: PushService,
     private readonly messagingGateway: MessagingGateway,
+    /** Only for the ADMIN_EMAILS / ADMIN_PHONES check in setUserRole; optional so unit tests can omit it. */
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   listListings(query: ListAdminListingsDto): Promise<AdminListingsPage> {
@@ -2520,6 +2525,37 @@ export class AdminService {
       select: { reraVerifiedAt: true },
     });
     return { reraVerifiedAt: updated.reraVerifiedAt?.toISOString() ?? null };
+  }
+
+  /** Grants or revokes admin from the admin app's user page — see
+   * docs/plans/admin-grant-revoke-admin-role.md. Takes effect for the target on their next
+   * admin request (AdminGuard re-reads the role), or their next login for a grant. */
+  async setUserRole(userId: string, role: UserRole, adminId: string): Promise<{ role: UserRole }> {
+    if (userId === adminId) {
+      throw new BadRequestException('You cannot change your own admin access');
+    }
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null, mergedIntoUserId: null },
+      select: { role: true, phone: true, email: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.role === role) return { role };
+
+    if (
+      role === 'user' &&
+      isOnAdminAllowlist(user, {
+        adminPhones: this.config?.get<string>('ADMIN_PHONES'),
+        adminEmails: this.config?.get<string>('ADMIN_EMAILS'),
+      })
+    ) {
+      throw new BadRequestException(
+        'This account is on the ADMIN_EMAILS / ADMIN_PHONES list in the server settings, so it would become admin again at its next login. Remove it from that list first.',
+      );
+    }
+
+    await this.prisma.user.update({ where: { id: userId }, data: { role } });
+    this.logger.log(JSON.stringify({ event: 'admin_role_changed', userId, role, by: adminId }));
+    return { role };
   }
 
   /** Admin-triggered (re)send of the "your ad is live" acknowledgement (see

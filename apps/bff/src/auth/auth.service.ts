@@ -34,6 +34,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { hashIdentifier } from '../common/identifier-hash';
 import type { User } from '@prisma/client';
 import { toAuthUser } from './auth-user';
+import { isOnAdminAllowlist, parseAllowlist } from './admin-allowlist';
 import { OtpService } from './otp.service';
 import { Msg91Provider } from '../notifications/providers/msg91.provider';
 import { MARKET } from '../market/market-config';
@@ -122,17 +123,6 @@ function acquisitionCreateFields(visit?: VisitContext) {
 }
 
 export { toAuthUser };
-
-/** Comma-separated allowlist env vars — there's no admin invite/signup flow, so matching
- * one of these on login is how the first (and any subsequent) admin accounts get created. */
-function parseAllowlist(raw: string | undefined): Set<string> {
-  return new Set(
-    (raw ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
-  );
-}
 
 @Injectable()
 export class AuthService {
@@ -723,16 +713,16 @@ export class AuthService {
     throw new ForbiddenException({ message: EMAIL_LOGIN_DISABLED_MESSAGE, code: EMAIL_LOGIN_DISABLED_CODE });
   }
 
-  /** No admin signup/invite flow exists — a phone/email matching ADMIN_PHONES/ADMIN_EMAILS
-   * gets promoted to admin automatically the moment they log in. */
+  /** A phone/email matching ADMIN_PHONES/ADMIN_EMAILS gets promoted to admin automatically the
+   * moment they log in. Admins can also be granted/revoked from the admin app's user page
+   * (AdminService.setUserRole, docs/plans/admin-grant-revoke-admin-role.md). */
   private async promoteToAdminIfAllowlisted(user: User): Promise<User> {
     if (user.role === 'admin') return user;
 
-    const adminPhones = parseAllowlist(this.config.get<string>('ADMIN_PHONES'));
-    const adminEmails = parseAllowlist(this.config.get<string>('ADMIN_EMAILS'));
-    const isAllowlisted =
-      (user.phone && adminPhones.has(user.phone)) ||
-      (user.email && adminEmails.has(user.email));
+    const isAllowlisted = isOnAdminAllowlist(user, {
+      adminPhones: this.config.get<string>('ADMIN_PHONES'),
+      adminEmails: this.config.get<string>('ADMIN_EMAILS'),
+    });
     if (!isAllowlisted) return user;
 
     return this.prisma.user.update({
