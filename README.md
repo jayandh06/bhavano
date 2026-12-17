@@ -68,7 +68,8 @@ pnpm --filter @bhavano/mobile dev   # Expo — prints a QR code; scan with Expo 
 ```
 
 `admin` needs a phone/email in `bff`'s `ADMIN_PHONES`/`ADMIN_EMAILS` env vars before that account can
-actually see anything — everyone else gets bounced back to `/login` on that app.
+actually see anything — everyone else gets bounced back to `/login` on that app. Once one admin exists,
+others can be granted or revoked from the admin app's user page (Make admin / Revoke admin).
 
 `web` needs `bff` running to load any real data (listings, cities, auth) — a "fetch failed" error
 from `apps/web/src/lib/bff.ts` almost always means the BFF (or its Postgres connection) isn't up

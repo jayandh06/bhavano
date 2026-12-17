@@ -503,6 +503,14 @@ export function setReraVerified(accessToken: string, id: string, verified: boole
   });
 }
 
+/** Make admin / Revoke admin — see docs/plans/admin-grant-revoke-admin-role.md. */
+export function setUserRole(accessToken: string, id: string, role: UserRole): Promise<{ role: UserRole }> {
+  return authedBffFetch(accessToken, `/admin/users/${encodeURIComponent(id)}/role`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+}
+
 export function setListingStatus(accessToken: string, id: string, status: ListingStatus): Promise<ListingDetailDto> {
   return authedBffFetch(accessToken, `/admin/listings/${id}/status`, {
     method: "PATCH",
