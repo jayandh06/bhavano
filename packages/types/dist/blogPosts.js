@@ -19,6 +19,7 @@ exports.bylineFor = bylineFor;
 exports.parseInline = parseInline;
 const answerGuides_1 = require("./answerGuides");
 const builderGuides_1 = require("./builderGuides");
+const cityAndDealGuides_1 = require("./cityAndDealGuides");
 const homeJourneyGuides_1 = require("./homeJourneyGuides");
 const landRecordGuides_1 = require("./landRecordGuides");
 exports.DEFAULT_BYLINE = "Bhavano Editorial Team";
@@ -2316,6 +2317,8 @@ exports.POSTS = [
     ...homeJourneyGuides_1.HOME_JOURNEY_GUIDES,
     // Land records: Karnataka RTC, MP Bhulekh, bhu naksha (landRecordGuides.ts).
     ...landRecordGuides_1.LAND_RECORD_GUIDES,
+    // Area guides for Mumbai, Delhi NCR, Kolkata, Ahmedabad; rent negotiation, vacating, first-time buyer, joint loans (cityAndDealGuides.ts).
+    ...cityAndDealGuides_1.CITY_AND_DEAL_GUIDES,
 ];
 function getPost(slug) {
     return exports.POSTS.find((p) => p.slug === slug);

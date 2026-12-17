@@ -104,6 +104,20 @@ const KNOWN_ROUTES = new Set([
   "/blog/karnataka-bhoomi-rtc-pahani-explained",
   "/blog/mp-bhulekh-khasra-khatauni-explained",
   "/blog/bhu-naksha-land-map-explained",
+  // area guides (answerGuides.ts) linked from the first-time buyer checklist
+  "/blog/how-to-choose-an-area-to-live-in-bengaluru",
+  "/blog/how-to-choose-an-area-to-live-in-hyderabad",
+  "/blog/how-to-choose-an-area-to-live-in-chennai",
+  "/blog/how-to-choose-an-area-to-live-in-pune",
+  // cityAndDealGuides.ts
+  "/blog/how-to-choose-an-area-to-live-in-mumbai",
+  "/blog/how-to-choose-an-area-to-live-in-delhi-ncr",
+  "/blog/how-to-choose-an-area-to-live-in-kolkata",
+  "/blog/how-to-choose-an-area-to-live-in-ahmedabad",
+  "/blog/how-to-negotiate-rent-with-a-landlord",
+  "/blog/how-to-vacate-a-rented-flat-and-get-your-deposit-back",
+  "/blog/first-time-home-buyer-checklist-india",
+  "/blog/joint-home-loan-and-co-ownership-explained",
 ]);
 
 function textsOf(block: BlogBlock): string[] {
