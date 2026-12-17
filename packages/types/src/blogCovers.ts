@@ -359,6 +359,10 @@ const MOTIF_BY_SLUG: Record<string, CoverMotif> = {
   "home-loan-process-and-documents-india": "calculator",
   "property-mutation-after-buying-india": "approvals",
   "villa-and-house-handover-checklist": "house",
+  "how-to-negotiate-rent-with-a-landlord": "people",
+  "how-to-vacate-a-rented-flat-and-get-your-deposit-back": "boxes",
+  "first-time-home-buyer-checklist-india": "key",
+  "joint-home-loan-and-co-ownership-explained": "approvals",
 };
 
 /** For an article that has no entry above (a new one): a sensible scene from words in its slug. */

@@ -13,6 +13,7 @@
 
 import { ANSWER_GUIDES } from "./answerGuides";
 import { BUILDER_GUIDES } from "./builderGuides";
+import { CITY_AND_DEAL_GUIDES } from "./cityAndDealGuides";
 import { HOME_JOURNEY_GUIDES } from "./homeJourneyGuides";
 import { LAND_RECORD_GUIDES } from "./landRecordGuides";
 
@@ -2382,6 +2383,8 @@ export const POSTS: BlogPost[] = [
   ...HOME_JOURNEY_GUIDES,
   // Land records: Karnataka RTC, MP Bhulekh, bhu naksha (landRecordGuides.ts).
   ...LAND_RECORD_GUIDES,
+  // Area guides for Mumbai, Delhi NCR, Kolkata, Ahmedabad; rent negotiation, vacating, first-time buyer, joint loans (cityAndDealGuides.ts).
+  ...CITY_AND_DEAL_GUIDES,
 ];
 
 export function getPost(slug: string): BlogPost | undefined {

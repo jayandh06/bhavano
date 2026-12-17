@@ -184,3 +184,34 @@ Sources were public third-party descriptions of the portals (web search returned
 conversion to listings; the searchers want the government site, so this is reach and links, not leads.
 Next possible guides, only if these get impressions: Uttar Pradesh (bhulekh up), Jharkhand (jharbhoomi),
 Chhattisgarh (cg bhuiyan), Gujarat (digital 7/12, anyror).
+
+## Eighth batch (2026-12-17): four more city guides and four deal-stage guides
+Eight posts in `packages/types/src/cityAndDealGuides.ts` (appended to `POSTS`; slugs added to `KNOWN_ROUTES` in `posts.test.ts`,
+covers added to `blogCovers.ts`, listed in `apps/web/public/llms.txt`, `packages/types` rebuilt). Chosen from the gaps left by
+`ai-visibility-backlinks-and-articles.md` (area guides existed only for Bengaluru, Hyderabad, Chennai and Pune) and from
+`organic-traffic-plan-2026-12.md` action 5 (write guides close to a transaction rather than definitions).
+
+| Post | Question it answers | Links to |
+|---|---|---|
+| `how-to-choose-an-area-to-live-in-mumbai` | Where should I live in Mumbai? (by train line, monsoon, society rules) | `/mumbai`, area-measure and title posts |
+| `how-to-choose-an-area-to-live-in-delhi-ncr` | Where should I live in Delhi NCR? (city within the region, state rule differences) | `/delhi-ncr`, registration and stamp duty posts |
+| `how-to-choose-an-area-to-live-in-kolkata` | Where should I live in Kolkata? (work district, building age, drainage) | `/kolkata`, title and mutation posts |
+| `how-to-choose-an-area-to-live-in-ahmedabad` | Where should I live in Ahmedabad? (west vs east of the river, corridors) | `/ahmedabad`, RERA and plot posts |
+| `how-to-negotiate-rent-with-a-landlord` | How do I negotiate rent? | rent listings, affordability calculator, deposit and agreement posts |
+| `how-to-vacate-a-rented-flat-and-get-your-deposit-back` | How do I leave a rental and get the deposit back? | move-in checklist, deposit post |
+| `first-time-home-buyer-checklist-india` | What are the steps to buy my first home? | hub linking the loan, title, registration, possession and all eight city guides |
+| `joint-home-loan-and-co-ownership-explained` | Co-applicant vs co-owner: who goes on the loan and the title? | loan, title, stamp duty and capital gains posts |
+
+Same rules as earlier batches: no prices, rents, rates or percentages (a test enforces it); no invented author. The area guides name
+well-known neighbourhoods by commute and housing type only.
+
+**Not done / not verified:**
+- **Needs review before promoting:** `joint-home-loan-and-co-ownership-explained` (loan, tax and stamp-duty concession ground, written
+  from general knowledge and hedged), the deposit-dispute paragraph in `how-to-vacate-a-rented-flat-and-get-your-deposit-back`, and the
+  state-rules paragraph in the Delhi NCR guide.
+- The four area lists were written from general knowledge and not checked against the live site's inventory; a local reader should check
+  them, in particular which metro stations and corridors are open today.
+- Not deployed. Merging and a web deploy are needed before the posts are live (India only; the US blog is separate, see `us-blog.md`).
+  The app gets them with its next release.
+- No Search Console data yet. Check impressions for the four city guides in about a month before writing more cities (Jaipur, Lucknow,
+  Coimbatore have builder guides but no area guide).
