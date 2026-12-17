@@ -104,6 +104,12 @@ const KNOWN_ROUTES = new Set([
   "/blog/karnataka-bhoomi-rtc-pahani-explained",
   "/blog/mp-bhulekh-khasra-khatauni-explained",
   "/blog/bhu-naksha-land-map-explained",
+  // topicGuides.ts
+  "/blog/gst-on-property-india",
+  "/blog/home-insurance-india-explained",
+  "/blog/rental-income-tax-for-property-owners-india",
+  "/blog/society-and-rwa-rules-for-residents-india",
+  "/blog/co-living-and-student-housing-checklist-india",
 ]);
 
 function textsOf(block: BlogBlock): string[] {
