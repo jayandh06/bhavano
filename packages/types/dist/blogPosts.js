@@ -21,6 +21,7 @@ const answerGuides_1 = require("./answerGuides");
 const builderGuides_1 = require("./builderGuides");
 const homeJourneyGuides_1 = require("./homeJourneyGuides");
 const landRecordGuides_1 = require("./landRecordGuides");
+const topicGuides_1 = require("./topicGuides");
 exports.DEFAULT_BYLINE = "Bhavano Editorial Team";
 exports.POSTS = [
     {
@@ -2316,6 +2317,8 @@ exports.POSTS = [
     ...homeJourneyGuides_1.HOME_JOURNEY_GUIDES,
     // Land records: Karnataka RTC, MP Bhulekh, bhu naksha (landRecordGuides.ts).
     ...landRecordGuides_1.LAND_RECORD_GUIDES,
+    // GST, home insurance, rental income tax, society and RWA rules, co-living (topicGuides.ts).
+    ...topicGuides_1.TOPIC_GUIDES,
 ];
 function getPost(slug) {
     return exports.POSTS.find((p) => p.slug === slug);
