@@ -28,6 +28,8 @@ A "Total sales" card above the filters shows the amount and number of paid purch
 (`sales` on `GET /admin/payments`, one entry per currency). Only `paid` payments above zero count: free activations, pending, failed
 and refunded rows are left out, so filtering to one of those statuses shows no sales. The amount is gross (Apple's commission is not
 deducted), and the date range is by when the checkout started, the same as the list.
+Deployed 2026-12-18 to India and the US (`bff`, `admin`; sha-19941e41, no migration). Health checks passed; the card itself has
+not been viewed in a signed-in browser.
 
 ## Caveats
 - A payment made before this (such as the 25 Oct one) has no events and no source; its trail is the plain `/my-listings` visits before and
