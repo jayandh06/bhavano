@@ -61,11 +61,13 @@ Granting needs no such change: the new admin's next login (or token refresh) iss
 
 Implemented on branch `claude/admiring-cori-gjhdt3`. `bff` and `admin` typecheck and unit tests
 pass (new: `apps/bff/src/admin/user-role.spec.ts`, AdminGuard DB re-check cases in
-`auth.guard.spec.ts`). **Not verified** in a browser against a running BFF + database, and not
-deployed.
+`auth.guard.spec.ts`). **Not verified** in a browser against a running BFF + database. Deployed
+on 2026-12-18, see below.
 
 ## Deployment (2026-12-18)
 
 - **India: deployed** (`bff`, `admin`, `sha-280e81df`, no migration). BFF healthy, `api.bhavano.com/health` and the admin
   login page return 200. Not checked in a signed-in admin browser session.
 - **US: deployed** (`bff`, `admin`, `sha-280e81df`, no migration). BFF healthy; `api.us.bhavano.com/health`, the US admin
+  login page and `www.bhavano.com/us` return 200. Not checked in a signed-in session. To do it, the SSH rule on the US app
+  security group (`bhavano-us-app`) was changed from `122.172.86.218/32` to `122.172.81.41/32`; the DB group was not changed.
