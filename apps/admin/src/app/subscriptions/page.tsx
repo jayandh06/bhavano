@@ -83,6 +83,11 @@ const STATUS_LABELS: Record<PaymentStatus, string> = {
   refunded: "Refunded",
 };
 
+/** Payment amounts are stored in the currency's smallest unit (paise/cents). */
+function formatMoney(amount: number, currency: string): string {
+  return (amount / 100).toLocaleString("en-IN", { style: "currency", currency, maximumFractionDigits: 0 });
+}
+
 function sourceLabel(source: string | undefined): string | undefined {
   const known = parsePurchaseSource(source);
   return known ? PURCHASE_SOURCE_LABELS[known] : undefined;
@@ -139,6 +144,21 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
           Instant Alerts — in one feed, not just Features. {result.total.toLocaleString()} match the current filters.
           Times and the date range are {marketZoneLabel()}.
         </p>
+
+        {/* Follows every filter below, across all pages. Absent only if the BFF predates it. */}
+        {result.sales && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
+            {(result.sales.length > 0 ? result.sales : [{ currency: undefined, count: 0, amount: 0 }]).map((s) => (
+              <div key={s.currency ?? "none"} style={salesCardStyle}>
+                <div style={salesLabelStyle}>Total sales{result.sales!.length > 1 ? ` (${s.currency})` : ""}</div>
+                <div style={salesValueStyle}>{s.currency ? formatMoney(s.amount, s.currency) : "—"}</div>
+                <div style={{ fontSize: 11.5, color: "var(--muted)" }}>
+                  {s.count.toLocaleString()} paid {s.count === 1 ? "purchase" : "purchases"}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Same reasoning as the page-visits screen: one <form> around both the filter bar and
             the table, since a <form> can't be a child of <table> but a cell's <input> still
@@ -302,7 +322,7 @@ export default async function SubscriptionsPage({ searchParams }: { searchParams
                       {p.listingTitle ?? dash}
                     </td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
-                      {(p.amount / 100).toLocaleString("en-IN", { style: "currency", currency: p.currency, maximumFractionDigits: 0 })}
+                      {formatMoney(p.amount, p.currency)}
                     </td>
                     <td style={tdStyle}>
                       <span style={{ color: STATUS_COLORS[p.status], fontWeight: 700 }}>{STATUS_LABELS[p.status]}</span>
@@ -356,6 +376,18 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </div>
   );
 }
+
+const salesCardStyle: React.CSSProperties = {
+  border: "1px solid var(--border)",
+  borderRadius: 10,
+  background: "var(--surface)",
+  padding: "12px 16px",
+  minWidth: 180,
+};
+
+const salesLabelStyle: React.CSSProperties = { fontSize: 11.5, fontWeight: 700, color: "var(--muted)" };
+
+const salesValueStyle: React.CSSProperties = { fontSize: 22, fontWeight: 700, margin: "2px 0" };
 
 const selectStyle: React.CSSProperties = {
   border: "1px solid var(--border)",

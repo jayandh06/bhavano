@@ -1800,6 +1800,14 @@ export interface AdminPaymentDto {
 export interface AdminPaymentsPage {
     items: AdminPaymentDto[];
     total: number;
+    /** Money actually taken across every row matching the filters (not just this page): `paid`
+     * payments above zero, one entry per currency. Free activations, pending, failed and refunded
+     * rows are not sales. `amount` is in the currency's smallest unit, like `AdminPaymentDto.amount`. */
+    sales?: {
+        currency: string;
+        count: number;
+        amount: number;
+    }[];
 }
 /** Pack size/price are never client-supplied — always read from ContactRevealSetting
  * server-side. `discountCode` is optional, validated server-side against DiscountCode. */
