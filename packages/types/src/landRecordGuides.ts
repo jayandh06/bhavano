@@ -206,7 +206,7 @@ export const LAND_RECORD_GUIDES: BlogPost[] = [
       },
     ],
   },
-  // ---- Second batch: UP, Maharashtra, Tamil Nadu, Telangana. NEEDS QUALIFIED REVIEW before promotion. ----
+  // ---- Second batch: UP, Maharashtra, Tamil Nadu (Telangana held back). NEEDS QUALIFIED REVIEW before promotion. ----
   // Written from general knowledge, no official pages were read. Items marked GUESS below are the least certain; someone who has used
   // each portal and a lawyer must confirm them (see docs/plans/blog-backlink-content.md, "Land record guides, second batch").
   {
@@ -214,7 +214,7 @@ export const LAND_RECORD_GUIDES: BlogPost[] = [
     title: "UP Bhulekh: how to check a khatauni and khasra in Uttar Pradesh",
     description:
       "What khatauni, khasra and khata number mean in Uttar Pradesh, how to look up a plot on the UP Bhulekh portal, and what the record does not prove.",
-    published: "2026-12-17",
+    published: "2026-12-18",
     format: "Guide",
     readingMinutes: 6,
     body: [
@@ -283,7 +283,7 @@ export const LAND_RECORD_GUIDES: BlogPost[] = [
     title: "Maharashtra 7/12 (Satbara) extract: how to read it before you buy land",
     description:
       "What the 7/12 extract and 8A show for Maharashtra land, how to view them on the Mahabhulekh portal, and what they do not prove about ownership.",
-    published: "2026-12-17",
+    published: "2026-12-18",
     format: "Guide",
     readingMinutes: 6,
     body: [
@@ -352,7 +352,7 @@ export const LAND_RECORD_GUIDES: BlogPost[] = [
     title: "Tamil Nadu patta and chitta: how to check land records before you buy",
     description:
       "What the patta, chitta, A-register extract and FMB sketch show for Tamil Nadu land, how to view them online, and what they do not prove about ownership.",
-    published: "2026-12-17",
+    published: "2026-12-18",
     format: "Guide",
     readingMinutes: 6,
     body: [
@@ -409,75 +409,6 @@ export const LAND_RECORD_GUIDES: BlogPost[] = [
       {
         type: "p",
         text: "After registration, apply for a patta transfer in your name and view the record again to confirm. See [property mutation after buying](/blog/property-mutation-after-buying-india) and [stamp duty and registration charges](/blog/stamp-duty-and-registration-charges-explained).",
-      },
-      {
-        type: "p",
-        text: "Browse [plot listings](/plot) and use the [area unit converter](/tools/area-unit-converter). Bhavano checks listings before they go live but does not inspect land or verify its papers; read [what we don't verify](/trust).",
-      },
-    ],
-  },
-  {
-    slug: "telangana-dharani-pahani-passbook-explained",
-    title: "Telangana land records: how to check a Pahani and pattadar passbook",
-    description:
-      "What the Pahani, ROR record and pattadar passbook show for Telangana land, how to find the official portal, and what they do not prove about ownership.",
-    published: "2026-12-17",
-    format: "Guide",
-    readingMinutes: 6,
-    body: [
-      {
-        type: "note",
-        text: "General information, not legal advice. Telangana has changed its land records law and portal in recent years, so the names and steps below may be out of date. Confirm them on the official site and have a property lawyer check the documents before you pay a significant amount.",
-      },
-      { type: "h2", text: "Which portal does Telangana use for land records?" },
-      {
-        type: "p",
-        // GUESS: Dharani was the portal; a newer law and portal (Bhu Bharati) may have replaced or renamed it. Verify before promoting.
-        text: "For some years the state ran land records and registration-linked mutation on a portal called Dharani. The state has since passed a new land records law and moved to a renamed system. We have not confirmed the current portal address, so search for the Telangana revenue department's land records site, open only an address that ends in gov.in or telangana.gov.in, and ignore look-alike sites that charge for free information.",
-      },
-      { type: "h2", text: "What are the Pahani, ROR and passbook?" },
-      {
-        type: "ul",
-        items: [
-          "Pahani (also called Adangal) is the yearly record of who holds and who cultivates a survey number, and what is grown on it.",
-          "ROR (record of rights) is the record of who is recorded as holder of the land.",
-          "The pattadar passbook is the booklet issued to a landholder that shows the land recorded in their name. GUESS: confirm whether the passbook is still issued in the same form.",
-        ],
-      },
-      { type: "h2", text: "How do I look up a record online?" },
-      {
-        type: "ol",
-        items: [
-          "Open the official land records portal, typing the address in yourself instead of following a link from an ad or a message.",
-          "Choose the option for viewing land details or the Pahani. Menu wording changes, so look for those names.",
-          "Select the district, mandal and village, then search by survey number or by the holder's name.",
-          "Read the result and save or print it. Check on the portal or at the mandal revenue office what a certified copy needs.",
-        ],
-      },
-      {
-        type: "p",
-        text: "Take the district, mandal, village and survey number from the seller's papers. A wrong digit shows a different piece of land.",
-      },
-      { type: "h2", text: "What should I look for?" },
-      {
-        type: "ul",
-        items: [
-          "Is the seller recorded as the holder, with the name spelt as on their ID and sale deed? If several names appear, all must agree to the sale.",
-          "Do the survey number and area match the sale deed?",
-          "Is anyone other than the holder recorded as cultivating the land? Ask the seller to explain.",
-          "Is the land recorded as agricultural? If you plan to build, ask about conversion and layout approval. See [buying a plot checklist](/blog/buying-a-plot-checklist). Plots in a layout near Hyderabad may also depend on the layout's own approval, so ask your lawyer.",
-          "Are there notes about a loan, a dispute or another burden, including any land marked as disputed or under review?",
-        ],
-      },
-      { type: "h2", text: "Does the Pahani or passbook prove that the seller owns the land?" },
-      {
-        type: "p",
-        text: "No. They are revenue records. Title comes from the chain of registered documents, so also get the sale deed chain and an encumbrance certificate, and have a lawyer give an opinion. Read [how to check if a property has a clear title](/blog/how-to-check-property-title-is-clear).",
-      },
-      { type: "h2", text: "What should I do after buying?" },
-      {
-        type: "p",
-        text: "After registration, make sure the record is changed to your name and look it up again to confirm. See [property mutation after buying](/blog/property-mutation-after-buying-india) and [stamp duty and registration charges](/blog/stamp-duty-and-registration-charges-explained).",
       },
       {
         type: "p",

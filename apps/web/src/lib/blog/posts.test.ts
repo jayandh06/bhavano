@@ -107,7 +107,6 @@ const KNOWN_ROUTES = new Set([
   "/blog/up-bhulekh-khatauni-khasra-explained",
   "/blog/maharashtra-7-12-satbara-utara-explained",
   "/blog/tamil-nadu-patta-chitta-fmb-explained",
-  "/blog/telangana-dharani-pahani-passbook-explained",
 ]);
 
 function textsOf(block: BlogBlock): string[] {
