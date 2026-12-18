@@ -23,6 +23,12 @@ screen being opened or the Pay tap either, and the payment's "From" was blank.
 - **Purchase source `my_listings`** is recorded for purchases from the Boost / Feature Ad button in My listings (web and Android app),
   shown as "My listings" in Payments and the Purchases panel. Existing payments are not changed.
 
+## Sales total on the Subscriptions screen (2026-12-18)
+A "Total sales" card above the filters shows the amount and number of paid purchases matching the current filters, across all pages
+(`sales` on `GET /admin/payments`, one entry per currency). Only `paid` payments above zero count: free activations, pending, failed
+and refunded rows are left out, so filtering to one of those statuses shows no sales. The amount is gross (Apple's commission is not
+deducted), and the date range is by when the checkout started, the same as the list.
+
 ## Caveats
 - A payment made before this (such as the 25 Oct one) has no events and no source; its trail is the plain `/my-listings` visits before and
   after, now visible under "Last active" and in the Purchases panel.

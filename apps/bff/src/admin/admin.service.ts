@@ -3350,7 +3350,7 @@ export class AdminService {
     // is a safe narrowing, not a real type mismatch.
     if (listingTitleClause) where.listing = { title: listingTitleClause as Prisma.StringFilter };
 
-    const [rows, total] = await Promise.all([
+    const [rows, total, sales] = await Promise.all([
       this.prisma.payment.findMany({
         where,
         include: {
@@ -3367,6 +3367,14 @@ export class AdminService {
         take: limit,
       }),
       this.prisma.payment.count({ where }),
+      // ANDed with the filters rather than spread over them, so a "Failed" status filter totals
+      // nothing instead of being overridden.
+      this.prisma.payment.groupBy({
+        by: ['currency'],
+        where: { AND: [where, { status: 'paid', amount: { gt: 0 } }] },
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
     ]);
 
     return {
@@ -3403,6 +3411,7 @@ export class AdminService {
         };
       }),
       total,
+      sales: sales.map((s) => ({ currency: s.currency, count: s._count._all, amount: s._sum.amount ?? 0 })),
     };
   }
 
