@@ -1845,7 +1845,7 @@ describe('AdminService.listPayments provider', () => {
 
   it('returns each payment with the provider that took the money', async () => {
     const findMany = jest.fn().mockResolvedValue([row('apple'), row('razorpay')]);
-    const { service } = makeService({ payment: { findMany, count: jest.fn().mockResolvedValue(2) } });
+    const { service } = makeService({ payment: { findMany, count: jest.fn().mockResolvedValue(2), groupBy: jest.fn().mockResolvedValue([]) } });
 
     const page = await service.listPayments({ limit: 25 } as never);
 
@@ -1855,7 +1855,7 @@ describe('AdminService.listPayments provider', () => {
   it('filters by provider only when one is asked for', async () => {
     const findMany = jest.fn().mockResolvedValue([row('apple')]);
     const count = jest.fn().mockResolvedValue(1);
-    const { service } = makeService({ payment: { findMany, count } });
+    const { service } = makeService({ payment: { findMany, count, groupBy: jest.fn().mockResolvedValue([]) } });
 
     await service.listPayments({ provider: 'apple', limit: 25 } as never);
     expect(findMany.mock.calls[0][0].where).toMatchObject({ provider: 'apple' });
@@ -1863,5 +1863,21 @@ describe('AdminService.listPayments provider', () => {
 
     await service.listPayments({ limit: 25 } as never);
     expect(findMany.mock.calls[1][0].where).not.toHaveProperty('provider');
+  });
+
+  it('totals paid sales over everything matching the filters, not just the page', async () => {
+    const groupBy = jest.fn().mockResolvedValue([{ currency: 'INR', _count: { _all: 40 }, _sum: { amount: 796000 } }]);
+    const { service } = makeService({
+      payment: { findMany: jest.fn().mockResolvedValue([row('razorpay')]), count: jest.fn().mockResolvedValue(55), groupBy },
+    });
+
+    const page = await service.listPayments({ status: 'failed', provider: 'razorpay', limit: 25 } as never);
+
+    expect(page.sales).toEqual([{ currency: 'INR', count: 40, amount: 796000 }]);
+    // The status filter is kept alongside `paid`, so filtering to Failed can't report paid sales.
+    expect(groupBy.mock.calls[0][0].where).toEqual({
+      AND: [{ status: 'failed', provider: 'razorpay' }, { status: 'paid', amount: { gt: 0 } }],
+    });
+    expect(groupBy.mock.calls[0][0]).not.toHaveProperty('take');
   });
 });
