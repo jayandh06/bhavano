@@ -63,3 +63,9 @@ Implemented on branch `claude/admiring-cori-gjhdt3`. `bff` and `admin` typecheck
 pass (new: `apps/bff/src/admin/user-role.spec.ts`, AdminGuard DB re-check cases in
 `auth.guard.spec.ts`). **Not verified** in a browser against a running BFF + database, and not
 deployed.
+
+## Deployment (2026-12-18)
+
+- **India: deployed** (`bff`, `admin`, `sha-280e81df`, no migration). BFF healthy, `api.bhavano.com/health` and the admin
+  login page return 200. Not checked in a signed-in admin browser session.
+- **US: not deployed yet.** SSH to the US app host timed out: the security group allows an older admin IP.
