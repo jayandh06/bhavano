@@ -68,4 +68,4 @@ deployed.
 
 - **India: deployed** (`bff`, `admin`, `sha-280e81df`, no migration). BFF healthy, `api.bhavano.com/health` and the admin
   login page return 200. Not checked in a signed-in admin browser session.
-- **US: not deployed yet.** SSH to the US app host timed out: the security group allows an older admin IP.
+- **US: deployed** (`bff`, `admin`, `sha-280e81df`, no migration). BFF healthy; `api.us.bhavano.com/health`, the US admin
