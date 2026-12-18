@@ -184,3 +184,16 @@ Sources were public third-party descriptions of the portals (web search returned
 conversion to listings; the searchers want the government site, so this is reach and links, not leads.
 Next possible guides, only if these get impressions: Uttar Pradesh (bhulekh up), Jharkhand (jharbhoomi),
 Chhattisgarh (cg bhuiyan), Gujarat (digital 7/12, anyror).
+
+## Land record guides, second batch (2026-12-18)
+Three more guides appended to `landRecordGuides.ts`: `up-bhulekh-khatauni-khasra-explained`,
+`maharashtra-7-12-satbara-utara-explained` and
+`tamil-nadu-patta-chitta-fmb-explained`. Registered in `KNOWN_ROUTES` and `llms.txt`. Same rules as the first
+batch (no fees or percentages, legal note on top, only portal home addresses named).
+**All three need review by someone who has used each portal and by a lawyer before promotion.** Written from general
+knowledge with no official pages read. Least certain, marked `GUESS` in the source:
+- UP portal address `upbhulekh.gov.in`; Maharashtra `bhulekh.mahabhumi.gov.in`; Tamil Nadu `eservices.tn.gov.in`.
+- Tamil Nadu: how the A-register extract differs from the chitta today.
+- Telangana was drafted but held back (2026-12-18): the Dharani portal has reportedly been replaced or renamed under a newer
+  land records law, so it should wait until the current portal is confirmed. Draft is in git history (commit bab23b2).
+- Rules on buying agricultural land (Maharashtra, UP) are only pointed at a lawyer, not stated.

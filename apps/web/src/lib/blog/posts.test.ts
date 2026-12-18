@@ -111,6 +111,9 @@ const KNOWN_ROUTES = new Set([
   "/blog/karnataka-bhoomi-rtc-pahani-explained",
   "/blog/mp-bhulekh-khasra-khatauni-explained",
   "/blog/bhu-naksha-land-map-explained",
+  "/blog/up-bhulekh-khatauni-khasra-explained",
+  "/blog/maharashtra-7-12-satbara-utara-explained",
+  "/blog/tamil-nadu-patta-chitta-fmb-explained",
   // topicGuides.ts
   "/blog/gst-on-property-india",
   "/blog/home-insurance-india-explained",

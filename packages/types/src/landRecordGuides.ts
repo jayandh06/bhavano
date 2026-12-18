@@ -206,4 +206,214 @@ export const LAND_RECORD_GUIDES: BlogPost[] = [
       },
     ],
   },
+  // ---- Second batch: UP, Maharashtra, Tamil Nadu (Telangana held back). NEEDS QUALIFIED REVIEW before promotion. ----
+  // Written from general knowledge, no official pages were read. Items marked GUESS below are the least certain; someone who has used
+  // each portal and a lawyer must confirm them (see docs/plans/blog-backlink-content.md, "Land record guides, second batch").
+  {
+    slug: "up-bhulekh-khatauni-khasra-explained",
+    title: "UP Bhulekh: how to check a khatauni and khasra in Uttar Pradesh",
+    description:
+      "What khatauni, khasra and khata number mean in Uttar Pradesh, how to look up a plot on the UP Bhulekh portal, and what the record does not prove.",
+    published: "2026-12-18",
+    format: "Guide",
+    readingMinutes: 6,
+    body: [
+      {
+        type: "note",
+        text: "General information, not legal advice. Land rules differ by state and the UP Bhulekh portal changes its menus from time to time, so confirm the steps on the official site. Have a property lawyer check the documents before you pay a significant amount.",
+      },
+      { type: "h2", text: "What is UP Bhulekh?" },
+      {
+        type: "p",
+        // GUESS: portal address upbhulekh.gov.in
+        text: "UP Bhulekh is the Uttar Pradesh revenue department's online portal for land records. Its address is upbhulekh.gov.in. It lets you look up the record of rights for a plot, usually called the khatauni, and the plot record, the khasra. Type the address in yourself instead of following a link from an ad or a message.",
+      },
+      { type: "h2", text: "What do khatauni, khasra and khata number mean?" },
+      {
+        type: "ul",
+        items: [
+          "Khasra (or gata) number identifies one plot in a village, with its area and the kind of land.",
+          "Khatauni is the record of rights. It lists the holders of a khata and the plots they hold.",
+          "Khata number groups the plots held by one holder or one family in the village. A plot can sit under a shared khata with several names.",
+          "An online copy is for reference. For legal or official work, ask the tehsil office how to get a certified copy.",
+        ],
+      },
+      { type: "h2", text: "How do I look up a plot on UP Bhulekh?" },
+      {
+        type: "ol",
+        items: [
+          "Open the portal and choose the option for viewing the khatauni or the khasra record. Menu wording changes, so look for those names.",
+          "Select the district, tehsil and village.",
+          "Search by khasra or gata number, by khata number or by the holder's name, and complete the captcha.",
+          "Read the result, and save or print it. If you need a certified copy, ask the tehsil office or the state's citizen services page how to apply and what the current fee is.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Take the district, tehsil, village and plot number from the seller's own papers. A wrong digit shows a different plot, and the page will not warn you.",
+      },
+      { type: "h2", text: "What should I check in the record?" },
+      {
+        type: "ul",
+        items: [
+          "Is the seller recorded as the holder, with the name spelt as on their ID and sale deed? If several names share the khata, all of them must agree to the sale.",
+          "Does the area match the seller's documents?",
+          "Is the land recorded as agricultural? If you plan to build, ask whether the land use has been changed and check the local approval. Rules on buying agricultural land differ by state and by buyer, so ask your lawyer. See [buying a plot checklist](/blog/buying-a-plot-checklist).",
+          "Are there notes about a loan, a dispute or another burden? Ask the seller to explain each in writing.",
+        ],
+      },
+      { type: "h2", text: "Does the khatauni prove the seller owns the land?" },
+      {
+        type: "p",
+        text: "No. It is a revenue record. It helps you check what the seller says, but title comes from the chain of registered documents. Ask for the sale deed, get an encumbrance certificate and have a lawyer give an opinion. Read [how to check if a property has a clear title](/blog/how-to-check-property-title-is-clear).",
+      },
+      { type: "h2", text: "What should I do after buying?" },
+      {
+        type: "p",
+        text: "After registration, apply for mutation so your name is entered as the holder, then look the record up again. See [property mutation after buying](/blog/property-mutation-after-buying-india) and [stamp duty and registration charges](/blog/stamp-duty-and-registration-charges-explained).",
+      },
+      {
+        type: "p",
+        text: "Browse [plot listings](/plot) and use the [area unit converter](/tools/area-unit-converter) for sizes in different units. Bhavano checks listings before they go live but does not inspect land or verify its papers; read [what we don't verify](/trust).",
+      },
+    ],
+  },
+  {
+    slug: "maharashtra-7-12-satbara-utara-explained",
+    title: "Maharashtra 7/12 (Satbara) extract: how to read it before you buy land",
+    description:
+      "What the 7/12 extract and 8A show for Maharashtra land, how to view them on the Mahabhulekh portal, and what they do not prove about ownership.",
+    published: "2026-12-18",
+    format: "Guide",
+    readingMinutes: 6,
+    body: [
+      {
+        type: "note",
+        text: "General information, not legal advice. Land rules differ by state and the Maharashtra land records portal changes its menus from time to time, so confirm the steps on the official site. Have a property lawyer check the documents before you pay a significant amount.",
+      },
+      { type: "h2", text: "What is the 7/12 extract?" },
+      {
+        type: "p",
+        text: "The 7/12 extract, also called the Satbara Utara, is the revenue record for a survey or gat number in Maharashtra. It combines two registers. One shows the land, its area and how it is used. The other shows who is recorded as the occupant or holder, along with entries for crop, loans and other rights. It is the first paper to ask for when you look at agricultural land.",
+      },
+      { type: "h2", text: "What are the 8A extract and the property card?" },
+      {
+        type: "ul",
+        items: [
+          "The 8A extract (khata utara) lists all the land a holder has in a village, so it shows what else is recorded under the seller's name.",
+          "The property card is the record for land inside city survey limits. It is used for urban plots, in place of the 7/12.",
+          "Mutation entries (ferfar) record changes of holder, such as after a sale or an inheritance. Ask to see the ones for the land you are buying.",
+        ],
+      },
+      { type: "h2", text: "How do I view a 7/12 online?" },
+      {
+        type: "ol",
+        items: [
+          // GUESS: portal address bhulekh.mahabhumi.gov.in
+          "Open the state's land records portal. Its address is bhulekh.mahabhumi.gov.in; type it in yourself instead of following a link from an ad or a message.",
+          "Choose the option for the 7/12 extract. Menu wording changes, so look for 7/12 or Satbara.",
+          "Select the division, district, taluka and village, then search by survey or gat number, or by the holder's name.",
+          "Read the result. A copy shown on the portal is for information; a digitally signed copy that is accepted for official use may be available separately. Check on the portal or at the tehsil office what is available and what the current fee is.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Take the district, taluka, village and survey or gat number from the seller's papers. A wrong digit shows a different piece of land.",
+      },
+      { type: "h2", text: "What should I look for in the 7/12?" },
+      {
+        type: "ul",
+        items: [
+          "Is the seller recorded as the holder, with the name spelt as on their ID and sale deed? If several names appear, all of them must agree to the sale.",
+          "Does the area match the seller's documents?",
+          "Is the land recorded as agricultural or as non-agricultural? Converting land to non-agricultural use needs official permission, so ask for the order. Rules on who may buy agricultural land are also restricted, so ask your lawyer. See [buying a plot checklist](/blog/buying-a-plot-checklist).",
+          "Are there entries for a bank loan, a court case or another right over the land? Ask the seller to explain each in writing.",
+          "Do the earlier mutation entries show a sensible history?",
+        ],
+      },
+      { type: "h2", text: "Does the 7/12 prove that the seller owns the land?" },
+      {
+        type: "p",
+        text: "No. It is a revenue record. Title comes from the chain of registered documents, so also get the sale deed chain and an encumbrance certificate, and have a lawyer give an opinion. Read [how to check if a property has a clear title](/blog/how-to-check-property-title-is-clear).",
+      },
+      { type: "h2", text: "What should I do after buying?" },
+      {
+        type: "p",
+        text: "After the sale deed is registered, apply for the mutation entry so your name appears in the 7/12, then view it again to confirm. See [property mutation after buying](/blog/property-mutation-after-buying-india) and [stamp duty and registration charges](/blog/stamp-duty-and-registration-charges-explained).",
+      },
+      {
+        type: "p",
+        text: "Browse [plot listings](/plot) and use the [area unit converter](/tools/area-unit-converter). Bhavano checks listings before they go live but does not inspect land or verify its papers; read [what we don't verify](/trust).",
+      },
+    ],
+  },
+  {
+    slug: "tamil-nadu-patta-chitta-fmb-explained",
+    title: "Tamil Nadu patta and chitta: how to check land records before you buy",
+    description:
+      "What the patta, chitta, A-register extract and FMB sketch show for Tamil Nadu land, how to view them online, and what they do not prove about ownership.",
+    published: "2026-12-18",
+    format: "Guide",
+    readingMinutes: 6,
+    body: [
+      {
+        type: "note",
+        text: "General information, not legal advice. Land rules differ by state and the Tamil Nadu land records portal changes its menus from time to time, so confirm the steps on the official site. Have a property lawyer check the documents before you pay a significant amount.",
+      },
+      { type: "h2", text: "What are the patta and chitta?" },
+      {
+        type: "p",
+        text: "The patta is the revenue record that names the person recorded as holding a piece of land, with the survey number and the area. The chitta is the extract of the village land register that shows the same land and its holder. In practice you ask for both: the patta shows who is recorded as holder, and the chitta lets you cross-check it against the village register.",
+      },
+      { type: "h2", text: "What are the A-register and the FMB?" },
+      {
+        type: "ul",
+        items: [
+          "The A-register extract is another village register entry that records the land's classification and holder. GUESS: confirm with a local official how it differs from the chitta today.",
+          "The FMB (field measurement book) sketch is the map of the survey number, showing its shape, boundary and subdivisions. Check it against the land on the ground.",
+          "In towns and cities, urban land records and a separate property record may apply instead. Ask the local office which one covers your plot.",
+        ],
+      },
+      { type: "h2", text: "How do I view them online?" },
+      {
+        type: "ol",
+        items: [
+          // GUESS: portal address eservices.tn.gov.in
+          "Open the state's e-services portal. Its address is eservices.tn.gov.in; type it in yourself instead of following a link from an ad or a message.",
+          "Choose the option for the patta and chitta extract, or for the FMB sketch. Menu wording changes, so look for those names.",
+          "Select the district, taluk and village, then enter the survey number and subdivision number.",
+          "Read the result. Viewing is usually free, but check the portal for the current rules, and ask the taluk office how to get a certified copy for official use.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Take the district, taluk, village and survey and subdivision numbers from the seller's papers. A wrong digit shows a different piece of land.",
+      },
+      { type: "h2", text: "What should I look for?" },
+      {
+        type: "ul",
+        items: [
+          "Is the seller recorded as the patta holder, with the name spelt as on their ID and sale deed? If several names appear, all must agree to the sale.",
+          "Do the survey and subdivision numbers and the area match the sale deed?",
+          "Is the land classified as agricultural? If you plan to build, ask about the layout approval and any reclassification. See [buying a plot checklist](/blog/buying-a-plot-checklist).",
+          "Does the FMB sketch match the shape and boundary on the ground? Walk it with the seller and neighbours.",
+          "Are there notes about a loan, a dispute or another burden? Ask the seller to explain each in writing.",
+        ],
+      },
+      { type: "h2", text: "Does the patta prove that the seller owns the land?" },
+      {
+        type: "p",
+        text: "No. A patta is a revenue record of who is recorded as holder. Title comes from the chain of registered documents, so also get the sale deed chain and an encumbrance certificate, and have a lawyer give an opinion. Read [how to check if a property has a clear title](/blog/how-to-check-property-title-is-clear).",
+      },
+      { type: "h2", text: "What should I do after buying?" },
+      {
+        type: "p",
+        text: "After registration, apply for a patta transfer in your name and view the record again to confirm. See [property mutation after buying](/blog/property-mutation-after-buying-india) and [stamp duty and registration charges](/blog/stamp-duty-and-registration-charges-explained).",
+      },
+      {
+        type: "p",
+        text: "Browse [plot listings](/plot) and use the [area unit converter](/tools/area-unit-converter). Bhavano checks listings before they go live but does not inspect land or verify its papers; read [what we don't verify](/trust).",
+      },
+    ],
+  },
 ];
