@@ -142,12 +142,15 @@ Asked 2026-12-19: show the total spent in the filtered days, and the spend by ca
 - **Deployed** 2026-12-19 to India and the US: `bff` and `admin`, `sha-504c03c8`, no migration (PR #336). Health checks pass. Checked on both live
   admin sites with real visits, 12 to 18 Dec: India ₹24,712 and ₹110 per ad posted, US $18.
 
-### Known problem: our own uptime checks are counted as human visits (found 2026-12-19, not fixed)
+### Known problem: our own uptime checks are counted as human visits (found and fixed 2026-12-19)
 The India page took over 45 seconds for 7 days. The visits query alone takes 74 seconds, so this is not the Google request (which runs beside it, 8 seconds
 at most). `Visit` gets about 46,000 rows a day marked human and only about 550 of those are confirmed by a browser. Nearly all the rest land on `/`
 from the United States, Singapore, Japan, Brazil, Ireland and Australia in steady numbers; Caddy's log shows `Amazon-Route53-Health-Check-Service`
 from those addresses. They are the site-down checks in `ops-alerts.md`. They appear as "direct / none" (3.2 lakh visits in those 7 days) and drag
 the Total row's percentages to about 0%. Campaign rows are not affected.
 
-- **Until fixed:** set Traffic to "JS-confirmed only": that query takes 2 seconds for 7 days and 4 for 30.
-- **Fix to make:** treat that user agent as a bot (or do not record it), and mark the rows already stored. The second part changes live data and needs the owner's OK.
+- **Fix:** `health-check` added to the crawler list (`packages/types/src/botUserAgent.ts`), which the website's middleware and the BFF share, so the checks are
+  no longer stored. They still get the normal page, so the down alarms are unaffected.
+- **Rows already stored:** India has 987,144 (2026-11-27 to 2026-12-19, 29 addresses, all inside Amazon's published `ROUTE53_HEALTHCHECKS` ranges; none has a
+  confirmed browser, a user, an ad click, another landing page or another source). To be set to `isBot = true`, nothing deleted. The US has none.
+- **Not touched:** their `PageView` rows.

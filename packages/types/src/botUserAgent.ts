@@ -72,6 +72,9 @@ const BOT_UA_PATTERNS = [
   'uptime',
   'pingdom',
   'statuscake',
+  // Our own site-down checks (docs/plans/ops-alerts.md): "Amazon-Route53-Health-Check-Service (ref ...)". Missing until
+  // 2026-12-19, they were stored as about 45,000 human visits a day from 2026-11-27.
+  'health-check',
 ] as const;
 
 export function isBotUserAgent(userAgent: string | null | undefined): boolean {
