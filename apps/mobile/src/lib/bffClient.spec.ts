@@ -20,8 +20,12 @@ import {
   friendlyErrorMessage,
   previewBoostPricing,
   redeemReferralBoost,
+  reportClientError,
   savePostFeedback,
+  sendOtp,
+  toggleFavourite,
 } from "./bffClient";
+import { setViewingAs } from "./viewingAsState";
 
 function mockFetchOnce(body: unknown, ok = true, status = 200) {
   const fetchMock = jest.fn().mockResolvedValue({
@@ -199,5 +203,27 @@ describe("savePostFeedback", () => {
     expect(String(url)).toContain("/feedback/post");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual({ listingId: "l1", rating: 4, source: "success_screen", platform: "app", appVersion: "1.2.3" });
+  });
+});
+
+describe("while staff view the app as a user", () => {
+  beforeEach(() =>
+    setViewingAs({ token: "viewing", sessionId: "s1", name: "Asha", expiresAt: Date.now() + 1000, market: "in", returnMarket: null }),
+  );
+  afterEach(() => setViewingAs(null));
+
+  it("stops a change sent without a session, which the server could not recognise", async () => {
+    const fetchMock = mockFetchOnce({});
+    const error = await sendOtp("9876543210").catch((e: unknown) => e);
+    expect(friendlyErrorMessage(error, "x")).toBe("Read-only while viewing as a user");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("lets reads and crash reports through, and leaves a change with the viewing session to the server", async () => {
+    const fetchMock = mockFetchOnce({ items: [] });
+    await fetchListings({ limit: 1 });
+    await reportClientError({ message: "boom" });
+    await toggleFavourite("viewing", "l1");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

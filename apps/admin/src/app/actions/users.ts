@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import QRCode from "qrcode";
 import type { ListingOwnerDto, SendWelcomeResponseDto, UserRole, WelcomeChannel } from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { deleteUser, endImpersonation, grantAgentPro, mergeUsers, searchUsers, sendWelcome, setReraVerified, setUserRole, startImpersonation } from "@/lib/bff";
 import { adminMarket } from "@/lib/market";
 import { publicSiteUrl } from "@/lib/pageTrail";
+import { appViewAsUrl } from "@/lib/viewAsLink";
 
 export type ActionResult = { success: true } | { success: false; error: string };
 
@@ -114,6 +116,23 @@ export async function startViewAsUserAction(
     const { code } = await startImpersonation(accessToken, userId, { reason, platform: "web" });
     revalidatePath(`/users/${userId}`);
     return { success: true, url: `${publicSiteUrl("/impersonate", adminMarket().id)}#code=${encodeURIComponent(code)}` };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not start viewing as this user" };
+  }
+}
+
+/** "View as user" in the mobile app: the link, its QR code as an image, and when the one-time code runs out. */
+export async function startViewAsUserInAppAction(
+  userId: string,
+  reason: string,
+): Promise<{ success: true; url: string; qr: string; expiresAt: string } | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const { code, codeExpiresAt } = await startImpersonation(accessToken, userId, { reason, platform: "app" });
+    const url = appViewAsUrl(code, adminMarket().id);
+    const qr = await QRCode.toDataURL(url, { width: 440, margin: 2, errorCorrectionLevel: "M" });
+    revalidatePath(`/users/${userId}`);
+    return { success: true, url, qr, expiresAt: codeExpiresAt };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Could not start viewing as this user" };
   }
