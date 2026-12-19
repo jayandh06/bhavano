@@ -9,6 +9,14 @@ describe("ad landing card by market", () => {
     expect(resolveAdLandingIntent({ gclid: "x", adgroupid: "202706172717" }, "us")?.intent).toBe("rent_home");
   });
 
+  it("gives the Tier 3A ad groups the same cards as the groups they were copied from", () => {
+    const card = (adgroupid: string) => resolveAdLandingIntent({ gclid: "x", adgroupid }, "in")?.intent;
+    expect(card("202849940773")).toBe("rent_home");
+    expect(card("211402804748")).toBe("rent_pg");
+    expect(card("206554643681")).toBe("rent_commercial");
+    expect(card("206554643721")).toBe("sell_property");
+  });
+
   it("shows nothing without an ad click", () => {
     expect(resolveAdLandingIntent({}, "us")).toBeNull();
   });
