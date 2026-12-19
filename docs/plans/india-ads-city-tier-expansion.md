@@ -67,7 +67,7 @@ clear failure in the account.
 
 | Tier | Cities | Campaigns | Status |
 |---|---|---|---|
-| **T1** | Bengaluru, Delhi NCR, Hyderabad, Chennai, Mumbai, Pune | existing 4 Metro campaigns | keep, no change |
+| **T1** | Bengaluru, Hyderabad, Chennai, Mumbai, Pune (Delhi NCR stopped 2026-12-19, section 6) | existing 4 Metro campaigns | keep |
 | **T2** | Kolkata, Ahmedabad, Jaipur, Lucknow, Coimbatore | existing 3 Other-Metro campaigns | keep, no change |
 | **T3A** | Bhubaneswar, Mysuru, Vijayawada, Chandigarh (with Mohali, Panchkula), Panaji, Vadodara, Dehradun, Nashik, Visakhapatnam, Nagpur, Thiruvananthapuram, Ranchi | 2 new | launch first |
 | **T3B** | Surat, Indore, Kochi, Bhopal, Guwahati, Patna, Raipur, Rajkot, Madurai, Mangaluru, Kozhikode, Ludhiana, Amritsar, Kanpur | 2 new | only after T3A passes its day-28 gate |
@@ -170,6 +170,18 @@ the T2 campaigns (add its location there, remove it from T3). T3B opens only whe
 Delhi NCR turns posts into payments at a third of Bengaluru's rate (value per ₹1 0.11 vs 0.48) on 25% of spend.
 It is not a tier change, but it is the one city where moving it into its own campaign (own budget, still in the
 portfolio) would give a separate off switch and budget control. Decide after T3A's first month.
+
+**Stopped 2026-12-19, at the owner's request** (earlier than planned). 5 to 18 Dec, NCR took ₹7,900 of owner ad spend and its sellers paid ₹700.
+- **Featured:** 0 of 62 NCR ads since the fee began, against 37 of 186 in Bengaluru, Pune and Kolkata. Before 5 Dec the rate was the
+  same in both (8%), so the gap is recent and the sample small. All nine owners who opened a Featured checkout left it with no payment
+  attempt recorded in Razorpay: no declines.
+- **Demand:** 14 people showed interest across 323 live NCR ads in 30 days (6 interests per 100 ads, against 27 in those three cities).
+- **Change** ([`ads_stop_delhi_ncr.py`](../../ads_stop_delhi_ncr.py)): the seven NCR locations removed from the four Metro owner campaigns;
+  budgets cut so the money is saved, Metro-Rent Out ₹1,200 to ₹880 and Metro-Sell ₹1,100 to ₹550 a day. `--restore` undoes both, from a
+  backup kept on the owner's PC. Metro-Seeker Intent still covers New Delhi, and NCR stays a served city on the site.
+- **Not replaced by another city:** T3A (₹600/day) is about what NCR cost, the metros are limited by rank and not budget, and the large
+  cities left (Surat, Indore, Bhopal, Kochi, Patna) did poorly in September. They wait for T3A's day-28 gate.
+- **Bring it back** when NCR ads get enquiries at a rate closer to the other metros.
 
 ## 7. Rollout
 
