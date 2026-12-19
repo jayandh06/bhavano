@@ -178,7 +178,10 @@ Property, PG, coworking and storage ads have carried a platform fee since 2026-1
 
 Only the links were removed; the assets stay in the library, so they can be linked again. Checked afterwards: no enabled ad, sitelink or
 callout says posting is free (the seeker ads' "Search Rentals Free" is true and stays). The owner campaigns now have 5 sitelinks and 6
-callouts each, and **no sitelink that names posting**. `ads_relevance_assets.py` no longer adds the callout.
+callouts each. `ads_relevance_assets.py` no longer adds the callout.
+
+**Replacement sitelink, same day, approved by the owner:** "Post Your Property" (asset 449899693102, same `/post` page, descriptions and
+tracking suffix as the old one) linked to the 9 enabled owner campaigns, so 6 sitelinks each. In Google review when added.
 
 ### Removing the "verified" claims, 2026-10-27
 Scan: 110 ads in the account mention "verified" ("Reach Verified Tenants" 31 times, "Verified Rental Listings", "Verified Sale Listings", "Browse verified flats...", "...verified buyer inquiries", lease ads), plus 4 "Buy Property"
