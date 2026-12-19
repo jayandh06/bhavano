@@ -23,6 +23,8 @@ export const CAMPAIGN_NAMES: Record<string, string> = {
   '24297610212': 'Metro-Seeker Intent',
   '24334335817': 'Other-Metro-Lease Property-MaxConv', // paused
   '24392228394': 'Other-Metro-Seeker Intent',
+  '24655290394': 'T3A-Rent Out Property (Owners)', // created paused 2026-12-19
+  '24648796025': 'T3A-Sell Property (Owners/Agents)', // created paused 2026-12-19
   // US account 936-837-8142 (created 2026-12-04). Ids are unique across Google Ads, so both markets share these maps.
   '24588483090': 'US-Campaign #1 (Performance Max)', // paused
   '24588718248': 'US-Owners-Post',
@@ -89,6 +91,10 @@ export const AD_GROUP_NAMES: Record<string, string> = {
   '200422013893': 'Ad Group 1.4 — Sell Plot/Land', // Other-Metro-Sell Property (Owners/Agents)
   '200422014133': 'Ad Group 1.5 — Sell Commercial Property', // Other-Metro-Sell Property (Owners/Agents)
   '201226778629': 'Star - free property listing site', // Other-Metro-Sell Property (Owners/Agents)
+  '202849940773': 'Ad Group 2.1 — Rent Out House/Apartment', // T3A-Rent Out Property (Owners)
+  '211402804748': 'Ad Group 2.2 — Rent Out PG', // T3A-Rent Out Property (Owners)
+  '206554643681': 'Ad Group 2.4 — Rent Out Commercial', // T3A-Rent Out Property (Owners)
+  '206554643721': 'Ad Group 1.1 — Sell House/Property Online', // T3A-Sell Property (Owners/Agents)
   // US account 936-837-8142, US-Owners-Post: one ad group per city and intent, plus two for keywords that name no city (2026-12-06).
   '205686075547': 'Atlanta Rent Out', // US-Owners-Post
   '205686076467': 'Atlanta Sell', // US-Owners-Post
