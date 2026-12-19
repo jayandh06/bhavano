@@ -348,3 +348,20 @@ and portal names were left out. Added as **exact** only, 176 in all, enabled and
   (`exempt_policy_violation_keys`); under review when read back. If Google rejects it, it simply won't serve.
 - Each was checked against campaign, ad group and shared negative lists; none is blocked. Rollback: pause the 176 exact
   keywords created 2026-12-06 in these ad groups.
+
+### Keywords picked from Google's recommendations, 2026-12-19
+Reviewed the Recommendations page (optimisation score 43%; 1 to 19 Dec: cost Rs 49,754, conversion value Rs 26,000). The
+owner asked for only the keywords to be applied. Seven owner-worded terms from the first 50 of 61 suggestions were added
+as **exact** with `ads_add_recommended_keywords_2026_12.py` (validated first, read back: all enabled, under review):
+- Metro-Sell: `sell a house` (1.1); `land selling websites`, `land selling sites`, `websites to sell land` (1.4).
+- Other-Metro-Sell 1.1: `online home selling sites`.
+- Metro-Rent Out: `list commercial property for rent` (2.4), `i want to rent my flat` (2.1). Google had suggested these
+  for the Sell Commercial and Lease Commercial groups.
+
+`property selling websites` was paused on 2026-12-06 for portal browsing, so watch the search terms of the four similar
+"selling sites/websites" keywords. Rollback: `python ads_add_recommended_keywords_2026_12.py --remove` (pauses them).
+
+Not applied, and why: AI Max (turned off on purpose, above), Performance Max, Target ROAS (about Rs 9k a week more for
+no better value per rupee), Target CPA on Metro-Seeker (Rs 150 against about Rs 73 now), app conversion goals (would
+blend app actions into web bidding), broad match, search partners, Display expansion, Customer Match, redundant keyword
+removal, App campaign. Still open, owner's choice: Other-Metro-Sell budget Rs 350 to 420, ad images, dynamic images.
