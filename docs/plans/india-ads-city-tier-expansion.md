@@ -1,6 +1,6 @@
 # Expand India owner ads to more cities, in tiers that can be switched off
 
-Status: **T3A created 2026-12-19, both campaigns PAUSED; not spending yet.** T3B not built. Builds on
+Status: **T3A live since 2026-12-19 11:40 IST (day 0), ₹600/day in total.** T3B not built. Builds on
 [google-ads-performance-analysis-2026-09.md](google-ads-performance-analysis-2026-09.md) (why the ads were
 narrowed to 11 cities on 2026-09-28, and the "add a city back when it has depth" rule this plan replaces with
 measured gates), [serve-only-ad-targeted-cities.md](serve-only-ad-targeted-cities.md) (the 37 served cities) and
@@ -179,7 +179,7 @@ T3A city form (mysore, vizag, trivandrum, baroda, goa, mohali…), plus the T1 o
 
 **Built 2026-12-19** with [`ads_create_t3a_campaigns.py`](../../ads_create_t3a_campaigns.py), read back from the account:
 
-| Campaign (PAUSED) | Campaign id | Ad group | Ad group id | Keywords |
+| Campaign | Campaign id | Ad group | Ad group id | Keywords |
 |---|---|---|---|---|
 | T3A-Rent Out Property (Owners), ₹350/day | 24655290394 | 2.1 House/Apartment | 202849940773 | 155 |
 | | | 2.2 PG | 211402804748 | 54 |
@@ -201,8 +201,8 @@ Google's preview: 0 campaigns would change. T3B will need its own rule, or a wid
 The first limits (₹3,000, under 8 posts) were lowered the same day: ₹350 and ₹250 a day is about ₹2,450 and ₹1,750 a week, so
 they would rarely or never have fired. The ratio is unchanged (₹375 a post). Revisit the limits if the budgets change.
 
-**Before enabling:** wait for
-Google to approve the ads.
+**Enabled 2026-12-19 11:40 IST** at the owner's request, after Google approved all 7 ads. Read back: both campaigns, all 4 ad groups
+and all 7 ads eligible. Gate dates: day 7 = 2026-12-26, day 14 = 2027-01-02, day 28 = 2027-01-16. The daily report is not built.
 
 1. Owner's OK on this plan (tiers, budgets, gates).
 2. Script `ads_city_tiers.py` (dry-run default): creates the T3A campaigns paused, copies ad groups, keywords,
