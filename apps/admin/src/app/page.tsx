@@ -12,12 +12,15 @@ import {
   createdRangeFor,
   defaultSortFor,
   hrefForTab,
+  listingFilterChips,
   listingFiltersFor,
+  listingViewKey,
   parseTab,
   parseUnpaid,
   type FilterTab,
 } from "@/lib/listingTabs";
 import { UserPicker } from "@/components/UserPicker";
+import { ActiveFilterChips } from "@/components/PageVisitsControls";
 import { Pagination } from "@/components/Pagination";
 import { AdminListingsTable } from "@/components/AdminListingsTable";
 import { RemoveTestAds } from "@/components/RemoveTestAds";
@@ -29,6 +32,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const tab = parseTab(sp);
   const unpaid = parseUnpaid(sp);
   const renderId = randomUUID();
+  const viewKey = listingViewKey(sp, tab);
 
   const userId = str(sp.userId);
   const userLabel = str(sp.userLabel);
@@ -56,6 +60,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // The table only needs id and name, and its props are serialized into every render's payload:
   // the full objects were ~100 KB per load. See docs/plans/admin-slow-load-investigation.md.
   const cities = allCities.map(({ id, name }) => ({ id, name }));
+  const chips = listingFilterChips(sp, tab, { cities, areas });
   const totalPages = Math.max(1, Math.ceil(result.total / limit));
 
   return (
@@ -127,7 +132,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           * column-header filters submit together via the single "Apply filters" button. A second
           * "Go" submit in the table used to fight this — changing a column filter and then hitting
           * Apply would drop whatever the other form owned, and vice versa. */}
-        <form method="get" autoComplete="off" id="moderation-filters">
+        {/* Keyed by the filters: removing a chip is a link, and without a new key the box it came from would keep the old text and
+          * bring the filter back on the next Apply. */}
+        <form key={viewKey} method="get" autoComplete="off" id="moderation-filters">
           <div
             style={{
               display: "flex",
@@ -196,10 +203,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </Link>
           </div>
 
+          {chips.length > 0 && <ActiveFilterChips chips={chips} resetHref={`/?${CLEAR_FILTERS_PARAM}=1`} />}
+
           {/* Rendered even with no results — its header carries the column filters, so replacing
               it with a "nothing here" paragraph would take away the controls needed to widen
               whichever filter just emptied the table. The empty state is a row inside it. */}
-          <AdminListingsTable items={result.items} sp={sp} tab={tab} cities={cities} areas={areas} />
+          <AdminListingsTable items={result.items} sp={sp} tab={tab} viewKey={viewKey} cities={cities} areas={areas} />
         </form>
         <Pagination
           currentPage={currentPage}

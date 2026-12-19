@@ -94,7 +94,8 @@ import {
 import { groupVisitsByUser, groupVisitsByUserDay, marketDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
 import { dailyVisitCounts, PAGE_VISIT_DAILY_SCAN_CAP } from './page-visit-daily';
 import { previousPeriod } from './page-visit-period';
-import { csvLine, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, PAGE_VISIT_EXPORT_CHUNK, pageVisitCsvRow } from './page-visit-csv';
+import { LISTING_CSV_HEADER, LISTING_EXPORT_CAP, LISTING_EXPORT_CHUNK, listingCsvRow } from './listing-csv';
+import { csvLine, marketDateTime, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, PAGE_VISIT_EXPORT_CHUNK, pageVisitCsvRow } from './page-visit-csv';
 
 type VisitWithUser = Prisma.VisitGetPayload<{ include: { user: { select: { name: true; phone: true; email: true; deletedAt: true } } } }>;
 import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
@@ -1309,6 +1310,27 @@ export class AdminService {
       total,
       avgPageViewsPerSession: avgRow && avgRow.sessions > 0 ? avgRow.views / avgRow.sessions : null,
     };
+  }
+
+  /** The admin Listings list for these filters as CSV: every page of it, in the chosen order, up to LISTING_EXPORT_CAP. Lines are
+   * produced a chunk at a time so a large export never sits in memory whole. */
+  async listingsExport(query: ListAdminListingsDto): Promise<{ filename: string; lines: AsyncGenerator<string> }> {
+    const listings = this.listingsService;
+    const total = await listings.countForAdmin(query);
+    const wanted = Math.min(total, LISTING_EXPORT_CAP);
+    const today = marketDateTime(new Date().toISOString(), MARKET_TIME_ZONE).slice(0, 10);
+    const filename = `listings-${MARKET.id}-${today}${total > wanted ? `-first-${LISTING_EXPORT_CAP}` : ''}.csv`;
+
+    async function* lines(): AsyncGenerator<string> {
+      // A byte-order mark, so Excel opens the file as UTF-8 (titles in other scripts).
+      yield `\uFEFF${csvLine([...LISTING_CSV_HEADER])}`;
+      for (let offset = 0; offset < wanted; offset += LISTING_EXPORT_CHUNK) {
+        const { items } = await listings.listForAdmin({ ...query, offset, limit: Math.min(LISTING_EXPORT_CHUNK, wanted - offset) });
+        if (items.length === 0) return;
+        yield items.map((ad) => listingCsvRow(ad, MARKET_TIME_ZONE)).join('');
+      }
+    }
+    return { filename, lines: lines() };
   }
 
   /**

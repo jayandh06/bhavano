@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
-import { HighlightBadge, HighlightLegend, rowHighlightStyle, type HighlightKey } from "@/components/RowHighlights";
+import { Fragment, useRef, useState, type ReactNode } from "react";
+import { HighlightBadge, HighlightLegend, rowHighlightStyle, rowHighlightVars, type HighlightKey } from "@/components/RowHighlights";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
@@ -41,8 +41,10 @@ import { CLEAR_FILTERS_PARAM, SKIP_REMEMBER_PARAM } from "@/lib/rememberedFilter
 import { SortableHeader } from "@/components/SortableHeader";
 import { formatMoney } from "@bhavano/types/market";
 import { currentAdminMarket } from "@/lib/market";
-import { adsFor, type ListingBulkAction } from "@/lib/listingBulkActions";
-import { columnsParamFor, defaultSortFor, waitingText, type FilterTab } from "@/lib/listingTabs";
+import { adsFor, type BulkAd, type ListingBulkAction } from "@/lib/listingBulkActions";
+import { CATEGORY_LABELS, FEATURED_FILTER_OPTIONS, STATUS_FILTER_OPTIONS, TRANSACTION_TYPE_LABELS } from "@/lib/listingLabels";
+import { toggledSelection, useListingSelection, withSelected } from "@/lib/listingSelection";
+import { columnsParamFor, defaultSortFor, listingsExportHref, waitingText, type FilterTab } from "@/lib/listingTabs";
 
 /** The dashboard's listing moderation queue as an actual table — was previously a card list
  * with no view/like/message counts visible at all.
@@ -66,38 +68,8 @@ import { columnsParamFor, defaultSortFor, waitingText, type FilterTab } from "@/
 
 const dash = <span style={{ color: "var(--muted)" }}>—</span>;
 
-const CATEGORY_LABELS: Record<ListingCategory, string> = {
-  house: "House",
-  apartment: "Apartment",
-  villa: "Villa",
-  condo: "Condo / Co-op",
-  townhouse: "Townhouse",
-  multifamily: "Multi-family",
-  manufactured: "Manufactured home",
-  room: "Room for rent",
-  plot: "Plot",
-  pg: "PG / Hostel",
-  storage: "Storage",
-  coworking: "Coworking",
-  commercial: "Commercial",
-  furniture: "Furniture",
-  interiors: "Interiors",
-};
-
-const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
-  buy: "Buy",
-  sell: "Sell",
-  rent: "Rent",
-  lease: "Lease",
-};
-
-const STATUS_FILTER_OPTIONS: { value: string; label: string }[] = [
-  { value: "", label: "Any status" },
-  { value: "active", label: "Active" },
-  { value: "sold", label: "Sold" },
-  { value: "rented", label: "Rented" },
-  { value: "deactivated", label: "Deactivated" },
-];
+/** Most ads one message action may go to: a full page, as before a selection could span pages. */
+const MAX_BULK_MESSAGES = 100;
 
 interface ListingColumn {
   /** Stable key used in `?cols=` — renaming one silently drops it from anybody's saved URL. */
@@ -140,18 +112,23 @@ export function AdminListingsTable({
   items,
   sp,
   tab,
+  viewKey,
   cities,
   areas,
 }: {
   items: AdminListingRowDto[];
   sp: SearchParams;
   tab: FilterTab;
+  /** Which list this is (tab and filters, not page or order): a selection lasts while it stays the same. */
+  viewKey: string;
   /** Only id and name: the whole city list rides in the page payload, so the page slims it. */
   cities: Pick<City, "id" | "name">[];
   areas: Area[];
 }) {
   const router = useRouter();
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [storedAds, setSelected] = useListingSelection(viewKey);
+  // The last row ticked, where a Shift-click range starts.
+  const lastClicked = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
   // What the server says publishing the selection would do; open while the admin is confirming. Any change to the selection
@@ -180,6 +157,11 @@ export function AdminListingsTable({
 
   // Every row is selectable. The bar offers only the actions that fit some of the selected ads (lib/listingBulkActions.ts), and
   // the server applies its own rules to each ad and reports per listing in the summary below.
+  const freshById = new Map(items.map((item) => [item.id, item]));
+  // Ads on this page as they are now; those on other pages as they were when ticked. The server checks each one again anyway.
+  const selectedAds: BulkAd[] = storedAds.map((ad) => freshById.get(ad.id) ?? ad);
+  const selected = new Set(selectedAds.map((ad) => ad.id));
+  const onOtherPages = selectedAds.filter((ad) => !freshById.has(ad.id)).length;
   const allSelected = items.length > 0 && items.every((item) => selected.has(item.id));
   const pendingPostedCount = adsFor("posted", items).length;
 
@@ -438,11 +420,11 @@ export function AdminListingsTable({
       sortField: "boosted",
       filter: (
         <select name="boosted" defaultValue={str(sp.boosted) ?? ""} style={headerSelectStyle}>
-          <option value="">Any</option>
-          <option value="now">Featured now</option>
-          <option value="ended">Was featured (ended)</option>
-          <option value="ever">Ever featured</option>
-          <option value="never">Never featured</option>
+          {FEATURED_FILTER_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
       ),
       render: (item) => <BoostedBadge boostedUntil={item.boostedUntil} isBoosted={item.isBoosted} />,
@@ -508,45 +490,42 @@ export function AdminListingsTable({
   const visible = columns.filter((c) => visibleKeys.has(c.key));
   const hasAnyFilter = visible.some((c) => c.filter);
 
-  // A filter on a column that's currently hidden still applies (CarriedParams keeps it alive, as
-  // it should — hiding a column shouldn't silently widen the result set). But with its input off
-  // screen there's no way to tell why the table looks filtered, so say so explicitly.
-  const hiddenActiveFilters = columns.filter(
-    (c) => c.filter && !visibleKeys.has(c.key) && str(sp[filterNameFor(c)]),
-  );
-
   function closeConfirmations() {
     setPublishCheck(null);
     setConfirming(null);
   }
 
+  function changeSelection(ads: BulkAd[]) {
+    closeConfirmations();
+    setSelected(ads);
+  }
+
   function toggleAll() {
-    closeConfirmations();
-    setSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)));
+    changeSelection(withSelected(selectedAds, items, !allSelected));
   }
 
-  function toggleOne(id: string) {
-    closeConfirmations();
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  function toggleOne(id: string, shift: boolean) {
+    changeSelection(toggledSelection(selectedAds, items, id, shift ? lastClicked.current : null));
+    lastClicked.current = id;
   }
 
-  const selectedItems = items.filter((item) => selected.has(item.id));
-  const notLive = selectedItems.filter((item) => item.publishState !== "live");
-  const fits: Record<ListingBulkAction, AdminListingRowDto[]> = {
-    review: adsFor("review", selectedItems),
-    publish: adsFor("publish", selectedItems),
-    remind: adsFor("remind", selectedItems),
-    posted: adsFor("posted", selectedItems),
-    promo: adsFor("promo", selectedItems),
-    deactivate: adsFor("deactivate", selectedItems),
+  /** After an action, only the ads it skipped stay ticked. */
+  function keepSelected(skipped: { listingId: string }[]) {
+    const ids = new Set(skipped.map((r) => r.listingId));
+    setSelected(selectedAds.filter((ad) => ids.has(ad.id)));
+  }
+
+  const notLive = selectedAds.filter((item) => item.publishState !== "live");
+  const fits: Record<ListingBulkAction, BulkAd[]> = {
+    review: adsFor("review", selectedAds),
+    publish: adsFor("publish", selectedAds),
+    remind: adsFor("remind", selectedAds),
+    posted: adsFor("posted", selectedAds),
+    promo: adsFor("promo", selectedAds),
+    deactivate: adsFor("deactivate", selectedAds),
   };
   const nothingFits = Object.values(fits).every((ads) => ads.length === 0);
-  const tooMany = (count: number) => (count > MAX_BULK_ADS ? `Select ${MAX_BULK_ADS} of these ads or fewer` : undefined);
+  const tooMany = (count: number, most = MAX_BULK_ADS) => (count > most ? `Select ${most} of these ads or fewer` : undefined);
 
   async function onCheckPublish() {
     closeConfirmations();
@@ -574,14 +553,14 @@ export function AdminListingsTable({
     const skipped = result.results.filter((r) => !r.success);
     const detail = skipped.map((r) => `${titles.get(r.listingId) ?? r.listingId}: ${r.error}`).join("; ");
     setSummary(`${result.sent} published${skipped.length > 0 ? `, ${skipped.length} skipped. ${detail}` : ""}`);
-    setSelected(new Set(skipped.map((r) => r.listingId)));
+    keepSelected(skipped);
     router.refresh();
   }
 
   /** Every other action takes the ads it fits and reports a result per ad, so they share one handler. `done` is what happened to
    * the ads that went through: "3 reminded". */
   async function runBulk(
-    ads: AdminListingRowDto[],
+    ads: BulkAd[],
     done: string,
     run: (listingIds: string[]) => Promise<SendPostedNotificationResponseDto | { success: false; error: string }>,
   ) {
@@ -600,7 +579,7 @@ export function AdminListingsTable({
     const skipped = result.results.filter((r) => !r.success);
     const detail = skipped.map((r) => `${titles.get(r.listingId) ?? r.listingId}: ${r.error}`).join("; ");
     setSummary(`${result.sent} ${done}${skipped.length > 0 ? `, ${skipped.length} skipped. ${detail}` : ""}`);
-    setSelected(new Set(skipped.map((r) => r.listingId)));
+    keepSelected(skipped);
     router.refresh();
   }
 
@@ -620,7 +599,18 @@ export function AdminListingsTable({
             background: "var(--surface)",
           }}
         >
-          <span style={{ fontSize: 13, fontWeight: 700 }}>{selected.size} selected</span>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>
+            {selected.size} selected
+            {onOtherPages > 0 && <span style={{ fontWeight: 400, color: "var(--muted)" }}>, {onOtherPages} not on this page</span>}
+          </span>
+          <button
+            type="button"
+            onClick={() => changeSelection([])}
+            disabled={pending}
+            style={{ ...secondaryActionButtonStyle, border: "none", padding: "7px 0", color: "var(--muted)" }}
+          >
+            Clear
+          </button>
           {fits.review.length > 0 && (
             <button
               type="button"
@@ -661,8 +651,9 @@ export function AdminListingsTable({
             <button
               type="button"
               onClick={() => void runBulk(fits.posted, "sent", sendPostedNotificationAction)}
-              disabled={pending}
+              disabled={pending || fits.posted.length > MAX_BULK_MESSAGES}
               style={actionButtonStyle}
+              title={tooMany(fits.posted.length, MAX_BULK_MESSAGES)}
             >
               Send posted notification ({fits.posted.length})
             </button>
@@ -676,9 +667,12 @@ export function AdminListingsTable({
               <button
                 type="button"
                 onClick={() => void runBulk(fits.promo, "sent", sendBoostPromotionAction)}
-                disabled={pending}
+                disabled={pending || fits.promo.length > MAX_BULK_MESSAGES}
                 style={secondaryActionButtonStyle}
-                title="Emails (or WhatsApps) the owner a Feature / Instant Alerts offer linking straight to checkout for that ad"
+                title={
+                  tooMany(fits.promo.length, MAX_BULK_MESSAGES) ??
+                  "Emails (or WhatsApps) the owner a Feature / Instant Alerts offer linking straight to checkout for that ad"
+                }
               >
                 Send Feature promo ({fits.promo.length})
               </button>
@@ -688,9 +682,12 @@ export function AdminListingsTable({
               <button
                 type="button"
                 onClick={() => void runBulk(fits.promo, "sent", sendBoostMessageAction)}
-                disabled={pending}
+                disabled={pending || fits.promo.length > MAX_BULK_MESSAGES}
                 style={secondaryActionButtonStyle}
-                title="Sends the owner an in-app Feature / Instant Alerts message from Bhavano Admin (push notification if they have the app). Free — the admin's own name is never shown."
+                title={
+                  tooMany(fits.promo.length, MAX_BULK_MESSAGES) ??
+                  "Sends the owner an in-app Feature / Instant Alerts message from Bhavano Admin (push notification if they have the app). Free — the admin's own name is never shown."
+                }
               >
                 Send Feature message (in-app) ({fits.promo.length})
               </button>
@@ -723,7 +720,7 @@ export function AdminListingsTable({
       {publishCheck && (
         <BulkPublishPanel
           items={publishCheck}
-          alreadyLive={selectedItems.length - notLive.length}
+          alreadyLive={selectedAds.length - notLive.length}
           pending={pending}
           onConfirm={(includePreviewOnly) => void onPublish(includePreviewOnly)}
           onCancel={() => setPublishCheck(null)}
@@ -734,7 +731,7 @@ export function AdminListingsTable({
         <BulkConfirmPanel
           action={confirming}
           ads={fits[confirming]}
-          leftOut={selectedItems.length - fits[confirming].length}
+          leftOut={selectedAds.length - fits[confirming].length}
           pending={pending}
           onConfirm={() =>
             void (confirming === "remind"
@@ -747,23 +744,18 @@ export function AdminListingsTable({
 
       {summary && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 12px" }}>{summary}</p>}
 
-      <ColumnSelector columns={columns} visibleKeys={visibleKeys} sp={sp} param={columnsParamFor(tab)} />
-
-      {hiddenActiveFilters.length > 0 && (
-        <p style={{ fontSize: 12, color: "var(--muted)", margin: "0 0 12px" }}>
-          Still filtering on{" "}
-          {hiddenActiveFilters.map((c, i) => (
-            <span key={c.key}>
-              {i > 0 ? ", " : ""}
-              <strong style={{ color: "var(--text-soft)" }}>
-                {c.label}: {describeFilterValue(c, sp, cities, areas)}
-              </strong>
-            </span>
-          ))}{" "}
-          — turn {hiddenActiveFilters.length === 1 ? "that column" : "those columns"} back on above to change{" "}
-          {hiddenActiveFilters.length === 1 ? "it" : "them"}.
-        </p>
-      )}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start", justifyContent: "space-between" }}>
+        <ColumnSelector columns={columns} visibleKeys={visibleKeys} sp={sp} param={columnsParamFor(tab)} />
+        {/* A plain link, not next/link: it's a file download, and prefetching it would build the file on hover. */}
+        <a
+          href={listingsExportHref(sp, tab)}
+          download
+          title="Every ad in this list, all pages, as a spreadsheet file (up to 50,000). No owner names, phones or emails."
+          style={{ ...secondaryActionButtonStyle, color: "var(--text-soft)", background: "var(--surface)", textDecoration: "none", whiteSpace: "nowrap" }}
+        >
+          Export CSV
+        </a>
+      </div>
 
       {/* Header inputs bind to the page's ancestor <form> (see page.tsx) — one "Apply filters"
           submit for bar + columns. CarriedParams only keeps filters whose column is currently
@@ -780,15 +772,18 @@ export function AdminListingsTable({
         ]}
       />
       <HighlightLegend keys={["featured", "featuredPast"]} labels={{ featured: "Featured now", featuredPast: "Was featured" }} />
-      <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: 10 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+      {/* Its own scroll box (both ways) so the header and the first columns can stick, as on Page visits. */}
+      <div style={{ overflow: "auto", maxHeight: "calc(100vh - 90px)", border: "1px solid var(--border)", borderRadius: 10 }}>
+        <table className="pv-table listings-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
           <thead>
             <tr style={{ background: "var(--surface-alt)", textAlign: "left" }}>
-              <th style={thStyle}>
-                {items.length > 0 && <input type="checkbox" checked={allSelected} onChange={toggleAll} />}
+              <th style={thStyle} className="pv-sticky-col">
+                {items.length > 0 && (
+                  <input type="checkbox" aria-label="Select every ad on this page" checked={allSelected} onChange={toggleAll} />
+                )}
               </th>
               {visible.map((c) => (
-                <th key={c.key} style={thStyle}>
+                <th key={c.key} style={thStyle} className={stickyClass(c)}>
                   {c.sortField ? (
                     <SortableHeader
                       label={c.label}
@@ -804,9 +799,9 @@ export function AdminListingsTable({
             {hasAnyFilter && (
               <tr style={{ background: "var(--surface-alt)" }}>
                 {/* Empty corner cell — Apply lives in the page bar, not a second "Go" here. */}
-                <th style={filterThStyle} />
+                <th style={filterThStyle} className="pv-sticky-col" />
                 {visible.map((c) => (
-                  <th key={c.key} style={filterThStyle}>
+                  <th key={c.key} style={filterThStyle} className={stickyClass(c)}>
                     {c.filter ?? null}
                   </th>
                 ))}
@@ -816,14 +811,20 @@ export function AdminListingsTable({
           <tbody>
             {items.map((item) => {
               const isOpen = expandedIds.has(item.id);
+              const mark = featuredMark(item);
+              const marks = mark ? [mark] : [];
               return (
                 <Fragment key={item.id}>
                   <tr
-                    className="admin-table-row"
+                    className={`admin-table-row${selected.has(item.id) ? " admin-table-row-selected" : ""}`}
                     onClick={() => router.push(`/listings/${item.id}`)}
-                    style={{ borderTop: "1px solid var(--border)", ...rowHighlightStyle(featuredMark(item) ? [featuredMark(item)!] : []) }}
+                    style={{
+                      borderTop: "1px solid var(--border)",
+                      ...(selected.has(item.id) ? {} : rowHighlightStyle(marks)),
+                      ...rowHighlightVars(marks),
+                    }}
                   >
-                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                    <td className="pv-sticky-col" style={{ ...tdStyle, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <button
                           type="button"
@@ -833,12 +834,19 @@ export function AdminListingsTable({
                         >
                           {isOpen ? "▾" : "▸"}
                         </button>
-                        <input type="checkbox" checked={selected.has(item.id)} onChange={() => toggleOne(item.id)} />
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${item.title}`}
+                          title="Shift-click to select a range"
+                          checked={selected.has(item.id)}
+                          onChange={(e) => toggleOne(item.id, (e.nativeEvent as MouseEvent).shiftKey === true)}
+                        />
                       </div>
                     </td>
                     {visible.map((c) => (
                       <td
                         key={c.key}
+                        className={stickyClass(c)}
                         style={{
                           ...tdStyle,
                           ...(c.nowrap ? { whiteSpace: "nowrap" as const } : {}),
@@ -901,17 +909,6 @@ function filterNameFor(column: ListingColumn): string {
   if (column.key === "city") return "cityId";
   if (column.key === "area") return "areaId";
   return column.key;
-}
-
-/** The hidden-filter notice's value, as something readable. City and Area filter by id, so the
- * raw param is a cuid — useless in a sentence meant to tell an admin what's narrowing the table.
- * Falls back to the raw value when the id isn't in the list we have (a stale bookmarked area id
- * from another city, say), since showing nothing at all would be worse. */
-function describeFilterValue(column: ListingColumn, sp: SearchParams, cities: Pick<City, "id" | "name">[], areas: Area[]): string {
-  const raw = str(sp[filterNameFor(column)]) ?? "";
-  if (column.key === "city") return cities.find((c) => c.id === raw)?.name ?? raw;
-  if (column.key === "area") return areas.find((a) => a.id === raw)?.name ?? raw;
-  return raw;
 }
 
 /** Keeps filters whose inputs aren't currently on the page alive through Apply — typically a
@@ -1297,6 +1294,11 @@ const actionButtonStyle: React.CSSProperties = {
   fontWeight: 700,
   cursor: "pointer",
 };
+
+/** The title stays in view beside the tick box (globals.css). */
+function stickyClass(column: ListingColumn): string | undefined {
+  return column.key === "title" ? "listings-sticky-title" : undefined;
+}
 
 /** A listing's highlight: featured while a boost runs, "was featured" once it has ended (the BFF's `everFeatured`). */
 function featuredMark(item: { isBoosted: boolean; everFeatured?: boolean }): HighlightKey | null {
