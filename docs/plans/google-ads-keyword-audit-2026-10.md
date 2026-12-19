@@ -365,3 +365,14 @@ Not applied, and why: AI Max (turned off on purpose, above), Performance Max, Ta
 no better value per rupee), Target CPA on Metro-Seeker (Rs 150 against about Rs 73 now), app conversion goals (would
 blend app actions into web bidding), broad match, search partners, Display expansion, Customer Match, redundant keyword
 removal, App campaign. Still open, owner's choice: Other-Metro-Sell budget Rs 350 to 420, ad images, dynamic images.
+
+### Payments against spend, 2026-12-19
+Read-only, production `Payment` joined to `User.acquisitionCampaignId`, 1 to 18 Dec (IST), against Google Ads cost: ad
+sign-ups paid Rs 28,025 against Rs 49,604 (0.56 per rupee) of Rs 29,073 paid in all. Metro-Lease 0.31 (Rs 749 against
+Rs 2,443); 90-day cohort 0.20 (Rs 3,458 against Rs 17,338), against 0.26 across campaigns.
+
+**Change:** Metro-Lease target CPA lowered from Rs 100 to **Rs 85** on its two ad groups (3.1, 3.2) with
+`ads_lease_adgroup_target_cpa_2026_12.py`; read back as effective Rs 85. The `Bhavano-TargetCPA` portfolio (Rs 100,
+CPC ceiling Rs 40, shared by 7 campaigns) is unchanged. 30 days before: Rs 3,774, 38 conversions, 226 clicks.
+**Check about 2 Jan 2027:** spend, cost per conversion, payments from this campaign's sign-ups. Expect less traffic.
+Rollback: `python ads_lease_adgroup_target_cpa_2026_12.py --rollback`.
