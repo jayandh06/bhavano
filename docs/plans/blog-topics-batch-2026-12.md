@@ -4,6 +4,10 @@ Five India posts on themes the earlier batches did not cover, in `packages/types
 (appended to `POSTS`; slugs in `KNOWN_ROUTES` in `posts.test.ts` and in `apps/web/public/llms.txt`).
 Published 2026-12-17, Bhavano Editorial Team byline, no reviewer set.
 
+Deployed 2026-12-19: `web` only, `sha-3e41b51f`, India then the US, no migration. The same release carried the
+seven city area guides (#319) and the three land record guides (#321). All 15 pages answer 200 on www.bhavano.com.
+They are India-only: checked `/us/blog/gst-on-property-india`, which is 404.
+
 | Slug | Theme |
 |---|---|
 | `gst-on-property-india` | GST on under-construction, resale, land, rent, maintenance |
@@ -15,8 +19,8 @@ Published 2026-12-17, Bhavano Editorial Team byline, no reviewer set.
 Rules followed: answer first, question headings, no prices, rates, thresholds or percentages (so GST and
 tax posts say "the rate changes, ask in writing"), no invented author.
 
-- **Review before promoting:** the GST, insurance and rental-income-tax posts are tax/financial topics
-  written from general knowledge and hedged with a note. A chartered accountant should read them.
+- **Accountant review: done** (owner confirmed 2026-12-19). What it was asked to cover: the GST, insurance and rental-income-tax posts are tax/financial topics
+  written from general knowledge and hedged with a note.
   Specific claims to check: GST on under-construction vs completed homes, GST on commercial rent, the
   deductions listed for house-property income, TDS interplay.
 - The society/RWA post is deliberately state-agnostic; confirm the NOC and transfer-fee wording.
