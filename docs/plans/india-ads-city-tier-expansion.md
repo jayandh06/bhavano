@@ -155,7 +155,7 @@ the T2 campaigns (add its location there, remove it from T3). T3B opens only whe
   cities", `/cities` and city pages such as `/nashik` already work, web and app).
 - The home page needs no change: ad visitors land on "All cities" with the post card, which does not depend on
   the visitor's city.
-- **Code update for the new ids: written 2026-12-19, not deployed yet** (web and bff, India only; do it again for T3B):
+- **Code update for the new ids: deployed to India 2026-12-19, `sha-6c93e112`** (web and bff, PR 325; the US does not need it; do it again for T3B):
   - `apps/web/src/lib/adLandingCard.ts` `AD_GROUP_INTENTS`: add the new ad group ids. Missing ids fall back to
     the generic card, so a PG or Commercial clicker would not land in the matching form.
   - `apps/bff/src/ads/campaign-names.ts`: add the new campaign and ad group names, or admin Page visits shows
@@ -193,7 +193,7 @@ T3A city form (mysore, vizag, trivandrum, baroda, goa, mohali…), plus the T1 o
   app conversion goals off. The script now does this itself; `--match-settings` re-checks it.
 - The API token allows a limited number of changes a day (explorer access); one full validate or create uses ~780.
 
-**Before enabling:** deploy the landing-card and campaign-name ids (section 5), add the automated pause rule, and wait for
+**Before enabling:** add the automated pause rule, and wait for
 Google to approve the ads.
 
 1. Owner's OK on this plan (tiers, budgets, gates).
