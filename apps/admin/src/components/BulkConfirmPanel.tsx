@@ -1,8 +1,8 @@
 "use client";
 
-import type { AdminListingRowDto } from "@bhavano/types";
 import { PAYMENT_REMINDER_GAP_HOURS, RECENT_CHECKOUT_MINUTES } from "@bhavano/types/bulkPublish";
 import { adsText, cancelStyle, confirmStyle, listStyle, panelStyle } from "@/components/BulkPublishPanel";
+import type { BulkAd } from "@/lib/listingBulkActions";
 
 /** The confirmation before reminding or deactivating several ads: what happens, and which sellers or ads it leaves alone. The
  * caller runs it. */
@@ -15,7 +15,7 @@ export function BulkConfirmPanel({
   onCancel,
 }: {
   action: "remind" | "deactivate";
-  ads: AdminListingRowDto[];
+  ads: BulkAd[];
   /** Selected ads this action doesn't apply to. */
   leftOut: number;
   pending: boolean;

@@ -1,6 +1,6 @@
 # Admin Listings: publish several unpaid ads at once, and make the page easier to work from
 
-**Status: Phase 1 deployed 2026-12-12 to India, then the US (`bff` and `admin`, `sha-051dffdf`, PR 296, no migration). Phase 2 deployed the same day to both (`bff` and `admin`, `sha-5dd1626a`, PR 297, no migration). Phase 3 deployed 2026-12-19 to both (`bff` and `admin`, `sha-6de1131a`, PR 331, no migration). Phase 4 not started.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
+**Status: Phase 1 deployed 2026-12-12 to India, then the US (`bff` and `admin`, `sha-051dffdf`, PR 296, no migration). Phase 2 deployed the same day to both (`bff` and `admin`, `sha-5dd1626a`, PR 297, no migration). Phase 3 deployed 2026-12-19 to both (`bff` and `admin`, `sha-6de1131a`, PR 331, no migration). Phase 4 built 2026-12-19, not deployed yet (no migration).** Asked for: "Listing page need to be enhanced to allow taking to live multiple
 listings pending payment and other features". Read as the **admin** Listings page (`/`, "Listing moderation"), where staff
 already put unpaid ads live, not the seller's My listings. Admin is `noindex`, so there is no SEO impact.
 
@@ -118,6 +118,20 @@ Same bar, same per-ad results. The bar shows only actions that fit the selected 
 2. Select a range with Shift-click, and keep the selection when moving between pages.
 3. Filter chips with a remove link, reusing Page visits' `activeFilterChips`.
 4. CSV export of the current filter, without names, phones or emails, as decided for Page visits.
+
+**As built (2026-12-19):**
+- **Sticky:** the header, the tick box column and, from 900 px wide, the title. The table scrolls in its own box, as on Page visits.
+- **Selection** lives in the browser tab (`sessionStorage`, `apps/admin/src/lib/listingSelection.ts`), because the page buttons reload
+  the page. It holds each ad's title and states, nothing about the owner. It lasts across pages, page size and sorting, and is dropped
+  when the tab or any filter changes. The bar says how many ticked ads are not on this page, and has a Clear button.
+- Ads on other pages are judged by their state when they were ticked. The server checks each one again before acting.
+- The three message buttons now stop at 100 ads (a full page, the most one could select before).
+- **Chips:** `listingFilterChips` in `lib/listingTabs.ts`. It shares the link building with Page visits (`lib/filterChips.ts`) rather
+  than `activeFilterChips` itself, which only knows Page visits' filters. Created is a chip only when it differs from the tab's
+  own default. They replace the "Still filtering on" note about hidden columns.
+- **CSV:** `GET /admin/listings/export`, with the list's own filters and order, every page, up to 50,000 ads
+  (`apps/bff/src/admin/listing-csv.ts`). It has the account id but no owner name, phone or email, and phone numbers and emails typed
+  into a title are replaced with `[phone]` and `[email]`.
 
 ## Decisions
 

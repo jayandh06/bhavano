@@ -350,6 +350,16 @@ export function fetchAdminListings(accessToken: string, query: AdminListingsQuer
   return authedBffFetch(accessToken, `/admin/listings?${adminListingsParams(query).toString()}`, { cache: "no-store" });
 }
 
+/** The Listings CSV export for these filters and this order, as the BFF's raw streaming response, so the file is never held in
+ * memory here. */
+export async function openListingsExport(accessToken: string, query: AdminListingsQuery): Promise<Response> {
+  const ip = await clientIp();
+  return fetch(`${BFF_URL}/admin/listings/export?${adminListingsParams(query).toString()}`, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${accessToken}`, ...(ip ? { "X-Forwarded-For": ip } : undefined) },
+  });
+}
+
 /** How many ads the same query would list. */
 export async function fetchAdminListingCount(accessToken: string, query: AdminListingsQuery): Promise<number> {
   const path = `/admin/listings/count?${adminListingsParams(query).toString()}`;

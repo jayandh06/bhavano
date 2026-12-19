@@ -581,6 +581,36 @@ select {
   box-shadow: 1px 0 0 var(--border);
 }
 
+/* Admin Listings: the title sticks beside the tick box, so a row can still be told apart when scrolled sideways. Only where there
+   is room for it. A ticked row tints its sticky cells too, and wins over the Featured colour. */
+.listings-table tr > .pv-sticky-col {
+  width: 76px;
+  min-width: 76px;
+  box-sizing: border-box;
+}
+
+.listings-table .admin-table-row-selected {
+  --row-tint: color-mix(in srgb, var(--gold) 16%, transparent) !important;
+}
+
+@media (min-width: 900px) {
+  .listings-table .listings-sticky-title {
+    position: sticky;
+    left: 76px;
+    z-index: 1;
+    box-shadow: 1px 0 0 var(--border);
+  }
+
+  .listings-table td.listings-sticky-title {
+    min-width: 200px;
+    background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--surface);
+  }
+
+  .listings-table thead th.listings-sticky-title {
+    z-index: 3;
+  }
+}
+
 /* Loading skeleton (app/loading.tsx). */
 .admin-skeleton {
   background: var(--surface-alt);

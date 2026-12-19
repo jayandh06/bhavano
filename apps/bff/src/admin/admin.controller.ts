@@ -180,6 +180,16 @@ export class AdminController {
     return this.adminService.countListings(query);
   }
 
+  /** The whole list for these filters as a CSV download, without the owner's name, email or phone. */
+  @Get('listings/export')
+  async exportListings(@Query() query: ListAdminListingsDto): Promise<StreamableFile> {
+    const { filename, lines } = await this.adminService.listingsExport(query);
+    return new StreamableFile(Readable.from(lines), {
+      type: 'text/csv; charset=utf-8',
+      disposition: `attachment; filename="${filename}"`,
+    });
+  }
+
   /** docs/plans/admin-listing-performance-screen.md — a literal segment, not `listings/:id`, so
    * no conflict with the `listings/:id/...` detail routes below (all of which need a third
    * segment; this one has only two). */

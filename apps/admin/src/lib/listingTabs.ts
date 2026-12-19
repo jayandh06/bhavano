@@ -2,6 +2,9 @@ import type { ListingCategory, ListingStatus, TransactionType } from "@bhavano/t
 import type { AdminListingSort, AdminListingsQuery } from "./bff";
 import { bulkImportChoice, bulkImportQueryValue } from "./bulkImportFilter";
 import { marketDayEnd, marketDayStart, marketDaysAgo, marketToday } from "./dateRangeDefaults";
+import { carriedParams, filterHref, type FilterChip } from "./filterChips";
+import { CATEGORY_LABELS, FEATURED_FILTER_OPTIONS, STATUS_FILTER_OPTIONS, TRANSACTION_TYPE_LABELS } from "./listingLabels";
+import { CLEAR_FILTERS_PARAM, SKIP_REMEMBER_PARAM } from "./rememberedFilters";
 import { carriedValue, str, type SearchParams } from "./searchParams";
 
 export type FilterTab = "needsReview" | "flagged" | "awaitingClaim" | "awaitingPayment" | "scheduled" | "all";
@@ -94,6 +97,12 @@ export function listingFiltersFor(sp: SearchParams, tab: FilterTab): AdminListin
   };
 }
 
+/** Names the list these URL params show: the same on each of its pages, different once the tab or a filter changes. The page buttons
+ * submit the filter form, which adds an empty param for every unused filter, so those count as absent. */
+export function listingViewKey(sp: SearchParams, tab: FilterTab): string {
+  return JSON.stringify([tab, ...Object.entries(listingFiltersFor(sp, tab)).filter(([, value]) => value !== undefined && value !== "")]);
+}
+
 /** Every other filter field survives a tab switch by carrying the full current query string forward. `tab` is overwritten, and
  * `page` is dropped because a page number from the old tab can easily be out of range for the new one. `unpaid` belongs to one
  * tab only, so it is dropped too, and the Awaiting payment tab always opens on (and counts) all of them. */
@@ -107,6 +116,55 @@ export function hrefForTab(sp: SearchParams, tab: FilterTab, unpaid?: UnpaidFilt
   params.set("tab", tab);
   if (unpaid) params.set("unpaid", unpaid);
   return `/?${params.toString()}`;
+}
+
+/** One chip per filter that is on, each linking to the same list without it. Created is one only when it differs from what the tab
+ * shows by itself. The tabs and the Awaiting payment split already show their own state. */
+export function listingFilterChips(
+  sp: SearchParams,
+  tab: FilterTab,
+  names: { cities: { id: string; name: string }[]; areas: { id: string; name: string }[] },
+): FilterChip[] {
+  const chips: FilterChip[] = [];
+  const add = (label: string, value: string | undefined, drop: string[]) => {
+    if (value) chips.push({ label, value, removeHref: filterHref("/", carriedParams(sp, drop)) });
+  };
+  const option = (key: string, options: { value: string; label: string }[]) => {
+    const raw = str(sp[key]);
+    return raw && (options.find((o) => o.value === raw)?.label ?? raw);
+  };
+  const name = (id: string | undefined, list: { id: string; name: string }[]) => id && (list.find((x) => x.id === id)?.name ?? id);
+  const range = (from: string | undefined, to: string | undefined) =>
+    from && to ? (from === to ? from : `${from} to ${to}`) : from ? `from ${from}` : to ? `to ${to}` : undefined;
+
+  add("User", str(sp.userId) && (str(sp.userLabel) || str(sp.userId)), ["userId", "userLabel"]);
+  const created = createdRangeFor(sp, tab);
+  const usual = createdRangeFor({}, tab);
+  if (created.createdFrom !== usual.createdFrom || created.createdTo !== usual.createdTo) {
+    add("Created", range(created.createdFrom, created.createdTo), ["createdFrom", "createdTo"]);
+  }
+  add("Modified", range(str(sp.updatedFrom), str(sp.updatedTo)), ["updatedFrom", "updatedTo"]);
+  const imports = bulkImportChoice(str(sp.bulkImport));
+  if (imports !== "exclude") add("Bulk imports", imports === "only" ? "only" : "shown", ["bulkImport"]);
+  add("Title", str(sp.search), ["search"]);
+  add("Listing status", option("status", STATUS_FILTER_OPTIONS), ["status"]);
+  const category = str(sp.category);
+  add("Category", category && (CATEGORY_LABELS[category as ListingCategory] ?? category), ["category"]);
+  const transaction = str(sp.transactionType);
+  add("Transaction", transaction && (TRANSACTION_TYPE_LABELS[transaction as TransactionType] ?? transaction), ["transactionType"]);
+  // An area belongs to its city.
+  add("City", name(str(sp.cityId), names.cities), ["cityId", "areaId"]);
+  add("Area", name(str(sp.areaId), names.areas), ["areaId"]);
+  add("Featured", option("boosted", FEATURED_FILTER_OPTIONS), ["boosted"]);
+  return chips;
+}
+
+/** The "Export CSV" link for the list in this URL: its tab, filters and order, every page. The route rebuilds the query with
+ * `listingFiltersFor`. */
+export function listingsExportHref(sp: SearchParams, tab: FilterTab): string {
+  const params = carriedParams(sp, ["limit", "cols", "payCols", "userLabel", SKIP_REMEMBER_PARAM, CLEAR_FILTERS_PARAM]);
+  params.set("tab", tab);
+  return `/listings/export?${params.toString()}`;
 }
 
 /** "6 h", "2 d 3 h": how long an ad has waited. */
