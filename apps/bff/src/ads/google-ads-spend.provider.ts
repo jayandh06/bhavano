@@ -39,7 +39,7 @@ interface ApiRow {
   campaign?: { id?: string; name?: string };
   adGroup?: { id?: string; name?: string };
   adGroupAd?: { ad?: { id?: string } };
-  metrics?: { costMicros?: string };
+  metrics?: { costMicros?: string; impressions?: string };
 }
 
 const FIELDS: Record<AdSpendLevel, { from: string; select: string }> = {
@@ -57,19 +57,22 @@ export function buildSpendQuery(level: AdSpendLevel, q: AdSpendQuery): string {
   for (const id of [q.campaignId, q.adGroupId]) if (id && !ID.test(id)) throw new Error('Invalid id');
   const { from, select } = FIELDS[level];
   return (
-    `SELECT ${select}, metrics.cost_micros FROM ${from} ` +
-    `WHERE segments.date BETWEEN '${q.fromDay}' AND '${q.toDay}' AND metrics.cost_micros > 0` +
+    `SELECT ${select}, metrics.cost_micros, metrics.impressions FROM ${from} ` +
+    `WHERE segments.date BETWEEN '${q.fromDay}' AND '${q.toDay}'` +
     (q.campaignId ? ` AND campaign.id = ${q.campaignId}` : '') +
     (q.adGroupId ? ` AND ad_group.id = ${q.adGroupId}` : '')
   );
 }
 
+/** Keeps what cost money or was shown in the range, so a new campaign is listed at 0 before its first click and paused ones stay out.
+ * Filtered here because GAQL has no OR, and a click can be charged the day after it was shown. */
 export function groupSpend(rows: ApiRow[], level: AdSpendLevel): AdSpendGroup[] {
   const groups = new Map<string, AdSpendGroup>();
   for (const row of rows) {
     const key = level === 'campaign' ? row.campaign?.id : level === 'adGroup' ? row.adGroup?.id : row.adGroupAd?.ad?.id;
     if (!key) continue;
     const spend = Number(row.metrics?.costMicros ?? 0) / 1e6;
+    if (!spend && !Number(row.metrics?.impressions ?? 0)) continue;
     const existing = groups.get(key);
     if (existing) {
       existing.spend += spend;

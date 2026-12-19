@@ -76,14 +76,15 @@ function visitFilters(q: CampaignAnalyticsQueryDto, from: Date, to: Date): Prism
   if (q.platform === 'web') conditions.push(Prisma.sql`v."deviceType" IS DISTINCT FROM 'mobile_app'`);
   if (q.deviceType && q.deviceType !== 'any') conditions.push(Prisma.sql`v."deviceType" = ${q.deviceType}`);
 
-  // Google Ads (a gclid, or medium cpc) and Meta ads (utm_medium=paid_social). fbclid alone is not paid: organic Facebook clicks carry it too.
-  const paidClick = Prisma.sql`(v."gclid" IS NOT NULL OR v."medium" IN ('cpc', 'paid_social'))`;
+  // Google Ads (a gclid, medium cpc, or a campaign id) and Meta ads (utm_medium=paid_social). Only ad links carry a campaign id, so a visit that
+  // lost its gclid on the way is still an ad visit. fbclid alone is not paid: organic Facebook clicks carry it too.
+  const paidClick = Prisma.sql`(v."gclid" IS NOT NULL OR v."campaignId" IS NOT NULL OR v."medium" IN ('cpc', 'paid_social'))`;
   if (q.paid === 'paid') conditions.push(paidClick);
   // COALESCE: a visit with no gclid and no medium (direct traffic) makes the test NULL, and NOT NULL is NULL, which dropped every direct visit from "Not from an ad".
   if (q.paid === 'organic') conditions.push(Prisma.sql`NOT COALESCE(${paidClick}, false)`);
   // One network at a time: Meta is paid_social, Google is everything else that counts as a paid click.
   if (q.paid === 'meta') conditions.push(Prisma.sql`v."medium" = 'paid_social'`);
-  if (q.paid === 'google') conditions.push(Prisma.sql`(v."gclid" IS NOT NULL OR v."medium" = 'cpc') AND v."medium" IS DISTINCT FROM 'paid_social'`);
+  if (q.paid === 'google') conditions.push(Prisma.sql`(v."gclid" IS NOT NULL OR v."campaignId" IS NOT NULL OR v."medium" = 'cpc') AND v."medium" IS DISTINCT FROM 'paid_social'`);
 
   if (q.campaignId) conditions.push(Prisma.sql`v."campaignId" = ${q.campaignId}`);
   if (q.adGroupId) conditions.push(Prisma.sql`v."adGroupId" = ${q.adGroupId}`);
@@ -136,12 +137,12 @@ function acquisitionKeyExpression(groupBy: CampaignAnalyticsGroupBy): Prisma.Sql
  * describe a visit and have no equivalent on an account, so they only narrow the visits column. */
 function acquisitionFilters(q: CampaignAnalyticsQueryDto): Prisma.Sql[] {
   const conditions: Prisma.Sql[] = [];
-  const paidClick = Prisma.sql`(u."acquisitionGclid" IS NOT NULL OR u."acquisitionMedium" IN ('cpc', 'paid_social'))`;
+  const paidClick = Prisma.sql`(u."acquisitionGclid" IS NOT NULL OR u."acquisitionCampaignId" IS NOT NULL OR u."acquisitionMedium" IN ('cpc', 'paid_social'))`;
   if (q.paid === 'paid') conditions.push(paidClick);
   if (q.paid === 'organic') conditions.push(Prisma.sql`NOT COALESCE(${paidClick}, false)`);
   if (q.paid === 'meta') conditions.push(Prisma.sql`u."acquisitionMedium" = 'paid_social'`);
   if (q.paid === 'google') {
-    conditions.push(Prisma.sql`((u."acquisitionGclid" IS NOT NULL OR u."acquisitionMedium" = 'cpc') AND u."acquisitionMedium" IS DISTINCT FROM 'paid_social')`);
+    conditions.push(Prisma.sql`((u."acquisitionGclid" IS NOT NULL OR u."acquisitionCampaignId" IS NOT NULL OR u."acquisitionMedium" = 'cpc') AND u."acquisitionMedium" IS DISTINCT FROM 'paid_social')`);
   }
   if (q.campaignId) conditions.push(Prisma.sql`u."acquisitionCampaignId" = ${q.campaignId}`);
   if (q.adGroupId) conditions.push(Prisma.sql`u."acquisitionAdGroupId" = ${q.adGroupId}`);
@@ -325,7 +326,7 @@ export function spendDays(from: Date, to: Date, now: Date): { fromDay: string; t
   return { fromDay, toDay, days: Math.max(1, Math.round((Date.parse(lastDay) - Date.parse(fromDay)) / DAY_MS) + 1) };
 }
 
-/** Puts Google's spend on the rows, and adds a row for anything that cost money but has no visit in view, so no spend is hidden. */
+/** Puts Google's spend on the rows, and adds a row for anything that cost money or was shown but has no visit in view, so no spend and no new campaign is hidden. */
 export function addSpend(rows: CampaignAnalyticsRowDto[], spend: AdSpend, groupBy: AdSpendLevel): CampaignAnalyticsRowDto[] {
   const left = new Map(spend.groups.map((g) => [g.key, g]));
   const out = rows.map((row) => {
