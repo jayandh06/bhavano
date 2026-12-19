@@ -4,6 +4,11 @@ Five India posts on themes the earlier batches did not cover, in `packages/types
 (appended to `POSTS`; slugs in `KNOWN_ROUTES` in `posts.test.ts` and in `apps/web/public/llms.txt`).
 Published 2026-12-17, Bhavano Editorial Team byline, no reviewer set.
 
+Deployed 2026-12-19: `web` only, `sha-3e41b51f`, India then the US, no migration. The same release carried the
+seven city area guides (#319) and the three land record guides (#321). All 15 pages answer 200 on www.bhavano.com.
+They are India-only: checked `/us/blog/gst-on-property-india`, which is 404. The chartered accountant review
+below had not been recorded as done when the posts went live.
+
 | Slug | Theme |
 |---|---|
 | `gst-on-property-india` | GST on under-construction, resale, land, rent, maintenance |
