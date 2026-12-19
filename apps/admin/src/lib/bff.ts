@@ -435,6 +435,16 @@ export function bulkPublishListings(accessToken: string, input: BulkPublishInput
   return authedBffFetch(accessToken, "/admin/listings/bulk-publish", { method: "POST", body: JSON.stringify(input) });
 }
 
+/** One bulk action on the selected ads, with a result per ad — see BFF AdminService.bulkMarkReviewed / bulkDeactivate and
+ * PendingCheckoutReminderJob.sendNow. */
+export function runListingBulkAction(
+  accessToken: string,
+  path: "bulk-review" | "bulk-deactivate" | "bulk-payment-reminder",
+  listingIds: string[],
+): Promise<SendPostedNotificationResponseDto> {
+  return authedBffFetch(accessToken, `/admin/listings/${path}`, { method: "POST", body: JSON.stringify({ listingIds }) });
+}
+
 /** Permanent hard-delete with full R2 + DB cleanup — see BFF ListingsService.deleteCompletely. */
 /** How many admin test-scenario ads ("[TEST]" title, admin owner) exist — see BFF AdminService.countTestAds. */
 export async function fetchTestAdCount(accessToken: string): Promise<number> {

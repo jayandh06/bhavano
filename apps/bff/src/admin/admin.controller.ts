@@ -91,8 +91,9 @@ import { GrantAgentProDto } from './dto/grant-agent-pro.dto';
 import { SetReraVerifiedDto } from './dto/set-rera-verified.dto';
 import { SetUserRoleDto } from './dto/set-user-role.dto';
 import { SendPostedNotificationDto } from './dto/notify-posted.dto';
-import { BulkPublishCheckRequestDto, BulkPublishRequestDto } from './dto/bulk-publish.dto';
+import { BulkListingIdsDto, BulkPublishRequestDto } from './dto/bulk-publish.dto';
 import type { BulkPublishCheckDto } from '@bhavano/types/bulkPublish';
+import { PendingCheckoutReminderJob } from '../seller-jobs/pending-checkout-reminder.job';
 import { ListPaymentsDto } from './dto/list-payments.dto';
 import { UpdateRateLimitsDto } from './dto/update-rate-limits.dto';
 import { UpdateContactRevealSettingsDto } from './dto/update-contact-reveal-settings.dto';
@@ -165,6 +166,7 @@ export class AdminController {
     private readonly referralsAdmin: ReferralsAdminService,
     private readonly payments: PaymentsService,
     private readonly impersonation: ImpersonationService,
+    private readonly pendingCheckoutReminder: PendingCheckoutReminderJob,
   ) {}
 
   @Get('listings')
@@ -246,7 +248,7 @@ export class AdminController {
 
   /** What publishing the selected unpaid ads would do, for the confirmation on admin Listings. Read-only. */
   @Post('listings/bulk-publish/check')
-  checkBulkPublish(@Body() dto: BulkPublishCheckRequestDto): Promise<BulkPublishCheckDto> {
+  checkBulkPublish(@Body() dto: BulkListingIdsDto): Promise<BulkPublishCheckDto> {
     return this.adminService.checkBulkPublish(dto.listingIds);
   }
 
@@ -254,6 +256,22 @@ export class AdminController {
   @Post('listings/bulk-publish')
   bulkPublish(@Body() dto: BulkPublishRequestDto, @CurrentUser() user: RequestUser): Promise<SendPostedNotificationResponseDto> {
     return this.adminService.bulkPublish(dto.listingIds, dto.includePreviewOnly, user.id);
+  }
+
+  @Post('listings/bulk-review')
+  bulkMarkReviewed(@Body() dto: BulkListingIdsDto): Promise<SendPostedNotificationResponseDto> {
+    return this.adminService.bulkMarkReviewed(dto.listingIds);
+  }
+
+  @Post('listings/bulk-deactivate')
+  bulkDeactivate(@Body() dto: BulkListingIdsDto, @CurrentUser() user: RequestUser): Promise<SendPostedNotificationResponseDto> {
+    return this.adminService.bulkDeactivate(dto.listingIds, user.id);
+  }
+
+  /** Sends each selected unpaid ad its next payment reminder now — see PendingCheckoutReminderJob.sendNow. */
+  @Post('listings/bulk-payment-reminder')
+  sendPaymentReminders(@Body() dto: BulkListingIdsDto): Promise<SendPostedNotificationResponseDto> {
+    return this.pendingCheckoutReminder.sendNow(dto.listingIds);
   }
 
   /** Support override: flip `pending_checkout` → `live` without a successful Razorpay payment

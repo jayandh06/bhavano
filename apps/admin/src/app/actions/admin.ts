@@ -46,6 +46,7 @@ import {
   fetchAreas,
   flagListing,
   bulkPublishListings,
+  runListingBulkAction,
   checkBulkPublish,
   forcePublishListing,
   grantBoost,
@@ -185,6 +186,38 @@ export async function bulkPublishAction(
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to publish these ads" };
   }
+}
+
+type BulkActionResult = SendPostedNotificationResponseDto | { success: false; error: string };
+
+async function bulkListingAction(
+  path: Parameters<typeof runListingBulkAction>[1],
+  listingIds: string[],
+  failure: string,
+): Promise<BulkActionResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const result = await runListingBulkAction(accessToken, path, listingIds);
+    revalidatePath("/");
+    for (const { listingId, success } of result.results) if (success) revalidatePath(`/listings/${listingId}`);
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : failure };
+  }
+}
+
+export async function bulkMarkReviewedAction(listingIds: string[]): Promise<BulkActionResult> {
+  return bulkListingAction("bulk-review", listingIds, "Failed to mark these ads reviewed");
+}
+
+/** Hides the selected ads from buyers. Each owner is told, and can undo it. */
+export async function bulkDeactivateAction(listingIds: string[]): Promise<BulkActionResult> {
+  return bulkListingAction("bulk-deactivate", listingIds, "Failed to deactivate these ads");
+}
+
+/** Sends each selected unpaid ad its next payment reminder now. */
+export async function sendPaymentRemindersAction(listingIds: string[]): Promise<BulkActionResult> {
+  return bulkListingAction("bulk-payment-reminder", listingIds, "Failed to send the reminders");
 }
 
 export async function setListingStatusAction(listingId: string, status: ListingStatus): Promise<ActionResult> {

@@ -1,11 +1,15 @@
 "use strict";
-/** Publishing several unpaid ads at once from admin Listings (docs/plans/admin-listings-bulk-publish.md). Shared so the
- * confirmation the admin reads and what the server then does follow the same rules. */
+/** Bulk actions on admin Listings (docs/plans/admin-listings-bulk-publish.md). Shared so the confirmation the admin reads and
+ * what the server then does follow the same rules. */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RECENT_CHECKOUT_MINUTES = exports.BULK_PUBLISH_FACEBOOK_LIMIT = exports.MAX_BULK_PUBLISH = void 0;
+exports.RECENT_CHECKOUT_MINUTES = exports.BULK_PUBLISH_FACEBOOK_LIMIT = exports.PAYMENT_REMINDER_GAP_HOURS = exports.PAYMENT_REMINDER_COUNT = exports.MAX_BULK_ADS = void 0;
 exports.summarizeBulkPublish = summarizeBulkPublish;
-/** Most ads one request may publish. */
-exports.MAX_BULK_PUBLISH = 50;
+/** Most ads one bulk request may act on. */
+exports.MAX_BULK_ADS = 50;
+/** An unpaid ad gets at most this many payment reminders, whether the hourly job or staff send them. */
+exports.PAYMENT_REMINDER_COUNT = 3;
+/** Staff cannot send a payment reminder this soon after the last one. */
+exports.PAYMENT_REMINDER_GAP_HOURS = 12;
 /** A batch that puts more than this many ads live skips the Facebook Page post for all of them, so the Page does not get a
  * burst of posts. */
 exports.BULK_PUBLISH_FACEBOOK_LIMIT = 5;

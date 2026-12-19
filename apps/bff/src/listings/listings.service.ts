@@ -1828,7 +1828,8 @@ export class ListingsService {
    * Called by ScheduledPublishJob every minute. Returns how many went live. */
   async publishDueScheduled(now: Date = new Date()): Promise<number> {
     const due = await this.prisma.listing.findMany({
-      where: { publishState: 'scheduled', publishAt: { lte: now } },
+      // An ad taken down while it waited stays held, and goes live on the next run if it is made active again.
+      where: { publishState: 'scheduled', publishAt: { lte: now }, status: 'active' },
       select: { id: true },
       orderBy: { publishAt: 'asc' },
       take: 100,

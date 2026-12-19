@@ -13,5 +13,7 @@ import { PendingCheckoutReminderJob } from './pending-checkout-reminder.job';
     DailyActivityDigestJob,
     PendingCheckoutReminderJob,
   ],
+  // Staff can send the next reminder by hand from admin Listings.
+  exports: [PendingCheckoutReminderJob],
 })
 export class SellerJobsModule {}

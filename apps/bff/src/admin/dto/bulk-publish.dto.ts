@@ -1,15 +1,16 @@
-import { MAX_BULK_PUBLISH } from '@bhavano/types/bulkPublish';
+import { MAX_BULK_ADS } from '@bhavano/types/bulkPublish';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsString } from 'class-validator';
 
-export class BulkPublishCheckRequestDto {
+/** The ads a bulk action on admin Listings applies to. */
+export class BulkListingIdsDto {
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(MAX_BULK_PUBLISH)
+  @ArrayMaxSize(MAX_BULK_ADS)
   @IsString({ each: true })
   listingIds!: string[];
 }
 
-export class BulkPublishRequestDto extends BulkPublishCheckRequestDto {
+export class BulkPublishRequestDto extends BulkListingIdsDto {
   @IsBoolean()
   includePreviewOnly!: boolean;
 }
