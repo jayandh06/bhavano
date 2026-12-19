@@ -1,7 +1,7 @@
 # Admin "View as user" (impersonation) on web and mobile
 
 Status: phase 1 (BFF + web + admin) deployed to India and the US on 2026-12-08 (`sha-a7d606c7`, migration `20261208120000_impersonation_sessions` applied on both databases). Not yet tried end to end in production.
-Phase 2 (mobile app) not started. See "As built (phase 1)" at the end for where it differs.
+Phase 2 (mobile app) built 2026-12-19, not deployed or released. See the two "As built" sections at the end for where each differs from the design.
 
 ## Why
 
@@ -281,7 +281,7 @@ Where the build differs from the design above, or fills it in:
     reaches a server log or a Referer.
   - The public site address is `PUBLIC_SITE_URL` (new, optional; default `https://www.bhavano.com`),
     under the market's base path.
-  - Only the website option exists. The app/QR option is phase 2.
+  - The app/QR option came in phase 2 (below).
 - **Web**
   - `/impersonate` is a noindex page with a client leaf (`ImpersonateHandoff`). The leaf reads the
     fragment, strips it from history, and calls `startViewingAsAction`. That action signs in through
@@ -312,4 +312,42 @@ Not verified / not done:
 - Not tried end to end in production after the 2026-12-08 deploy.
 - The read-only refusal has not been checked against every web form's error display.
 - WebSocket hardening (see above).
-- Phase 2 (mobile).
+
+## As built (phase 2, the mobile app, 2026-12-19)
+
+- **Link**: the QR code holds `https://www.bhavano.com/impersonate#app=1&market=in|us&code=…`, not `bhavano://`, which many Android
+  cameras will not open.
+  - Never under `/us`: iPhones are told not to hand the app `/us` links (`apple-app-site-association`). `market` says whose server it is.
+  - If the phone opens it in the browser, `/impersonate` sees `app=1`, leaves the code unused and offers "Open in the app"
+    (`bhavano://impersonate?market=…&code=…`).
+  - A website handoff link opened on a phone with the app lands on the same confirm screen.
+  - The app reads it in `src/lib/viewAsLink.ts`, before the "this link is for the other country" check.
+- **Confirm** (`app/impersonate.tsx`): does not name the user, since the app only learns who it is from the exchange.
+- **No stash**: instead of moving the phone's own token aside, the viewing token is stored under its own name (`bhavano.viewingAs`,
+  SecureStore) and takes priority while it is there. The phone's own session is never touched, so a crash cannot lose it.
+  (`src/lib/viewingAs.ts`, `viewingAsState.ts`, used by `HomeSheetsProvider`.)
+- **Start and end redraw the whole app** through `MarketRoot`, with a blank frame and an empty query cache, as a country switch does.
+  Without the blank frame the old screen came back for a moment and could open the login sheet.
+- **Country**: the code is exchanged on the other country's server first, then the app switches, and switches back on End. The viewed
+  country's own account is never shown in between. Changing country by hand ends the viewing.
+- **Ends** by End, Logout, the hour, or a 401 (ended from admin). The last two show "Viewing ended". After a restart a session still
+  running carries on.
+- **Off while viewing**: push registration, notification taps, session renewal, Firebase collection, page views and the visit link, the
+  install referrer, moving this phone's saved homes onto the account, Apple purchases, and the two prompts that could block the screen
+  (missing name, missing phone).
+- **Read-only**: the server refuses changes as in phase 1. The app itself also refuses changes it would send without a token
+  (a login code, a support message), which the server cannot recognise.
+- **Socket**: the app closes it when a viewing starts or ends, so the phase 1 WebSocket gap does not apply here.
+- **Admin**: "Show app code" with a two-minute countdown, "New app code", and a direct link for someone already on the phone.
+
+Shipping: JavaScript only, no new native module, so it can go over the air to the version in `app.config.js` or with the next store
+version. Deploy web and admin as well; the BFF is unchanged. Older apps open the link on their "not found" screen.
+
+Checked in a browser build of the app against a stand-in server: start, End, expiry, a dead code, a refused favourite, and a US user viewed
+from India and back. The admin panel and the website fallback were checked the same way.
+
+Not verified:
+
+- A real phone: scanning the code, the link opening the app on Android and iPhone, SecureStore, and Firebase collection going off and on.
+- The real BFF together with the app.
+- Draft ads: the post screen while viewing shows this phone's own saved draft, not the user's.

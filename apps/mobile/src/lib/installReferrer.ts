@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Application from "expo-application";
 import { recordAppPageView } from "./analyticsSession";
 import { INSTALL_ATTRIBUTION_KEY } from "./installAttributionStore";
+import { isViewingAs } from "./viewingAsState";
 
 /** Where this install came from, per the Play Install Referrer — the `referrer=` the website's
  * Play links and QR codes carry (`utm_source=bhavano_web&utm_medium=qr&utm_campaign=footer`, see
@@ -57,7 +58,8 @@ export function appInstallTrailPath(attribution: InstallAttribution): string {
  * attribution (`installAcquisitionFields`), and logs `/app-install?…` in this launch's Page-visits
  * trail if the app was installed in the last day. A failed read is retried on the next launch. */
 export async function recordInstallReferrerOnce(): Promise<void> {
-  if (Platform.OS !== "android") return;
+  // While viewing as a user it waits for the next launch: its trail entry would be dropped.
+  if (Platform.OS !== "android" || isViewingAs()) return;
   try {
     if ((await AsyncStorage.getItem(STORAGE_KEY)) !== null) return;
     const [raw, installedAt] = await Promise.all([

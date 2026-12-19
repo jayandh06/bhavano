@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ImpersonationSessionDto } from "@bhavano/types";
-import { endViewAsUserAction, startViewAsUserAction } from "@/app/actions/users";
+import { endViewAsUserAction, startViewAsUserAction, startViewAsUserInAppAction } from "@/app/actions/users";
 import { formatDateTime } from "@/lib/formatDateTime";
 
 /**
- * "View as user": opens the public website signed in as this user, read-only, for up to an hour,
- * and lists every time staff did so. The app version comes later. See
+ * "View as user": opens the public website, or the mobile app through a QR code, signed in as this
+ * user, read-only, for up to an hour, and lists every time staff did so. See
  * docs/plans/admin-view-as-user.md.
  */
 export function ViewAsUserPanel({
@@ -26,7 +26,26 @@ export function ViewAsUserPanel({
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [appCode, setAppCode] = useState<{ url: string; qr: string; expiresAt: string } | null>(null);
   const reasonOk = reason.trim().length >= 5;
+
+  async function onAppCode() {
+    if (!reasonOk) return;
+    setPending(true);
+    setError(null);
+    const result = await startViewAsUserInAppAction(userId, reason.trim());
+    setPending(false);
+    if (result.success) setAppCode(result);
+    else setError(result.error);
+    router.refresh();
+  }
+
+  function close() {
+    setOpen(false);
+    setReason("");
+    setAppCode(null);
+    router.refresh();
+  }
 
   async function onOpen() {
     if (!reasonOk) return;
@@ -65,13 +84,13 @@ export function ViewAsUserPanel({
         <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>View as user</h2>
         {canView && !open && (
           <button onClick={() => setOpen(true)} style={primaryButtonStyle}>
-            Open website as this user
+            Open as this user
           </button>
         )}
       </div>
       <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>
         {canView
-          ? "See the site exactly as they do, messages included. Read-only: nothing can be sent, paid, posted or changed. Ends after 60 minutes. Every viewing is recorded below."
+          ? "See the website or app exactly as they do, messages included. Read-only: nothing can be sent, paid, posted or changed. Ends after 60 minutes. Every viewing is recorded below."
           : "Staff accounts cannot be viewed as a user."}
       </p>
 
@@ -83,20 +102,26 @@ export function ViewAsUserPanel({
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
+            disabled={!!appCode}
             placeholder="e.g. WhatsApp complaint: ad not showing in search"
             maxLength={500}
             style={inputStyle}
             autoFocus
           />
           <p style={{ fontSize: 12, color: "var(--muted)", margin: "6px 0 10px" }}>
-            Opens in a new tab and replaces any login you have on the public site in this browser. A private window keeps your own login.
+            The website opens in a new tab and replaces any login you have on the public site in this browser. A private window keeps your own login.
+            The app shows a code to scan with a phone that has the Bhavano app; your login there is kept.
           </p>
-          <div style={{ display: "flex", gap: 8 }}>
+          {appCode && <AppCode key={appCode.url} {...appCode} />}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button onClick={onOpen} disabled={pending || !reasonOk} style={{ ...primaryButtonStyle, opacity: pending || !reasonOk ? 0.5 : 1 }}>
               {pending ? "Opening…" : "Open website"}
             </button>
-            <button onClick={() => setOpen(false)} disabled={pending} style={outlineButtonStyle}>
-              Cancel
+            <button onClick={onAppCode} disabled={pending || !reasonOk} style={{ ...outlineButtonStyle, opacity: pending || !reasonOk ? 0.5 : 1 }}>
+              {appCode ? "New app code" : "Show app code"}
+            </button>
+            <button onClick={close} disabled={pending} style={outlineButtonStyle}>
+              {appCode ? "Done" : "Cancel"}
             </button>
           </div>
         </div>
@@ -124,6 +149,36 @@ export function ViewAsUserPanel({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The QR code for the app, until its two minutes are up. */
+function AppCode({ url, qr, expiresAt }: { url: string; qr: string; expiresAt: string }) {
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setSecondsLeft(Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [expiresAt]);
+
+  if (secondsLeft === 0) {
+    return <p style={{ fontSize: 13, color: "var(--muted)", margin: "0 0 12px" }}>This code has expired. Make a new one.</p>;
+  }
+  return (
+    <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a data: image made for this one code */}
+      <img src={qr} alt="QR code that opens the Bhavano app as this user" width={220} height={220} style={{ borderRadius: 8 }} />
+      <div style={{ fontSize: 13, maxWidth: 320 }}>
+        <p style={{ margin: "0 0 8px" }}>Scan with the phone&apos;s camera, open the link in the Bhavano app, and confirm there.</p>
+        <p style={{ margin: "0 0 8px", color: "var(--muted)" }}>
+          Works once{secondsLeft !== null && `, for another ${secondsLeft} seconds`}. Needs an up-to-date app.
+        </p>
+        <a href={url} style={{ color: "var(--green)", fontWeight: 700 }}>
+          Already on the phone? Open it here
+        </a>
+      </div>
     </div>
   );
 }

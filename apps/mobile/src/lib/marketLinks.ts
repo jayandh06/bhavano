@@ -2,6 +2,7 @@ import { marketFromPath, stripMarketPrefix, type MarketId } from "@bhavano/types
 import { bhavanoSitePath } from "@bhavano/types/messageFormat";
 import { siteUrl } from "./marketEndpoints";
 import { listingIdFromPath } from "./referralLink";
+import { parseViewAsLink, viewAsRoute } from "./viewAsLink";
 
 export interface MarketLink {
   /** Whose server has what the link points to. */
@@ -81,6 +82,9 @@ export function switchMarketRoute(raw: string): string {
 
 /** What Expo Router should open for a link the system hands the app (app/+native-intent.tsx). */
 export function routeSystemPath(raw: string, current: MarketId): string {
+  // Asks first and changes country itself, so never the switch screen.
+  const viewAs = parseViewAsLink(raw);
+  if (viewAs) return viewAsRoute(viewAs);
   const link = parseMarketLink(raw);
   if (!link) return raw;
   if (link.market !== current) return switchMarketRoute(raw);

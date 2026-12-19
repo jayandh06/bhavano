@@ -5,6 +5,7 @@ import { isSessionLive, parseStoredSession, type StoredSession } from "./analyti
 import { readInstallWebSessionId } from "./installAttributionStore";
 import { apiUrl } from "./marketEndpoints";
 import { beforeMarketLeave, marketKey, onMarketChange } from "./marketState";
+import { isViewingAs } from "./viewingAsState";
 
 /**
  * In-app Page visits / PageView trail — mirrors web's `bhavano_sid` + SoftNavPageViews, but
@@ -120,6 +121,8 @@ export function getAnalyticsSessionId(): string {
  * whenever a session is present (restored from storage or just created). Once per process per
  * token; a failure retries on the next call. */
 export async function linkAnalyticsSessionToUser(accessToken: string): Promise<void> {
+  // Staff looking through this account are not its owner visiting.
+  if (isViewingAs()) return;
   await hydrateAnalyticsSession();
   // Before the guard: this can start a new session after an idle gap, which clears the earlier link.
   const id = getAnalyticsSessionId();
@@ -189,7 +192,7 @@ async function ensureVisit(landingPath: string): Promise<string> {
  * `/post/success`).
  * Fire-and-forget from callers; swallows errors so analytics never blocks UI. */
 export async function recordAppPageView(path: string): Promise<void> {
-  if (!path.startsWith("/")) return;
+  if (!path.startsWith("/") || isViewingAs()) return;
   try {
     await hydrateAnalyticsSession();
     const id = await ensureVisit(path);
