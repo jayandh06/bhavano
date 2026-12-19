@@ -179,6 +179,12 @@ portfolio) would give a separate off switch and budget control. Decide after T3A
 - **Change** ([`ads_stop_delhi_ncr.py`](../../ads_stop_delhi_ncr.py)): the seven NCR locations removed from the four Metro owner campaigns;
   budgets cut so the money is saved, Metro-Rent Out ₹1,200 to ₹880 and Metro-Sell ₹1,100 to ₹550 a day. `--restore` undoes both, from a
   backup kept on the owner's PC. Metro-Seeker Intent still covers New Delhi, and NCR stays a served city on the site.
+- **Budgets put back the same day, at the owner's request** (₹1,200 and ₹1,100; NCR stays off). The cut was sized on the 14-day average, but on
+  15 to 18 Dec the two campaigns spent ₹1,637 and ₹1,146 a day, about ₹1,200 and ₹860 without NCR, so it would have held back the paying
+  cities. `--restore` in the script would bring NCR back as well: do not use it for budgets alone.
+- **Next checks** (value per ₹1 in these two campaigns, 5 to 18 Dec: Pune 1.39, Bengaluru 0.95, Hyderabad 0.83, Mumbai 0.57, Chennai 0.31; about
+  0.84 together without NCR). 2026-12-26: under 0.70 together, go back to ₹880 and ₹550. 2027-01-02: Chennai under 0.40, stop its owner
+  ads. Later: if Bengaluru and Pune stay above 1.00, give them their own campaign, perhaps with Kolkata (1.16). No higher bids or budgets until sales cover ad cost.
 - **Not replaced by another city:** T3A (₹600/day) is about what NCR cost, the metros are limited by rank and not budget, and the large
   cities left (Surat, Indore, Bhopal, Kochi, Patna) did poorly in September. They wait for T3A's day-28 gate.
 - **Bring it back** when NCR ads get enquiries at a rate closer to the other metros.
