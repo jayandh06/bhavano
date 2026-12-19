@@ -145,6 +145,9 @@ Asked 2026-12-19: show the total spent in the filtered days, and the spend by ca
 - **Deployed** 2026-12-19 to India and the US: `bff` and `admin`, `sha-504c03c8`, no migration (PR #336). Health checks pass. Checked on both live
   admin sites with real visits, 12 to 18 Dec: India ₹24,712 and ₹110 per ad posted, US $18.
 
+- **New campaigns at 0 and no ad visits under organic: deployed** 2026-12-19 to India and the US, `bff` only, `sha-25ac5447`, no migration (PR #340). Checked on live
+  admin: both T3A campaigns are listed at ₹0 today, and "Not from an ad" has no campaign rows for 12 to 19 Dec (JS-confirmed visits).
+
 ### Known problem: our own uptime checks are counted as human visits (found and fixed 2026-12-19)
 The India page took over 45 seconds for 7 days. The visits query alone takes 74 seconds, so this is not the Google request (which runs beside it, 8 seconds
 at most). `Visit` gets about 46,000 rows a day marked human and only about 550 of those are confirmed by a browser. Nearly all the rest land on `/`
