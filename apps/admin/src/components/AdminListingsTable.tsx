@@ -17,16 +17,20 @@ import type {
   SendPostedNotificationResponseDto,
   TransactionType,
 } from "@bhavano/types";
-import { MAX_BULK_PUBLISH, type BulkPublishCheckItemDto } from "@bhavano/types/bulkPublish";
+import { MAX_BULK_ADS, type BulkPublishCheckItemDto } from "@bhavano/types/bulkPublish";
 import { listingPriceText } from "@bhavano/types/priceWords";
 import {
+  bulkDeactivateAction,
+  bulkMarkReviewedAction,
   bulkPublishAction,
   checkBulkPublishAction,
   fetchListingDetailAction,
   sendBoostMessageAction,
   sendBoostPromotionAction,
+  sendPaymentRemindersAction,
   sendPostedNotificationAction,
 } from "@/app/actions/admin";
+import { BulkConfirmPanel } from "@/components/BulkConfirmPanel";
 import { BulkPublishPanel } from "@/components/BulkPublishPanel";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { ListingRowDetail } from "@/components/ListingRowDetail";
@@ -37,6 +41,7 @@ import { CLEAR_FILTERS_PARAM, SKIP_REMEMBER_PARAM } from "@/lib/rememberedFilter
 import { SortableHeader } from "@/components/SortableHeader";
 import { formatMoney } from "@bhavano/types/market";
 import { currentAdminMarket } from "@/lib/market";
+import { adsFor, type ListingBulkAction } from "@/lib/listingBulkActions";
 import { columnsParamFor, defaultSortFor, waitingText, type FilterTab } from "@/lib/listingTabs";
 
 /** The dashboard's listing moderation queue as an actual table — was previously a card list
@@ -152,6 +157,8 @@ export function AdminListingsTable({
   // What the server says publishing the selection would do; open while the admin is confirming. Any change to the selection
   // closes it, so what is confirmed is always what was checked.
   const [publishCheck, setPublishCheck] = useState<BulkPublishCheckItemDto[] | null>(null);
+  // The same for the two other actions that ask first. Only one confirmation is open at a time.
+  const [confirming, setConfirming] = useState<"remind" | "deactivate" | null>(null);
   // Expand-on-demand, cached, multiple rows can stay open at once — same shape as
   // ConversationsTable/PageVisitsTable, fetching the full ListingDetailDto only once per listing.
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -171,14 +178,10 @@ export function AdminListingsTable({
     setDetails((prev) => ({ ...prev, [id]: result.success ? result.listing : "error" }));
   }
 
-  // Every row is selectable. Selection used to be limited to listings still missing the "your ad
-  // is live" acknowledgement, which was right while that was the only bulk action — it is no
-  // longer, and a Boost promotion is worth sending to exactly the ads that *did* get theirs. Each
-  // action's own rules stay on the server, where they belong: the posted resend still refuses an
-  // already-sent listing and the promotion still refuses one promoted recently, and both report
-  // per-listing in the summary below.
+  // Every row is selectable. The bar offers only the actions that fit some of the selected ads (lib/listingBulkActions.ts), and
+  // the server applies its own rules to each ad and reports per listing in the summary below.
   const allSelected = items.length > 0 && items.every((item) => selected.has(item.id));
-  const pendingPostedCount = items.filter((item) => item.postedNotificationSent === false).length;
+  const pendingPostedCount = adsFor("posted", items).length;
 
   const cityId = str(sp.cityId);
 
@@ -512,13 +515,18 @@ export function AdminListingsTable({
     (c) => c.filter && !visibleKeys.has(c.key) && str(sp[filterNameFor(c)]),
   );
 
-  function toggleAll() {
+  function closeConfirmations() {
     setPublishCheck(null);
+    setConfirming(null);
+  }
+
+  function toggleAll() {
+    closeConfirmations();
     setSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)));
   }
 
   function toggleOne(id: string) {
-    setPublishCheck(null);
+    closeConfirmations();
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -529,11 +537,19 @@ export function AdminListingsTable({
 
   const selectedItems = items.filter((item) => selected.has(item.id));
   const notLive = selectedItems.filter((item) => item.publishState !== "live");
-  const unpublishedCount = notLive.filter(
-    (item) => item.publishState !== "awaiting_claim" && item.moderationState !== "flagged",
-  ).length;
+  const fits: Record<ListingBulkAction, AdminListingRowDto[]> = {
+    review: adsFor("review", selectedItems),
+    publish: adsFor("publish", selectedItems),
+    remind: adsFor("remind", selectedItems),
+    posted: adsFor("posted", selectedItems),
+    promo: adsFor("promo", selectedItems),
+    deactivate: adsFor("deactivate", selectedItems),
+  };
+  const nothingFits = Object.values(fits).every((ads) => ads.length === 0);
+  const tooMany = (count: number) => (count > MAX_BULK_ADS ? `Select ${MAX_BULK_ADS} of these ads or fewer` : undefined);
 
   async function onCheckPublish() {
+    closeConfirmations();
     setPending(true);
     setSummary(null);
     const result = await checkBulkPublishAction(notLive.map((item) => item.id));
@@ -562,29 +578,29 @@ export function AdminListingsTable({
     router.refresh();
   }
 
-  /** Both message actions report the same shape, so they share one handler — only which server
-   * action runs differs. */
-  async function onSend(send: (listingIds: string[]) => Promise<SendPostedNotificationResponseDto | { success: false; error: string }>) {
-    const listingIds = Array.from(selected);
-    if (listingIds.length === 0) return;
+  /** Every other action takes the ads it fits and reports a result per ad, so they share one handler. `done` is what happened to
+   * the ads that went through: "3 reminded". */
+  async function runBulk(
+    ads: AdminListingRowDto[],
+    done: string,
+    run: (listingIds: string[]) => Promise<SendPostedNotificationResponseDto | { success: false; error: string }>,
+  ) {
+    if (ads.length === 0) return;
     setPending(true);
     setSummary(null);
-
-    const result = await send(listingIds);
+    const result = await run(ads.map((ad) => ad.id));
     setPending(false);
-
-    if ("success" in result && result.success === false) {
+    closeConfirmations();
+    if ("success" in result) {
       setSummary(`Failed: ${result.error}`);
+      router.refresh();
       return;
     }
-    const ok = result as SendPostedNotificationResponseDto;
-    const byId = new Map(items.map((item) => [item.id, item]));
-    const failedDetail = ok.results
-      .filter((r) => !r.success)
-      .map((r) => `${byId.get(r.listingId)?.title ?? r.listingId}: ${r.error}`)
-      .join(", ");
-    setSummary(ok.failed > 0 ? `${ok.sent} sent, ${ok.failed} failed — ${failedDetail}` : `${ok.sent} sent`);
-    setSelected(new Set());
+    const titles = new Map(ads.map((ad) => [ad.id, ad.title]));
+    const skipped = result.results.filter((r) => !r.success);
+    const detail = skipped.map((r) => `${titles.get(r.listingId) ?? r.listingId}: ${r.error}`).join("; ");
+    setSummary(`${result.sent} ${done}${skipped.length > 0 ? `, ${skipped.length} skipped. ${detail}` : ""}`);
+    setSelected(new Set(skipped.map((r) => r.listingId)));
     router.refresh();
   }
 
@@ -605,53 +621,100 @@ export function AdminListingsTable({
           }}
         >
           <span style={{ fontSize: 13, fontWeight: 700 }}>{selected.size} selected</span>
-          {unpublishedCount > 0 && (
+          {fits.review.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void runBulk(fits.review, "marked reviewed", bulkMarkReviewedAction)}
+              disabled={pending || fits.review.length > MAX_BULK_ADS}
+              style={actionButtonStyle}
+              title={tooMany(fits.review.length)}
+            >
+              Mark reviewed ({fits.review.length})
+            </button>
+          )}
+          {fits.publish.length > 0 && (
             <button
               type="button"
               onClick={() => void onCheckPublish()}
-              disabled={pending || publishCheck !== null || notLive.length > MAX_BULK_PUBLISH}
+              disabled={pending || publishCheck !== null || notLive.length > MAX_BULK_ADS}
               style={actionButtonStyle}
-              title={notLive.length > MAX_BULK_PUBLISH ? `Select ${MAX_BULK_PUBLISH} unpublished ads or fewer` : undefined}
+              title={tooMany(notLive.length)}
             >
-              Publish without payment ({unpublishedCount})
+              Publish without payment ({fits.publish.length})
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => void onSend(sendPostedNotificationAction)}
-            disabled={pending}
-            style={actionButtonStyle}
-          >
-            {pending ? "Sending…" : "Send posted notification"}
-          </button>
-          {/* Boost/Instant Alerts promotion to the owners of the selected live ads. Secondary
-            * styling because it is the marketing one of the two: reaching for it should be a
-            * decision, not the thing your cursor lands on. type="button" so these don't submit
-            * the surrounding filter form. */}
-          <button
-            type="button"
-            onClick={() => void onSend(sendBoostPromotionAction)}
-            disabled={pending}
-            style={secondaryActionButtonStyle}
-            title="Emails (or WhatsApps) the owner a Feature / Instant Alerts offer linking straight to checkout for that ad"
-          >
-            {pending ? "Sending…" : "Send Feature promo"}
-          </button>
-          {/* The same offer as an in-app message from "Bhavano Admin" in the owner's inbox (plus a
-            * push if they have the app). Free, and it has its own cooldown, so it can follow an
-            * email/WhatsApp promo. The "Boost promo" column counts these as "in-app". */}
-          <button
-            type="button"
-            onClick={() => void onSend(sendBoostMessageAction)}
-            disabled={pending}
-            style={secondaryActionButtonStyle}
-            title="Sends the owner an in-app Feature / Instant Alerts message from Bhavano Admin (push notification if they have the app). Free — the admin's own name is never shown."
-          >
-            {pending ? "Sending…" : "Send Feature message (in-app)"}
-          </button>
+          {fits.remind.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                closeConfirmations();
+                setConfirming("remind");
+              }}
+              disabled={pending || confirming === "remind" || fits.remind.length > MAX_BULK_ADS}
+              style={actionButtonStyle}
+              title={tooMany(fits.remind.length)}
+            >
+              Send payment reminder ({fits.remind.length})
+            </button>
+          )}
+          {fits.posted.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void runBulk(fits.posted, "sent", sendPostedNotificationAction)}
+              disabled={pending}
+              style={actionButtonStyle}
+            >
+              Send posted notification ({fits.posted.length})
+            </button>
+          )}
+          {fits.promo.length > 0 && (
+            <>
+              {/* Boost/Instant Alerts promotion to the owners of the selected live ads. Secondary
+                * styling because it is marketing: reaching for it should be a decision, not the
+                * thing your cursor lands on. type="button" so these don't submit the surrounding
+                * filter form. */}
+              <button
+                type="button"
+                onClick={() => void runBulk(fits.promo, "sent", sendBoostPromotionAction)}
+                disabled={pending}
+                style={secondaryActionButtonStyle}
+                title="Emails (or WhatsApps) the owner a Feature / Instant Alerts offer linking straight to checkout for that ad"
+              >
+                Send Feature promo ({fits.promo.length})
+              </button>
+              {/* The same offer as an in-app message from "Bhavano Admin" in the owner's inbox (plus a
+                * push if they have the app). Free, and it has its own cooldown, so it can follow an
+                * email/WhatsApp promo. The "Boost promo" column counts these as "in-app". */}
+              <button
+                type="button"
+                onClick={() => void runBulk(fits.promo, "sent", sendBoostMessageAction)}
+                disabled={pending}
+                style={secondaryActionButtonStyle}
+                title="Sends the owner an in-app Feature / Instant Alerts message from Bhavano Admin (push notification if they have the app). Free — the admin's own name is never shown."
+              >
+                Send Feature message (in-app) ({fits.promo.length})
+              </button>
+            </>
+          )}
+          {fits.deactivate.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                closeConfirmations();
+                setConfirming("deactivate");
+              }}
+              disabled={pending || confirming === "deactivate" || fits.deactivate.length > MAX_BULK_ADS}
+              style={{ ...secondaryActionButtonStyle, color: "var(--danger)" }}
+              title={tooMany(fits.deactivate.length)}
+            >
+              Deactivate ({fits.deactivate.length})
+            </button>
+          )}
+          {nothingFits && <span style={{ fontSize: 12.5, color: "var(--muted)" }}>No bulk action fits these ads</span>}
+          {pending && <span style={{ fontSize: 12.5, color: "var(--muted)" }}>Working…</span>}
           {pendingPostedCount > 0 && (
             <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-              {pendingPostedCount} on this page never got the posted notification
+              {pendingPostedCount} live on this page never got the posted notification
             </span>
           )}
         </div>
@@ -664,6 +727,21 @@ export function AdminListingsTable({
           pending={pending}
           onConfirm={(includePreviewOnly) => void onPublish(includePreviewOnly)}
           onCancel={() => setPublishCheck(null)}
+        />
+      )}
+
+      {confirming && fits[confirming].length > 0 && (
+        <BulkConfirmPanel
+          action={confirming}
+          ads={fits[confirming]}
+          leftOut={selectedItems.length - fits[confirming].length}
+          pending={pending}
+          onConfirm={() =>
+            void (confirming === "remind"
+              ? runBulk(fits.remind, "reminded", sendPaymentRemindersAction)
+              : runBulk(fits.deactivate, "deactivated", bulkDeactivateAction))
+          }
+          onCancel={closeConfirmations}
         />
       )}
 

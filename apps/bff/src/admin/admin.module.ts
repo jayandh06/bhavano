@@ -17,6 +17,7 @@ import { PlansModule } from '../plans/plans.module';
 import { PushModule } from '../push/push.module';
 import { ReferralsModule } from '../referrals/referrals.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { SellerJobsModule } from '../seller-jobs/seller-jobs.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { PaymentsModule } from '../payments/payments.module';
     PushModule,
     ReferralsModule,
     PaymentsModule,
+    SellerJobsModule,
   ],
   controllers: [AdminController],
   providers: [AdminService, BoostNudgeJob, BoostFollowupJob, FeaturedExpiryReminderJob, PostFeedbackRequestJob],

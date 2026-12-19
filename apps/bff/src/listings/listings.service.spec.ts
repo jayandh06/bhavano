@@ -3330,7 +3330,7 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
       const published = await service.publishDueScheduled(now);
 
       expect(findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { publishState: 'scheduled', publishAt: { lte: now } } }),
+        expect.objectContaining({ where: { publishState: 'scheduled', publishAt: { lte: now }, status: 'active' } }),
       );
       expect(publish).toHaveBeenCalledTimes(2);
       expect(published).toBe(2);

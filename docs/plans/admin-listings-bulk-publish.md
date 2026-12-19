@@ -1,6 +1,6 @@
 # Admin Listings: publish several unpaid ads at once, and make the page easier to work from
 
-**Status: Phase 1 deployed 2026-12-12 to India, then the US (`bff` and `admin`, `sha-051dffdf`, PR 296, no migration). Phase 2 deployed the same day to both (`bff` and `admin`, `sha-5dd1626a`, PR 297, no migration). Phases 3 and 4 not started.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
+**Status: Phase 1 deployed 2026-12-12 to India, then the US (`bff` and `admin`, `sha-051dffdf`, PR 296, no migration). Phase 2 deployed the same day to both (`bff` and `admin`, `sha-5dd1626a`, PR 297, no migration). Phase 3 built 2026-12-19, not deployed yet. Phase 4 not started.** Asked for: "Listing page need to be enhanced to allow taking to live multiple
 listings pending payment and other features". Read as the **admin** Listings page (`/`, "Listing moderation"), where staff
 already put unpaid ads live, not the seller's My listings. Admin is `noindex`, so there is no SEO impact.
 
@@ -93,6 +93,24 @@ Same bar, same per-ad results. The bar shows only actions that fit the selected 
 1. **Mark reviewed**: the most common action on Needs review, today one ad at a time.
 2. **Send payment reminder**: the existing reminder, sent now. It keeps the existing rule that each stage goes once.
 3. **Deactivate**: for batches of junk. Reversible, unlike delete. **No bulk delete**: it can't be undone.
+
+**As built (2026-12-19):**
+- `POST /admin/listings/bulk-review`, `bulk-deactivate` and `bulk-payment-reminder`, each `{ listingIds }`, 1 to 50 ads, with a
+  result per ad. What the bar offers is decided by `apps/admin/src/lib/listingBulkActions.ts`; the server checks every ad again.
+- Every button shows how many of the selected ads it fits, and sends only those. This covers the older buttons too: the posted
+  notification is now offered only for ads that are live. Before, staff could send "your ad is live" for an unpaid one.
+- **Mark reviewed** runs at once (nothing is sent). **Reminder** and **Deactivate** ask first.
+- **Payment reminder** sends the next of the three stages, for an ad of any age, through the same code as the hourly job
+  (`PendingCheckoutReminderJob.sendNow`). Both re-check the log just before sending, so they can't send one stage twice. The
+  hourly follow-ups then count from the reminder staff sent.
+- New limits, not in the original plan: only 09:00 to 21:00 market time, as the job; not within 12 hours of the last reminder; not
+  within 30 minutes of the seller opening payment. The job's "has posted another ad since" rule applies too.
+- **Deactivate** acts on active ads only, so it never overwrites sold or rented. The ad leaves search, but its own page stays up
+  marked Deactivated, and the owner can make it active again. The confirmation says so, points to Flag for keeping an ad down,
+  and names any ad that is Featured now.
+- Fixed on the way: the job that publishes "Going live" ads ignored the ad's status, so one deactivated while it waited was still
+  announced to its owner and to buyers with matching alerts. It now stays held until it is active again.
+- A status change whose note to the owner fails is no longer reported as failed, for one ad or many.
 
 ## Phase 4: comfort (about half a day)
 

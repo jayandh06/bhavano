@@ -1,8 +1,14 @@
-/** Publishing several unpaid ads at once from admin Listings (docs/plans/admin-listings-bulk-publish.md). Shared so the
- * confirmation the admin reads and what the server then does follow the same rules. */
+/** Bulk actions on admin Listings (docs/plans/admin-listings-bulk-publish.md). Shared so the confirmation the admin reads and
+ * what the server then does follow the same rules. */
 
-/** Most ads one request may publish. */
-export const MAX_BULK_PUBLISH = 50;
+/** Most ads one bulk request may act on. */
+export const MAX_BULK_ADS = 50;
+
+/** An unpaid ad gets at most this many payment reminders, whether the hourly job or staff send them. */
+export const PAYMENT_REMINDER_COUNT = 3;
+
+/** Staff cannot send a payment reminder this soon after the last one. */
+export const PAYMENT_REMINDER_GAP_HOURS = 12;
 
 /** A batch that puts more than this many ads live skips the Facebook Page post for all of them, so the Page does not get a
  * burst of posts. */

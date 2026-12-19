@@ -781,6 +781,55 @@ export class AdminService {
     return { sent, failed: results.length - sent, results };
   }
 
+  /** Marks the selected ads reviewed, as the single-ad button does. Nothing is sent to the owner. */
+  async bulkMarkReviewed(listingIds: string[]): Promise<SendPostedNotificationResponseDto> {
+    return this.bulkEach('mark reviewed', listingIds, async (row) => {
+      if (row.adminReviewed) return 'Already reviewed';
+      const { count } = await this.prisma.listing.updateMany({
+        where: { id: row.id, adminReviewed: false },
+        data: { adminReviewed: true },
+      });
+      return count > 0 ? null : 'Already reviewed';
+    });
+  }
+
+  /** Takes the selected ads off the site, each exactly as the single-ad status change does. The owner can make them active
+   * again, so this is not the way to keep a bad ad down: that is Flag. */
+  async bulkDeactivate(listingIds: string[], adminId: string): Promise<SendPostedNotificationResponseDto> {
+    return this.bulkEach('deactivate', listingIds, async (row) => {
+      if (row.status === 'deactivated') return 'Already deactivated';
+      // Overwriting sold or rented would lose what the owner told us.
+      if (row.status !== 'active') return `Marked ${row.status}`;
+      await this.setListingStatus(row.id, 'deactivated', adminId);
+      return null;
+    });
+  }
+
+  /** Runs one action on each ad in turn, reading the ad just before acting on it. `act` returns null when it is done, or why it
+   * was skipped. One failure does not stop the rest. */
+  private async bulkEach(
+    label: string,
+    listingIds: string[],
+    act: (row: { id: string; status: ListingStatus; adminReviewed: boolean }) => Promise<string | null>,
+  ): Promise<SendPostedNotificationResponseDto> {
+    const results: SendPostedNotificationResultDto[] = [];
+    for (const listingId of new Set(listingIds)) {
+      try {
+        const row = await this.prisma.listing.findUnique({
+          where: { id: listingId },
+          select: { id: true, status: true, adminReviewed: true },
+        });
+        const skipped = row ? await act(row) : 'No longer exists';
+        results.push(skipped === null ? { listingId, success: true } : { listingId, success: false, error: skipped });
+      } catch (error) {
+        this.logger.error(`Bulk ${label} failed for ${listingId}: ${error instanceof Error ? error.message : String(error)}`);
+        results.push({ listingId, success: false, error: 'Something went wrong, try again' });
+      }
+    }
+    const sent = results.filter((r) => r.success).length;
+    return { sent, failed: results.length - sent, results };
+  }
+
   /** Admin override of a listing's status (active/sold/rented/deactivated) — see
    * ListingsService.setStatusAsAdmin's doc comment for why this exists. Same transparency
    * principle as flag/approve above: never silent, always a message in the moderation thread the
@@ -789,7 +838,10 @@ export class AdminService {
    * something worth chasing the owner across channels for. */
   async setListingStatus(id: string, status: ListingStatus, adminId: string): Promise<ListingDetailDto> {
     const listing = await this.listingsService.setStatusAsAdmin(id, status, adminId);
-    await this.sendModerationMessage(id, adminId, `Status changed to "${status}" by an admin.`);
+    // The status has changed by now, so a failed note must not report it as failed.
+    await this.sendModerationMessage(id, adminId, `Status changed to "${status}" by an admin.`).catch((error: unknown) =>
+      this.logger.warn(`Failed to send the status note for ${id}: ${String(error)}`),
+    );
     return listing;
   }
 

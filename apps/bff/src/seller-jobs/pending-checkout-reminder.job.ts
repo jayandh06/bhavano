@@ -1,6 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import type { Prisma } from '@prisma/client';
+import type { SendPostedNotificationResponseDto, SendPostedNotificationResultDto } from '@bhavano/types';
+import { PAYMENT_REMINDER_GAP_HOURS, RECENT_CHECKOUT_MINUTES } from '@bhavano/types/bulkPublish';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MARKET_TIME_ZONE } from '../market/market-config';
@@ -54,6 +56,17 @@ const STILL_WAITING = {
 const SEND_FROM_HOUR = 9;
 const SEND_UNTIL_HOUR = 21;
 
+const OWNER_INCLUDE = { owner: { select: { id: true, email: true, phone: true, name: true } } } satisfies Prisma.ListingInclude;
+type ReminderListing = Prisma.ListingGetPayload<{ include: typeof OWNER_INCLUDE }>;
+
+/** Why a reminder did not go, or null when it did. */
+type SkipReason = 'already_sent' | 'posted_another' | 'unreachable';
+const SKIP_TEXT: Record<SkipReason, string> = {
+  already_sent: 'This reminder has just been sent',
+  posted_another: 'The seller has posted another ad since',
+  unreachable: 'No way to reach the seller: no app, email or phone we can use',
+};
+
 function marketHour(now: Date): number {
   const hour = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: MARKET_TIME_ZONE })
     .format(now);
@@ -64,6 +77,8 @@ function marketHour(now: Date): number {
 export class PendingCheckoutReminderJob {
   private readonly logger = new Logger(PendingCheckoutReminderJob.name);
   private running = false;
+  /** Ads being reminded at this moment, so the hourly run and staff can't send the same one together. */
+  private readonly sending = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -129,41 +144,12 @@ export class PendingCheckoutReminderJob {
   private async sendStage(stage: 1 | 2 | 3, kind: string, where: Prisma.ListingWhereInput): Promise<void> {
     const listings = await this.prisma.listing.findMany({
       where,
-      include: {
-        owner: { select: { id: true, email: true, phone: true, name: true } },
-      },
+      include: OWNER_INCLUDE,
     });
 
     for (const listing of listings) {
       try {
-        // The seller already posted a different ad since saving this one (most often "Start over",
-        // which takes a new id): reminding them to finish the old copy would read as a mistake.
-        // Not logged, so the check simply repeats on later runs until the ad ages out of every stage.
-        const postedAnother = await this.prisma.listing.count({
-          where: { ownerId: listing.ownerId, id: { not: listing.id }, publishedAt: { gte: listing.createdAt } },
-        });
-        if (postedAnother > 0) continue;
-
-        const channels = await this.notifications.notifyPendingCheckoutReminder(
-          listing.owner.id,
-          listing.owner,
-          listing.title,
-          listing.id,
-          listing.previewOnly,
-          stage,
-        );
-        if (channels.length === 0) continue;
-        // One row per channel — an owner reached on push, email, AND WhatsApp gets three, same
-        // convention AdminService.sendBoostPromotion already established for its own
-        // every-channel-the-owner-has send.
-        await this.prisma.listingNotificationLog.createMany({
-          data: channels.map(({ channel, messageId }) => ({
-            listingId: listing.id,
-            kind,
-            channel,
-            providerMessageId: messageId ?? null,
-          })),
-        });
+        await this.deliver(listing, stage, kind);
       } catch (error) {
         this.logger.warn(
           `Failed ${kind} for listing ${listing.id}: ${error instanceof Error ? error.message : error}`,
@@ -174,5 +160,104 @@ export class PendingCheckoutReminderJob {
     if (listings.length > 0) {
       this.logger.log(`Sent ${kind} reminders for ${listings.length} listing(s)`);
     }
+  }
+
+  /** Sends one stage to one seller and logs it. Both the hourly run and staff come through here. */
+  private async deliver(listing: ReminderListing, stage: 1 | 2 | 3, kind: string): Promise<SkipReason | null> {
+    if (this.sending.has(listing.id)) return 'already_sent';
+    this.sending.add(listing.id);
+    try {
+      // The caller read the ad earlier; staff or the hourly run may have sent this stage since.
+      if ((await this.prisma.listingNotificationLog.count({ where: { listingId: listing.id, kind } })) > 0) return 'already_sent';
+
+      // The seller already posted a different ad since saving this one (most often "Start over",
+      // which takes a new id): reminding them to finish the old copy would read as a mistake.
+      // Not logged, so the check simply repeats on later runs until the ad ages out of every stage.
+      const postedAnother = await this.prisma.listing.count({
+        where: { ownerId: listing.ownerId, id: { not: listing.id }, publishedAt: { gte: listing.createdAt } },
+      });
+      if (postedAnother > 0) return 'posted_another';
+
+      const channels = await this.notifications.notifyPendingCheckoutReminder(
+        listing.owner.id,
+        listing.owner,
+        listing.title,
+        listing.id,
+        listing.previewOnly,
+        stage,
+      );
+      if (channels.length === 0) return 'unreachable';
+      // One row per channel — an owner reached on push, email, AND WhatsApp gets three, same
+      // convention AdminService.sendBoostPromotion already established for its own
+      // every-channel-the-owner-has send.
+      await this.prisma.listingNotificationLog.createMany({
+        data: channels.map(({ channel, messageId }) => ({
+          listingId: listing.id,
+          kind,
+          channel,
+          providerMessageId: messageId ?? null,
+        })),
+      });
+      return null;
+    } finally {
+      this.sending.delete(listing.id);
+    }
+  }
+
+  /** Staff send the selected ads their next reminder now, without waiting for its turn (admin Listings). Each stage still goes
+   * once, only in the daytime, and the hourly run carries on from it. The ad's age doesn't matter here: staff chose it. */
+  async sendNow(listingIds: string[], now: Date = new Date()): Promise<SendPostedNotificationResponseDto> {
+    const hourNow = marketHour(now);
+    if (hourNow < SEND_FROM_HOUR || hourNow >= SEND_UNTIL_HOUR) {
+      throw new BadRequestException('Payment reminders only go out between 9 am and 9 pm. Nothing was sent.');
+    }
+    const results: SendPostedNotificationResultDto[] = [];
+    for (const listingId of new Set(listingIds)) {
+      let error: string | null;
+      try {
+        error = await this.sendNext(listingId, now);
+      } catch (e) {
+        this.logger.error(`Payment reminder by staff failed for ${listingId}: ${e instanceof Error ? e.message : String(e)}`);
+        error = 'Something went wrong, try again';
+      }
+      results.push(error === null ? { listingId, success: true } : { listingId, success: false, error });
+    }
+    const sent = results.filter((r) => r.success).length;
+    return { sent, failed: results.length - sent, results };
+  }
+
+  private async sendNext(listingId: string, now: Date): Promise<string | null> {
+    const listing = await this.prisma.listing.findUnique({
+      where: { id: listingId },
+      include: {
+        ...OWNER_INCLUDE,
+        notificationLogs: { where: { kind: { in: [...PENDING_CHECKOUT_REMINDER_KINDS] } }, select: { kind: true, sentAt: true } },
+        payments: {
+          where: {
+            purpose: 'listing_publish',
+            status: 'created',
+            createdAt: { gte: new Date(now.getTime() - RECENT_CHECKOUT_MINUTES * 60 * 1000) },
+          },
+          select: { id: true },
+          take: 1,
+        },
+      },
+    });
+    if (!listing) return 'No longer exists';
+    if (listing.publishState !== STILL_WAITING.publishState) return 'Not waiting for payment';
+    if (listing.moderationState !== STILL_WAITING.moderationState) return 'Flagged';
+    if (listing.status !== STILL_WAITING.status) return `Marked ${listing.status}`;
+    if (listing.payments.length > 0) return `The seller opened payment in the last ${RECENT_CHECKOUT_MINUTES} minutes`;
+
+    const sentKinds = new Set(listing.notificationLogs.map((log) => log.kind));
+    const next = PENDING_CHECKOUT_REMINDER_KINDS.findIndex((kind) => !sentKinds.has(kind));
+    if (next === -1) return `All ${PENDING_CHECKOUT_REMINDER_KINDS.length} reminders have gone`;
+    const gapStart = now.getTime() - PAYMENT_REMINDER_GAP_HOURS * 60 * 60 * 1000;
+    if (listing.notificationLogs.some((log) => log.sentAt.getTime() > gapStart)) {
+      return `Reminded in the last ${PAYMENT_REMINDER_GAP_HOURS} hours`;
+    }
+
+    const skipped = await this.deliver(listing, (next + 1) as 1 | 2 | 3, PENDING_CHECKOUT_REMINDER_KINDS[next]);
+    return skipped && SKIP_TEXT[skipped];
   }
 }

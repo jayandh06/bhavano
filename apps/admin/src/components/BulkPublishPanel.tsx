@@ -5,7 +5,7 @@ import { RECENT_CHECKOUT_MINUTES, summarizeBulkPublish, type BulkPublishCheckIte
 import { formatMoney } from "@bhavano/types/market";
 import { adminMarket } from "@/lib/market";
 
-const ads = (n: number) => `${n} ${n === 1 ? "ad" : "ads"}`;
+export const adsText = (n: number) => `${n} ${n === 1 ? "ad" : "ads"}`;
 
 /** The confirmation before publishing several unpaid ads: what goes live, what it waives and what is left out. The caller runs
  * the publish. */
@@ -35,7 +35,7 @@ export function BulkPublishPanel({
   return (
     <section aria-label="Confirm publishing" style={panelStyle}>
       <h3 style={{ margin: 0, fontSize: 14 }}>
-        {count > 0 ? `Publish ${ads(count)} without payment?` : "None of these ads can be published as selected"}
+        {count > 0 ? `Publish ${adsText(count)} without payment?` : "None of these ads can be published as selected"}
       </h3>
       {count > 0 && (
         <ul style={listStyle}>
@@ -58,7 +58,7 @@ export function BulkPublishPanel({
             onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
           />
           <span>
-            Include {ads(summary.previewSelected)} the seller never posted{" "}
+            Include {adsText(summary.previewSelected)} the seller never posted{" "}
             <span style={{ color: "var(--muted)" }}>(only saved at Preview)</span>
           </span>
         </label>
@@ -78,14 +78,14 @@ export function BulkPublishPanel({
                 {i.title}: {i.skipReason}
               </li>
             ))}
-            {alreadyLive > 0 && <li>{ads(alreadyLive)} already live</li>}
+            {alreadyLive > 0 && <li>{adsText(alreadyLive)} already live</li>}
           </ul>
         </div>
       )}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {count > 0 && (
           <button type="button" disabled={pending} onClick={() => onConfirm(includePreview)} style={confirmStyle}>
-            {pending ? "Publishing…" : `Publish ${ads(count)}`}
+            {pending ? "Publishing…" : `Publish ${adsText(count)}`}
           </button>
         )}
         <button type="button" disabled={pending} onClick={onCancel} style={cancelStyle}>
@@ -96,7 +96,7 @@ export function BulkPublishPanel({
   );
 }
 
-const panelStyle: React.CSSProperties = {
+export const panelStyle: React.CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: 10,
@@ -107,7 +107,7 @@ const panelStyle: React.CSSProperties = {
   background: "var(--surface)",
   maxWidth: 640,
 };
-const listStyle: React.CSSProperties = { margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 };
+export const listStyle: React.CSSProperties = { margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6 };
 const buttonStyle: React.CSSProperties = { borderRadius: 8, padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer" };
-const confirmStyle: React.CSSProperties = { ...buttonStyle, background: "var(--green-fill)", color: "var(--on-green)", border: "none" };
-const cancelStyle: React.CSSProperties = { ...buttonStyle, background: "none", color: "var(--text)", border: "1px solid var(--border)" };
+export const confirmStyle: React.CSSProperties = { ...buttonStyle, background: "var(--green-fill)", color: "var(--on-green)", border: "none" };
+export const cancelStyle: React.CSSProperties = { ...buttonStyle, background: "none", color: "var(--text)", border: "1px solid var(--border)" };

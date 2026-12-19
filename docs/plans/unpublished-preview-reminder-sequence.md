@@ -159,6 +159,8 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
   sold/rented ends the sequence (stop rule added 2026-12-08). Also skipped (2026-12-08): the owner has published a
   different ad since this one was created (usually "Start over", which takes a new id); the skip is not logged, so it is
   re-checked each run until the ad ages out.
+- **Sent by staff (built 2026-12-19):** admin Listings can send an ad's next stage now, whatever its age. It is logged like any other,
+  so each stage still goes once and the next is timed from it. See [admin-listings-bulk-publish.md](admin-listings-bulk-publish.md), phase 3.
 - **Quiet hours:** no stage sends before 09:00 or from 21:00 market time; the next daytime run catches up.
 - **Email:** new folders `preview-saved-reminder-2/-3` and `pending-checkout-reminder-2/-3`. Stage 2: "Featured is
   optional" for a preview, "try UPI, card or net banking" after a started payment. Stage 3: last reminder, with the
