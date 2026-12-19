@@ -193,7 +193,15 @@ T3A city form (mysore, vizag, trivandrum, baroda, goa, mohali…), plus the T1 o
   app conversion goals off. The script now does this itself; `--match-settings` re-checks it.
 - The API token allows a limited number of changes a day (explorer access); one full validate or create uses ~780.
 
-**Before enabling:** add the automated pause rule, and wait for
+**Pause rule added 2026-12-19** (India account, Tools > Bulk actions > Rules, rule 63259657, on, not yet run): daily 11:00-12:00 IST,
+last 7 days, pauses an enabled campaign whose name contains `T3A-` if cost > ₹3,000 and `Ad posts` < 8; emails only on changes or
+errors. `Ad posts` is a custom column (Conversions, action "Post ad success" only), because Conversions also counts payments.
+Google's preview: 0 campaigns would change. T3B will need its own rule, or a wider name filter.
+
+**Open: ₹3,000 is too high for the current budgets.** ₹350 and ₹250 a day is about ₹2,450 and ₹1,750 a week, so the rule would
+rarely or never fire. Proposed at the same ratio (₹375 a post): cost > ₹1,500 and under 4 posts. Owner to decide.
+
+**Before enabling:** settle the rule's limits, and wait for
 Google to approve the ads.
 
 1. Owner's OK on this plan (tiers, budgets, gates).
