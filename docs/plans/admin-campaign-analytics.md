@@ -106,7 +106,7 @@ log, keywords (phases 2 to 4 above).
 
 ## Filter by ad network (2026-10-30)
 
-The "Arrived from" filter now splits paid clicks by network: **All paid ad clicks**, **Google Ads only** (a gclid or `utm_medium=cpc`, never a `paid_social` visit) and **Facebook / Instagram ads only** (`utm_medium=paid_social`), next to **Not from an ad** and the default (all). Query value is `paid=any|paid|google|meta|organic`; the logic is in `visitFilters` (`apps/bff/src/campaign-analytics/campaign-analytics.service.ts`) with a test in the spec. Group by Source / medium still shows both networks side by side when the filter is on "All".
+The "Arrived from" filter now splits paid clicks by network: **All paid ad clicks**, **Google Ads only** (a gclid, a campaign id or `utm_medium=cpc`, never a `paid_social` visit) and **Facebook / Instagram ads only** (`utm_medium=paid_social`), next to **Not from an ad** and the default (all). Query value is `paid=any|paid|google|meta|organic`; the logic is in `visitFilters` (`apps/bff/src/campaign-analytics/campaign-analytics.service.ts`) with a test in the spec. Group by Source / medium still shows both networks side by side when the filter is on "All".
 
 ## Fix: one payment counted twice (2026-11-01)
 Reported on the "direct / none" row: 2 paid where it was 1. Cause: paid, revenue and sign-ups were matched per visit (the user's payment, or account creation,
@@ -132,6 +132,9 @@ Asked 2026-12-19: show the total spent in the filtered days, and the spend by ca
   with a message instead of a figure.
 - **No new setting.** It uses the login the conversion upload already has. Google retired developer tokens on 2026-09-09, so none is sent. Checked
   read-only from both live servers on 2026-12-19: each reads its own account (12 to 18 Dec: India ₹24,712.18, US $17.83).
+- **Campaigns shown but not clicked yet** (2026-12-19) are listed at 0, so a new campaign is visible from its first day. Paused ones that did not run stay out.
+- **An ad visit without a gclid is not organic** (2026-12-19). About 1% of ad visits (58 of 5,957 in 30 days) keep the campaign id but lose the gclid, and were
+  listed under "Not from an ad" and missing from "Google Ads only". A campaign id now counts as an ad click, for visits and for first-click accounts.
 - **Rows with spend and no visits** are added, so the rows add up to the total. Performance Max has no ad groups or ads, so the card's total
   comes from campaigns and can be higher than an ad group table.
 - **Read it with care:** spend is before tax, today is still counting, and it covers all traffic, platforms and devices. Spend per ad posted uses the posts

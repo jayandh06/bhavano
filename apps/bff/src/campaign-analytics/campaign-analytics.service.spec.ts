@@ -53,14 +53,20 @@ describe('buildCampaignAnalyticsSql', () => {
   });
 
   it('filters paid ad clicks against everything else', () => {
-    expect(text({ paid: 'paid' })).toContain(`v."gclid" IS NOT NULL OR v."medium" IN ('cpc', 'paid_social')`);
+    expect(text({ paid: 'paid' })).toContain(`v."gclid" IS NOT NULL OR v."campaignId" IS NOT NULL OR v."medium" IN ('cpc', 'paid_social')`);
     expect(text({ paid: 'organic' })).toContain('NOT COALESCE(');
+  });
+
+  it('counts a visit with a campaign id but no gclid as an ad, never as organic', () => {
+    expect(text({ paid: 'organic' })).toMatch(/NOT COALESCE\(\(.*v."campaignId" IS NOT NULL/);
+    expect(text({ paid: 'google' })).toContain(`v."campaignId" IS NOT NULL OR v."medium" = 'cpc'`);
+    expect(text({ attribution: 'first_click', paid: 'organic' })).toMatch(/NOT COALESCE\(\(.*u."acquisitionCampaignId" IS NOT NULL/);
   });
 
   it('narrows paid clicks to one ad network', () => {
     expect(text({ paid: 'meta' })).toContain(`v."medium" = 'paid_social'`);
     const google = text({ paid: 'google' });
-    expect(google).toContain(`v."gclid" IS NOT NULL OR v."medium" = 'cpc'`);
+    expect(google).toContain(`v."gclid" IS NOT NULL OR v."campaignId" IS NOT NULL OR v."medium" = 'cpc'`);
     expect(google).toContain(`v."medium" IS DISTINCT FROM 'paid_social'`);
     expect(text()).not.toContain(`v."medium" = 'paid_social'`);
   });

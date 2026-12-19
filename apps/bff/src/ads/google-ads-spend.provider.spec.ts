@@ -28,6 +28,12 @@ describe('groupSpend', () => {
   it('turns micros into money and adds repeated rows together', () => {
     expect(groupSpend([row('1', 10), row('2', 5), row('1', 2.5)], 'campaign').map((g) => [g.key, g.spend])).toEqual([['1', 12.5], ['2', 5]]);
   });
+
+  it('lists a campaign that was shown but not clicked yet, and leaves out one that did not run', () => {
+    const shown = { campaign: { id: '3', name: 'New' }, metrics: { costMicros: '0', impressions: '8' } };
+    const paused = { campaign: { id: '4', name: 'Paused' }, metrics: { costMicros: '0', impressions: '0' } };
+    expect(groupSpend([shown, paused], 'campaign').map((g) => [g.key, g.spend])).toEqual([['3', 0]]);
+  });
 });
 
 describe('GoogleAdsSpendProvider', () => {
