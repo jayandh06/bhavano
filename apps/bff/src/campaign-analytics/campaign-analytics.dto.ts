@@ -22,6 +22,8 @@ export const SORT_COLUMNS = [
   'posted',
   'paid',
   'revenue',
+  'spend',
+  'costPerPost',
   'signupRate',
   'postedRate',
   'paidRate',

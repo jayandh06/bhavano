@@ -1,10 +1,13 @@
 import type { PrismaService } from '../prisma/prisma.service';
+import type { GoogleAdsSpendProvider } from '../ads/google-ads-spend.provider';
 import {
+  addSpend,
   buildCampaignAnalyticsSql,
   usesFirstClick,
   CampaignAnalyticsService,
   parseSort,
   shapeRows,
+  spendDays,
   toRow,
 } from './campaign-analytics.service';
 
@@ -199,12 +202,70 @@ describe('CampaignAnalyticsService.report', () => {
     } as unknown as PrismaService;
     const now = new Date('2026-10-24T10:00:00Z');
 
-    const result = await new CampaignAnalyticsService(prisma).report({}, now);
+    const result = await new CampaignAnalyticsService(prisma, spendProvider({ isConfigured: () => false })).report({}, now);
 
     expect(result.groupBy).toBe('campaign');
     expect(result.to).toBe(now.toISOString());
     expect(new Date(result.from).getTime()).toBe(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     expect(result.totals.visits).toBe(150);
     expect(result.totals.revenue).toBe(3000);
+    expect(result.totals.spend).toBeNull();
+    expect(result.adSpend).toEqual({ status: 'not_configured', total: null, days: 8 });
+  });
+
+  const group = (key: string, spend: number) => ({ key, spend, campaignId: key, campaignName: `Name ${key}`, adGroupId: null, adGroupName: null });
+  const prismaWith = (...rows: unknown[]) => ({ $queryRaw: jest.fn().mockResolvedValue(rows) }) as unknown as PrismaService;
+  const RANGE = { from: '2026-12-12T00:00:00+05:30', to: '2026-12-18T23:59:59+05:30' };
+
+  it('adds spend by campaign, including a campaign with no visits, and leaves other sources without one', async () => {
+    const spend = jest.fn().mockResolvedValue({ total: 900, groups: [group('24192021092', 600), group('99', 300)] });
+    const prisma = prismaWith(raw(), raw({ key: 'src:google / organic', campaignId: null, posted: 5 }));
+    const result = await new CampaignAnalyticsService(prisma, spendProvider({ spend })).report({ ...RANGE, sort: 'spend_desc' }, new Date('2026-12-19T12:00:00Z'));
+
+    expect(spend).toHaveBeenCalledWith({ fromDay: '2026-12-12', toDay: '2026-12-18', level: 'campaign', campaignId: undefined, adGroupId: undefined });
+    expect(result.rows.map((r) => [r.label, r.spend])).toEqual([['Metro-Generic Post Ad Intent', 600], ['Name 99', 300], ['google / organic', null]]);
+    expect(result.totals).toMatchObject({ spend: 900, posted: 9, adPosted: 4 });
+    expect(result.adSpend).toEqual({ status: 'ok', total: 900, days: 7 });
+  });
+
+  it('keeps the rest of the report when Google does not answer', async () => {
+    const result = await new CampaignAnalyticsService(prismaWith(raw()), spendProvider({ spend: () => Promise.resolve(null) })).report(RANGE);
+    expect(result.adSpend.status).toBe('unavailable');
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0].spend).toBeNull();
+  });
+
+  it('does not ask for spend when the filters leave Google Ads out, and asks only for the total by landing page', async () => {
+    const spend = jest.fn().mockResolvedValue({ total: 900, groups: [] });
+    const service = new CampaignAnalyticsService(prismaWith(raw()), spendProvider({ spend }));
+    expect((await service.report({ ...RANGE, paid: 'organic' })).adSpend.status).toBe('not_applicable');
+    expect(spend).not.toHaveBeenCalled();
+    const landing = await service.report({ ...RANGE, groupBy: 'landing' });
+    expect(spend).toHaveBeenCalledWith(expect.objectContaining({ level: null }));
+    expect(landing.adSpend.total).toBe(900);
+    expect(landing.totals.spend).toBeNull();
+  });
+});
+
+function spendProvider(over: Record<string, unknown>): GoogleAdsSpendProvider {
+  return { isConfigured: () => true, spend: jest.fn(), ...over } as unknown as GoogleAdsSpendProvider;
+}
+
+describe('spendDays', () => {
+  it('uses the market day and does not count days that have not happened', () => {
+    const from = new Date('2026-12-18T00:00:00+05:30');
+    const to = new Date('2026-12-31T23:59:59+05:30');
+    expect(spendDays(from, to, new Date('2026-12-19T20:00:00Z'))).toEqual({ fromDay: '2026-12-18', toDay: '2026-12-31', days: 3 });
+  });
+});
+
+describe('addSpend', () => {
+  it("sorts spend with nothing posted as the worst cost per ad, and rows without spend last", () => {
+    const rows = addSpend(
+      [toRow(raw({ key: '1', campaignId: '1', posted: 2 }), 'campaign'), toRow(raw({ key: '2', campaignId: '2', posted: 0 }), 'campaign'), toRow(raw({ key: 'src:direct / none' }), 'campaign')],
+      { total: 300, groups: ['1', '2'].map((key) => ({ key, spend: 150, campaignId: key, campaignName: null, adGroupId: null, adGroupName: null })) },
+      'campaign',
+    );
+    expect(shapeRows(rows, { sort: 'costPerPost_desc' }).rows.map((r) => r.key)).toEqual(['2', '1', 'src:direct / none']);
   });
 });

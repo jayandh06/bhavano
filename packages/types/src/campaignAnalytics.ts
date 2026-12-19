@@ -28,6 +28,19 @@ export interface CampaignAnalyticsRowDto {
   paid: number;
   /** Money received from those payments, in rupees. */
   revenue: number;
+  /** What Google Ads charged for this campaign, ad group or ad in the range, in the market's currency. Null for a row that is not
+   * a Google ad, and whenever spend could not be read (see CampaignAnalyticsDto.adSpend). */
+  spend: number | null;
+}
+
+/** Google Ads spend for the range. `not_configured`: no API access on this server. `unavailable`: Google did not answer.
+ * `not_applicable`: the filters leave Google Ads out. `total` is null unless the status is `ok`. */
+export interface CampaignAnalyticsAdSpend {
+  status: "ok" | "not_configured" | "unavailable" | "not_applicable";
+  /** Every Google Ads campaign in the range (or the campaign / ad group drilled into), whatever the other filters. */
+  total: number | null;
+  /** Days in the range so far, for the daily average. */
+  days: number;
 }
 
 export interface CampaignAnalyticsTotals {
@@ -39,6 +52,10 @@ export interface CampaignAnalyticsTotals {
   posted: number;
   paid: number;
   revenue: number;
+  /** Spend of the matching rows; null when no row has any. */
+  spend: number | null;
+  /** Ads posted from the matching rows that have spend, so the total cost per ad leaves out visits that did not come from an ad. */
+  adPosted: number;
 }
 
 export type CampaignAnalyticsGroupByDto = "campaign" | "adGroup" | "ad" | "source" | "landing";
@@ -54,4 +71,5 @@ export interface CampaignAnalyticsDto {
   truncated: boolean;
   /** Over every matching row, not only the ones shown. */
   totals: CampaignAnalyticsTotals;
+  adSpend: CampaignAnalyticsAdSpend;
 }
