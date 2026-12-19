@@ -132,7 +132,7 @@ it was replaced by this rule on 2026-12-18.
 2. **One city:** remove its location from the tier's campaigns. A script like `ads_narrow_other_metro_cities.py`
    with `--remove CITY` and `--restore`, dry-run by default.
 3. **Automatic backstop:** a Google Ads automated rule on each T3 campaign: pause if cost over the last 7 days
-   exceeds ₹3,000 with fewer than 8 "Post ad success" conversions. Email alert on firing.
+   exceeds ₹1,500 with fewer than 4 "Post ad success" conversions. Email alert on firing.
 
 **Daily report** (read-only script, can run as a scheduled task): spend, posts, purchases and value per tier and
 per city. Use the ad numbers and also posts in our own database for those cities.
@@ -193,15 +193,15 @@ T3A city form (mysore, vizag, trivandrum, baroda, goa, mohali…), plus the T1 o
   app conversion goals off. The script now does this itself; `--match-settings` re-checks it.
 - The API token allows a limited number of changes a day (explorer access); one full validate or create uses ~780.
 
-**Pause rule added 2026-12-19** (India account, Tools > Bulk actions > Rules, rule 63259657, on, not yet run): daily 11:00-12:00 IST,
-last 7 days, pauses an enabled campaign whose name contains `T3A-` if cost > ₹3,000 and `Ad posts` < 8; emails only on changes or
+**Pause rule added 2026-12-19** (India account, Tools > Bulk actions > Rules, rule 63190688, on, not yet run): daily 11:00-12:00 IST,
+last 7 days, pauses an enabled campaign whose name contains `T3A-` if cost > ₹1,500 and `Ad posts` < 4; emails only on changes or
 errors. `Ad posts` is a custom column (Conversions, action "Post ad success" only), because Conversions also counts payments.
 Google's preview: 0 campaigns would change. T3B will need its own rule, or a wider name filter.
 
-**Open: ₹3,000 is too high for the current budgets.** ₹350 and ₹250 a day is about ₹2,450 and ₹1,750 a week, so the rule would
-rarely or never fire. Proposed at the same ratio (₹375 a post): cost > ₹1,500 and under 4 posts. Owner to decide.
+The first limits (₹3,000, under 8 posts) were lowered the same day: ₹350 and ₹250 a day is about ₹2,450 and ₹1,750 a week, so
+they would rarely or never have fired. The ratio is unchanged (₹375 a post). Revisit the limits if the budgets change.
 
-**Before enabling:** settle the rule's limits, and wait for
+**Before enabling:** wait for
 Google to approve the ads.
 
 1. Owner's OK on this plan (tiers, budgets, gates).
