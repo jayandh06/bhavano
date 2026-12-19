@@ -202,7 +202,9 @@ The first limits (₹3,000, under 8 posts) were lowered the same day: ₹350 and
 they would rarely or never have fired. The ratio is unchanged (₹375 a post). Revisit the limits if the budgets change.
 
 **Enabled 2026-12-19 11:40 IST** at the owner's request, after Google approved all 7 ads. Read back: both campaigns, all 4 ad groups
-and all 7 ads eligible. Gate dates: day 7 = 2026-12-26, day 14 = 2027-01-02, day 28 = 2027-01-16. The daily report is not built.
+and all 7 ads eligible. Gate dates: day 7 = 2026-12-26, day 14 = 2027-01-02, day 28 = 2027-01-16. The daily report is not built;
+instead [`ads_t3a_checkpoint.py`](../../ads_t3a_checkpoint.py) (read-only) reports tier, campaign, ad group and city results against
+the gates, and three one-time scheduled tasks in the owner's Claude app run it at 12:15 IST on those dates. They report only and change nothing.
 
 1. Owner's OK on this plan (tiers, budgets, gates).
 2. Script `ads_city_tiers.py` (dry-run default): creates the T3A campaigns paused, copies ad groups, keywords,
