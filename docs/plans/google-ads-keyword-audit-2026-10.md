@@ -169,6 +169,17 @@ Checked first: landing page experience is average or above everywhere, expected 
 - **Still to decide (cost money):** a modest Target CPA increase (owner campaigns lose 51 to 67% of impressions to rank, none to budget), keyword insertion in headlines for the big mixed ad groups, and bids by city and hour once
   conversions per city and hour are measured.
 
+### Removing the "free to post" claims, 2026-12-19
+
+Property, PG, coworking and storage ads have carried a platform fee since 2026-12-05 (₹50; raised to ₹99 in admin by the owner on
+2026-12-19), but the India ads still said posting was free. Removed, approved by the owner:
+- **Callout "Free to Post Ads"** (asset 416702112248): from the 9 enabled owner campaigns (T3A included) and from the account level.
+- **Sitelink "Post Property Free"** (asset 414440133494, 414472575872, 414633887316, 414648346086): from the same 9 campaigns and the 2 paused Other-Metro-Lease campaigns.
+
+Only the links were removed; the assets stay in the library, so they can be linked again. Checked afterwards: no enabled ad, sitelink or
+callout says posting is free (the seeker ads' "Search Rentals Free" is true and stays). The owner campaigns now have 5 sitelinks and 6
+callouts each, and **no sitelink that names posting**. `ads_relevance_assets.py` no longer adds the callout.
+
 ### Removing the "verified" claims, 2026-10-27
 Scan: 110 ads in the account mention "verified" ("Reach Verified Tenants" 31 times, "Verified Rental Listings", "Verified Sale Listings", "Browse verified flats...", "...verified buyer inquiries", lease ads), plus 4 "Buy Property"
 sitelinks ("Browse verified listings online") and the account callout "Verified Listings". The product has no verified-only listings, so these are claims we cannot back (misleading-ad risk). Only what is serving now was touched:

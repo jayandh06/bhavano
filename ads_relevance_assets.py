@@ -6,8 +6,8 @@ What it does (nothing is removed; the old ads are paused so they can be switched
      say "verified" (the product has no verified-only listings, see docs/plans/metro-seeker-sitelinks.md).
   2. Other-Metro-Seeker Intent: links the same 4 sitelinks that Metro-Seeker Intent uses (it had none).
   3. Metro-Rent Out, Other-Metro-Rent Out and Metro-Lease: link the 6 image assets the Generic and Sell campaigns already use (they had no images).
-  4. Callouts for the 7 enabled owner campaigns: a campaign-level set REPLACES the account-level callouts for that campaign, so the set contains the three accurate
-     account callouts (Zero Brokerage, Free to Post Ads, Direct Owner Contact) plus 4 new ones (Photos & Video Uploads, Post In 2 Minutes, Message Tenants Directly,
+  4. Callouts for the 7 enabled owner campaigns: a campaign-level set REPLACES the account-level callouts for that campaign, so the set contains the two accurate
+     account callouts (Zero Brokerage, Direct Owner Contact) plus 4 new ones (Photos & Video Uploads, Post In 2 Minutes, Message Tenants Directly,
      Reach Buyers & Tenants). The account callout "Verified Listings" is deliberately left out of the owner campaigns (it is still on the account for the seeker campaigns).
 
 Everything is one batch with temporary ids, so --validate checks it all and a real run is all or nothing. The old ad ids are saved to ads_relevance_assets_backup.json for --rollback.
@@ -38,7 +38,8 @@ CALLOUT_CAMPAIGNS = [
     "Other-Metro-Rent Out Property (Owners)", "Metro-Sell Property (Owners/Agents)", "Other-Metro-Sell Property (Owners/Agents)",
     "Metro-Lease Property",
 ]
-KEEP_ACCOUNT_CALLOUTS = ["Zero Brokerage", "Free to Post Ads", "Direct Owner Contact"]
+# "Free to Post Ads" was removed on 2026-12-19: posting has had a platform fee since 2026-12-05.
+KEEP_ACCOUNT_CALLOUTS = ["Zero Brokerage", "Direct Owner Contact"]
 NEW_CALLOUTS = ["Photos & Video Uploads", "Post In 2 Minutes", "Message Tenants Directly", "Reach Buyers & Tenants"]
 
 
