@@ -1,6 +1,6 @@
 # Expand India owner ads to more cities, in tiers that can be switched off
 
-Status: **T3A created 2026-12-19, both campaigns PAUSED; not spending yet.** T3B not built. Builds on
+Status: **T3A live since 2026-12-19 11:40 IST (day 0), ₹600/day in total.** T3B not built. Builds on
 [google-ads-performance-analysis-2026-09.md](google-ads-performance-analysis-2026-09.md) (why the ads were
 narrowed to 11 cities on 2026-09-28, and the "add a city back when it has depth" rule this plan replaces with
 measured gates), [serve-only-ad-targeted-cities.md](serve-only-ad-targeted-cities.md) (the 37 served cities) and
@@ -132,7 +132,7 @@ it was replaced by this rule on 2026-12-18.
 2. **One city:** remove its location from the tier's campaigns. A script like `ads_narrow_other_metro_cities.py`
    with `--remove CITY` and `--restore`, dry-run by default.
 3. **Automatic backstop:** a Google Ads automated rule on each T3 campaign: pause if cost over the last 7 days
-   exceeds ₹3,000 with fewer than 8 "Post ad success" conversions. Email alert on firing.
+   exceeds ₹1,500 with fewer than 4 "Post ad success" conversions. Email alert on firing.
 
 **Daily report** (read-only script, can run as a scheduled task): spend, posts, purchases and value per tier and
 per city. Use the ad numbers and also posts in our own database for those cities.
@@ -155,7 +155,7 @@ the T2 campaigns (add its location there, remove it from T3). T3B opens only whe
   cities", `/cities` and city pages such as `/nashik` already work, web and app).
 - The home page needs no change: ad visitors land on "All cities" with the post card, which does not depend on
   the visitor's city.
-- **Code update for the new ids: written 2026-12-19, not deployed yet** (web and bff, India only; do it again for T3B):
+- **Code update for the new ids: deployed to India 2026-12-19, `sha-6c93e112`** (web and bff, PR 325; the US does not need it; do it again for T3B):
   - `apps/web/src/lib/adLandingCard.ts` `AD_GROUP_INTENTS`: add the new ad group ids. Missing ids fall back to
     the generic card, so a PG or Commercial clicker would not land in the matching form.
   - `apps/bff/src/ads/campaign-names.ts`: add the new campaign and ad group names, or admin Page visits shows
@@ -179,7 +179,7 @@ T3A city form (mysore, vizag, trivandrum, baroda, goa, mohali…), plus the T1 o
 
 **Built 2026-12-19** with [`ads_create_t3a_campaigns.py`](../../ads_create_t3a_campaigns.py), read back from the account:
 
-| Campaign (PAUSED) | Campaign id | Ad group | Ad group id | Keywords |
+| Campaign | Campaign id | Ad group | Ad group id | Keywords |
 |---|---|---|---|---|
 | T3A-Rent Out Property (Owners), ₹350/day | 24655290394 | 2.1 House/Apartment | 202849940773 | 155 |
 | | | 2.2 PG | 211402804748 | 54 |
@@ -193,8 +193,18 @@ T3A city form (mysore, vizag, trivandrum, baroda, goa, mohali…), plus the T1 o
   app conversion goals off. The script now does this itself; `--match-settings` re-checks it.
 - The API token allows a limited number of changes a day (explorer access); one full validate or create uses ~780.
 
-**Before enabling:** deploy the landing-card and campaign-name ids (section 5), add the automated pause rule, and wait for
-Google to approve the ads.
+**Pause rule added 2026-12-19** (India account, Tools > Bulk actions > Rules, rule 63190688, on, not yet run): daily 11:00-12:00 IST,
+last 7 days, pauses an enabled campaign whose name contains `T3A-` if cost > ₹1,500 and `Ad posts` < 4; emails only on changes or
+errors. `Ad posts` is a custom column (Conversions, action "Post ad success" only), because Conversions also counts payments.
+Google's preview: 0 campaigns would change. T3B will need its own rule, or a wider name filter.
+
+The first limits (₹3,000, under 8 posts) were lowered the same day: ₹350 and ₹250 a day is about ₹2,450 and ₹1,750 a week, so
+they would rarely or never have fired. The ratio is unchanged (₹375 a post). Revisit the limits if the budgets change.
+
+**Enabled 2026-12-19 11:40 IST** at the owner's request, after Google approved all 7 ads. Read back: both campaigns, all 4 ad groups
+and all 7 ads eligible. Gate dates: day 7 = 2026-12-26, day 14 = 2027-01-02, day 28 = 2027-01-16. The daily report is not built;
+instead [`ads_t3a_checkpoint.py`](../../ads_t3a_checkpoint.py) (read-only) reports tier, campaign, ad group and city results against
+the gates, and three one-time scheduled tasks in the owner's Claude app run it at 12:15 IST on those dates. They report only and change nothing.
 
 1. Owner's OK on this plan (tiers, budgets, gates).
 2. Script `ads_city_tiers.py` (dry-run default): creates the T3A campaigns paused, copies ad groups, keywords,
