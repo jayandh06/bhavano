@@ -415,6 +415,26 @@ button {
   }
 }
 
+/* The US bar also holds the clock, which leaves no room for the name. Where even that is not enough, the bar wraps
+   rather than pushing the account menu (and Logout) off the screen. */
+.admin-nav-inner {
+  flex-wrap: wrap;
+}
+
+.admin-nav-account {
+  margin-left: auto;
+}
+
+.admin-nav-clock ~ .admin-nav-account .admin-nav-user-name {
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  .admin-nav-clock-day {
+    display: none;
+  }
+}
+
 .admin-nav-signed-in {
   margin: 0 0 4px;
   border-bottom: 1px solid var(--border);
