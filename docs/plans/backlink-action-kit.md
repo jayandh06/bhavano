@@ -308,4 +308,10 @@ to mean something.
 | 2026-12-06 | Quora (answer) | none (no link) | Posted | https://www.quora.com/Do-you-prefer-paying-a-higher-monthly-rent-to-avoid-a-large-upfront-security-deposit/answer/Jayandhan-Rajasundaram-1 |
 | 2026-12-06 | Quora (answer) | /blog/security-deposit-for-rent-in-india | Posted; link is `nofollow` | https://www.quora.com/How-can-you-protect-yourself-from-unfair-security-deposit-deductions-when-renting-an-apartment/answer/Jayandhan-Rajasundaram-1 |
 | 2026-12-06 | LawBhoomi (guest article by email) | /blog/security-deposit-for-rent-in-india | Sent; waiting (they say accepted articles go up within 24 hours) |  |
+| 2026-12-10 | Univ. of San Francisco, Off-Campus Living (email) | /us/tools/rent-affordability-calculator, /us/blog/before-you-sign-a-lease | Sent; waiting |  |
+| 2026-12-10 | Kansas State, Off-Campus Housing Support (email) | /us/blog/before-you-sign-a-lease | Sent; waiting |  |
+| 2026-12-10 | Tufts, Off-Campus Housing (email) | /us/blog/rental-listing-scams-how-to-spot-them | Sent; waiting |  |
+| 2026-12-10 | Salisbury Univ., Off-Campus Housing Services (email) | /us/blog/before-you-sign-a-lease | Sent; waiting |  |
+| 2026-12-10 | Northwestern, Off-Campus Life (email) | /us/blog/rental-listing-scams-how-to-spot-them | Sent; waiting |  |
+| 2026-12-07 | LawBhoomi (reply) | /blog/security-deposit-for-rent-in-india | Declined: they asked $100 for a paid post; article free to place elsewhere |  |
 |  |  |  |  |  |

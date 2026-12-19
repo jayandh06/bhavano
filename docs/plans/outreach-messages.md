@@ -350,6 +350,75 @@ Hi, please find attached an original article for your Real Estate section, "Secu
 Jayandhan Rajasundaram
 ```
 
+## LawBhoomi reply (2026-12-07)
+
+LawBhoomi answered with a price list: $100 per guest post or link insertion, paid by PayPal before publishing. That is
+a paid link, which Google treats as link spam and this plan rules out. Not taken up and not answered. The article
+([`guest-articles/lawbhoomi-security-deposit-clauses.md`](guest-articles/lawbhoomi-security-deposit-clauses.md)) is
+unpublished, so it can go to another site that publishes for free. Treat any "write for us" page that lists search
+phrases for guest posting as a paid placement until shown otherwise.
+
+## US: university off-campus housing offices (drafted 2026-12-10)
+
+First US outreach. The US site has no listings worth showing after the bulk-import takedown, so these offer the
+US blog guides, which stand on their own. Contacts read from each office's pages on 2026-12-10; every office here
+already links some outside resources. Left out: URI and Illinois (no outside links), ASU (blog post, no office
+contact), Kent State (news article), UW-Milwaukee (page gone). Send from info@bhavano.com, one at a time, after the
+user approves each.
+
+| # | Office | Their page | Offer | Send to | Status |
+|---|---|---|---|---|---|
+| US1 | Univ. of San Francisco, Off-Campus Living | [Budget, rent and credit](https://myusf.usfca.edu/off-campus-housing/budget-rent-credit) (already links CreditDonkey's apartment budget calculator) | Rent affordability calculator + lease guide | usfcaoffcampus@usfca.edu | Sent 2026-12-10 |
+| US2 | Kansas State, Off-Campus Housing Support | [Budgeting for off-campus housing](https://www.k-state.edu/ochs/budget.html) | Before you sign a lease | ochsupport@k-state.edu | Sent 2026-12-10 |
+| US3 | Tufts, Off-Campus Housing | [Off-campus housing resources](https://students.tufts.edu/residential-life-and-learning/resources-and-faqs/off-campus-housing-resources) (scams section) | Rental listing scams guide | offcampusinfo@tufts.edu | Sent 2026-12-10 |
+| US4 | Salisbury Univ., Off-Campus Housing Services | [Moving guide](https://salisbury.edu/administration/student-affairs/guerrieri-student-union/off-campus-housing/moving-guide.aspx) (step 6, the lease) | Before you sign a lease | commuterconnections@salisbury.edu | Sent 2026-12-10 |
+| US5 | Northwestern, Off-Campus Life | [Moving and living](https://www.northwestern.edu/offcampus/housing/) (rental fraud page) | Rental listing scams guide | offcampuslife@northwestern.edu | Sent 2026-12-10 |
+
+### US1. University of San Francisco
+```text
+Subject: A free rent calculator and lease checklist for your budget page
+
+Hi, I read your Budget, Rent, and Credit page for students moving off campus. Two free resources that may sit well next to the calculators you already list: a rent affordability calculator (https://www.bhavano.com/us/tools/rent-affordability-calculator), which also shows what a "three times the rent" income rule allows, and a plain checklist of what to read and ask before signing a lease (https://www.bhavano.com/us/blog/before-you-sign-a-lease). Neither needs a sign-up. If they are useful to your students, a link would be welcome. I work at Bhavano, a home listings site, which publishes them.
+
+Jayandhan Rajasundaram
+```
+
+### US2. Kansas State
+```text
+Subject: A lease checklist for students budgeting for off-campus housing
+
+Hi, I read your Budgeting for Off-Campus Housing page, including the advice to understand your financial responsibilities before signing. We published a plain checklist of what to read and ask before signing a lease (rent and fees, dates, deposit, repairs, rules, ending the lease): https://www.bhavano.com/us/blog/before-you-sign-a-lease. No sign-up. If it would help your students, a link would be welcome. I work at Bhavano, a home listings site, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### US3. Tufts
+```text
+Subject: A rental scam checklist for your off-campus housing resources
+
+Hi, I read your off-campus housing resources, including the section on rental scams. We published a short guide to the warning signs of fake listings and how to check who you are dealing with before paying anything: https://www.bhavano.com/us/blog/rental-listing-scams-how-to-spot-them. No sign-up. If it is useful alongside your own advice, a link would be welcome. I work at Bhavano, a home listings site, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### US4. Salisbury University
+```text
+Subject: A lease checklist for step 6 of your moving guide
+
+Hi, I read your seven-step guide to off-campus living, and the advice in step 6 to have someone look over the lease. For students doing that first read themselves, we published a plain checklist of what to read and ask before signing: https://www.bhavano.com/us/blog/before-you-sign-a-lease. No sign-up. If it is useful to your students, a link would be welcome. I work at Bhavano, a home listings site, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### US5. Northwestern
+```text
+Subject: A rental scam checklist for students searching off campus
+
+Hi, I read your Off-Campus Life pages, including the advice on avoiding rental fraud. We published a short guide to the warning signs of fake listings and the checks to make before paying a deposit: https://www.bhavano.com/us/blog/rental-listing-scams-how-to-spot-them. No sign-up. If it is useful for your students, a link would be welcome. I work at Bhavano, a home listings site, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
 ## Drafts left over
 
 The two held messages remain as Zoho drafts. Unsent copies of all six also exist in a personal Gmail account: do not send
