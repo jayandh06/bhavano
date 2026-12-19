@@ -17,7 +17,7 @@ and/or money received), plus whatever else the data we already hold can answer.
 | What Google was told | `GoogleAdsConversionProvider` uploads (registration, post-ad success, purchases) | Not stored: there is no record of what was uploaded or whether it worked. |
 
 ## Gaps that limit the analysis (fix as part of the work)
-1. **No cost or click data.** Spend, clicks and impressions live only in Google Ads. Without them there is no CPA, ROAS or "clicks that never became a visit". Fix: a nightly import from the Ads API into a daily stats table.
+1. **No cost or click data** (cost: built 2026-12-19, read live instead of imported, see the last section). Spend, clicks and impressions live only in Google Ads. Without them there is no CPA, ROAS or "clicks that never became a visit". Fix: a nightly import from the Ads API into a daily stats table.
 2. **Landing page has no filters.** `Visit.landingPath` is the path only. `PageView.query` now holds the filters for every page, including the first, so the landing page's filters can be read from the session's first `PageView`.
 3. **No keyword.** The Final URL suffix carries campaign, ad group, ad and `gclid`, not the search term. Adding `keyword={keyword}`, `matchtype={matchtype}`, `network={network}` and `device={device}` to the suffix and capturing them would add keyword-level analysis. (Search terms themselves come from the Ads API, not the click.)
 4. **No upload log.** A small `ConversionEvent` table (person, session, kind, value, sent at, result) would show which conversions reached Google, and stop double sends.
@@ -119,3 +119,23 @@ apart and one payment: before, paid 3 and revenue 46,900 paise for a scenario th
 - The credit goes to the first visit in the view, so with a filter such as "Google Ads only" a payment is credited to the ad click and not to a later direct
   visit; in the unfiltered view it is the user's earliest visit that day.
 - Not changed: the 24-hour window itself, and users who bought more than once (each payment is counted, once).
+
+## Google Ads spend on the page (2026-12-19, not deployed yet)
+Asked 2026-12-19: show the total spent in the filtered days, and the spend by campaign.
+
+- **Page:** a card above the table with the range's Google Ads total and the average per day, and two sortable columns, **Ad spend** (next to the
+  name) and **Spend per ad posted**, by campaign, ad group and ad. The card follows the dates and the drill-down; the other filters do not
+  change it. Source and landing-page groupings show the card only. "Not from an ad" and "Facebook / Instagram ads only" hide it (Meta spend is not read).
+- **How:** `GoogleAdsSpendProvider` (`apps/bff/src/ads/google-ads-spend.provider.ts`) asks the Google Ads API (v25, read-only) when the page
+  opens and keeps the answer for 10 minutes. No table and no nightly job, unlike phase 3 above: the numbers are always Google's own, and a page
+  view costs one or two requests of the account's daily allowance (2,880). If Google does not answer in 8 seconds the rest of the page still shows,
+  with a message instead of a figure.
+- **No new setting.** It uses the login the conversion upload already has. Google retired developer tokens on 2026-09-09, so none is sent. Checked
+  read-only from both live servers on 2026-12-19: each reads its own account (12 to 18 Dec: India ₹24,712.18, US $17.83).
+- **Rows with spend and no visits** are added, so the rows add up to the total. Performance Max has no ad groups or ads, so the card's total
+  comes from campaigns and can be higher than an ad group table.
+- **Read it with care:** spend is before tax, today is still counting, and it covers all traffic, platforms and devices. Spend per ad posted uses the posts
+  counted on this page (same session, or first click), so it differs from Google's cost per conversion.
+- **Also:** Revenue now uses the market's currency; the US admin showed it with a ₹ sign.
+- **Checked:** unit tests; the page in a browser with live Google spend and made-up visit rows (no local database that day): totals, drill-down, sorting,
+  each grouping, and both "no figure" messages.

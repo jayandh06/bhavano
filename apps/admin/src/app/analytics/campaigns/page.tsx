@@ -1,6 +1,8 @@
 import { marketZoneLabel } from "@/lib/formatDateTime";
 import Link from "next/link";
-import type { CampaignAnalyticsGroupByDto, CampaignAnalyticsRowDto } from "@bhavano/types/campaignAnalytics";
+import type { CampaignAnalyticsAdSpend, CampaignAnalyticsGroupByDto, CampaignAnalyticsRowDto } from "@bhavano/types/campaignAnalytics";
+import { formatMoney } from "@bhavano/types/market";
+import { adminMarket } from "@/lib/market";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchCampaignAnalytics, type CampaignAnalyticsQuery } from "@/lib/bff";
 import { buildSuffixSortHref, carriedValue, str, suffixSortDirectionFor, type SearchParams } from "@/lib/searchParams";
@@ -242,6 +244,8 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
           {sort && <input type="hidden" name="sort" value={sort} />}
         </form>
 
+        <SpendSummary adSpend={result.adSpend} drilledInto={drilledAdGroup ?? drilledCampaign} />
+
         <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: 10 }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
             <thead>
@@ -249,6 +253,7 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
                 <th style={thStyle}>
                   <SortableHeader label={GROUP_BY_OPTIONS.find((o) => o.value === groupBy)?.label ?? "Group"} href={sortHref("label")} direction={sortDir("label")} />
                 </th>
+                <NumberHeader label="Ad spend" field="spend" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Visits" field="visits" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Bots" field="bots" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Engaged (2+ pages)" field="engaged" sortHref={sortHref} sortDir={sortDir} />
@@ -257,6 +262,7 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
                 <NumberHeader label="Sign-up %" field="signupRate" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Ads posted" field="posted" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Posted %" field="postedRate" sortHref={sortHref} sortDir={sortDir} />
+                <NumberHeader label="Spend per ad posted" field="costPerPost" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Paid" field="paid" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Paid %" field="paidRate" sortHref={sortHref} sortDir={sortDir} />
                 <NumberHeader label="Revenue" field="revenue" sortHref={sortHref} sortDir={sortDir} />
@@ -265,7 +271,7 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={12} style={{ padding: 24, textAlign: "center", color: "var(--muted)" }}>
+                  <td colSpan={14} style={{ padding: 24, textAlign: "center", color: "var(--muted)" }}>
                     Nothing matches these filters.
                   </td>
                 </tr>
@@ -279,6 +285,7 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
                   <td style={tdStyle}>
                     Total{result.truncated ? " (all matching, not only the rows shown)" : ""}
                   </td>
+                  <Spend>{totals.spend}</Spend>
                   <Num>{totals.visits}</Num>
                   <Num>{totals.bots}</Num>
                   <Num>{totals.engaged}</Num>
@@ -287,9 +294,10 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
                   <Pct part={totals.signups} whole={totals.visits} />
                   <Num>{totals.posted}</Num>
                   <Pct part={totals.posted} whole={totals.visits} />
+                  <CostPerPost spend={totals.spend} posted={totals.adPosted} />
                   <Num>{totals.paid}</Num>
                   <Pct part={totals.paid} whole={totals.visits} />
-                  <Rupees>{totals.revenue}</Rupees>
+                  <Money>{totals.revenue}</Money>
                 </tr>
               </tfoot>
             )}
@@ -304,10 +312,12 @@ export default async function CampaignAnalyticsPage({ searchParams }: { searchPa
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "16px 0 0", lineHeight: 1.7, maxWidth: 900 }}>
           <strong>Sign-ups</strong>: a new account created in that session. <strong>Ads posted</strong>: an ad
           posted from that session. <strong>Paid</strong>: the signed-in person made a payment within 24 hours of
-          the session starting; <strong>Revenue</strong> is those payments in rupees. Percentages are of{" "}
+          the session starting; <strong>Revenue</strong> is those payments. Percentages are of{" "}
           <em>visits</em>. <strong>Bots</strong> is zero unless Traffic lets crawlers in. Rows named{" "}
           <em>google / organic</em> and similar are visits that did not come from a numbered Google Ads
-          campaign. Clicks and ad cost are not here yet: they live in Google Ads.
+          campaign. <strong>Ad spend</strong> is what Google Ads charged on those days, before tax, up to ten minutes old; today is still
+          counting. It covers all traffic, platforms and devices, whatever the filters. <strong>Spend per ad posted</strong> uses the ads
+          posted on this page, so it can differ from the cost per conversion in Google Ads.
         </p>
       </div>
     </div>
@@ -340,6 +350,7 @@ function Row({ row, groupBy, sp }: { row: CampaignAnalyticsRowDto; groupBy: Camp
           <div style={{ fontSize: 11, color: "var(--muted)" }}>id {row.key}</div>
         )}
       </td>
+      <Spend>{row.spend}</Spend>
       <Num>{row.visits}</Num>
       <Num>{row.bots}</Num>
       <Num>{row.engaged}</Num>
@@ -348,9 +359,10 @@ function Row({ row, groupBy, sp }: { row: CampaignAnalyticsRowDto; groupBy: Camp
       <Pct part={row.signups} whole={row.visits} />
       <Num>{row.posted}</Num>
       <Pct part={row.posted} whole={row.visits} />
+      <CostPerPost spend={row.spend} posted={row.posted} />
       <Num>{row.paid}</Num>
       <Pct part={row.paid} whole={row.visits} />
-      <Rupees>{row.revenue}</Rupees>
+      <Money>{row.revenue}</Money>
     </tr>
   );
 }
@@ -399,8 +411,46 @@ function Pct({ part, whole }: { part: number; whole: number }) {
   );
 }
 
-function Rupees({ children }: { children: number }) {
-  return <td style={{ ...tdStyle, textAlign: "right" }}>{children > 0 ? `₹${Math.round(children).toLocaleString("en-IN")}` : "–"}</td>;
+const money = (amount: number) => formatMoney(adminMarket().id, Math.round(amount));
+
+function Money({ children }: { children: number }) {
+  return <td style={{ ...tdStyle, textAlign: "right" }}>{children > 0 ? money(children) : "–"}</td>;
+}
+
+function Spend({ children }: { children: number | null }) {
+  return <td style={{ ...tdStyle, textAlign: "right" }}>{children === null ? "–" : money(children)}</td>;
+}
+
+function CostPerPost({ spend, posted }: { spend: number | null; posted: number }) {
+  const value = spend === null ? "–" : posted > 0 ? money(spend / posted) : "none posted";
+  return <td style={{ ...tdStyle, textAlign: "right", color: "var(--muted)", whiteSpace: "nowrap" }}>{value}</td>;
+}
+
+/** The range's Google Ads total, above the table. Says why when there is no figure, so a gap is never read as zero spend. */
+function SpendSummary({ adSpend, drilledInto }: { adSpend: CampaignAnalyticsAdSpend; drilledInto: string | null }) {
+  if (adSpend.status === "not_applicable") return null;
+  const days = `${adSpend.days} ${adSpend.days === 1 ? "day" : "days"}`;
+  return (
+    <div style={{ marginBottom: 16, padding: "14px 16px", border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)" }}>
+      <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--muted)" }}>
+        Google Ads spend{drilledInto ? `: ${drilledInto}` : ", all campaigns"}
+      </div>
+      {adSpend.status === "ok" && adSpend.total !== null ? (
+        <>
+          <div style={{ fontSize: 24, fontWeight: 700, margin: "4px 0 2px" }}>{money(adSpend.total)}</div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>
+            {days}, {money(adSpend.total / adSpend.days)} a day on average. Other filters do not change this total.
+          </div>
+        </>
+      ) : (
+        <div style={{ fontSize: 13, marginTop: 4 }}>
+          {adSpend.status === "not_configured"
+            ? "Not connected: this server has no Google Ads login."
+            : "Google Ads did not answer, so spend is missing below. Reload to try again."}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function Select({ name, value, options }: { name: string; value: string; options: { value: string; label: string }[] }) {

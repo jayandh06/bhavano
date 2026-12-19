@@ -1,0 +1,164 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { OAuth2Client } from 'google-auth-library';
+import { adsCustomerId } from './ads-destination';
+
+const API_VERSION = 'v25';
+const TIMEOUT_MS = 8000;
+/** The account has a small daily allowance of API requests, and filtering or sorting the page asks for the same numbers again. */
+const CACHE_MS = 10 * 60 * 1000;
+const CACHE_MAX = 100;
+
+export type AdSpendLevel = 'campaign' | 'adGroup' | 'ad';
+
+export interface AdSpendQuery {
+  /** First and last day, YYYY-MM-DD, in the ad account's own time zone (the market's). */
+  fromDay: string;
+  toDay: string;
+  /** What to split the spend by; null for the total alone. */
+  level: AdSpendLevel | null;
+  campaignId?: string;
+  adGroupId?: string;
+}
+
+export interface AdSpendGroup {
+  key: string;
+  spend: number;
+  campaignId: string | null;
+  campaignName: string | null;
+  adGroupId: string | null;
+  adGroupName: string | null;
+}
+
+export interface AdSpend {
+  total: number;
+  groups: AdSpendGroup[];
+}
+
+interface ApiRow {
+  campaign?: { id?: string; name?: string };
+  adGroup?: { id?: string; name?: string };
+  adGroupAd?: { ad?: { id?: string } };
+  metrics?: { costMicros?: string };
+}
+
+const FIELDS: Record<AdSpendLevel, { from: string; select: string }> = {
+  campaign: { from: 'campaign', select: 'campaign.id, campaign.name' },
+  adGroup: { from: 'ad_group', select: 'campaign.id, campaign.name, ad_group.id, ad_group.name' },
+  ad: { from: 'ad_group_ad', select: 'campaign.id, campaign.name, ad_group.id, ad_group.name, ad_group_ad.ad.id' },
+};
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ID = /^\d{1,20}$/;
+
+/** GAQL has no bound parameters, so every value that reaches the text is checked first. */
+export function buildSpendQuery(level: AdSpendLevel, q: AdSpendQuery): string {
+  if (!DAY.test(q.fromDay) || !DAY.test(q.toDay)) throw new Error('Invalid day');
+  for (const id of [q.campaignId, q.adGroupId]) if (id && !ID.test(id)) throw new Error('Invalid id');
+  const { from, select } = FIELDS[level];
+  return (
+    `SELECT ${select}, metrics.cost_micros FROM ${from} ` +
+    `WHERE segments.date BETWEEN '${q.fromDay}' AND '${q.toDay}' AND metrics.cost_micros > 0` +
+    (q.campaignId ? ` AND campaign.id = ${q.campaignId}` : '') +
+    (q.adGroupId ? ` AND ad_group.id = ${q.adGroupId}` : '')
+  );
+}
+
+export function groupSpend(rows: ApiRow[], level: AdSpendLevel): AdSpendGroup[] {
+  const groups = new Map<string, AdSpendGroup>();
+  for (const row of rows) {
+    const key = level === 'campaign' ? row.campaign?.id : level === 'adGroup' ? row.adGroup?.id : row.adGroupAd?.ad?.id;
+    if (!key) continue;
+    const spend = Number(row.metrics?.costMicros ?? 0) / 1e6;
+    const existing = groups.get(key);
+    if (existing) {
+      existing.spend += spend;
+      continue;
+    }
+    groups.set(key, {
+      key,
+      spend,
+      campaignId: row.campaign?.id ?? null,
+      campaignName: row.campaign?.name ?? null,
+      adGroupId: row.adGroup?.id ?? null,
+      adGroupName: row.adGroup?.name ?? null,
+    });
+  }
+  return [...groups.values()];
+}
+
+/**
+ * Reads what was spent on Google Ads, live from the Google Ads API (read-only), for admin Campaign analytics. Plain REST like
+ * GoogleAdsConversionProvider, with the same login (its refresh token must carry the adwords scope). No developer-token header:
+ * Google retired those on 2026-09-09, ignores them now and will reject them later. No login set = the page says spend is not connected.
+ */
+@Injectable()
+export class GoogleAdsSpendProvider {
+  private readonly logger = new Logger(GoogleAdsSpendProvider.name);
+  private readonly cache = new Map<string, { at: number; value: Promise<AdSpend> }>();
+  private oauth: OAuth2Client | null = null;
+
+  constructor(private readonly config: ConfigService) {}
+
+  private setting(name: string): string | undefined {
+    return this.config.get<string>(name)?.trim() || undefined;
+  }
+
+  isConfigured(): boolean {
+    return Boolean(this.setting('GOOGLE_ADS_CLIENT_ID') && this.setting('GOOGLE_ADS_REFRESH_TOKEN') && this.customerId());
+  }
+
+  private customerId(): string | null {
+    return adsCustomerId((name) => this.config.get<string>(name));
+  }
+
+  /** Null when Google could not be reached or refused: the page still shows everything else. */
+  async spend(query: AdSpendQuery): Promise<AdSpend | null> {
+    const key = JSON.stringify([query.fromDay, query.toDay, query.level, query.campaignId, query.adGroupId]);
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.at < CACHE_MS) return cached.value.catch(() => null);
+
+    const value = this.load(query);
+    if (this.cache.size >= CACHE_MAX) this.cache.clear();
+    this.cache.set(key, { at: Date.now(), value });
+    try {
+      return await value;
+    } catch (e) {
+      this.cache.delete(key);
+      this.logger.warn(`Could not read Google Ads spend: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    }
+  }
+
+  private async load(query: AdSpendQuery): Promise<AdSpend> {
+    // A Performance Max campaign has no ad groups or ads, so the total never comes from summing those.
+    const totalLevel: AdSpendLevel = query.adGroupId ? 'adGroup' : 'campaign';
+    const totalRows = this.search(buildSpendQuery(totalLevel, query));
+    const groupRows = query.level && query.level !== totalLevel ? this.search(buildSpendQuery(query.level, query)) : totalRows;
+    const [forTotal, forGroups] = await Promise.all([totalRows, groupRows]);
+    return {
+      total: groupSpend(forTotal, totalLevel).reduce((sum, g) => sum + g.spend, 0),
+      groups: query.level ? groupSpend(forGroups, query.level) : [],
+    };
+  }
+
+  private async search(gaql: string): Promise<ApiRow[]> {
+    if (!this.oauth) {
+      this.oauth = new OAuth2Client(this.setting('GOOGLE_ADS_CLIENT_ID'), this.setting('GOOGLE_ADS_CLIENT_SECRET'));
+      this.oauth.setCredentials({ refresh_token: this.setting('GOOGLE_ADS_REFRESH_TOKEN') });
+    }
+    const { token } = await this.oauth.getAccessToken();
+    const res = await fetch(`https://googleads.googleapis.com/${API_VERSION}/customers/${this.customerId()}/googleAds:searchStream`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query: gaql }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).replace(/\s+/g, ' ').slice(0, 300)}`);
+    const batches = (await res.json()) as { results?: ApiRow[] }[];
+    return batches.flatMap((b) => b.results ?? []);
+  }
+}

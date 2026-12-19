@@ -23,11 +23,17 @@ export interface AdsDestination {
   conversionActionId: string;
 }
 
+/** The Google Ads account of this market, digits only; null where it has none. */
+export function adsCustomerId(setting: (name: string) => string | undefined): string | null {
+  if (MARKET.id === 'in') return INDIA_CUSTOMER_ID;
+  return setting('GOOGLE_ADS_CUSTOMER_ID')?.replace(/-/g, '').trim() || null;
+}
+
 /** Where a conversion is reported, or null where this market has no account or no action for it: nothing is sent then. */
 export function adsDestination(indiaActionId: string, setting: (name: string) => string | undefined): AdsDestination | null {
   if (MARKET.id === 'in') return { customerId: INDIA_CUSTOMER_ID, conversionActionId: indiaActionId };
   const name = SETTING_BY_INDIA_ACTION_ID[indiaActionId];
-  const customerId = setting('GOOGLE_ADS_CUSTOMER_ID')?.replace(/-/g, '').trim();
+  const customerId = adsCustomerId(setting);
   const conversionActionId = name ? setting(name)?.trim() : undefined;
   return customerId && conversionActionId ? { customerId, conversionActionId } : null;
 }
