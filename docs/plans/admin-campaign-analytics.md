@@ -120,7 +120,7 @@ apart and one payment: before, paid 3 and revenue 46,900 paise for a scenario th
   visit; in the unfiltered view it is the user's earliest visit that day.
 - Not changed: the 24-hour window itself, and users who bought more than once (each payment is counted, once).
 
-## Google Ads spend on the page (2026-12-19, not deployed yet)
+## Google Ads spend on the page (deployed 2026-12-19)
 Asked 2026-12-19: show the total spent in the filtered days, and the spend by campaign.
 
 - **Page:** a card above the table with the range's Google Ads total and the average per day, and two sortable columns, **Ad spend** (next to the
@@ -139,3 +139,18 @@ Asked 2026-12-19: show the total spent in the filtered days, and the spend by ca
 - **Also:** Revenue now uses the market's currency; the US admin showed it with a ₹ sign.
 - **Checked:** unit tests; the page in a browser with live Google spend and made-up visit rows (no local database that day): totals, drill-down, sorting,
   each grouping, and both "no figure" messages.
+- **Deployed** 2026-12-19 to India and the US: `bff` and `admin`, `sha-504c03c8`, no migration (PR #336). Health checks pass. Checked on both live
+  admin sites with real visits, 12 to 18 Dec: India ₹24,712 and ₹110 per ad posted, US $18.
+
+### Known problem: our own uptime checks are counted as human visits (found and fixed 2026-12-19)
+The India page took over 45 seconds for 7 days. The visits query alone takes 74 seconds, so this is not the Google request (which runs beside it, 8 seconds
+at most). `Visit` gets about 46,000 rows a day marked human and only about 550 of those are confirmed by a browser. Nearly all the rest land on `/`
+from the United States, Singapore, Japan, Brazil, Ireland and Australia in steady numbers; Caddy's log shows `Amazon-Route53-Health-Check-Service`
+from those addresses. They are the site-down checks in `ops-alerts.md`. They appear as "direct / none" (3.2 lakh visits in those 7 days) and drag
+the Total row's percentages to about 0%. Campaign rows are not affected.
+
+- **Fix:** `health-check` added to the crawler list (`packages/types/src/botUserAgent.ts`), which the website's middleware and the BFF share, so the checks are
+  no longer stored. They still get the normal page, so the down alarms are unaffected.
+- **Rows already stored:** India has 987,144 (2026-11-27 to 2026-12-19, 29 addresses, all inside Amazon's published `ROUTE53_HEALTHCHECKS` ranges; none has a
+  confirmed browser, a user, an ad click, another landing page or another source). To be set to `isBot = true`, nothing deleted. The US has none.
+- **Not touched:** their `PageView` rows.
