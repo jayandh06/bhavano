@@ -1,7 +1,7 @@
 # Admin "View as user" (impersonation) on web and mobile
 
 Status: phase 1 (BFF + web + admin) deployed to India and the US on 2026-12-08 (`sha-a7d606c7`, migration `20261208120000_impersonation_sessions` applied on both databases). Not yet tried end to end in production.
-Phase 2 (mobile app) built 2026-12-19, not deployed or released. See the two "As built" sections at the end for where each differs from the design.
+Phase 2 (mobile app): admin and website parts deployed to India and the US on 2026-12-19 (`sha-e9df0e85`, no migration, BFF unchanged). The app part is not released: a test-only Android build (GitHub Actions run 50445706291, `preview` profile) is ready for a phone test first. See the two "As built" sections at the end for where each differs from the design.
 
 ## Why
 
