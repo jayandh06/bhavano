@@ -475,6 +475,28 @@ the same 47 links in the same order with the same anchor text, the same visible 
   code change). CLS 0 scrolling the whole page on a 375 px phone, no horizontal overflow; 396 unit
   tests pass.
 
+### Field check (2026-12-19)
+
+PageSpeed Insights (web UI, Lighthouse 13.8), `https://www.bhavano.com/`, URL-level CrUX data,
+28 days. Fewer than half of those days are after the 2026-12-05 INP fix.
+
+| Field, mobile | Baseline (2026-12-05) | Now | Budget | Result |
+|---|---|---|---|---|
+| INP | 242 ms | **225 ms** | < 200 ms | **fail** (improved) |
+| LCP | 1.9 s | 1.8 s | ≤ 1.9 s | pass |
+| CLS | 0.01 | 0.01 | < 0.1 | pass |
+| FCP / TTFB | 1.6 s / 0.9 s | 1.6 s / 0.8 s | — | — |
+
+- Mobile origin-wide: INP 214 ms, LCP 1.9 s, CLS 0, FCP 1.6 s, TTFB 0.9 s (also fails on INP).
+- Desktop passes: URL LCP 1.5 s, INP 94 ms, CLS 0.02, FCP 1.4 s, TTFB 0.6 s; origin 1.6 s, 103 ms,
+  0.02, 1.3 s, 0.8 s.
+- Lab (one run): mobile 96, LCP 1.3 s, TBT 210 ms; desktop 97, LCP 0.3 s, TBT 50 ms (550 ms before
+  the [GTM trim](gtm-container-trim.md)).
+- INP is falling (242 → 240 on 12-06 → 225 ms) but is not yet under 200 ms. Next: read the `[inp]`
+  lines in Loki to find which interaction and script is slow on phones, and re-check field data
+  from about 2027-01-03, when the whole window is after the fix. Delaying tracking to first
+  interaction stays ruled out.
+
 ## Verification per phase (definition of done)
 
 1. Lighthouse mobile ×3 + PSI lab within budget; `next build` first-load JS for `/` within budget.
