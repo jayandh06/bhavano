@@ -57,7 +57,8 @@ plot online (₹198), list commercial space for rent (₹182).
 - When the 26 other served cities were last targeted (25 Aug – 28 Sep, older copy and goals), most cost more per
   post than the metros and several spent ₹300–1,300 for zero posts (Patna, Surat, Dehradun, Chandigarh, Kochi).
   Mysuru, Vadodara, Thiruvananthapuram and Ranchi were cheap but on tiny samples.
-- Keyword Planner volumes per city could not be pulled (the API token lacks planner access).
+- Keyword Planner volumes per city were read in the browser on 2026-12-20 (the API refuses them):
+  [keyword-planner-by-city-2026-12.md](keyword-planner-by-city-2026-12.md).
 
 **Conclusion:** copy Rent Out (House, PG, Commercial) and Sell (House/Property Online) into new cities. Do not copy
 Lease, Generic or Plot. Keep new cities in the shared ₹100 portfolio: the standalone Max Conv test is the one
@@ -67,7 +68,7 @@ clear failure in the account.
 
 | Tier | Cities | Campaigns | Status |
 |---|---|---|---|
-| **T1** | Bengaluru, Hyderabad, Chennai, Mumbai, Pune (Delhi NCR stopped 2026-12-19, section 6) | existing 4 Metro campaigns | keep |
+| **T1** | Bengaluru, Hyderabad, Chennai, Mumbai, Pune, Delhi NCR (off 2026-12-19, back on 2026-12-20, section 6) | existing 4 Metro campaigns | keep |
 | **T2** | Kolkata, Ahmedabad, Jaipur, Lucknow, Coimbatore | existing 3 Other-Metro campaigns | keep, no change |
 | **T3A** | Bhubaneswar, Mysuru, Vijayawada, Chandigarh (with Mohali, Panchkula), Panaji, Vadodara, Dehradun, Nashik, Visakhapatnam, Nagpur, Thiruvananthapuram, Ranchi | 2 new | launch first |
 | **T3B** | Surat, Indore, Kochi, Bhopal, Guwahati, Patna, Raipur, Rajkot, Madurai, Mangaluru, Kozhikode, Ludhiana, Amritsar, Kanpur | 2 new | only after T3A passes its day-28 gate |
@@ -187,7 +188,12 @@ portfolio) would give a separate off switch and budget control. Decide after T3A
   ads. Later: if Bengaluru and Pune stay above 1.00, give them their own campaign, perhaps with Kolkata (1.16). No higher bids or budgets until sales cover ad cost.
 - **Not replaced by another city:** T3A (₹600/day) is about what NCR cost, the metros are limited by rank and not budget, and the large
   cities left (Surat, Indore, Bhopal, Kochi, Patna) did poorly in September. They wait for T3A's day-28 gate.
-- **Bring it back** when NCR ads get enquiries at a rate closer to the other metros.
+- **Put back 2026-12-20, about 15:09 IST, at the owner's request:** the seven NCR locations are in the four Metro owner campaigns again
+  (`--restore`, read back). Budgets unchanged (₹1,200 and ₹1,100), so NCR now shares them with the other metros. The condition suggested
+  for bringing it back, enquiries closer to the other metros, had not been checked. 20 Nov to 19 Dec: NCR cost about ₹15,200 and
+  returned about ₹1,200 (₹8 per ₹100). The 26 December check covers 19 to 25 December, when NCR was off for about one day only, so it must
+  split NCR from the other cities before applying the 0.70 rule. To stop it again, move the old backup file aside and run the script with
+  `--apply`; that also cuts the two budgets.
 
 ## 7. Rollout
 
