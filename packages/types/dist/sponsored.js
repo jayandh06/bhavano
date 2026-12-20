@@ -7,6 +7,7 @@ exports.enquiryConsentText = enquiryConsentText;
 exports.indiaDate = indiaDate;
 exports.isCampaignRunning = isCampaignRunning;
 exports.pickSponsor = pickSponsor;
+exports.pickPreview = pickPreview;
 exports.sponsoredProjects = sponsoredProjects;
 /** Most sponsors that rotate in one city, or across India. */
 exports.MAX_SPONSORS_PER_PLACE = 4;
@@ -58,6 +59,13 @@ exports.PREVIEW_PROJECT = {
     rera: { number: "SAMPLE - NOT REGISTERED", authority: "Karnataka RERA", website: "https://rera.karnataka.gov.in" },
     campaign: { reach: "city", start: "2026-01-01", end: "2099-12-31" },
 };
+/** What an admin sees where no sponsor is running: a listed sponsor that has not started yet, so it can be checked before
+ * it goes live, otherwise the sample. Placed as the real card would be. */
+function pickPreview(projects, { citySlug, now }) {
+    const here = (p) => p.campaign.reach === "india" || (!!citySlug && p.citySlug === citySlug);
+    const upcoming = projects.filter((p) => p.campaign.start > indiaDate(now));
+    return [...upcoming, exports.PREVIEW_PROJECT].find(here) ?? null;
+}
 /** Real sponsors, plus the sample one when a developer asks for it (`SPONSORED_PREVIEW=1`, outside production). */
 function sponsoredProjects(env) {
     return env.SPONSORED_PREVIEW === "1" && env.NODE_ENV !== "production" ? [...exports.SPONSORED_PROJECTS, exports.PREVIEW_PROJECT] : exports.SPONSORED_PROJECTS;

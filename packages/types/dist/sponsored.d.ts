@@ -69,6 +69,12 @@ export declare function pickSponsor(projects: SponsoredProject[], { citySlug, no
 }): SponsoredProject | null;
 /** An invented project, so the card and page can be seen before a builder signs. Never shown in production. */
 export declare const PREVIEW_PROJECT: SponsoredProject;
+/** What an admin sees where no sponsor is running: a listed sponsor that has not started yet, so it can be checked before
+ * it goes live, otherwise the sample. Placed as the real card would be. */
+export declare function pickPreview(projects: SponsoredProject[], { citySlug, now }: {
+    citySlug?: string;
+    now: Date;
+}): SponsoredProject | null;
 /** Real sponsors, plus the sample one when a developer asks for it (`SPONSORED_PREVIEW=1`, outside production). */
 export declare function sponsoredProjects(env: {
     SPONSORED_PREVIEW?: string;

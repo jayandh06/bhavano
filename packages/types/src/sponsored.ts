@@ -107,6 +107,17 @@ export const PREVIEW_PROJECT: SponsoredProject = {
   campaign: { reach: "city", start: "2026-01-01", end: "2099-12-31" },
 };
 
+/** What an admin sees where no sponsor is running: a listed sponsor that has not started yet, so it can be checked before
+ * it goes live, otherwise the sample. Placed as the real card would be. */
+export function pickPreview(
+  projects: SponsoredProject[],
+  { citySlug, now }: { citySlug?: string; now: Date },
+): SponsoredProject | null {
+  const here = (p: SponsoredProject) => p.campaign.reach === "india" || (!!citySlug && p.citySlug === citySlug);
+  const upcoming = projects.filter((p) => p.campaign.start > indiaDate(now));
+  return [...upcoming, PREVIEW_PROJECT].find(here) ?? null;
+}
+
 /** Real sponsors, plus the sample one when a developer asks for it (`SPONSORED_PREVIEW=1`, outside production). */
 export function sponsoredProjects(env: { SPONSORED_PREVIEW?: string; NODE_ENV?: string }): SponsoredProject[] {
   return env.SPONSORED_PREVIEW === "1" && env.NODE_ENV !== "production" ? [...SPONSORED_PROJECTS, PREVIEW_PROJECT] : SPONSORED_PROJECTS;
