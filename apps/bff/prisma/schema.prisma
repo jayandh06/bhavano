@@ -2902,6 +2902,8 @@ model BuilderLead {
   contactName    String
   company        String
   city           String
+  /// "homes" or "plots".
+  sells          String   @default("homes")
   email          String
   phone          String
   projectName    String?

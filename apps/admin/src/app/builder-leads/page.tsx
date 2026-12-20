@@ -1,3 +1,4 @@
+import { BUILDER_SELLS_LABELS } from "@bhavano/types/builderLead";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchAdminBuilderLeads } from "@/lib/bff";
 import { buildPageHref, parsePage, parsePageSize, str, type SearchParams } from "@/lib/searchParams";
@@ -66,7 +67,10 @@ export default async function BuilderLeadsPage({ searchParams }: { searchParams:
                         </a>
                       </div>
                     </td>
-                    <td style={cell}>{row.projectName ?? "—"}</td>
+                    <td style={cell}>
+                      {row.projectName ?? "—"}
+                      <div style={{ fontSize: 11, color: "var(--muted)" }}>{BUILDER_SELLS_LABELS[row.sells]}</div>
+                    </td>
                     <td style={{ ...cell, whiteSpace: "pre-wrap" }}>{row.message ?? "—"}</td>
                   </tr>
                 ))

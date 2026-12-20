@@ -67,7 +67,16 @@ export default async function ProjectPage({ params }: Props) {
             {project.possession && <div>Possession: {project.possession}</div>}
           </div>
           <ReraDetails rera={project.rera} />
-          <PageSection heading="About the project">
+          {project.approvals && project.approvals.length > 0 && (
+            <PageSection heading="Approvals">
+              <ul className="list-disc m-0 pl-5">
+                {project.approvals.map((approval) => (
+                  <li key={approval}>{approval}</li>
+                ))}
+              </ul>
+            </PageSection>
+          )}
+          <PageSection heading={project.isLayout ? "About the layout" : "About the project"}>
             {project.description.map((paragraph) => (
               <p key={paragraph} className="m-0 mb-2">
                 {paragraph}
@@ -84,7 +93,7 @@ export default async function ProjectPage({ params }: Props) {
             </PageSection>
           )}
           {project.floorPlans && project.floorPlans.length > 0 && (
-            <PageSection heading="Floor plans">
+            <PageSection heading={project.isLayout ? "Layout plan" : "Floor plans"}>
               <div className="grid gap-3 sm:grid-cols-2">
                 {project.floorPlans.map((plan) => (
                   <div key={plan.src} className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-surface">

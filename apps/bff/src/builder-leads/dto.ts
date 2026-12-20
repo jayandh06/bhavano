@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
-import { Equals, IsEmail, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { Equals, IsEmail, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { BUILDER_SELLS, type BuilderSells } from '@bhavano/types/builderLead';
 import { phoneErrorMessage } from '@bhavano/types/market';
 import { MARKET } from '../market/market-config';
 
@@ -20,6 +21,10 @@ export class CreateBuilderLeadDto {
   @IsString()
   @Length(2, 60)
   city!: string;
+
+  @IsOptional()
+  @IsIn(BUILDER_SELLS)
+  sells?: BuilderSells;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value))
   @IsEmail({}, { message: 'Enter a valid email address' })
