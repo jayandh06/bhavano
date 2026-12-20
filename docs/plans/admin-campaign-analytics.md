@@ -159,8 +159,11 @@ the Total row's percentages to about 0%. Campaign rows are not affected.
   no longer stored. They still get the normal page, so the down alarms are unaffected.
 - **Rows already stored:** India has 987,144 (2026-11-27 to 2026-12-19, 29 addresses, all inside Amazon's published `ROUTE53_HEALTHCHECKS` ranges; none has a
   confirmed browser, a user, an ad click, another landing page or another source). The US has none. **Done 2026-12-20:** all 987,407 set to
-  `isBot = true`, nothing deleted (in 6-hour batches, with a free-space check before each, because the database disk is only 8 GB). To undo: set `isBot` back to
-  false for `source = 'direct'`, `landingPath = '/'` rows in those address ranges and dates.
+  `isBot = true`, nothing deleted (in 6-hour batches, with a free-space check before each, because the database disk is only 8 GB). Deleted later the same day, see below.
 - **Deployed** 2026-12-19, 18:21 IST, to India and the US: `web` and `bff`, `sha-7dd612f4`, no migration (PR #339). None stored since.
 - **Result:** the visits query for 12 to 18 Dec went from 74 seconds to about 4; for 30 days it takes about 19.
-- **Not touched:** their `PageView` rows.
+- **Deleted 2026-12-20, approved by the owner:** the 987,407 marked `Visit` rows and their home-page `PageView` rows (985,006 counted just before), in the same
+  kind of batches, then `VACUUM FULL` on both tables (2.5 and 7 seconds). This cannot be undone from the database. The 02:30 dump of 2026-12-20, read end to end
+  first, still holds the rows, as do the daily snapshots (kept 7 days).
+- **After:** the India database went from 1,222 MB to 408 MB and its disk from about 1.1 GB to 1.9 GB free. The page loads 7 days in about 3 seconds and 30 days in
+  about 11, with the same 12 to 18 Dec figures as before. The disk is still 8 GB; growing it is open in `ops-alerts.md`.
