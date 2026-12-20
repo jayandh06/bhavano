@@ -1,6 +1,6 @@
 # Keyword Planner by city (India), December 2026
 
-Status: research, read on 2026-12-20. No campaign was changed. Builds on
+Status: read on 2026-12-20; six keywords added the same day (last section). Builds on
 [india-ads-city-tier-expansion.md](india-ads-city-tier-expansion.md).
 
 **How it was read:** the Keyword Planner page in Google Ads (account 421-406-6478), average monthly searches Dec 2025 – Nov 2026,
@@ -68,10 +68,28 @@ All of India: "sell property online" 1,600, "post property for rent" 720, "rent 
 - Owner demand is small and sits in the largest cities. High volume alone does not pay: New Delhi ties for the most owner searches
   and had almost the lowest return, so it stays off.
 - T3A cities have almost no measurable owner searches. Judge them on the planned day-7, 14 and 28 checks, and do not open T3B on volume.
-- "sell property in bangalore" (2,400) is the one large owner term we hardly appear for: 42 impressions in 30 days. It is not a keyword
-  in Metro-Sell. Treat 2,400 with care, since Google may be counting buyer-style variants with it. Other sell-in-city terms missing as
+- "sell property in bangalore" (2,400) is the one large owner term we hardly appeared for: 42 impressions in 30 days. It was not a keyword
+  in Metro-Sell. Treat 2,400 with care, since Google may be counting buyer-style variants with it. Other sell-in-city terms that were missing as
   exact keywords: jaipur, kolkata, hyderabad, mumbai, chennai. Pune has "sell property pune".
 - Renter and buyer searches are far larger (Bengaluru: 27,100 for "house for rent in bangalore" alone). They suit free search traffic to city pages better than paid ads: the seeker campaign
   returned 19 paise per rupee on 12–19 December.
 
-**Not done:** adding the missing sell-in-city keywords. Suggested after the 26 December check, so that check stays a clean comparison.
+## 2026-12-20, about 15:05 IST: six exact keywords added (owner approved)
+
+Exact "sell property in …", in "Ad Group 1.1 — Sell House/Property Online". No duplicate or blocking negative keyword was found.
+
+| City | Campaign | Criterion id |
+| --- | --- | --- |
+| bangalore | Metro-Sell | 338658407671 |
+| hyderabad | Metro-Sell | 307533134341 |
+| chennai | Metro-Sell | 304886925598 |
+| mumbai | Metro-Sell | 325982570780 |
+| jaipur | Other-Metro-Sell | 325531739516 |
+| kolkata | Other-Metro-Sell | 326914852254 |
+
+Enabled and eligible on read-back; Google's review was still pending. Budgets and bids are unchanged: they share each campaign's
+daily budget and the portfolio's ₹40 click cap, which is below Google's low top-of-page figure in Chennai (₹41), so it may show rarely there.
+
+The 26 December check covers 19–25 December, so it includes these keywords. Read their cost, posts and revenue separately before
+comparing Metro-Sell and Other-Metro-Sell with the 12–19 December figures. Before this, searches of this exact form cost about ₹140 in
+30 days in Bengaluru (42 impressions, 5 clicks).
