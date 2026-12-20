@@ -257,6 +257,10 @@
       "types": "./dist/socialLinks.d.ts",
       "default": "./dist/socialLinks.js"
     },
+    "./builderLead": {
+      "types": "./dist/builderLead.d.ts",
+      "default": "./dist/builderLead.js"
+    },
     "./sponsored": {
       "types": "./dist/sponsored.d.ts",
       "default": "./dist/sponsored.js"

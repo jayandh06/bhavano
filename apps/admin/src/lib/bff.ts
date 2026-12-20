@@ -13,6 +13,7 @@ import type { CampaignAnalyticsDto, CampaignAnalyticsGroupByDto } from "@bhavano
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
 import type { PurchaseSource } from "@bhavano/types/purchaseSource";
+import type { AdminBuilderLeadPage } from "@bhavano/types/builderLead";
 import type { AdminPostFeedbackPage } from "@bhavano/types/postFeedback";
 import type { PostDetailsBlockersDto, PostFunnelDto } from "@bhavano/types/postFunnel";
 import type {
@@ -686,6 +687,10 @@ export function fetchAdminPostFeedback(accessToken: string, query: PostFeedbackQ
     if (value !== undefined && value !== "") params.set(key, String(value));
   }
   return authedBffFetch(accessToken, `/admin/feedback/post?${params.toString()}`, { cache: "no-store" });
+}
+
+export function fetchAdminBuilderLeads(accessToken: string, query: { offset: number; limit: number }): Promise<AdminBuilderLeadPage> {
+  return authedBffFetch(accessToken, `/admin/builder-leads?offset=${query.offset}&limit=${query.limit}`, { cache: "no-store" });
 }
 
 export function fetchAnyConversationMessages(accessToken: string, conversationId: string): Promise<MessageDto[]> {

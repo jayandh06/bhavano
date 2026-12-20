@@ -149,3 +149,12 @@ user's account does not remove their enquiries (they are not linked to an accoun
 **Checked:** web and BFF unit tests, the request rules over HTTP, and in a browser against live listings with a stand-in for
 the new endpoints. Not checked against a real database locally (Docker did not start); CI applies the migration.
 
+## 9. Builder outreach and responses (2026-12-20)
+
+- `/builders` (India, `noindex`, not in the sitemap or menus): what a sponsorship includes and a form with consent. No prices.
+- `POST /builder-leads` stores a `BuilderLead` and emails info@bhavano.com. A repeat from the same company and email is stored once.
+  Deleted after 12 months.
+- Admin: Outreach → Builder responses (`/builder-leads`), newest first. Read only.
+- The invitation is sent from info@bhavano.com, by the owner or with their go-ahead. The contact list and draft are kept on the
+  owner's PC, not in this public repository.
+
