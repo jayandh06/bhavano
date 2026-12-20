@@ -109,3 +109,25 @@ Basis: Metro and Other-Metro owner campaigns, 20 Nov to 19 Dec (about ₹106 per
 - **Effect expected:** small, about ₹90 a day, and other phrase keywords may pick up some of the same searches.
 
 [`ads_metro_split_report.py`](../../ads_metro_split_report.py) (read-only) splits the owner campaigns into Delhi NCR and other cities.
+
+## Competitor keywords compared with ours (2026-12-20, research only, nothing changed)
+
+**Source and limits.** Keyword Planner, "Start with a website", "Use only this page", India, English: NoBroker's owner page (1,103 ideas, 807 read)
+and 99acres' `/postproperty` (897 ideas, 453 read). These are the keywords Google links to those pages, **not** the keywords those companies bid on.
+Semrush has their paid keywords but the account has no API units left. Housing.com and MagicBricks were not checked.
+
+| Theme | On the competitor pages | Bhavano owner campaigns (1,041 different live keywords) |
+|---|---|---|
+| Renter and buyer searches | Most of the volume ("home rent" 40,500; "house for rent in bangalore" 27,100) | Seeker campaigns only (49 keywords) |
+| Own brand | "nobroker bangalore" 18,100; "99acres post property" 140 | None; competitor names are blocked |
+| "Free" | "free property listing" 260; "post free property for rent" 320; "99acres free ad post" 170 | None, because posting costs ₹99 |
+| Owner wording | "post property for rent" 720; "rent my property" 590; "advertise house for rent" 590 | The same keywords are live |
+| Sites and listing words | "property listing sites" 590; "list property for rent" 260; "rental listing sites" 40 | Not as keywords; reached through phrase match |
+| City and exact owner wording | Little of it | 407 keywords name a city |
+
+- **Searches with "site" or "website"** in our owner campaigns, 20 Nov to 19 Dec: ₹3,448, 177 clicks, 36 posts (₹96 each), ₹1,548 back.
+- **Possible tests after the 26 December check:** exact "list property for rent" (₹288, 3 posts, no payment so far), "property listing sites",
+  "rent advertisement" (590).
+- **Correction to the volumes above:** Keyword Planner gives "sell property in bangalore" exactly the same figures as "property for sale in bangalore"
+  (2,400, ₹35.40 to ₹198.57), so it has grouped the two and much of that volume is probably buyers. The searches our "sell property in
+  <city>" exact keywords have matched so far are all owner wording, with few impressions yet.
