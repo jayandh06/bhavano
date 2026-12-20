@@ -4,7 +4,9 @@ import type { Area, City, ListingCardDto, ListingCategory, NearbyListingsDto } f
 import { requirementCriteriaFromBrowse } from "@bhavano/types/requirementQuestions";
 import { auth } from "@/auth";
 import { fetchListings, type ListingsQuery } from "@/lib/bff";
-import { headerTabForSegments, homeCategoryForSegments, type ParsedSegments } from "@/lib/seoRoute";
+import { headerTabForSegments, homeCategoryForSegments, impliedTransactionGroup, type ParsedSegments } from "@/lib/seoRoute";
+import { citySlug } from "@bhavano/types/citySlug";
+import { SponsoredSlot } from "./SponsoredCard";
 import { sessionAccessToken } from "@/lib/session";
 import { buildListingPath } from "@/lib/listingPath";
 import { listingHeadlinePrice } from "@bhavano/types/priceWords";
@@ -221,6 +223,14 @@ export async function BrowseListingsView({
             listingTotal={listingsPage.total}
             cityAreas={linkAreas ?? cityAreas}
             part="intro"
+          />
+        )}
+        {/* Builders sell to buyers: buy pages, and a city's or area's own page. */}
+        {(impliedTransactionGroup(currentSegments) === "buy" || (!impliedTransactionGroup(currentSegments) && !currentSegments.category)) && (
+          <SponsoredSlot
+            citySlug={cityName ? citySlug(cityName) : undefined}
+            placement={pathAreaName ? "locality" : "browse"}
+            className="mb-4"
           />
         )}
         {/* One Filters button (before Sort) opens the filter panel under it; the dropdowns in the panel only edit a draft, and the panel's one Apply searches

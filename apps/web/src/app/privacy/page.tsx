@@ -26,7 +26,7 @@ export default async function PrivacyPage() {
   const metaAds = !!process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="8 December 2026">
+    <StaticPageLayout title="Privacy Policy" updated="20 December 2026">
       <PageSection heading="Who processes your data">
         <p className="m-0">
           {entityOperatorSentence()} {LEGAL_ENTITY.legalName} is the data fiduciary responsible for the personal
@@ -159,6 +159,11 @@ export default async function PrivacyPage() {
             </li>
           )}
           <li>
+            <strong>Builders who sponsor a project:</strong> if you send an enquiry about a sponsored project and tick the
+            box to agree, we pass your name and mobile number to the builder named beside the box, so they can contact you.
+            The builder then handles them under its own privacy practices.
+          </li>
+          <li>
             <strong>Service providers</strong> that run parts of the Platform for us, only for that purpose:
             <ul className="list-[circle] mt-1 mb-0 pl-5">
               <li>cloud hosting and database (Amazon Web Services, India);</li>
@@ -236,7 +241,8 @@ export default async function PrivacyPage() {
             My listings
           </Link>
           . When you delete your account, we remove your personal details as described in section 7. Payment records
-          are kept for as long as tax and accounting law requires.
+          are kept for as long as tax and accounting law requires. Enquiries about sponsored projects are deleted after 12
+          months, or sooner if you ask us.
         </p>
       </PageSection>
 

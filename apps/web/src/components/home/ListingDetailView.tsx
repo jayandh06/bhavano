@@ -15,6 +15,9 @@ import {
 } from "@bhavano/types/categoryFields";
 import { resolveDefaultCity } from "@/lib/defaultCity";
 import { Footer } from "./Footer";
+import { SponsoredSlot } from "./SponsoredCard";
+import { citySlug } from "@bhavano/types/citySlug";
+import { transactionGroupFor } from "@/lib/seoRoute";
 import { Header } from "./Header";
 import { buildListingPath } from "@/lib/listingPath";
 import { ListingDetailActions } from "./ListingDetailActions";
@@ -350,6 +353,11 @@ export async function ListingDetailView({
           </aside>
         </div>
       </div>
+      {transactionGroupFor(listing.transactionType) === "buy" && (
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-8 mb-8">
+          <SponsoredSlot citySlug={citySlug(listing.cityName)} placement="listing" />
+        </div>
+      )}
       {/* Was missing entirely on this route, which is the one search traffic actually lands on —
         * so the deepest, most content-rich pages on the site passed no link equity to the city
         * and area pages at all, and a visitor who finished reading a listing had nowhere to go.

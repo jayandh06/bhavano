@@ -32,6 +32,7 @@ import { ListViewToggle } from "@/components/home/ListViewToggle";
 import { LIST_VIEW_COOKIE, parseListingView } from "@/lib/listView";
 import { cookies } from "next/headers";
 import { FeaturedRail } from "@/components/home/FeaturedRail";
+import { SponsoredSlot } from "@/components/home/SponsoredCard";
 import { HomeHero } from "@/components/home/HomeHero";
 import { SearchBar } from "@/components/home/SearchBar";
 import { Pagination } from "@/components/home/Pagination";
@@ -380,6 +381,8 @@ export default async function HomePage({
           />
         )}
         {showFeaturedRail && <FeaturedRail items={featuredRailItems} />}
+        {/* Pan India sponsors only. Not for someone who came from one of our ads to post their own. */}
+        {!adLanding && <SponsoredSlot placement="home" className="mb-6" />}
         {/* One Filters button opens the filter panel under it; the dropdowns in the panel only edit a draft, and the panel's one Apply searches (see FilterSection).
           * The All tab mixes every category together, so the category filters don't mean one consistent thing across a PG, a plot and a sofa in the same grid —
           * same reasoning as BrowseListingsView. Area is the exception, and is offered on its own once a city is chosen. */}
