@@ -57,7 +57,8 @@ plot online (₹198), list commercial space for rent (₹182).
 - When the 26 other served cities were last targeted (25 Aug – 28 Sep, older copy and goals), most cost more per
   post than the metros and several spent ₹300–1,300 for zero posts (Patna, Surat, Dehradun, Chandigarh, Kochi).
   Mysuru, Vadodara, Thiruvananthapuram and Ranchi were cheap but on tiny samples.
-- Keyword Planner volumes per city could not be pulled (the API token lacks planner access).
+- Keyword Planner volumes per city were read in the browser on 2026-12-20 (the API refuses them):
+  [keyword-planner-by-city-2026-12.md](keyword-planner-by-city-2026-12.md).
 
 **Conclusion:** copy Rent Out (House, PG, Commercial) and Sell (House/Property Online) into new cities. Do not copy
 Lease, Generic or Plot. Keep new cities in the shared ₹100 portfolio: the standalone Max Conv test is the one
