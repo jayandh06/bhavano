@@ -1,6 +1,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { BUILDER_CONSENT_TEXT, BUILDER_CONTACT_EMAIL, type AdminBuilderLeadPage } from '@bhavano/types/builderLead';
+import {
+  BUILDER_CONSENT_TEXT,
+  BUILDER_CONTACT_EMAIL,
+  BUILDER_SELLS_LABELS,
+  type AdminBuilderLeadPage,
+  type BuilderSells,
+} from '@bhavano/types/builderLead';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailProvider } from '../notifications/providers/email.provider';
 import { MARKET } from '../market/market-config';
@@ -23,6 +29,7 @@ export class BuilderLeadsService {
       contactName: dto.contactName,
       company: dto.company,
       city: dto.city,
+      sells: dto.sells ?? 'homes',
       email: dto.email,
       phone: dto.phone,
       projectName: dto.projectName || null,
@@ -42,6 +49,7 @@ export class BuilderLeadsService {
           `Company: ${lead.company}`,
           `Contact: ${lead.contactName}`,
           `City:    ${lead.city}`,
+          `Selling: ${BUILDER_SELLS_LABELS[lead.sells]}`,
           `Email:   ${lead.email}`,
           `Phone:   ${lead.phone}`,
           `Project: ${lead.projectName ?? '-'}`,
@@ -59,7 +67,7 @@ export class BuilderLeadsService {
       this.prisma.builderLead.findMany({ orderBy: { createdAt: 'desc' }, skip: offset, take: limit, omit: { consentText: true } }),
       this.prisma.builderLead.count(),
     ]);
-    return { items: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })), total };
+    return { items: rows.map((row) => ({ ...row, sells: row.sells as BuilderSells, createdAt: row.createdAt.toISOString() })), total };
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_3AM)

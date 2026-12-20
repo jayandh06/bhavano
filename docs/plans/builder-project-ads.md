@@ -163,3 +163,11 @@ Checked live after the deploy: health, home, buy page and privacy paragraph; no 
 Section 9 deployed to India 2026-12-20, sha-c1412192 (bff with migration, web, admin). Checked live: `/builders` renders and is
 `noindex`, the admin API refuses an anonymous call, an empty submission is rejected. No real response has been stored yet, and the
 admin screen has not been viewed signed in.
+
+## 10. Plot layouts (2026-12-20)
+
+Sellers of plots in a layout are covered like builders. RERA registration is still required (layouts above the Act's small-project
+limit must register; we do not take unregistered ones).
+
+- `/builders` mentions layouts and asks "What are you selling?"; stored as `BuilderLead.sells` (`homes` or `plots`) and shown in admin.
+- A sponsor entry takes `isLayout` (headings become "About the layout" and "Layout plan") and `approvals`.

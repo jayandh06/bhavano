@@ -38,6 +38,12 @@ describe('builder leads', () => {
     expect(email.send).toHaveBeenCalledWith('info@bhavano.com', expect.stringContaining('Example Builders'), expect.any(String));
   });
 
+  it('takes a plot layout seller and refuses an unknown kind', async () => {
+    expect(await validate(plainToInstance(CreateBuilderLeadDto, { ...valid, sells: 'plots' }))).toEqual([]);
+    const errors = await validate(plainToInstance(CreateBuilderLeadDto, { ...valid, sells: 'boats' }));
+    expect(errors.map((e) => e.property)).toEqual(['sells']);
+  });
+
   it('does not email a repeat', async () => {
     const { service, email } = make(0);
     await service.create(plainToInstance(CreateBuilderLeadDto, valid));

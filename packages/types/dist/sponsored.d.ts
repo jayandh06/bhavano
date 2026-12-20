@@ -10,7 +10,12 @@ export interface SponsoredProject {
     cityName: string;
     locality: string;
     /** "2 and 3 BHK apartments" */
+    /** For a layout, the plot sizes, e.g. "Plots of 1,200 to 2,400 sq ft". */
     configurations: string;
+    /** A plotted layout; left out means apartments or villas. `floorPlans` then holds the layout plan. */
+    isLayout?: boolean;
+    /** Planning approvals as the seller states them, e.g. "DTCP approved, LP No. 12/2025". */
+    approvals?: string[];
     /** As shown: "From ₹85 lakh". */
     priceText: string;
     possession?: string;

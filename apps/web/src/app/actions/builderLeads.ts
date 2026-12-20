@@ -6,6 +6,7 @@ export type BuilderLeadInput = {
   contactName: string;
   company: string;
   city: string;
+  sells: string;
   email: string;
   phone: string;
   projectName?: string;
