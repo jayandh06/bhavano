@@ -158,5 +158,9 @@ the Total row's percentages to about 0%. Campaign rows are not affected.
 - **Fix:** `health-check` added to the crawler list (`packages/types/src/botUserAgent.ts`), which the website's middleware and the BFF share, so the checks are
   no longer stored. They still get the normal page, so the down alarms are unaffected.
 - **Rows already stored:** India has 987,144 (2026-11-27 to 2026-12-19, 29 addresses, all inside Amazon's published `ROUTE53_HEALTHCHECKS` ranges; none has a
-  confirmed browser, a user, an ad click, another landing page or another source). To be set to `isBot = true`, nothing deleted. The US has none.
+  confirmed browser, a user, an ad click, another landing page or another source). The US has none. **Done 2026-12-20:** all 987,407 set to
+  `isBot = true`, nothing deleted (in 6-hour batches, with a free-space check before each, because the database disk is only 8 GB). To undo: set `isBot` back to
+  false for `source = 'direct'`, `landingPath = '/'` rows in those address ranges and dates.
+- **Deployed** 2026-12-19, 18:21 IST, to India and the US: `web` and `bff`, `sha-7dd612f4`, no migration (PR #339). None stored since.
+- **Result:** the visits query for 12 to 18 Dec went from 74 seconds to about 4; for 30 days it takes about 19.
 - **Not touched:** their `PageView` rows.
