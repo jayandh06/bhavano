@@ -2880,3 +2880,29 @@ model School {
   @@index([districtId])
   @@index([stateFips])
 }
+
+/// Someone asking a sponsoring builder to contact them, with their consent. Deleted after 12 months.
+/// See docs/plans/builder-project-ads.md.
+model ProjectEnquiry {
+  id          String   @id @default(cuid())
+  projectSlug String
+  name        String
+  phone       String
+  /// The exact sentence they agreed to.
+  consentText String
+  createdAt   DateTime @default(now())
+
+  @@unique([projectSlug, phone])
+  @@index([createdAt])
+}
+
+/// Daily views and clicks of a sponsored card, for the builder's monthly report.
+model SponsorStat {
+  day         DateTime @db.Date
+  projectSlug String
+  placement   String
+  views       Int      @default(0)
+  clicks      Int      @default(0)
+
+  @@id([day, projectSlug, placement])
+}

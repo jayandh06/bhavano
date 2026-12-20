@@ -257,6 +257,10 @@
       "types": "./dist/socialLinks.d.ts",
       "default": "./dist/socialLinks.js"
     },
+    "./sponsored": {
+      "types": "./dist/sponsored.d.ts",
+      "default": "./dist/sponsored.js"
+    },
     "./support": {
       "types": "./dist/support.d.ts",
       "default": "./dist/support.js"

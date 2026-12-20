@@ -25,6 +25,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { SellerJobsModule } from './seller-jobs/seller-jobs.module';
 import { OutreachModule } from './outreach/outreach.module';
 import { SupportModule } from './support/support.module';
+import { ProjectsModule } from './projects/projects.module';
 import { FeedbackModule } from './feedback/feedback.module';
 import { PlansModule } from './plans/plans.module';
 import { ClientErrorsModule } from './client-errors/client-errors.module';
@@ -73,6 +74,7 @@ import { LoggingModule } from './logging/logging.module';
     AnalyticsModule,
     SellerJobsModule,
     SupportModule,
+    ProjectsModule,
     FeedbackModule,
     PlansModule,
     ClientErrorsModule,
