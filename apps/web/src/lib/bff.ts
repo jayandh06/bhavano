@@ -1272,6 +1272,19 @@ export async function interpretSearch(text: string, cityName?: string): Promise<
   }
 }
 
+/** A builder's answer on /builders. */
+export async function submitBuilderLead(lead: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`${BFF_URL}/builder-leads`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(lead),
+  });
+  if (res.ok) return;
+  const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+  const message = Array.isArray(body.message) ? body.message.join(", ") : body.message;
+  throw new Error(res.status === 429 ? "Too many messages just now. Please try again in a minute." : (message ?? "Couldn't send your details."));
+}
+
 /** Open to logged-out visitors, like the contact form. */
 export async function submitProjectEnquiry(
   slug: string,

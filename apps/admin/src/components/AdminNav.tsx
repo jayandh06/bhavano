@@ -44,6 +44,7 @@ const NAV_GROUPS: { label: string; links: { href: string; label: string }[] }[] 
     links: [
       { href: "/outreach/contacts", label: "Contacts" },
       { href: "/outreach/campaigns", label: "Campaigns" },
+      { href: "/builder-leads", label: "Builder responses" },
     ],
   },
   {

@@ -2896,6 +2896,24 @@ model ProjectEnquiry {
   @@index([createdAt])
 }
 
+/// A builder who answered our invitation on /builders.
+model BuilderLead {
+  id             String   @id @default(cuid())
+  contactName    String
+  company        String
+  city           String
+  email          String
+  phone          String
+  projectName    String?
+  companyWebsite String?
+  message        String?
+  consentText    String
+  createdAt      DateTime @default(now())
+
+  @@unique([email, company])
+  @@index([createdAt])
+}
+
 /// Daily views and clicks of a sponsored card, for the builder's monthly report.
 model SponsorStat {
   day         DateTime @db.Date
