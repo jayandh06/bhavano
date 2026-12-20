@@ -241,8 +241,8 @@ export default async function PrivacyPage() {
             My listings
           </Link>
           . When you delete your account, we remove your personal details as described in section 7. Payment records
-          are kept for as long as tax and accounting law requires. Enquiries about sponsored projects are deleted after 12
-          months, or sooner if you ask us.
+          are kept for as long as tax and accounting law requires. Enquiries about sponsored projects, and details builders send us
+          about promoting a project, are deleted after 12 months, or sooner if you ask us.
         </p>
       </PageSection>
 
