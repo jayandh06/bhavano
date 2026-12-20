@@ -18,7 +18,7 @@ Sum of the owner keywords with at least 20 searches a month (sell, rent out, pos
 | City | Owner searches/month | "sell property online" | "post property for rent" | Top-of-page bid, "sell property online" |
 | --- | --- | --- | --- | --- |
 | Bengaluru | 430 | 70 | 90 | ₹54–341 |
-| New Delhi (no longer targeted) | 430 | 90 | 40 | ₹43–346 |
+| New Delhi | 430 | 90 | 40 | ₹43–346 |
 | Mumbai | 200 | 70 | 30 | ₹50–337 |
 | Chennai | 170 | 40 | 40 | ₹36–186 |
 | Hyderabad | 150 | 50 | 40 | ₹45–299 |
@@ -66,7 +66,7 @@ All of India: "sell property online" 1,600, "post property for rent" 720, "rent 
 ## What it means
 
 - Owner demand is small and sits in the largest cities. High volume alone does not pay: New Delhi ties for the most owner searches
-  and had almost the lowest return, so it stays off.
+  and had almost the lowest return. The owner put Delhi NCR back on 2026-12-20 (section 6 of the tier plan).
 - T3A cities have almost no measurable owner searches. Judge them on the planned day-7, 14 and 28 checks, and do not open T3B on volume.
 - "sell property in bangalore" (2,400) is the one large owner term we hardly appeared for: 42 impressions in 30 days. It was not a keyword
   in Metro-Sell. Treat 2,400 with care, since Google may be counting buyer-style variants with it. Other sell-in-city terms that were missing as
