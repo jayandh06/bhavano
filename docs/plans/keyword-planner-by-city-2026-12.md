@@ -5,7 +5,7 @@ Status: research, read on 2026-12-20. No campaign was changed. Builds on
 
 **How it was read:** the Keyword Planner page in Google Ads (account 421-406-6478), average monthly searches Dec 2025 – Nov 2026,
 all languages, Google search only. The Ads API refuses Keyword Planner at our "explorer" access level, so this has to be done in the
-browser. 42 generic keywords were read per city for 33 cities; 96 keywords that name a city were read for all of India.
+browser. 42 generic keywords were read per city for 34 cities; 96 keywords that name a city were read for all of India.
 
 **Limits:** figures are rounded, and "10" is the lowest figure shown, so small cities cannot be ranked against each other. Volumes
 are for the keyword itself (with close variants), not everything a phrase keyword can match: Bengaluru showed our owner ads 8,347
@@ -71,7 +71,7 @@ All of India: "sell property online" 1,600, "post property for rent" 720, "rent 
 - "sell property in bangalore" (2,400) is the one large owner term we hardly appear for: 42 impressions in 30 days. It is not a keyword
   in Metro-Sell. Treat 2,400 with care, since Google may be counting buyer-style variants with it. Other sell-in-city terms missing as
   exact keywords: jaipur, kolkata, hyderabad, mumbai, chennai. Pune has "sell property pune".
-- Renter and buyer searches are 100 times larger. They suit free search traffic to city pages better than paid ads: the seeker campaign
+- Renter and buyer searches are far larger (Bengaluru: 27,100 for "house for rent in bangalore" alone). They suit free search traffic to city pages better than paid ads: the seeker campaign
   returned 19 paise per rupee on 12–19 December.
 
 **Not done:** adding the missing sell-in-city keywords. Suggested after the 26 December check, so that check stays a clean comparison.
