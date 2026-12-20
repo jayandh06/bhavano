@@ -171,3 +171,9 @@ limit must register; we do not take unregistered ones).
 
 - `/builders` mentions layouts and asks "What are you selling?"; stored as `BuilderLead.sells` (`homes` or `plots`) and shown in admin.
 - A sponsor entry takes `isLayout` (headings become "About the layout" and "Layout plan") and `approvals`.
+
+## 11. Admin preview on the live site (2026-12-20)
+
+A signed-in admin sees a card labelled "Preview" where no sponsor is running: a listed sponsor that has not started yet,
+otherwise the sample (Bengaluru pages only, as a real Bengaluru sponsor would). The sample page `/projects/sample-greens-whitefield`
+is a 404 for everyone else. Previews are not counted and take no enquiries.

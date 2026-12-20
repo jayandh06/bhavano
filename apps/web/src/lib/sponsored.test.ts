@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  CITY_SHARE,
-  MAX_SPONSORS_PER_PLACE,
-  PREVIEW_PROJECT,
-  SPONSORED_PROJECTS,
-  indiaDate,
-  isCampaignRunning,
-  pickSponsor,
-  sponsoredProjects,
-  type SponsoredProject,
-} from "@bhavano/types/sponsored";
+import { CITY_SHARE, MAX_SPONSORS_PER_PLACE, PREVIEW_PROJECT, SPONSORED_PROJECTS, indiaDate, isCampaignRunning, pickSponsor, sponsoredProjects, type SponsoredProject, pickPreview } from "@bhavano/types/sponsored";
 
 const now = new Date("2027-01-15T06:00:00Z");
 
@@ -81,5 +71,22 @@ describe("sponsoredProjects", () => {
     const slugs = SPONSORED_PROJECTS.map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+});
+
+describe("pickPreview", () => {
+  const now = new Date("2026-12-20T06:00:00Z");
+
+  it("shows an admin the sample in its own city only", () => {
+    expect(pickPreview([], { citySlug: "bengaluru", now })).toBe(PREVIEW_PROJECT);
+    expect(pickPreview([], { citySlug: "chennai", now })).toBeNull();
+    expect(pickPreview([], { now })).toBeNull();
+  });
+
+  it("puts a sponsor that has not started ahead of the sample, and ignores a finished one", () => {
+    const upcoming = { ...PREVIEW_PROJECT, slug: "soon", campaign: { reach: "india" as const, start: "2027-01-01", end: "2027-03-31" } };
+    const ended = { ...upcoming, slug: "old", campaign: { reach: "india" as const, start: "2026-01-01", end: "2026-02-01" } };
+    expect(pickPreview([ended, upcoming], { now })?.slug).toBe("soon");
+    expect(pickPreview([ended], { now })).toBeNull();
   });
 });
