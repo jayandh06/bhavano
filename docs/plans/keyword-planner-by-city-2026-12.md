@@ -93,3 +93,19 @@ daily budget and the portfolio's ₹40 click cap, which is below Google's low to
 The 26 December check covers 19–25 December, so it includes these keywords. Read their cost, posts and revenue separately before
 comparing Metro-Sell and Other-Metro-Sell with the 12–19 December figures. Before this, searches of this exact form cost about ₹140 in
 30 days in Bengaluru (42 impressions, 5 clicks).
+
+## 2026-12-20, about 16:30 IST: seven weak keywords paused, six phrases blocked (owner approved)
+
+Basis: Metro and Other-Metro owner campaigns, 20 Nov to 19 Dec (about ₹106 per posted ad). Script:
+[`ads_weak_keywords_2026_12_20.py`](../../ads_weak_keywords_2026_12_20.py).
+
+- **Paused (phrase match):** "sell plot online", "sell my apartment", "sell my property in chennai", "sell my apartment in bangalore"
+  (Metro-Sell); "sell my property" (Other-Metro-Sell); "i want to rent my property" (Metro-Rent Out); "renting my property"
+  (Other-Metro-Rent Out). Together ₹2,578 for about 5 posts and ₹50 back. The same words in other campaigns, T3A included, still run.
+- **Blocked (phrase negatives):** "near me" in the Sell campaigns (people looking for buyers or agents: ₹151, 0 posts); "brands",
+  "franchise", "reliance", "jiomart" and "instamart" in Rent Out and Lease (owners wanting a company tenant: 0 posts). T3A included.
+  "instamart" was already blocked in the Rent Out campaigns. No enabled keyword is blocked.
+- **Not added:** "property selling app". Searches with "app" cost ₹1,120 in the 30 days and brought 9.5 posts but no payment.
+- **Effect expected:** small, about ₹90 a day, and other phrase keywords may pick up some of the same searches.
+
+[`ads_metro_split_report.py`](../../ads_metro_split_report.py) (read-only) splits the owner campaigns into Delhi NCR and other cities.
