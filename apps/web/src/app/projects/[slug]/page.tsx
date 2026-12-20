@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { enquiryConsentText, isCampaignRunning, PREVIEW_PROJECT } from "@bhavano/types/sponsored";
-import { marketSponsors } from "@/lib/sponsoredSlot";
+import { enquiryConsentText, isCampaignRunning } from "@bhavano/types/sponsored";
+import { findSponsorPage } from "@/lib/sponsoredSlot";
 import { ProjectEnquiryForm } from "@/components/home/ProjectEnquiryForm";
 import { ReraDetails } from "@/components/home/ReraDetails";
 import { PageSection, StaticPageLayout } from "@/components/home/StaticPageLayout";
@@ -15,12 +15,13 @@ export const dynamic = "force-dynamic";
 
 async function findProject(params: Props["params"]) {
   const { slug } = await params;
-  return marketSponsors().find((p) => p.slug === slug);
+  return findSponsorPage(slug);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const project = await findProject(params);
-  if (!project) return {};
+  const found = await findProject(params);
+  if (!found) return {};
+  const { project, preview } = found;
   const title = `${project.name}, ${project.locality}: ${project.configurations}`;
   const description = `${project.configurations} by ${project.builder} in ${project.locality}, ${project.cityName}. ${project.priceText}. RERA ${project.rera.number}.`;
   const image = project.images[0]?.src;
@@ -30,17 +31,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/projects/${project.slug}` },
     openGraph: { title, description, ...(image ? { images: [image] } : {}) },
     // A finished campaign keeps its address for people who saved it, but leaves search.
-    ...(!isCampaignRunning(project, new Date()) || project.slug === PREVIEW_PROJECT.slug ? { robots: { index: false, follow: true } } : {}),
+    ...(!isCampaignRunning(project, new Date()) || preview ? { robots: { index: false, follow: true } } : {}),
   };
 }
 
 export default async function ProjectPage({ params }: Props) {
-  const project = await findProject(params);
-  if (!project) notFound();
+  const found = await findProject(params);
+  if (!found) notFound();
+  const { project, preview } = found;
   const running = isCampaignRunning(project, new Date());
 
   return (
     <StaticPageLayout title={project.name}>
+      {preview && <p className="m-0 rounded-lg bg-surface-alt px-4 py-2 text-[13px] font-bold text-text">Preview: only admins see this sample page.</p>}
       <p className="m-0">
         <span className="mr-2 rounded border border-gold px-2 py-0.5 text-[11px] font-bold text-text">Sponsored</span>
         {project.configurations} by {project.builder} in {project.locality},{" "}
@@ -114,7 +117,9 @@ export default async function ProjectPage({ params }: Props) {
         </div>
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-card lg:sticky lg:top-24">
           <h2 className="m-0 mb-3 text-[15px] font-bold text-text">Ask about {project.name}</h2>
-          {running ? (
+          {preview ? (
+            <p className="m-0 text-[13px] text-muted">The enquiry form appears here on a live sponsor’s page.</p>
+          ) : running ? (
             <ProjectEnquiryForm slug={project.slug} builder={project.builder} consentText={enquiryConsentText(project)} />
           ) : (
             <p className="m-0 text-[13px] text-muted">This project is not taking enquiries through Bhavano now.</p>

@@ -1,22 +1,39 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { SponsoredProject, SponsorPlacement } from "@bhavano/types/sponsored";
 import { currentSponsor } from "@/lib/sponsoredSlot";
 import { ReraDetails } from "./ReraDetails";
 import { SponsorLink, SponsorView } from "./SponsorTracking";
 
+const viewClass = "mt-3 inline-block rounded-lg bg-green px-5 py-2.5 text-sm font-bold text-on-green no-underline";
+
 /** The sponsored place on a page: one builder's project per view, or nothing at all when nobody is sponsoring. Server
  * rendered at a fixed shape, so the page does not move when it loads. */
-export function SponsoredSlot({ citySlug, placement, className = "" }: { citySlug?: string; placement: SponsorPlacement; className?: string }) {
-  const project = currentSponsor(citySlug);
-  if (!project) return null;
-  return <SponsoredCard project={project} placement={placement} className={className} />;
+export async function SponsoredSlot({ citySlug, placement, className = "" }: { citySlug?: string; placement: SponsorPlacement; className?: string }) {
+  const sponsor = await currentSponsor(citySlug);
+  if (!sponsor) return null;
+  return <SponsoredCard {...sponsor} placement={placement} className={className} />;
 }
 
-function SponsoredCard({ project, placement, className }: { project: SponsoredProject; placement: SponsorPlacement; className: string }) {
+function SponsoredCard({
+  project,
+  preview,
+  placement,
+  className,
+}: {
+  project: SponsoredProject;
+  preview: boolean;
+  placement: SponsorPlacement;
+  className: string;
+}) {
   const image = project.images[0];
   return (
     <aside aria-label="Sponsored project" className={`rounded-2xl border-[1.5px] border-gold bg-surface shadow-card overflow-hidden ${className}`}>
-      <SponsorView slug={project.slug} placement={placement} />
+      {preview ? (
+        <p className="m-0 bg-surface-alt px-4 py-1.5 text-[12px] font-bold text-text">Preview: only admins see this card.</p>
+      ) : (
+        <SponsorView slug={project.slug} placement={placement} />
+      )}
       <div className="flex flex-col sm:flex-row">
         <div className="relative h-[120px] sm:h-auto sm:min-h-[170px] sm:w-[320px] shrink-0 bg-green">
           {image && <Image src={image.src} alt={image.alt} fill sizes="(max-width: 639px) 100vw, 320px" className="object-cover" />}
@@ -32,9 +49,15 @@ function SponsoredCard({ project, placement, className }: { project: SponsoredPr
               {project.configurations} by {project.builder}
             </div>
             <div className="mt-1 text-[15px] font-bold text-green">{project.priceText}</div>
-            <SponsorLink slug={project.slug} placement={placement} className="mt-3 inline-block rounded-lg bg-green px-5 py-2.5 text-sm font-bold text-on-green no-underline">
-              View project
-            </SponsorLink>
+            {preview ? (
+              <Link href={`/projects/${project.slug}`} prefetch={false} className={viewClass}>
+                View project
+              </Link>
+            ) : (
+              <SponsorLink slug={project.slug} placement={placement} className={viewClass}>
+                View project
+              </SponsorLink>
+            )}
           </div>
           <div className="md:max-w-[260px]">
             <ReraDetails rera={project.rera} />
