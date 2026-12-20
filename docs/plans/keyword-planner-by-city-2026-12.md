@@ -94,7 +94,7 @@ The 26 December check covers 19–25 December, so it includes these keywords. Re
 comparing Metro-Sell and Other-Metro-Sell with the 12–19 December figures. Before this, searches of this exact form cost about ₹140 in
 30 days in Bengaluru (42 impressions, 5 clicks).
 
-## 2026-12-20, about 16:30 IST: seven weak keywords paused, six phrases blocked (owner approved)
+## 2026-12-20, about 16:02 IST: seven weak keywords paused, six phrases blocked (owner approved)
 
 Basis: Metro and Other-Metro owner campaigns, 20 Nov to 19 Dec (about ₹106 per posted ad). Script:
 [`ads_weak_keywords_2026_12_20.py`](../../ads_weak_keywords_2026_12_20.py).
