@@ -171,3 +171,6 @@ limit must register; we do not take unregistered ones).
 
 - `/builders` mentions layouts and asks "What are you selling?"; stored as `BuilderLead.sells` (`homes` or `plots`) and shown in admin.
 - A sponsor entry takes `isLayout` (headings become "About the layout" and "Layout plan") and `approvals`.
+
+Section 10 deployed to India 2026-12-20, sha-cf6affac (bff with migration, web, admin). Checked live: the form offers
+"Plots in a layout" and the API refuses an unknown kind.
