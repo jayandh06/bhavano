@@ -230,3 +230,7 @@ the gates, and three one-time scheduled tasks in the owner's Claude app run it a
 3. Add the automated rule and the daily report, and the landing-card and campaign-name ids (section 5).
 4. Day 7/14/28 checks against the gates; record each decision in this doc.
 5. T3B only after T3A passes day 28.
+
+## Changes after launch
+- **2026-12-20:** campaign-level phrase negative `airbnb` added to both T3A campaigns. "how to rent out property on airbnb" took 2 of the first 7 clicks (₹40 of
+  ₹176). No other India campaign had an airbnb search in the last 30 days, so it was not added elsewhere. No budget or bid change.
