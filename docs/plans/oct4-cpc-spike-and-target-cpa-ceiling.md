@@ -98,3 +98,21 @@ observably what happened here.
   traffic, not just the rare bad click.
 - Not pausing "property ad posting sites" — its 45% conversion rate doesn't support that; the
   ₹1,674 click was the outlier, not the keyword's normal behavior.
+
+## 2026-12-21, about 11:15 IST: target ₹100 to ₹80, click cap ₹40 to ₹30 (owner's request)
+
+- **Changed:** the shared `Bhavano-TargetCPA` strategy is now **₹80 target, ₹30 click cap**. It covers all nine enabled owner campaigns
+  (Metro, Other-Metro, T3A) and the paused Other-Metro-Lease. The two Metro-Lease ad groups have their own target: ₹85 to **₹65**.
+- **Not changed:** budgets, Metro-Seeker Intent (no target, about ₹1.60 a click) and the US account.
+- **Before, 7 to 20 Dec (Metro and Other-Metro, by keyword and day):**
+
+  | Average click that day | Clicks | Spend | Posts | Cost per post |
+  |---|---|---|---|---|
+  | ₹30 or less | 1,783 | ₹29,780 | 271 | ₹110 |
+  | Over ₹30 | 384 | ₹13,769 | 122.5 | ₹112 |
+
+  So 18% of clicks, 32% of spend and 31% of posts came at over ₹30, at the same cost per post. Some of that may be won back at a lower price.
+  The campaigns already lost 60% to 84% of possible impressions to rank, so expect fewer impressions, clicks and posts.
+- **Watch:** if daily clicks fall by more than about a third for three days, raise the click cap back to ₹40 first and keep the ₹80 target.
+- The 26 December T3A and Metro checks now span this change as well.
+- **Script and rollback:** [`ads_target_cpa_80_cpc_30_2026_12_21.py`](../../ads_target_cpa_80_cpc_30_2026_12_21.py), `--restore` puts ₹100, ₹40 and ₹85 back.
