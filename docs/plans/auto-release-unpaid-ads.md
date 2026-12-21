@@ -1,6 +1,6 @@
 # Nudge unpaid sellers, then put the ad live on its own after a wait (2026-12-21)
 
-Status: **built 2026-12-21, not deployed.** Everything is switched by admin settings. Automatic release is **off** until an
+Status: **built and deployed to India 2026-12-21** (PR 357, `sha-cbd355b6`, `bff` and `admin`; migration applied). Everything is switched by admin settings. Automatic release is **off** until an
 admin turns it on, so deploying changes nothing about when ads go live.
 
 Asked 2026-12-21 by the owner: nudge sellers whose ad is waiting for payment, tell them it will not go live for three days,
@@ -59,8 +59,8 @@ released, so turning it on never puts the ads already waiting live in one go. Th
 
 ## Not done, not verified
 
-- Not deployed. India needs the migration `20261221090000_add_unpaid_ad_release_setting`; the US has the table but the jobs do
-  nothing there.
+- US not deployed: it has not run the migration, and the jobs would do nothing there.
+- Not yet switched on. The admin screen has not been checked signed in.
 - Not tried against real ads. Unit tests cover the settings limits, the nudge schedule and the release rules.
 - The Awaiting payment tab does not yet show when an ad will go live.
 - Nothing yet shows the seller the go-live date on the Preview or My listings screens, only in the nudges.
