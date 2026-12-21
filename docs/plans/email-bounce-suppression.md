@@ -26,7 +26,7 @@ for everyone else's mail, and Zoho Mail's SMTP has a daily cap these sends waste
   `email bounce:` (e.g. `email bounce: temporary (452 4.2.2)`). That prefix keeps them apart from
   outreach opt-outs and DND rows, which never stop account email: an outreach opt-out is about cold
   messages, not alerts a registered user asked for.
-- **Permanent (5xx) bounces never expire. Temporary (4xx) bounces block for 30 days** from the
+- **Permanent (5xx, except the cases listed under "Reading bounces") bounces never expire. Temporary (4xx) bounces block for 30 days** from the
   latest bounce (`createdAt` is moved forward on each new one), then the address is tried again.
 - **Reading bounces: `EmailBounceJob`, hourly at :17 UTC (:47 IST; the servers run on UTC).** Opens INBOX of the sending mailbox over
   IMAP *read-only* (nothing is marked read, moved or deleted), fetches messages from
@@ -38,6 +38,8 @@ for everyone else's mail, and Zoho Mail's SMTP has a daily cap these sends waste
     `failed` report if it gives up).
   - Zoho writes `Status: 452` rather than RFC 3464's `4.2.2`; both are handled.
   - Addresses on bhavano.com are ignored.
+  - Failures caused by our own sending address (`5.1.7`, `5.1.8`, e.g. Zoho's `554 5.1.8 Sender Address Blocked`) are
+    not recorded, and policy refusals (`5.7.x`) count as temporary (30 days). Added 2026-12-21, see the incident below.
   - A permanent bounce replaces a temporary row; nothing replaces a permanent row or a non-bounce
     row.
 - **Sending: `EmailProvider.send` checks the table** and skips (returns `false`, logs) an address
@@ -63,10 +65,28 @@ Every run logs one line: `Bounce scan of <mailbox> on <host> (last N days): R re
 changed`, so a quiet scan is distinguishable from one that did not run. The bff log is in the `bff_logs` Docker volume
 and in Loki (`{service_name="bff"} |~ "EmailBounceJob"`).
 
+## Incident 2026-12-21: Zoho blocked our sending address
+
+Zoho reported `554 5.1.8 Sender Address Blocked` for two registered users' mail (reports dated 20 Dec 19:18 and 21 Dec
+08:25 IST, with more at 16:46), and refused manual outreach sends with `550 5.4.6 Unusual sending activity detected`.
+
+- **Load that day.** The mailbox sends roughly 60 to 95 app emails a day for India. On 21 Dec three outreach batches went
+  through the same Zoho login within about an hour: 10 builder invitations, 33 US agent emails (8 of them bounced) and a
+  test plus one refused library pitch. The two early reports predate those batches, so outreach did not start the
+  problem; it probably made it worse. Zoho has not told us the reason.
+- **State at 16:50 IST.** The Admin Console listed no blocked accounts, permanent or temporary. The app had logged no
+  failed sends, but it had also sent nothing since 16:20, so recovery was not yet proven by a site email.
+- **Side effect.** The scan stored those two users as permanently undeliverable, and stored 7 US agents refused with
+  `550 5.7.1` plus one with a bare `554` the same way. The agents' refusals came from a malformed From header in a
+  one-off script. The rows are in both databases. The code change above stops new ones but does not remove these.
+- **Policy.** Zoho Mail's usage policy excludes bulk, marketing and automated/transactional mail, so this can recur at
+  normal volume. Moving app mail to a transactional provider is now the recommended fix (not done, needs the owner's
+  choice of provider). Until then, do not send outreach batches through this login.
+
 ## Rejected alternatives
 
 - **Moving to a transactional provider with bounce webhooks (ZeptoMail, SES).** The right long-term
-  answer if volume grows, but a new vendor, DNS changes and new credentials for a problem a mailbox
+  answer if volume grows (recommended since the 2026-12-21 incident above), but a new vendor, DNS changes and new credentials for a problem a mailbox
   scan solves today.
 - **A new `EmailBounce` table.** `SuppressionEntry` already has the shape (unique value, channel,
   reason, timestamp) and is what outreach checks; a second table would mean two places to look.
