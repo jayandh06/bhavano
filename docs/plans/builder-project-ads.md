@@ -1,6 +1,6 @@
 # Paid promotion for builders: city and Pan India project ads (2026-12-20)
 
-## Status: pilot version (section 8) deployed to India 2026-12-20, sha-a1b5edce (bff with migration, web); no sponsor yet, no builder contacted
+## Status: pilot version (section 8) deployed to India 2026-12-20, sha-a1b5edce (bff with migration, web); no sponsor yet; first 10 invitations sent 2026-12-21 (section 12)
 
 India only. Builds on [`marketplace-strategy-like-99acres-nobroker-2026-12.md`](marketplace-strategy-like-99acres-nobroker-2026-12.md)
 (which placed builders last, "once a city has meaningful organic traffic").
@@ -177,3 +177,10 @@ limit must register; we do not take unregistered ones).
 A signed-in admin sees a card labelled "Preview" where no sponsor is running: a listed sponsor that has not started yet,
 otherwise the sample (Bengaluru pages only, as a real Bengaluru sponsor would). The sample page `/projects/sample-greens-whitefield`
 is a 404 for everyone else. Previews are not counted and take no enquiries.
+
+## 12. First invitations (2026-12-21)
+
+Sent 10 from info@bhavano.com with the owner's approval: 8 builders and 2 plot sellers (Bengaluru 5, Chennai 2, Hyderabad 2,
+Coimbatore 1). The mail server accepted all 10; bounces and replies have not been checked. The emails offer the first 3 sign-ups, across
+both groups, one free month of a shared city placement, and give no price. RERA numbers were copied from the companies' own sites
+and must still be checked on the state registers before a card goes live. Who was contacted is recorded on the owner's PC only.
