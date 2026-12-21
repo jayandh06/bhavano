@@ -1,7 +1,7 @@
 # Moving app email to a transactional provider
 
-Status (2026-12-21): code ready, provider **not chosen by the owner yet**, nothing switched. No account, DNS record,
-credential or production `.env` has been changed and no email was sent. Background: the Zoho block of 2026-12-21 in
+Status (2026-12-21): code live on India (bff `sha-0ffd837d`, 21:08 IST) and **still sending through Zoho**; not on the US. Provider
+**not chosen by the owner yet**. No account, DNS record, credential or production `.env` has been changed and no SES email was sent. Background: the Zoho block of 2026-12-21 in
 [email-bounce-suppression.md](email-bounce-suppression.md).
 
 ## Recommendation: Amazon SES, in the India AWS account (`ap-south-1`), for both stacks
@@ -141,7 +141,9 @@ credentials or the support mailbox.
 
 Unit tests cover the provider settings, the outreach separation, the mailbox choice and the SES rules. The webhook test posts signed
 messages over real HTTP to a Nest app set up as in `main.ts`, including forged, foreign-topic and oversized ones.
-**Not verified:** a real SES send, a real SNS delivery, and reaching port 587 from the production hosts. Steps 6 and 9 cover them.
+Checked on India after the deploy: Zoho SMTP and IMAP logins work, `/webhooks/ses` refuses an unsigned message (403), and the bff
+container reaches `email-smtp.ap-south-1.amazonaws.com:587`.
+**Not verified:** a real SES send, a real SNS delivery, and reaching port 587 from the US host. Steps 6 and 9 cover them.
 
 ## Rejected
 
@@ -157,5 +159,5 @@ messages over real HTTP to a Nest app set up as in `main.ts`, including forged, 
   what would get SES paused.
 - An address that already has an outreach opt-out row is not given a bounce or complaint row on top of it (existing rule), so account
   mail to it continues. SES's own complaint list still covers complaints.
-- The rows wrongly stored during the Zoho block (two customers, eight US agents) are still in both databases. Removing them needs the
-  owner's OK.
+- Rows wrongly stored during the Zoho block: the two customers' rows on India were changed to temporary on 2026-12-21 with the owner's
+  OK. The US database is unchanged and still has the eight agents marked undeliverable; changing them needs the owner's OK.
