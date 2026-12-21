@@ -71,6 +71,27 @@ describe('parseBounce', () => {
     ]);
   });
 
+  it('ignores a failure caused by our own blocked sending address', () => {
+    // Zoho's report of 2026-12-21: the recipient is fine, our account was on hold.
+    const report = `Final-Recipient: rfc822; good.customer@gmail.com
+Status: 554
+Action: failed
+Diagnostic-Code: 5.1.8 Sender Address Blocked
+Remote-MTA: dns; mx.zohomail.com
+`;
+    expect(parseBounce(report)).toEqual([]);
+  });
+
+  it('treats a policy refusal as temporary, not as a dead address', () => {
+    const report = ZOHO_NO_SUCH_USER.replace(
+      '550 - 5.1.1 The email account that you tried to reach does not exist.',
+      '550 - 5.7.1 Message refused',
+    );
+    expect(parseBounce(report)).toEqual([
+      { recipient: 'nobody@gmail.com', kind: 'temporary', code: '550 5.7.1' },
+    ]);
+  });
+
   it('handles RFC 3464 status codes, several recipients, and ignores our own domain', () => {
     expect(parseBounce(RFC_STYLE_TWO_RECIPIENTS)).toEqual([
       { recipient: 'typo@gamil.com', kind: 'permanent', code: '511 5.1.1' },
