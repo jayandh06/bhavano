@@ -134,7 +134,9 @@ Read-only, production `Listing`, `Payment` and `PageView`. Web and app ads made 
   than it saves, and the owner asked for it to stay.
 - The fee is not named before Preview (the ad landing card only stops saying "free").
 
-## Post for the fee only, on Preview (built 2026-12-21, not yet deployed)
+## Post for the fee only, on Preview (deployed to India 2026-12-21)
+
+**Deployed 2026-12-21 about 11:50 IST**, India `web` and `admin`, `sha-f7b088a6` (PR 360). US not deployed: the button never shows there.
 
 A second button, "Post for ₹99 only", beside "Pay ₹N and publish" on Preview (`PreviewFeeOnlyButton` in `PreviewPayBox.tsx`). Featured is
 still pre-selected, as the owner asked.
