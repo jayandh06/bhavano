@@ -36,6 +36,13 @@ export function describeImapError(error: unknown): string {
     .join(' — ');
 }
 
+interface Mailbox {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+}
+
 export interface ScannedBounce extends ParsedBounce {
   /** When the report arrived; a temporary block runs from here. */
   at: Date;
@@ -49,16 +56,20 @@ export interface ScannedBounce extends ParsedBounce {
  * Read-only: the mailbox is opened read-only, so nothing is marked read, moved or deleted. Each
  * scan is idempotent (an upsert per address), which is why it can simply re-read the last few days.
  *
- * Connects with IMAP_HOST / IMAP_USER / IMAP_PASS, which default to the SMTP settings with `smtp.`
- * swapped for `imap.` — a Zoho app password works for both, as long as IMAP access is on for the
- * mailbox (Zoho Mail → Settings → Mail Accounts → IMAP). Off with EMAIL_BOUNCE_SCAN_ENABLED=false.
+ * Connects with IMAP_HOST / IMAP_USER / IMAP_PASS. While SMTP_HOST is a Zoho mailbox they default to the SMTP settings
+ * with `smtp.` swapped for `imap.` — a Zoho app password works for both, as long as IMAP access is on for the
+ * mailbox (Zoho Mail → Settings → Mail Accounts → IMAP). A sending service (SES) has no mailbox, so there they must be
+ * set for this to keep reading the support inbox: mail sent by hand still bounces to it. The OUTREACH_SMTP_* mailbox is
+ * scanned too when it is a Zoho one of its own. Off with EMAIL_BOUNCE_SCAN_ENABLED=false.
  * A failed connection is logged and the next hour tries again; sending never depends on this.
  */
 @Injectable()
 export class EmailBounceJob {
   private readonly logger = new Logger(EmailBounceJob.name);
   private running = false;
-  private scannedOnce = false;
+  private warnedUnset = false;
+  /** Mailboxes read successfully since the start; the rest still need the long first look back. */
+  private readonly scanned = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -70,22 +81,33 @@ export class EmailBounceJob {
     if (this.config.get<string>('EMAIL_BOUNCE_SCAN_ENABLED') === 'false')
       return;
     if (this.running) return;
-    const settings = this.imapSettings();
-    if (!settings) {
-      if (!this.scannedOnce)
-        this.logger.warn('Bounce scan skipped: no IMAP or SMTP settings');
-      this.scannedOnce = true;
+    const mailboxes = this.mailboxes();
+    if (mailboxes.length === 0) {
+      if (!this.warnedUnset)
+        this.logger.warn(
+          'Bounce scan skipped: no mailbox to read (set IMAP_HOST, IMAP_USER and IMAP_PASS)',
+        );
+      this.warnedUnset = true;
       return;
     }
     this.running = true;
     try {
-      const days = this.scannedOnce ? LATER_SCAN_DAYS : FIRST_SCAN_DAYS;
+      for (const mailbox of mailboxes) await this.scan(mailbox);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async scan(settings: Mailbox): Promise<void> {
+    const key = `${settings.user}@${settings.host}`;
+    try {
+      const days = this.scanned.has(key) ? LATER_SCAN_DAYS : FIRST_SCAN_DAYS;
       const { reports, bounces } = await this.readBounces(
         settings,
         new Date(Date.now() - days * DAY_MS),
       );
       const changed = await this.record(bounces);
-      this.scannedOnce = true;
+      this.scanned.add(key);
       // One line per run, so a quiet scan is distinguishable from one that never ran.
       this.logger.log(
         `Bounce scan of ${settings.user} on ${settings.host} (last ${days} days): ${reports} report(s), ${bounces.length} failed recipient(s), ${changed} row(s) changed`,
@@ -94,38 +116,39 @@ export class EmailBounceJob {
       this.logger.warn(
         `Bounce scan failed (will retry next hour): ${describeImapError(error)}`,
       );
-    } finally {
-      this.running = false;
     }
   }
 
-  private imapSettings(): {
-    host: string;
-    port: number;
-    user: string;
-    pass: string;
-  } | null {
-    const smtpHost = this.config.get<string>('SMTP_HOST');
-    const host =
-      this.config.get<string>('IMAP_HOST') ||
-      (smtpHost ? smtpHost.replace(/^smtp\./, 'imap.') : '');
-    const user =
-      this.config.get<string>('IMAP_USER') ||
-      this.config.get<string>('SMTP_USER');
-    const pass =
-      this.config.get<string>('IMAP_PASS') ||
-      this.config.get<string>('SMTP_PASS');
-    if (!host || !user || !pass) return null;
-    return {
-      host,
-      port: Number(this.config.get<string>('IMAP_PORT') || 993),
-      user,
-      pass,
-    };
+  private mailboxes(): Mailbox[] {
+    const get = (key: string) => this.config.get<string>(key) || '';
+    const zohoImapHost = (smtpHost: string) =>
+      /^smtp\.zoho\./.test(smtpHost)
+        ? smtpHost.replace(/^smtp\./, 'imap.')
+        : '';
+
+    // SMTP credentials only open a mailbox when the SMTP host is one.
+    const own = zohoImapHost(get('SMTP_HOST'));
+    const found: Mailbox[] = [
+      {
+        host: get('IMAP_HOST') || own,
+        port: Number(get('IMAP_PORT') || 993),
+        user: get('IMAP_USER') || (own && get('SMTP_USER')),
+        pass: get('IMAP_PASS') || (own && get('SMTP_PASS')),
+      },
+      {
+        host: zohoImapHost(get('OUTREACH_SMTP_HOST')),
+        port: 993,
+        user: get('OUTREACH_SMTP_USER'),
+        pass: get('OUTREACH_SMTP_PASS'),
+      },
+    ].filter((m) => m.host && m.user && m.pass);
+    return found.filter(
+      (m, i) => found.findIndex((o) => o.user === m.user) === i,
+    );
   }
 
   private async readBounces(
-    settings: { host: string; port: number; user: string; pass: string },
+    settings: Mailbox,
     since: Date,
   ): Promise<{ reports: number; bounces: ScannedBounce[] }> {
     const client = new ImapFlow({

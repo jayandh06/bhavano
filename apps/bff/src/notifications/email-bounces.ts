@@ -1,9 +1,10 @@
 /**
  * Email bounce handling — see docs/plans/email-bounce-suppression.md.
  *
- * Mail goes out over Zoho SMTP (EmailProvider), which has no delivery webhook: a bounce comes back
- * later as a delivery status notification (DSN) from mailer-daemon in the sending mailbox. The
- * bounce scan job reads those, `parseBounce` turns each into recipients, and the result is kept in
+ * Mail sent from a mailbox (Zoho SMTP) has no delivery webhook: a bounce comes back later as a
+ * delivery status notification (DSN) from mailer-daemon in that mailbox. The bounce scan job reads
+ * those and `parseBounce` turns each into recipients. Amazon SES posts its reports to us instead
+ * (ses-webhook.controller.ts), judged by the same `bounceKindFor`. Either way the result is kept in
  * the existing `SuppressionEntry` table so EmailProvider stops writing to an address that cannot
  * receive mail.
  *
@@ -37,6 +38,18 @@ export interface ParsedBounce {
   kind: BounceKind;
   /** The SMTP status as the report gives it, e.g. "452 4.2.2" or "550 5.1.1" — for the reason text. */
   code: string;
+}
+
+/** How long a failure stops mail to the recipient, given its enhanced status (e.g. "5.1.1") if there is one, or null when
+ * the failure was ours and says nothing about them. */
+export function bounceKindFor(
+  permanent: boolean,
+  enhanced?: string,
+): BounceKind | null {
+  if (enhanced && SENDER_FAULT.test(enhanced)) return null;
+  return permanent && !(enhanced && POLICY_REFUSAL.test(enhanced))
+    ? 'permanent'
+    : 'temporary';
 }
 
 /**
@@ -80,11 +93,8 @@ export function parseBounce(
       /^([45][0-9]{2})\b/.exec(diagnostic)?.[1];
     const code =
       [basic, enhanced].filter(Boolean).join(' ') || status || diagnostic;
-    if (enhanced && SENDER_FAULT.test(enhanced)) return;
-    const kind: BounceKind =
-      first === '5' && !(enhanced && POLICY_REFUSAL.test(enhanced))
-        ? 'permanent'
-        : 'temporary';
+    const kind = bounceKindFor(first === '5', enhanced);
+    if (!kind) return;
     const prev = out.get(recipient);
     // A permanent failure for the same address outranks a temporary one in the same report.
     if (!prev || (prev.kind === 'temporary' && kind === 'permanent'))

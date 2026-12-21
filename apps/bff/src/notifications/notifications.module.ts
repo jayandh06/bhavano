@@ -6,11 +6,12 @@ import { EmailBounceJob } from './email-bounce.job';
 import { Msg91Provider } from './providers/msg91.provider';
 import { WhatsappProvider } from './providers/whatsapp.provider';
 import { FacebookProvider } from './providers/facebook.provider';
+import { SesWebhookController } from './ses-webhook.controller';
 import { WhatsappWebhookController } from './whatsapp-webhook.controller';
 
 @Module({
   imports: [PushModule],
-  controllers: [WhatsappWebhookController],
+  controllers: [WhatsappWebhookController, SesWebhookController],
   providers: [
     NotificationsService,
     EmailProvider,
