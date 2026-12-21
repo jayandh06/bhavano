@@ -419,6 +419,84 @@ Hi, I read your Off-Campus Life pages, including the advice on avoiding rental f
 Jayandhan Rajasundaram
 ```
 
+## US: library guides (drafted 2026-12-21, not approved)
+
+Library guides already link outside calculators, and the US site now has 12. Pages read on 2026-12-21. Hold until about
+2027-01-05: campuses and libraries are closed or thinly staffed over the holidays. Left out: New York Public Library and
+Westport (no contact route found), UNC Law Library (its guide covers North Carolina law), Fresno and Southern Adventist
+(no calculators listed). Library of Congress not checked.
+
+| # | Library | Their page | Offer | Send to | Status |
+|---|---|---|---|---|---|
+| US6 | Brooklyn Public Library | [Residential real estate guide](https://bklynlibrary.libguides.com/RealEstate/residential) | Dead-link note + rent vs. buy and mortgage calculators | https://www.bklynlibrary.org/email-reference (form; the guide's own "Report a problem" link) | Draft; needs approval |
+| US7 | Lancaster Bible College library | [Rent or buy, BUS425 guide](https://libguides.lbc.edu/PersonalFinance/Rent) (updated 2026-12-17; database searches only, no calculator) | Rent vs. buy calculator | JAbel@lbc.edu (the page's "Report a problem" address) | Draft; needs approval |
+| US8 | Indiana Wesleyan, Jackson Library | [Personal finance guide](https://library.indwes.edu/personalfinance) (lists rent vs. buy and mortgage calculators; last updated 2022, so low odds) | Rent affordability calculator | jacksonlibrary@indwes.edu | Draft; needs approval |
+| US9 | Jefferson Community & Technical College library | [Buying a house](https://jefferson.kctcs.libguides.com/money/buyingahouse) (updated 2026-12-08; links Dinkytown mortgage calculators) | Closing cost calculator + buying steps | https://jefferson-kctcs.libanswers.com/form?queue_id=1803 (form) | Draft; needs approval |
+| US10 | Harford County Public Library (Maryland) | [Buying, selling or maintaining a home](https://hcplonline.org/buyingorsellingahome.php) | Buying steps guide | https://hcplonline.org/contact.php (route not opened yet) | Draft; needs approval |
+
+### US6. Brooklyn Public Library
+```text
+Subject: A dead link on your Residential Real Estate guide, and a possible replacement
+
+Hi, a note about your Residential Real Estate guide. The IMPACCT Brooklyn "homeowner services" link now returns a "not found" page, and two others no longer reach the article they name: "Choosing to Rent or Buy in NYC" (Investopedia) and "10 Steps to Buying a Home" (Discover) both land on general pages.
+
+If you want something in their place, we publish a free rent vs. buy calculator (https://www.bhavano.com/us/tools/rent-vs-buy-calculator) and a plain guide to the steps of buying a home (https://www.bhavano.com/us/blog/steps-to-buying-a-home). No sign-up. I work at Bhavano, a home listings site, which publishes them. Either way, I hope the link check helps.
+
+Jayandhan Rajasundaram
+```
+
+### US7. Lancaster Bible College library
+```text
+Subject: A free rent vs. buy calculator for your BUS425 guide
+
+Hi, I saw the "Rent an apartment/house or Buy a house" page in your BUS425 personal finance guide. It points students to articles on the question; a calculator lets them test it with their own numbers. Ours is free and needs no sign-up: https://www.bhavano.com/us/tools/rent-vs-buy-calculator. If it suits the course, a link would be welcome. I work at Bhavano, a home listings site, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### US8. Indiana Wesleyan, Jackson Library
+```text
+Subject: A rent affordability calculator for your personal finance guide
+
+Hi, your personal finance guide lists several rent-or-buy and mortgage calculators. One question it does not cover yet is how much rent a student or new graduate can afford. We have a free calculator for that, which also shows what a "three times the rent" income rule allows: https://www.bhavano.com/us/tools/rent-affordability-calculator. No sign-up. If it is useful, a link would be welcome. I work at Bhavano, a home listings site, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+### US9. Jefferson Community & Technical College library
+```text
+Subject: A closing cost calculator for your Buying a House guide
+
+Hi, your Buying a House guide links mortgage calculators, which cover the monthly payment. First-time buyers are often surprised by the cash needed on closing day, so here is a free calculator for that part: https://www.bhavano.com/us/tools/closing-cost-calculator. We also have a plain guide to the steps from budget to keys: https://www.bhavano.com/us/blog/steps-to-buying-a-home. No sign-up for either. If they are useful to your students, a link would be welcome. I work at Bhavano, a home listings site, which publishes them.
+
+Jayandhan Rajasundaram
+```
+
+### US10. Harford County Public Library (Maryland)
+```text
+Subject: A plain guide to the steps of buying a home, for your resource page
+
+Hi, your Buying, Selling or Maintaining a Home page points residents to county courses and the Maryland Mortgage Program. For people who are earlier than that, we publish a plain guide to the whole process, from budget to keys: https://www.bhavano.com/us/blog/steps-to-buying-a-home. It is general information, needs no sign-up and is not specific to Maryland. If it is useful, a link would be welcome. I work at Bhavano, a home listings site, which publishes it.
+
+Jayandhan Rajasundaram
+```
+
+## Follow-ups (drafted 2026-12-21, not approved)
+
+One per site, as a reply in the original thread, and only after checking info@ for an answer. On 2026-12-21 none of the
+contacted pages linked to bhavano.com (Careers360 blocked the check). Contact-form sites (Think Out Loud, Expat Arrivals,
+Expat.com) are left alone. No follow-up to LawBhoomi.
+
+- **India, due now:** BackToIndia, Expat Focus, Study Abroad Guide, Bangalore Orbit, AssureShift, Immihelp, CollegePune,
+  Citizen Matters, Nyaaya, Cityfurnish, Careers360, Belong.
+- **US, from about 2027-01-05:** US1 to US5.
+
+```text
+Hi, just checking that my note below reached the right person. If the <guide / calculator / checklist / article idea> is not a fit, no problem, and I will not write again. If someone else looks after that page, I would be glad to know who.
+
+Jayandhan Rajasundaram
+```
+
 ## Drafts left over
 
 The two held messages remain as Zoho drafts. Unsent copies of all six also exist in a personal Gmail account: do not send
