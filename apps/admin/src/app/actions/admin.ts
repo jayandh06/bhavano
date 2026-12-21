@@ -11,6 +11,7 @@ import type { AppVersionSettingsDto } from "@bhavano/types/appVersion";
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
+import type { UnpaidAdReleaseInput, UnpaidAdReleaseSettings } from "@bhavano/types/unpaidAdRelease";
 import type {
   Area,
   AdminUpdateListingInput,
@@ -77,6 +78,7 @@ import {
   updateSavedSearchSettings,
   updateInstantAlertsPricingSettings,
   updatePlatformFeeSettings,
+  updateUnpaidAdReleaseSettings,
   updateListingAsAdmin,
   updateRateLimitSettings,
   updateSubscriptionPlanSettings,
@@ -495,6 +497,19 @@ export async function updateInstantAlertsPricingAction(input: InstantAlertsPrice
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to update Instant Alerts pricing" };
+  }
+}
+
+export async function updateUnpaidAdReleaseAction(
+  input: UnpaidAdReleaseInput,
+): Promise<{ success: true; settings: UnpaidAdReleaseSettings } | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const settings = await updateUnpaidAdReleaseSettings(accessToken, input);
+    revalidatePath("/settings/plans");
+    return { success: true, settings };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to update the unpaid ad settings" };
   }
 }
 

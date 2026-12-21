@@ -363,7 +363,7 @@ describe('NotificationsService.notifyPendingCheckoutReminder', () => {
     const channels = await service.notifyPendingCheckoutReminder('owner1', OWNER, 'Nice flat', 'listing1');
 
     expect(channels).toEqual([{ channel: 'push' }, { channel: 'email' }]);
-    expect(notifyPendingCheckoutReminderPush).toHaveBeenCalledWith('owner1', 'Nice flat', 'listing1', false, 1);
+    expect(notifyPendingCheckoutReminderPush).toHaveBeenCalledWith('owner1', 'Nice flat', 'listing1', false, 1, null);
     expect(emailSend).toHaveBeenCalledTimes(1);
   });
 

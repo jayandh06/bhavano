@@ -1,3 +1,4 @@
+import type { UnpaidAdReleaseInput, UnpaidAdReleaseSettings } from "@bhavano/types/unpaidAdRelease";
 import type { BulkPublishCheckDto, BulkPublishInput } from "@bhavano/types/bulkPublish";
 import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
 import type { LoginSettingsDto, MoveToMobileAudienceDto, MoveToMobileSendResultDto } from "@bhavano/types/loginSettings";
@@ -1317,6 +1318,17 @@ export function updatePlatformFeeSettings(
   input: import("@bhavano/types/platformFeePricing").PlatformFeeSettings,
 ): Promise<import("@bhavano/types/platformFeePricing").PlatformFeeSettings> {
   return authedBffFetch(accessToken, "/admin/platform-fee", { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export async function fetchUnpaidAdReleaseSettings(accessToken: string): Promise<UnpaidAdReleaseSettings> {
+  return authedBffFetch(accessToken, "/admin/unpaid-ad-release", { cache: "no-store" });
+}
+
+export async function updateUnpaidAdReleaseSettings(
+  accessToken: string,
+  input: UnpaidAdReleaseInput,
+): Promise<UnpaidAdReleaseSettings> {
+  return authedBffFetch(accessToken, "/admin/unpaid-ad-release", { method: "PATCH", body: JSON.stringify(input) });
 }
 
 export interface ListDiscountCodesQuery {

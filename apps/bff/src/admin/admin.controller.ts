@@ -55,6 +55,9 @@ import type { SubscriptionPlanSettings } from '@bhavano/types/subscriptionPricin
 import type { InstantAlertsPriceSettings } from '@bhavano/types/instantAlertsPricing';
 import type { PlatformFeeSettings } from '@bhavano/types/platformFeePricing';
 import { UpdatePlatformFeeDto } from './dto/update-platform-fee.dto';
+import { UpdateUnpaidAdReleaseDto } from './dto/update-unpaid-ad-release.dto';
+import { UnpaidAdReleaseSettingsService } from '../seller-jobs/unpaid-ad-release-settings.service';
+import type { UnpaidAdReleaseSettings } from '@bhavano/types/unpaidAdRelease';
 import { AdminGuard } from '../auth/guards/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/guards/auth.guard';
@@ -167,6 +170,7 @@ export class AdminController {
     private readonly payments: PaymentsService,
     private readonly impersonation: ImpersonationService,
     private readonly pendingCheckoutReminder: PendingCheckoutReminderJob,
+    private readonly unpaidAdReleaseSettings: UnpaidAdReleaseSettingsService,
   ) {}
 
   @Get('listings')
@@ -851,6 +855,16 @@ export class AdminController {
   @Patch('instant-alerts-pricing')
   updateInstantAlertsPricingSettings(@Body() dto: UpdateInstantAlertsPricingDto): Promise<InstantAlertsPriceSettings> {
     return this.adminService.updateInstantAlertsPricingSettings(dto);
+  }
+
+  @Get('unpaid-ad-release')
+  getUnpaidAdReleaseSettings(): Promise<UnpaidAdReleaseSettings> {
+    return this.unpaidAdReleaseSettings.getSettings();
+  }
+
+  @Patch('unpaid-ad-release')
+  updateUnpaidAdReleaseSettings(@Body() dto: UpdateUnpaidAdReleaseDto): Promise<UnpaidAdReleaseSettings> {
+    return this.unpaidAdReleaseSettings.updateSettings(dto);
   }
 
   @Get('platform-fee')

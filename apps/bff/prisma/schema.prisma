@@ -1398,6 +1398,21 @@ model PlatformFeeSetting {
   updatedAt                          DateTime @updatedAt
 }
 
+/// Singleton row (id "singleton"): nudges for ads waiting on a platform fee, and whether they go live on their own.
+/// docs/plans/auto-release-unpaid-ads.md.
+model UnpaidAdReleaseSetting {
+  id                            String    @id
+  nudgesEnabled                 Boolean   @default(true)
+  nudge1AfterHours              Int       @default(3)
+  nudge2AfterHours              Int       @default(24)
+  nudge3AfterHours              Int       @default(72)
+  autoReleaseEnabled            Boolean   @default(false)
+  autoReleaseAfterHours         Int       @default(72)
+  autoReleaseIncludePreviewOnly Boolean   @default(false)
+  autoReleaseFrom               DateTime?
+  updatedAt                     DateTime  @updatedAt
+}
+
 /**
  * Singleton row (fixed id "singleton", upserted) — admin-editable subscription tier prices and
  * concurrent-listing-slot counts. Bundled together since the slot counts are a property of these

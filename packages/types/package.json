@@ -93,6 +93,10 @@
       "types": "./dist/goLive.d.ts",
       "default": "./dist/goLive.js"
     },
+    "./unpaidAdRelease": {
+      "types": "./dist/unpaidAdRelease.d.ts",
+      "default": "./dist/unpaidAdRelease.js"
+    },
     "./bulkPublish": {
       "types": "./dist/bulkPublish.d.ts",
       "default": "./dist/bulkPublish.js"

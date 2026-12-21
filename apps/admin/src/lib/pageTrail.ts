@@ -126,6 +126,7 @@ const PUBLISHED_BY_LABELS: Record<PublishedBy, string> = {
   payment: "Ad went live \u2014 payment received",
   schedule: "Ad went live \u2014 at its scheduled time",
   staff: "Ad went live \u2014 published by staff",
+  auto: "Ad went live \u2014 automatically, after waiting unpaid",
 };
 
 /** The path without its query, and the query's params. Null params when the path can't be parsed. */
