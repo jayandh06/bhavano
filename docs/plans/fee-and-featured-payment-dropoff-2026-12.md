@@ -65,6 +65,9 @@ Three days of data, and staff force-publishing mixes the picture. Treat the shar
 
 ## Decision: no free review path for now (2026-12-12)
 
+**Superseded 2026-12-21:** the owner asked for unpaid ads to go live automatically after a wait, with the nudges saying so. Built
+behind an admin switch that is off by default: [auto-release-unpaid-ads.md](auto-release-unpaid-ads.md).
+
 The owner decided not to build the free review path (fix 2) or offer it in the reminders (fix 6) for now. Reminders keep
 asking for the platform fee (R2 already says "Featured is optional"). Do not propose either again without new data. Unchanged
 by this: staff can still publish unpaid ads by hand from the Awaiting payment tab; nothing tells sellers about it.

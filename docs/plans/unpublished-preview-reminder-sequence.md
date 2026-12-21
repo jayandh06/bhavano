@@ -150,6 +150,10 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
 
 ## 9. As built (2026-12-07): the 24 h and 72 h follow-ups
 
+**Changed 2026-12-21** ([auto-release-unpaid-ads.md](auto-release-unpaid-ads.md), not yet deployed): the three times are admin
+settings (default 3, 24 and 72 hours after the save), a follow-up needs the one before it at least 6 hours old instead of the
+fixed windows below, and when automatic release is on the email and push copy give the day the ad goes live.
+
 - `PendingCheckoutReminderJob` (same hourly run) now sends three stages. Stage 1 is unchanged (3 h to 7 days after
   `createdAt`). **Stage 2** (`pending_checkout_reminder_2`) goes when the stage-1 log row is 21–48 h old; **stage 3**
   (`pending_checkout_reminder_3`) when the stage-2 row is 48–96 h old. So a stage only follows one that actually

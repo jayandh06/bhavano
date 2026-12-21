@@ -1,4 +1,6 @@
+import { DEFAULT_UNPAID_AD_RELEASE_SETTINGS } from '@bhavano/types/unpaidAdRelease';
 import { PendingCheckoutReminderJob } from './pending-checkout-reminder.job';
+import type { UnpaidAdReleaseSettingsService } from './unpaid-ad-release-settings.service';
 import type { NotificationsService } from '../notifications/notifications.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -42,6 +44,7 @@ describe('PendingCheckoutReminderJob', () => {
     const job = new PendingCheckoutReminderJob(
       prisma as unknown as PrismaService,
       notifications as unknown as NotificationsService,
+      { getSettings: async () => DEFAULT_UNPAID_AD_RELEASE_SETTINGS } as unknown as UnpaidAdReleaseSettingsService,
     );
     return { job, prisma, notifications };
   }
@@ -74,6 +77,7 @@ describe('PendingCheckoutReminderJob', () => {
       'listing1',
       false,
       1,
+      null,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
       data: [
@@ -158,43 +162,23 @@ describe('PendingCheckoutReminderJob', () => {
     expect(prisma.listing.findMany).toHaveBeenCalled();
   });
 
-  it('queries the 24h and 72h follow-ups from the previous stage log row, each sent once', async () => {
+  it('queries the follow-ups by the set hours after saving and the previous stage log row, each sent once', async () => {
     const { job, prisma } = makeJob([]);
     await job.sendReminders(now);
     const calls = (prisma.listing.findMany as jest.Mock).mock.calls.map((args: unknown[]) => args[0] as { where: unknown });
     expect(calls).toHaveLength(3);
-    expect(calls[1].where).toEqual({
+    const followUp = (hours: number, after: string, kind: string) => ({
       publishState: 'pending_checkout',
       status: 'active',
       moderationState: 'approved',
+      createdAt: { lte: new Date(now.getTime() - hours * hour), gte: new Date(now.getTime() - 7 * 24 * hour) },
       AND: [
-        {
-          notificationLogs: {
-            some: {
-              kind: 'pending_checkout_reminder',
-              sentAt: { lte: new Date(now.getTime() - 21 * hour), gte: new Date(now.getTime() - 48 * hour) },
-            },
-          },
-        },
-        { notificationLogs: { none: { kind: 'pending_checkout_reminder_2' } } },
+        { notificationLogs: { some: { kind: after, sentAt: { lte: new Date(now.getTime() - 6 * hour) } } } },
+        { notificationLogs: { none: { kind } } },
       ],
     });
-    expect(calls[2].where).toEqual({
-      publishState: 'pending_checkout',
-      status: 'active',
-      moderationState: 'approved',
-      AND: [
-        {
-          notificationLogs: {
-            some: {
-              kind: 'pending_checkout_reminder_2',
-              sentAt: { lte: new Date(now.getTime() - 48 * hour), gte: new Date(now.getTime() - 96 * hour) },
-            },
-          },
-        },
-        { notificationLogs: { none: { kind: 'pending_checkout_reminder_3' } } },
-      ],
-    });
+    expect(calls[1].where).toEqual(followUp(24, 'pending_checkout_reminder', 'pending_checkout_reminder_2'));
+    expect(calls[2].where).toEqual(followUp(72, 'pending_checkout_reminder_2', 'pending_checkout_reminder_3'));
   });
 
   it('sends a follow-up with its stage number and logs it under that stage kind', async () => {
@@ -206,10 +190,10 @@ describe('PendingCheckoutReminderJob', () => {
       .mockResolvedValueOnce([stubListing({ id: 'l3' })]);
     await job.sendReminders(now);
     expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
-      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2,
+      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2, null,
     );
     expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
-      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3,
+      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3, null,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(1, {
       data: [{ listingId: 'l2', kind: 'pending_checkout_reminder_2', channel: 'email', providerMessageId: null }],
@@ -263,7 +247,7 @@ describe('PendingCheckoutReminderJob', () => {
     ])('sends the %s reminder next and logs it', async (_name, notificationLogs, stage, kind) => {
       const { job, prisma, notifications } = makeSendNow([{ id: 'a', notificationLogs }]);
       expect(await job.sendNow(['a', 'a'], now)).toEqual({ sent: 1, failed: 0, results: [{ listingId: 'a', success: true }] });
-      expect(notifications.notifyPendingCheckoutReminder).toHaveBeenCalledWith('owner1', expect.anything(), 'Nice flat', 'a', false, stage);
+      expect(notifications.notifyPendingCheckoutReminder).toHaveBeenCalledWith('owner1', expect.anything(), 'Nice flat', 'a', false, stage, null);
       expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
         data: [{ listingId: 'a', kind, channel: 'email', providerMessageId: null }],
       });

@@ -910,6 +910,9 @@ export class NotificationsService {
     // 1 = the 3h reminder; 2 and 3 = the 24h and 72h follow-ups
     // (docs/plans/unpublished-preview-reminder-sequence.md), each with its own email copy.
     stage: 1 | 2 | 3 = 1,
+    // The day the ad will go live without payment, when the admin has automatic release on; said by email and push. The
+    // approved WhatsApp templates are status-only and cannot carry it.
+    goLiveDay: string | null = null,
   ): Promise<Array<{ channel: 'push' | 'email' | 'whatsapp'; messageId?: string | null }>> {
     user = await this.withChannelSwitches(userId, user);
     const site =
@@ -918,6 +921,10 @@ export class NotificationsService {
     const tpl = loadTemplate(stage === 1 ? base : `${base}-${stage}`);
     const vars = { name: user.name ?? 'there', title: listingTitle, helpUrl: `${site}${POST_FOR_ME_PATH}` };
     const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
+    if (goLiveDay) {
+      // After the greeting, ahead of the stage's own text.
+      paragraphs.splice(1, 0, `Pay now to go live straight away. If you do not pay, we will put your ad live on ${goLiveDay}.`);
+    }
     const buttonLabel = tpl.buttonLabel
       ? renderTemplate(tpl.buttonLabel, vars)
       : undefined;
@@ -941,7 +948,7 @@ export class NotificationsService {
       select: { id: true },
     });
     if (hasPush) {
-      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly, stage);
+      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly, stage, goLiveDay);
       channels.push({ channel: 'push' });
     }
 
