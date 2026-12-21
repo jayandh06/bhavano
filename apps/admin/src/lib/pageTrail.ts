@@ -211,6 +211,11 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
         const what = event === "unlock_tapped" ? "tapped Unlock contact" : event === "clicked" ? "tapped Make it Featured" : event;
         return { text: `Interested list \u2014 ${what}`, isError: false };
       }
+      if (screenParam === "share") {
+        const event = params.get("event") ?? "unknown";
+        const where = params.get("surface") === "listing_page" ? "their listing page" : "My listings";
+        return { text: `Owner share \u2014 ${POST_ACTION_LABELS[event] ?? event} (${where})`, isError: false };
+      }
       if (screenParam === "upsell") {
         const where = params.get("surface") === "listing_page" ? "their listing page" : "My listings";
         const event = params.get("event") ?? "unknown";

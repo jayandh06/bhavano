@@ -1,6 +1,6 @@
 # More owners sharing their ads (2026-12-21)
 
-## Status: plan only; nothing built
+## Status: Phase 1 built 2026-12-21, not yet deployed; Phase 2 not started
 
 India web first. Follows [`growth-beyond-google-ads.md`](growth-beyond-google-ads.md) (sharing, section 1) and item 13 of
 [`traffic-and-paid-subscriptions-plan-2026-12.md`](traffic-and-paid-subscriptions-plan-2026-12.md).
@@ -36,7 +36,7 @@ small version, measure, and stop if it does not move.
 4. The "ad is live" WhatsApp message, the only one that reaches over half of owners, opens the ad page, which does not prompt its owner to share.
 5. Owners whose ad goes live later (staff release) are never on a screen that asks them to share.
 
-## Phase 1: build (web only)
+## Phase 1: built (web only)
 
 1. **"Posted" screen card** (`OwnerWhatsAppShare`, prominent): headline "Get enquiries sooner: send your ad to your groups"; one full-width
    "Share on WhatsApp"; Facebook and poster as small buttons in one row; the reward in one line below. It stays **below** the Featured offer,
@@ -44,13 +44,22 @@ small version, measure, and stop if it does not move.
 2. **My listings** (compact): "Share" beside the WhatsApp icon on active ads.
 3. **Owner bar on the owner's own live ad page:** "Your ad is live. Send it to your groups" with the same button. The WhatsApp message's
    "View my ad" already opens this page, so **no new template or approval is needed**. Shown only to the signed-in owner, for a live ad.
-4. **Count every tap in our database:** `my_listings` and the new `ad_page` placement get a Page visits entry, as the "posted" screen has.
+4. **Every tap is counted in our database.** From My listings and the ad page:
+   `/post/action?screen=share&event=share_whatsapp|share_facebook|share_poster&surface=my_listings|listing_page`, shown in admin as "Owner share".
+   On the "posted" screen the taps stay under `screen=live`, so the 9% baseline is comparable.
+
+The owner bar is at the top on phones and in the side panel from 1024px. It needs the owner to be signed in: someone who opens the WhatsApp
+link in a browser where they are not signed in will not see it.
+
+Checked 2026-12-21 at 320, 390 and 1280px against a stand-in API (nothing written to production): the ad page card and the My listings button
+show, nothing overflows, and each tap is recorded. The "posted" screen uses the same card but was not opened. `e2e/owner-share.spec.ts` covers the
+ad page and My listings; `listing-detail.spec.ts` checks that a guest does not see the card.
 
 Constraints:
 - The 2026-10-02 decision stands: Bhavano's own WhatsApp messages carry no share link.
 - SEO: the owner bar is a small client component. Titles, canonical, structured data and server-rendered content do not change.
 - Do not show it for an ad waiting for payment (sharing a page nobody can open).
-- US and mobile app unchanged in this phase.
+- Mobile app unchanged. In the US the owner bar is off; the simpler card and the "Share" label are shared code and arrive with the next US deploy.
 
 ## Phase 2: only if Phase 1 works
 

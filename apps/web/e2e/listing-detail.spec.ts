@@ -25,5 +25,8 @@ test.describe("listing detail", () => {
     expect(parsed.some((d) => d["@type"] === "BreadcrumbList")).toBe(true);
     // Property categories use RealEstateListing (page.tsx); Product is only for the non-property ones (e.g. furniture).
     expect(parsed.some((d) => d["@type"] === "RealEstateListing")).toBe(true);
+
+    // The "send it to your groups" card is for the ad's own signed-in owner only.
+    await expect(detailPage.locator("[data-owner-share]")).toHaveCount(0);
   });
 });

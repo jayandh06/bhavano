@@ -196,6 +196,13 @@ describe("trailEntry — the Featured prompt", () => {
   });
 });
 
+describe("trailEntry — an owner sharing their ad", () => {
+  it("reads the channel and which page it was tapped on", () => {
+    expect(trailEntry("/post/action?screen=share&event=share_whatsapp&surface=listing_page")).toEqual({ text: "Owner share \u2014 shared on WhatsApp (their listing page)", isError: false });
+    expect(trailEntry("/post/action?screen=share&event=share_facebook&surface=my_listings")).toEqual({ text: "Owner share \u2014 shared on Facebook (My listings)", isError: false });
+  });
+});
+
 describe("trailEntry — the slots-full notice", () => {
   it("reads where it was shown and which way the owner went", () => {
     expect(trailEntry("/post/action?screen=slotcap&event=shown&surface=category")).toEqual({ text: "Slots full — notice shown (before filling in the form)", isError: false });
