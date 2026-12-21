@@ -1,6 +1,6 @@
 # More owners sharing their ads (2026-12-21)
 
-## Status: Phase 1 built 2026-12-21, not yet deployed; Phase 2 not started
+## Status: Phase 1 deployed to India 2026-12-21 about 15:35 IST (`web`, `admin`, `sha-e9155372`, PR 363); US not deployed; Phase 2 not started
 
 India web first. Follows [`growth-beyond-google-ads.md`](growth-beyond-google-ads.md) (sharing, section 1) and item 13 of
 [`traffic-and-paid-subscriptions-plan-2026-12.md`](traffic-and-paid-subscriptions-plan-2026-12.md).
