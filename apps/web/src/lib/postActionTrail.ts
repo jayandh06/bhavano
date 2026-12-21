@@ -13,7 +13,8 @@ import { withBasePath } from "@/lib/basePath";
 // days after posting still leaves a trail in Page visits (docs/plans/admin-purchases-trail.md).
 // "upsell" is the "make your ad Featured" prompt (dialog on My listings, card on the owner's listing page): events shown / clicked / dismissed, with `surface`.
 // "slotcap" is the "your slots are full" notice: events shown / clicked / check_again, with `surface` (category or review, plus _pack / _pro / _manage for a click).
-export type PostActionScreen = "offer" | "live" | "boost" | "upsell" | "slotcap";
+// "preview" is Preview itself: event pay_fee_only, the "Post for ₹99 only" button.
+export type PostActionScreen = "offer" | "live" | "preview" | "boost" | "upsell" | "slotcap";
 
 export function reportPostAction(screen: PostActionScreen, event: string, detail?: { days?: number; surface?: string }) {
   const days = (detail?.days != null ? `&days=${detail.days}` : "") + (detail?.surface ? `&surface=${encodeURIComponent(detail.surface)}` : "");

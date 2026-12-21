@@ -112,3 +112,42 @@ when the seller starts to leave).
 - **Tested by** `apps/web/e2e/post-ad-preview-back.spec.ts` in CI (Back shows the message with Featured off, Keep Featured
   restores it, the next Back goes straight to the form). Not tried by hand locally (no local database on 2026-12-11).
 
+
+## Preview drop-off after the ₹99 fee (read 2026-12-21, about noon IST; analysis only)
+
+Read-only, production `Listing`, `Payment` and `PageView`. Web and app ads made by sellers. "₹50 fee" is 12 Dec to 19 Dec 18:00 IST;
+"₹99 fee" is from then on. The ₹99 group is small, and its latest ads can still be paid.
+
+| | ₹50 fee | ₹99 fee |
+|---|---|---|
+| Ads saved at Preview | 280 | 48 |
+| Pressed Pay | 131 (47%) | 22 (46%) |
+| Paid | 93 (33% of ads, 71% of those who pressed Pay) | 11 (23% of ads, 50% of those who pressed Pay) |
+
+- **The share that stops at Preview did not change with the fee.** What fell is paying after pressing Pay, mostly on Android browsers (37 of 61
+  before, 6 of 15 since; iPhone 22 of 24 and 3 of 3).
+- **Login is not the leak:** of 276 sessions that reached Preview signed out, 250 saved an ad.
+- **The form loses more people than Preview:** with the guided form, 13 to 18 Dec, 251 of 435 sessions (58%) that opened the details reached Preview.
+  Those who answered the exit question named location (16) and photos (10).
+- **The fee-only message comes late:** 132 ads saw it, 52 pressed Pay and 36 paid. Until then the only button is the total with Featured.
+- **Featured still earns:** of the 93 paid orders under the ₹50 fee, 36 had opened with Featured in the total. Removing the pre-selection could cost more
+  than it saves, and the owner asked for it to stay.
+- The fee is not named before Preview (the ad landing card only stops saying "free").
+
+## Post for the fee only, on Preview (built 2026-12-21, not yet deployed)
+
+A second button, "Post for ₹99 only", beside "Pay ₹N and publish" on Preview (`PreviewFeeOnlyButton` in `PreviewPayBox.tsx`). Featured is
+still pre-selected, as the owner asked.
+
+- **When:** a platform fee and Featured are both in the total, Featured may be left out (`allowSkippingBoost` not false), and no payment
+  error is showing (after a cancelled payment the existing "Pay the platform fee only" does the same job). So it does not show for furniture
+  and interiors (no fee) or in the US. The amount follows Admin, Plans.
+- **What it does:** takes Featured off and starts the normal Post flow at once, so the payment window asks for the fee alone. It skips the
+  "are you sure" dialog that the Skip link shows.
+- **Phones:** a full-width row under Back and Pay in the pinned bar. From 640px it sits between them.
+- **Recorded as:** `preview_fee_only_tapped` in the dataLayer and `/post/action?screen=preview&event=pay_fee_only` in Page visits, shown in
+  admin as "Preview, tapped Post for the fee only".
+- **Checked** 2026-12-21 at 320, 390 and 1280px against a stand-in API: the ad and the payment order were sent without Featured. The real
+  Razorpay window was not opened. Web only; the mobile app is unchanged.
+- **Measure for two weeks after deploy:** pressed Pay, paid, and rupees per saved ad against the ₹99 column above. The risk is fewer Featured
+  sales: if rupees per saved ad fall, take the button off.

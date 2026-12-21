@@ -44,6 +44,7 @@ const POST_ACTION_LABELS: Record<string, string> = {
   closed: "closed it without buying",
   plan_selected: "chose a plan",
   pay_tapped: "tapped Pay",
+  pay_fee_only: "tapped Post for the fee only",
   paid: "paid",
   activated: "Featured activated (no charge)",
   free_boost_used: "used a free Featured credit",
@@ -216,7 +217,7 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
         const what = event === "shown" ? "shown" : event === "clicked" ? "tapped Make it Featured" : event === "dismissed" ? "dismissed (Not now)" : event;
         return { text: `Featured prompt \u2014 ${what} (${where})`, isError: false };
       }
-      const screen = screenParam === "offer" ? "Featured offer" : screenParam === "boost" ? "Featured upgrade" : "Ad live";
+      const screen = screenParam === "offer" ? "Featured offer" : screenParam === "boost" ? "Featured upgrade" : screenParam === "preview" ? "Preview" : "Ad live";
       const event = params.get("event") ?? "unknown";
       const days = params.get("days");
       const what = POST_ACTION_LABELS[event] ?? event;
