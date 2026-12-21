@@ -79,6 +79,8 @@ Zoho reported `554 5.1.8 Sender Address Blocked` for two registered users' mail 
 - **Side effect.** The scan stored those two users as permanently undeliverable, and stored 7 US agents refused with
   `550 5.7.1` plus one with a bare `554` the same way. The agents' refusals came from a malformed From header in a
   one-off script. The rows are in both databases. The code change above stops new ones but does not remove these.
+- **Deployed.** India bff `sha-8b961e02` on 2026-12-21, about 17:04 IST, health check passing. Not on the US: its bff is several
+  features and four migrations behind, so it still stores such bounces until its next release.
 - **Policy.** Zoho Mail's usage policy excludes bulk, marketing and automated/transactional mail, so this can recur at
   normal volume. Moving app mail to a transactional provider is now the recommended fix (not done, needs the owner's
   choice of provider). Until then, do not send outreach batches through this login.
