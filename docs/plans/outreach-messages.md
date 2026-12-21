@@ -232,6 +232,11 @@ Mittiyo (calls itself a real-estate platform), driEV (no contact route), Hero Ho
 Hostel360, Student Buddy and the NRI property managers (they compete). Send from info@bhavano.com, one at a time,
 not before 2026-12-12. **The user approved all ten on 2026-12-06** for sending from 2026-12-12.
 
+**Not sent as of 2026-12-21.** The user approved sending through the app's Zoho SMTP account as info@. A test to the
+owner arrived, then Zoho refused row 21 with "550 5.4.6 Unusual sending activity detected", so the run stopped with
+none delivered. The live site sends its mail through the same account: do not retry in bulk. Send by hand from the
+info@ mailbox, a few a day.
+
 | # | Site | Their page | Offer | Send to | Status |
 |---|---|---|---|---|---|
 | 21 | PM Relocations | [Chennai relocation guide](https://www.pmrelocations.com/blog/the-ultimate-chennai-relocation-guide-your-key-to-moving-to-chennai-with-ease) | Moving checklist | moving@pmrelocations.com | Approved; send from 2026-12-12 |
