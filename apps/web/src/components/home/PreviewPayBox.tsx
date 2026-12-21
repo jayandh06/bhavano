@@ -48,6 +48,37 @@ export function PreviewPayBox({
   );
 }
 
+/**
+ * The second way to post from Preview: the platform fee alone, without the pre-selected Featured. On phones it is a full-width
+ * row under Back and Pay; from `sm` up it sits between them.
+ * docs/plans/fee-and-featured-payment-dropoff-2026-12.md, "Post for the fee only, on Preview".
+ */
+export function PreviewFeeOnlyButton({
+  currencySymbol,
+  marketId,
+  feeRupees,
+  disabled,
+  onClick,
+}: {
+  currencySymbol: string;
+  marketId: string;
+  feeRupees: number;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-preview-fee-only-button
+      onClick={onClick}
+      disabled={disabled}
+      className="order-last w-full sm:order-none sm:w-auto sm:ml-auto bg-surface text-green border-[1.5px] border-green rounded-lg px-4 py-2.5 text-sm font-bold cursor-pointer disabled:opacity-60"
+    >
+      {`Post for ${currencySymbol}${feeRupees.toLocaleString(marketId === "us" ? "en-US" : "en-IN")} only`}
+    </button>
+  );
+}
+
 /** Under the Pay button: how payment works, the refund policy and where to ask. Opens in a new tab, so Preview stays. */
 export function PreviewPayTrust({ marketId }: { marketId: string }) {
   return (

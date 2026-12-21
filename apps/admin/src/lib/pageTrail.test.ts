@@ -189,6 +189,7 @@ describe("trailEntryHref", () => {
 
 describe("trailEntry — the Featured prompt", () => {
   it("reads as shown / clicked / dismissed with where it appeared", () => {
+    expect(trailEntry("/post/action?screen=preview&event=pay_fee_only")).toEqual({ text: "Preview \u2014 tapped Post for the fee only", isError: false });
     expect(trailEntry("/post/action?screen=upsell&event=shown&surface=my_listings")).toEqual({ text: "Featured prompt \u2014 shown (My listings)", isError: false });
     expect(trailEntry("/post/action?screen=upsell&event=clicked&surface=listing_page")).toEqual({ text: "Featured prompt \u2014 tapped Make it Featured (their listing page)", isError: false });
     expect(trailEntry("/post/action?screen=upsell&event=dismissed&surface=my_listings")).toEqual({ text: "Featured prompt \u2014 dismissed (Not now) (My listings)", isError: false });

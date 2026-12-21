@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type {
@@ -88,7 +89,7 @@ import {
 } from "./AssistedSellerPanel";
 import { listingPublishCheckoutTotalRupees, listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
 import { platformFeeApplies, platformFeeFor } from "@bhavano/types/platformFeePricing";
-import { PreviewEditLinks, PreviewFeeOnlyDialog, PreviewPayBox, PreviewPayTrust, type PreviewEditTarget } from "./PreviewPayBox";
+import { PreviewEditLinks, PreviewFeeOnlyButton, PreviewFeeOnlyDialog, PreviewPayBox, PreviewPayTrust, type PreviewEditTarget } from "./PreviewPayBox";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { startListingPublishCheckout } from "@/lib/listingPublishCheckout";
 import { NEEDS_LOGIN_ERROR, PHONE_VERIFICATION_REQUIRED_MESSAGE } from "@/lib/postAdErrors";
@@ -1274,6 +1275,23 @@ export function PostAdWizard({
   const publishFeeRupees = publishTotalRupees > 0 && category && planPricingSettings ? platformFeeFor(category, planPricingSettings.platformFee) : 0;
   const publishFeaturedRupees =
     publishTotalRupees > 0 && boostIntent && previewBoostDisplay ? boostOptionFor(previewBoostDisplay, boostIntent.duration).amount : 0;
+
+  /** "Post for ₹99 only" beside the Pay button, when the total also has Featured in it and Featured may be left out. After a
+   * cancelled payment "Pay the platform fee only" takes its place. */
+  const showFeeOnlyButton =
+    publishFeeRupees > 0 &&
+    publishFeaturedRupees > 0 &&
+    previewBoostDisplay?.allowSkippingBoost !== false &&
+    !publishCheckoutError;
+  const onSubmitRef = useRef<() => Promise<void>>(async () => {});
+  onSubmitRef.current = onSubmit;
+  function submitFeeOnly() {
+    pushDataLayerEvent("preview_fee_only_tapped", {});
+    reportPostAction("preview", "pay_fee_only");
+    // onSubmit reads the Featured choice of its own render, so Featured has to be off on screen before it runs.
+    flushSync(() => chooseBoostPlan(null));
+    void onSubmitRef.current();
+  }
 
   /**
    * Leaving Preview with Featured in the total: take Featured off and say the ad can go live for the platform fee alone
@@ -3680,7 +3698,7 @@ export function PostAdWizard({
       )}
 
       {step === "review" && category && transactionType && (
-        <div className={`w-full mx-auto pb-24 sm:pb-0 ${showPublishPanelOnReview ? "max-w-6xl" : "max-w-[340px]"}`}>
+        <div className={`w-full mx-auto ${showFeeOnlyButton ? "pb-36" : "pb-24"} sm:pb-0 ${showPublishPanelOnReview ? "max-w-6xl" : "max-w-[340px]"}`}>
           <h2 className="font-lora text-xl font-semibold text-text m-0 mb-2 text-center">Does your ad look right?</h2>
           <PreviewEditLinks onEdit={editFromPreview} />
           <div
@@ -3822,7 +3840,7 @@ export function PostAdWizard({
             * padding under the review step keeps the last lines clear of it. */}
           <div
             data-preview-actions
-            className="flex gap-2.5 fixed inset-x-0 bottom-0 z-30 px-4 py-3 bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] sm:static sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent sm:shadow-none"
+            className="flex flex-wrap gap-2.5 fixed inset-x-0 bottom-0 z-30 px-4 py-3 bg-surface border-t border-border shadow-[0_-4px_16px_rgba(0,0,0,0.08)] sm:static sm:px-0 sm:py-0 sm:border-0 sm:bg-transparent sm:shadow-none"
           >
             <button
               onClick={backFromPreview}
@@ -3830,10 +3848,19 @@ export function PostAdWizard({
             >
               ← Back
             </button>
+            {showFeeOnlyButton && (
+              <PreviewFeeOnlyButton
+                currencySymbol={market.currencySymbol}
+                marketId={market.id}
+                feeRupees={publishFeeRupees}
+                disabled={pending || !!slotCap || !alertChoice.ready}
+                onClick={submitFeeOnly}
+              />
+            )}
             <button
               onClick={() => void onSubmit()}
               disabled={pending || !!slotCap || (!assistedMode && !alertChoice.ready)}
-              className={`ml-auto ${primaryButtonClass}`}
+              className={`ml-auto ${showFeeOnlyButton ? "sm:ml-0" : ""} ${primaryButtonClass}`}
             >
               {(pending ? postAdButtonProgressText(uploadProgress) : null) ?? (assistedMode ? "Save for seller" : publishTotalRupees > 0 ? `Pay ${market.currencySymbol}${publishTotalRupees} and publish` : "Post ad")}
             </button>
