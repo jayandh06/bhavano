@@ -21,6 +21,7 @@ import { transactionGroupFor } from "@/lib/seoRoute";
 import { Header } from "./Header";
 import { buildListingPath } from "@/lib/listingPath";
 import { ListingDetailActions } from "./ListingDetailActions";
+import { OwnerWhatsAppShare } from "./OwnerWhatsAppShare";
 import { ListingDescription } from "./ListingDescription";
 import { ListingMediaGallery } from "./ListingMediaGallery";
 import { ListingReportButton } from "./ListingReportButton";
@@ -144,6 +145,17 @@ export async function ListingDetailView({
     </>
   );
 
+  // Only its signed-in owner, and only while others can open it. The "Your ad is live" WhatsApp message lands on this page
+  // (docs/plans/owner-sharing-2026-12.md). India only for now. Shown once per breakpoint, like priceBlock.
+  const ownerShare =
+    SERVER_MARKET.id === "in" &&
+    listing.isOwner &&
+    listing.status === "active" &&
+    listing.publishState === "live" &&
+    listing.moderationState !== "flagged" ? (
+      <OwnerWhatsAppShare listing={listing} placement="listing_page" variant="prominent" />
+    ) : null;
+
   return (
     <div className="min-h-screen bg-bg text-text">
       <Header
@@ -190,6 +202,8 @@ export async function ListingDetailView({
         <Link href="/" className="text-[13px] text-muted mb-4 inline-block">
           ← Back to listings
         </Link>
+
+        {ownerShare && <div className="lg:hidden mb-5">{ownerShare}</div>}
 
         {/* Full container width above both columns: below lg a full-bleed swipe strip, from lg
           * a mosaic (docs/plans/responsive-layout-space-use.md, phase 3). */}
@@ -350,6 +364,7 @@ export async function ListingDetailView({
                 barPriceQualifier={listing.priceQualifier}
               />
             )}
+            {ownerShare && <div className="hidden lg:block mt-4">{ownerShare}</div>}
           </aside>
         </div>
       </div>

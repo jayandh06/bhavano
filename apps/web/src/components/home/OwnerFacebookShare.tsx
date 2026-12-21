@@ -4,7 +4,7 @@ import { buildListingPath } from "@/lib/listingPath";
 import { taggedShareUrl, facebookShareHref } from "@/lib/shareLinks";
 import { pushDataLayerEvent } from "@/lib/gtm";
 import { recordShareTapAction } from "@/app/actions/referrals";
-import { reportPostAction } from "@/lib/postActionTrail";
+import { reportOwnerShare, type OwnerSharePlacement } from "@/lib/postActionTrail";
 import { FacebookIcon } from "./FacebookIcon";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.bhavano.com";
@@ -32,33 +32,31 @@ export function OwnerFacebookShare({
 }: {
   listing: ShareableListing;
   /** Which screen it was tapped on, for the `owner_share_facebook` event. */
-  placement: "post_success" | "my_listings";
+  placement: OwnerSharePlacement;
   referralCode?: string;
-  /** "prominent": its own full-width button, same treatment as OwnerWhatsAppShare's own
-   * prominent variant — used on the post-success share card, on its own line below WhatsApp's
-   * button rather than squeezed beside it as a small icon. "compact" (default): the small
+  /** "secondary": the small labelled button under WhatsApp's on the share card. "compact" (default): the
    * icon-only button used inline (e.g. the My Listings row). */
-  variant?: "prominent" | "compact";
+  variant?: "secondary" | "compact";
 }) {
   const code = referralCode ?? listing.viewerReferralCode;
   const url = taggedShareUrl(`${SITE_URL}${buildListingPath(listing)}`, "facebook", "owner_share", code);
   const href = facebookShareHref(url);
   const onClick = () => {
     pushDataLayerEvent("owner_share_facebook", { listingId: listing.id, placement });
-    if (placement === "post_success") reportPostAction("live", "share_facebook");
+    reportOwnerShare(placement, "facebook");
     void recordShareTapAction(listing.id, "facebook");
   };
 
-  if (variant === "prominent") {
+  if (variant === "secondary") {
     return (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         onClick={onClick}
-        className="w-full bg-green text-on-green rounded-lg px-5 py-3 text-[15px] font-bold text-center inline-flex items-center justify-center gap-2"
+        className="border border-border bg-surface text-text rounded-lg px-2 py-2.5 text-[13px] font-bold inline-flex items-center justify-center gap-1.5"
       >
-        <FacebookIcon size={22} /> Share on Facebook
+        <FacebookIcon size={18} /> Facebook
       </a>
     );
   }
