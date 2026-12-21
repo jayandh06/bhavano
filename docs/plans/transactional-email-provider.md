@@ -50,7 +50,11 @@ added later with the same variables; it needs its own DKIM records and a differe
   - Same table and rules as the mailbox scan (`EmailBounceJob.record`, `bounceKindFor`): permanent blocks for good, temporary for
     30 days, sender faults are ignored, policy refusals are temporary. Auto-replies and "message too large / content / attachment
     rejected" are ignored.
-  - A spam complaint blocks account mail for good (`email bounce: permanent (spam complaint)`).
+  - The status comes from `status`, or from `diagnosticCode` when that is missing or a generic x.0.0, so a policy refusal or a
+    fault of ours is not taken for a dead address.
+  - A spam complaint blocks account mail for good (`email bounce: permanent (spam complaint)`). It also stops verification codes,
+    with a message to use another address or contact support, because SES accepts such mail and drops it. To lift it when someone
+    asks: remove the address from the SES account suppression list, and delete its `SuppressionEntry` row on both stacks.
 - **The hourly mailbox scan stays.** Mail sent by hand or by one-off scripts from the Zoho mailbox still bounces to it. IMAP settings
   are now derived from `SMTP_*` only while `SMTP_HOST` is `smtp.zoho.*`, so **`IMAP_*` must be set at the cut-over** or the
   scan stops (it logs `no mailbox to read`).

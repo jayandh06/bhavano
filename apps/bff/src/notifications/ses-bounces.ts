@@ -1,4 +1,9 @@
-import { bounceKindFor, type BounceKind, type ParsedBounce } from './email-bounces';
+import {
+  bounceKindFor,
+  SPAM_COMPLAINT,
+  type BounceKind,
+  type ParsedBounce,
+} from './email-bounces';
 
 /** A failed recipient and when SES reported it: the shape EmailBounceJob.record stores. */
 export interface SesBounce extends ParsedBounce {
@@ -51,18 +56,33 @@ export function parseSesNotification(
   if (type === 'Complaint') {
     if (report.complaintFeedbackType === 'not-spam') return [];
     for (const r of listOf(report.complainedRecipients))
-      add(r?.emailAddress, 'permanent', 'spam complaint');
+      add(r?.emailAddress, 'permanent', SPAM_COMPLAINT);
     return out;
   }
 
   if (NOT_THE_RECIPIENT.includes(report.bounceSubType)) return [];
   for (const r of listOf(report.bouncedRecipients)) {
-    const status = typeof r?.status === 'string' ? r.status : '';
+    const status = statusOf(r);
     const kind = bounceKindFor(report.bounceType === 'Permanent', status);
     if (kind)
       add(r?.emailAddress, kind, [status, report.bounceSubType].filter(Boolean).join(' '));
   }
   return out;
+}
+
+/** The enhanced status of a failed recipient. `status` is optional and is often a generic x.0.0 while the diagnostic text
+ * names the real reason, which decides whether the failure was ours. */
+function statusOf(
+  r: { status?: unknown; diagnosticCode?: unknown } | null,
+): string {
+  const status = typeof r?.status === 'string' ? r.status : '';
+  if (status && !/^[45]\.0\.0$/.test(status)) return status;
+  const diagnostic =
+    typeof r?.diagnosticCode === 'string' ? r.diagnosticCode : '';
+  // The lookarounds keep an IP address in the text from being read as a status.
+  return (
+    /(?<![\d.])[45]\.\d{1,3}\.\d{1,3}(?!\.?\d)/.exec(diagnostic)?.[0] ?? status
+  );
 }
 
 function listOf(value: unknown): any[] {

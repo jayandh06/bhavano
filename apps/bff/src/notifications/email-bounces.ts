@@ -33,6 +33,9 @@ const POLICY_REFUSAL = /^5\.7\.[0-9]+$/;
 
 export type BounceKind = 'permanent' | 'temporary';
 
+/** The `code` of a bounce row that is really a spam complaint (the person marked our mail as spam). */
+export const SPAM_COMPLAINT = 'spam complaint';
+
 export interface ParsedBounce {
   recipient: string;
   kind: BounceKind;
@@ -141,6 +144,14 @@ export function bounceReason(
   bounce: Pick<ParsedBounce, 'kind' | 'code'>,
 ): string {
   return `${BOUNCE_REASON_PREFIX} ${bounce.kind}${bounce.code ? ` (${bounce.code})` : ''}`;
+}
+
+/** Whether a suppression row records a spam complaint. Not even a verification code can reach these: SES keeps its own list
+ * of them and drops the message after accepting it. */
+export function isSpamComplaint(reason: string): boolean {
+  return (
+    reason === bounceReason({ kind: 'permanent', code: SPAM_COMPLAINT })
+  );
 }
 
 export function bounceKindOf(reason: string): BounceKind | null {
