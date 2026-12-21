@@ -38,6 +38,7 @@ function makeService() {
   } as unknown as import('../notifications/providers/msg91.provider').Msg91Provider;
   const emailProvider = {
     send: jest.fn(),
+    outreachConfigured: true,
   } as unknown as import('../notifications/providers/email.provider').EmailProvider;
   const listingsService = {
     create: jest.fn(),
@@ -460,8 +461,20 @@ describe('OutreachService.sendClaimVerification — ListingNotificationLog write
       sent: overrides.whatsappSent ?? true,
       messageId: 'whatsappMessageId' in overrides ? overrides.whatsappMessageId : 'msg-123',
     });
-    return { service, prisma, msg91 };
+    return { service, prisma, msg91, emailProvider };
   }
+
+  it('sends the email as outreach, and skips it without a failed row when no outreach account is set', async () => {
+    const on = setup();
+    await on.service.sendClaimVerification('c1');
+    expect((on.emailProvider.send as jest.Mock).mock.calls[0][3]).toMatchObject({ outreach: true });
+
+    const off = setup();
+    Object.assign(off.emailProvider, { outreachConfigured: false });
+    await expect(off.service.sendClaimVerification('c1')).resolves.toEqual({ sent: true, channels: ['whatsapp'] });
+    expect(off.emailProvider.send).not.toHaveBeenCalled();
+    expect(off.prisma.listingNotificationLog.create).toHaveBeenCalledTimes(1);
+  });
 
   it('logs one row per channel, both successful', async () => {
     const { service, prisma } = setup();

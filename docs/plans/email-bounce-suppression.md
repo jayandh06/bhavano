@@ -4,6 +4,9 @@ Status: live on India and US since 2026-12-06. The first working scan (22:47 IST
 mailbox) read 102 reports, 53 failed deliveries, and recorded 15 addresses on each stack. Both stacks read the same
 support mailbox, so both block the same addresses.
 
+Since 2026-12-21 the code also accepts bounce reports from Amazon SES by webhook, for when app mail moves off Zoho (not switched
+yet): [transactional-email-provider.md](transactional-email-provider.md). The scan below stays in use after that move.
+
 ## Problem
 
 The bff sends account email (welcome, saved-search alerts, reminders, moderation notices) through
@@ -52,9 +55,9 @@ for everyone else's mail, and Zoho Mail's SMTP has a daily cap these sends waste
 
 | Variable | Default | |
 | --- | --- | --- |
-| `IMAP_HOST` | `SMTP_HOST` with `smtp.` → `imap.` | e.g. `imap.zoho.in` |
+| `IMAP_HOST` | `SMTP_HOST` with `smtp.` → `imap.`, only when it is `smtp.zoho.*` | e.g. `imap.zoho.in` |
 | `IMAP_PORT` | `993` | implicit TLS |
-| `IMAP_USER` / `IMAP_PASS` | `SMTP_USER` / `SMTP_PASS` | a Zoho app password works for both |
+| `IMAP_USER` / `IMAP_PASS` | `SMTP_USER` / `SMTP_PASS`, only when `SMTP_HOST` is `smtp.zoho.*` | a Zoho app password works for both |
 | `EMAIL_BOUNCE_SCAN_ENABLED` | on | `false` turns the scan off |
 
 IMAP access must be enabled for the mailbox (Zoho Mail → Settings → Mail accounts → IMAP Access; turned on
@@ -93,8 +96,8 @@ and in Loki (`{service_name="bff"} |~ "EmailBounceJob"`).
 - **Deployed.** India bff `sha-8b961e02` on 2026-12-21, about 17:04 IST, health check passing. Not on the US: its bff is several
   features and four migrations behind, so it still stores such bounces until its next release.
 - **Policy.** Zoho Mail's usage policy excludes bulk, marketing and automated/transactional mail, so this can recur at
-  normal volume. Moving app mail to a transactional provider is now the recommended fix (not done, needs the owner's
-  choice of provider). Until then, do not send outreach batches through this login.
+  normal volume. Moving app mail to a transactional provider is now the recommended fix (prepared in
+  [transactional-email-provider.md](transactional-email-provider.md), needs the owner's choice of provider). Until then, do not send outreach batches through this login.
 
 ## Rejected alternatives
 

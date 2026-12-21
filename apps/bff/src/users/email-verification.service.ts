@@ -6,7 +6,10 @@ import { AccountMergeService } from './account-merge.service';
 import { EmailProvider } from '../notifications/providers/email.provider';
 import { renderEmail } from '../notifications/emailLayout';
 import { loadTemplate } from '../notifications/templateLoader';
-import { BOUNCE_REASON_PREFIX } from '../notifications/email-bounces';
+import {
+  BOUNCE_REASON_PREFIX,
+  isSpamComplaint,
+} from '../notifications/email-bounces';
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -43,6 +46,18 @@ export class EmailVerificationService {
    * flow exists to remove. Nothing leaks either — the code goes to the address itself, so only
    * its real owner learns anything. */
   async requestCode(userId: string, email: string): Promise<void> {
+    // Someone here once marked our mail as spam, so SES would accept the code and drop it. Say so rather than report a code
+    // that never comes; support can lift it (docs/plans/transactional-email-provider.md).
+    const blocked = await this.prisma.suppressionEntry.findUnique({
+      where: { value: email.trim().toLowerCase() },
+      select: { reason: true },
+    });
+    if (blocked && isSpamComplaint(blocked.reason)) {
+      throw new BadRequestException(
+        "We can't send email to this address. Please use a different one, or contact support@bhavano.com.",
+      );
+    }
+
     const code = randomInt(100000, 1000000).toString();
     await this.prisma.emailChallenge.create({
       data: {
