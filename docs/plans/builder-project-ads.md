@@ -172,8 +172,14 @@ limit must register; we do not take unregistered ones).
 - `/builders` mentions layouts and asks "What are you selling?"; stored as `BuilderLead.sells` (`homes` or `plots`) and shown in admin.
 - A sponsor entry takes `isLayout` (headings become "About the layout" and "Layout plan") and `approvals`.
 
+Section 10 deployed to India 2026-12-20, sha-cf6affac (bff with migration, web, admin). Checked live: the form offers
+"Plots in a layout" and the API refuses an unknown kind.
+
 ## 11. Admin preview on the live site (2026-12-20)
 
 A signed-in admin sees a card labelled "Preview" where no sponsor is running: a listed sponsor that has not started yet,
 otherwise the sample (Bengaluru pages only, as a real Bengaluru sponsor would). The sample page `/projects/sample-greens-whitefield`
 is a 404 for everyone else. Previews are not counted and take no enquiries.
+
+Section 11 deployed to India 2026-12-20, sha-dc2b1154 (web). Checked live signed out: no card, and the sample page is a 404.
+The signed-in admin view has not been checked.
