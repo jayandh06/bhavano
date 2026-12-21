@@ -112,3 +112,27 @@ when the seller starts to leave).
 - **Tested by** `apps/web/e2e/post-ad-preview-back.spec.ts` in CI (Back shows the message with Featured off, Keep Featured
   restores it, the next Back goes straight to the form). Not tried by hand locally (no local database on 2026-12-11).
 
+
+## Preview drop-off after the ₹99 fee (read 2026-12-21, about noon IST; analysis only)
+
+Read-only, production `Listing`, `Payment` and `PageView`. Web and app ads made by sellers. "₹50 fee" is 12 Dec to 19 Dec 18:00 IST;
+"₹99 fee" is from then on. The ₹99 group is small, and its latest ads can still be paid.
+
+| | ₹50 fee | ₹99 fee |
+|---|---|---|
+| Ads saved at Preview | 280 | 48 |
+| Pressed Pay | 131 (47%) | 22 (46%) |
+| Paid | 93 (33% of ads, 71% of those who pressed Pay) | 11 (23% of ads, 50% of those who pressed Pay) |
+
+- **The share that stops at Preview did not change with the fee.** What fell is paying after pressing Pay, mostly on Android browsers (37 of 61
+  before, 6 of 15 since; iPhone 22 of 24 and 3 of 3).
+- **Login is not the leak:** of 276 sessions that reached Preview signed out, 250 saved an ad.
+- **The form loses more people than Preview:** with the guided form, 13 to 18 Dec, 251 of 435 sessions (58%) that opened the details reached Preview.
+  Those who answered the exit question named location (16) and photos (10).
+- **The fee-only message comes late:** 132 ads saw it, 52 pressed Pay and 36 paid. Until then the only button is the total with Featured.
+- **Featured still earns:** of the 93 paid orders under the ₹50 fee, 36 had opened with Featured in the total. Removing the pre-selection could cost more
+  than it saves, and the owner asked for it to stay.
+- The fee is not named before Preview (the ad landing card only stops saying "free").
+
+**Proposed, not built:** next to "Pay ₹498 and publish", a second button that posts for the fee alone ("Post for ₹99 only"), Featured
+still pre-selected. Measure pressed Pay, paid and rupees per saved ad for two weeks against the ₹99 figures above.
