@@ -9,8 +9,8 @@ India web first. Follows [`growth-beyond-google-ads.md`](growth-beyond-google-ad
 
 | Measure | Figure |
 |---|---|
-| Ads posted by owners and now live | 759 (all saw the "posted" screen) |
-| Tapped any share button there | 69 (9%): 22 of 148 paid ads (15%), 47 of 611 unpaid (8%) |
+| Ads posted by owners and now live | 759 |
+| Tapped any share button on the "posted" screen | 69 (9%): 22 of 148 paid ads (15%), 47 of 611 unpaid (8%) |
 | Ads whose owner opened My listings later | 244 (32%) |
 | Visits from share links | 237, to 37 links |
 | Visits per shared link | middle 2, best 44; 12 links had 5 or more |
@@ -18,6 +18,9 @@ India web first. Follows [`growth-beyond-google-ads.md`](growth-beyond-google-ad
 | Interests from share visitors, new accounts from shares | 3 and 4 |
 | Referral rewards ever given | 2 |
 | Owners with no email | 404 of 737 (55%), reached only by WhatsApp or push |
+
+The server records the "posted" page view itself when an ad goes live, so we cannot say how many of the 759 owners really saw that screen. Owners
+whose unpaid ad is released by staff hours later most likely did not see a live ad there, so 9% understates how often the card is tapped when seen.
 
 "Average 6 visits per shared ad" is misleading: three or four ads made most of it.
 
@@ -30,7 +33,8 @@ small version, measure, and stop if it does not move.
 1. On the "posted" screen the share card sits below the Featured offer and has three equal full-width buttons, two paragraphs and a poster note.
 2. Its headline sells the referral reward ("earn a free Feature"), which has paid out twice, rather than enquiries.
 3. In My listings, sharing is an icon with no words, among up to six buttons.
-4. The "ad is live" WhatsApp message, the only one that reaches over half of owners, opens the ad page, which asks nothing of its owner.
+4. The "ad is live" WhatsApp message, the only one that reaches over half of owners, opens the ad page, which does not prompt its owner to share.
+5. Owners whose ad goes live later (staff release) are never on a screen that asks them to share.
 
 ## Phase 1: build (web only)
 
