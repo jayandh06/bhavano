@@ -144,3 +144,25 @@ delete the Pixel_Template and GA4_Config tags, keep (and rename) `GA4_Event` and
 are the GA4 forwarding this section set up. `/privacy` drops the Meta paragraphs once that is published.
 
 The second Google tag (`...GA4_Config`) is also still there; it was not seen to add hits.
+
+## 8. Audience and reach, read 2026-12-21 (analysis only; nothing changed)
+
+Analytics property `bhavano-23f72`, 6 to 20 Dec (after the duplicate-event fix), Data API; outcomes checked against production, read-only.
+
+- **About a third of "users" are not our audience.** 5,470 users in all, 3,703 from India. Singapore "Direct" (624 sessions, 2 seconds) and
+  about 920 `facebook.com` / `m.facebook.com` sessions from data-centre towns (Prineville, Lulea, Forest City, Boardman) look automated;
+  none of the Facebook-referred visits in our database is from India. **Read every report with Country = India.**
+- **India users by channel:** paid search 2,872 (78%), organic 418 (11%), direct 369, social 68 (nearly all WhatsApp and Facebook shares),
+  AI assistants 33 (nearly all ChatGPT). 81% on phones. Returning users 509 (14%).
+- **Search is growing, from a small base:** 552 clicks and 92,605 impressions (21 Nov to 18 Dec) against 215 and 29,039 in the 28 days before;
+  average position 17 to 13. India organic users a week have been level since late November (197, 189, 216, 187).
+- **One guide is a third of all impressions:** `/blog/karnataka-bhoomi-rtc-pahani-explained`, 32,469 impressions, 79 clicks (0.24%), position 7.9,
+  visits of about 10 seconds. "What does BHK mean": 5,911 impressions, 3 clicks.
+- **Single PG and plot ads do best:** position 2 to 8 and 2 to 6% click-through (for example a Bengaluru plot, 784 impressions, 29 clicks).
+- **Shares work but are rare:** 237 visits to 37 ads in 30 days (about 6 an ad); 25 users tapped WhatsApp share in the 15 days.
+- **AI assistants:** 5 to 15 sessions a week in November, 23 and 19 in the last two; 6 sign-ups from ChatGPT since 6 Dec.
+- **Analytics undercounts outcomes:** 257 users with `signup_complete` against about 640 ad sign-ups in the database. Use it for direction, the
+  database for counts.
+
+Order suggested: owner sharing; more PG and plot ads per area; links from the Karnataka RTC and Bhu Naksha guides to plots; bring visitors back
+with saved-search alerts; keep ad facts complete for AI assistants.
