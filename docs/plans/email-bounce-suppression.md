@@ -67,18 +67,22 @@ and in Loki (`{service_name="bff"} |~ "EmailBounceJob"`).
 
 ## Incident 2026-12-21: Zoho blocked our sending address
 
-Zoho reported `554 5.1.8 Sender Address Blocked` for two registered users' mail (reports dated 20 Dec 19:18 and 21 Dec
-08:25 IST, with more at 16:46), and refused manual outreach sends with `550 5.4.6 Unusual sending activity detected`.
-
-- **Load that day.** The mailbox sends roughly 60 to 95 app emails a day for India. On 21 Dec three outreach batches went
-  through the same Zoho login within about an hour: 10 builder invitations, 33 US agent emails (8 of them bounced) and a
-  test plus one refused library pitch. The two early reports predate those batches, so outreach did not start the
-  problem; it probably made it worse. Zoho has not told us the reason.
-- **State at 16:50 IST.** The Admin Console listed no blocked accounts, permanent or temporary. The app had logged no
-  failed sends, but it had also sent nothing since 16:20, so recovery was not yet proven by a site email.
-- **Side effect.** The scan stored those two users as permanently undeliverable, and stored 7 US agents refused with
-  `550 5.7.1` plus one with a bare `554` the same way. The agents' refusals came from a malformed From header in a
-  one-off script. The rows are in both databases. The code change above stops new ones but does not remove these.
+- **Timeline (IST).** The mailbox sends roughly 60 to 95 app emails a day for India. Between about 15:50 and 16:45 three outreach
+  batches went through the same Zoho login: 10 builder invitations, 33 US agent emails (8 bounced) and a test plus one refused
+  library pitch. Zoho first refused a send at about 16:24 (`550 5.4.6 Unusual sending activity detected`). `554 5.1.8 Sender Address
+  Blocked` reports followed at 16:46 (two) and 17:45 (one), all retries of mail queued earlier.
+- **Cause.** Most likely the outreach batches; no block report predates them. Zoho has not confirmed a reason.
+- **Impact.** The India app logged 7 refused sends to 5 people from 17:20 to 18:20, 4 of them verification codes (2 people). No app
+  email had been accepted since 16:20 when checked at 18:32.
+- **State at 18:32.** A test from support@ was accepted at 18:31 and arrived, but at a mailbox in the same Zoho organisation, so
+  outside delivery was still unproven. The Admin Console's Blocked Accounts list was empty even while mail was being refused, so it
+  is no evidence. Zoho's refusal text points to https://mail.zoho.com/UnblockMe, opened as the blocked mailbox (support@ is an
+  address of the info@ mailbox).
+- **Where to look.** App logs are files in `/app/apps/bff/logs`, not `docker logs`: search those for `Failed to send email`.
+- **Side effect.** The scan turned the two 16:46 addresses, previously temporary bounces, into permanent ones; an upgraded row keeps
+  its older `createdAt`, so that date is not the date of the block. It also stored 7 US agents refused with `550 5.7.1` and one with
+  a bare `554`, all caused by a malformed From header in a one-off script. The rows are in both databases. The code change above
+  stops new ones (the 17:45 report was correctly ignored) but does not remove these.
 - **Deployed.** India bff `sha-8b961e02` on 2026-12-21, about 17:04 IST, health check passing. Not on the US: its bff is several
   features and four migrations behind, so it still stores such bounces until its next release.
 - **Policy.** Zoho Mail's usage policy excludes bulk, marketing and automated/transactional mail, so this can recur at
