@@ -87,6 +87,9 @@ and in Loki (`{service_name="bff"} |~ "EmailBounceJob"`).
   its older `createdAt`, so that date is not the date of the block. It also stored 7 US agents refused with `550 5.7.1` and one with
   a bare `554`, all caused by a malformed From header in a one-off script. The rows are in both databases. The code change above
   stops new ones (the 17:45 report was correctly ignored) but does not remove these.
+- **Cleanup (2026-12-21, owner approved).** The two customers' rows in the India database were set back to
+  `email bounce: temporary (452 4.2.2)`, their real state (full Gmail inboxes), so mail resumes about 19 and 20 January 2027. Their
+  US rows were left: neither has a US account, and the old US scan would change them back. The 8 US agent rows are unchanged.
 - **Deployed.** India bff `sha-8b961e02` on 2026-12-21, about 17:04 IST, health check passing. Not on the US: its bff is several
   features and four migrations behind, so it still stores such bounces until its next release.
 - **Policy.** Zoho Mail's usage policy excludes bulk, marketing and automated/transactional mail, so this can recur at
