@@ -78,6 +78,10 @@ and in Loki (`{service_name="bff"} |~ "EmailBounceJob"`).
   outside delivery was still unproven. The Admin Console's Blocked Accounts list was empty even while mail was being refused, so it
   is no evidence. Zoho's refusal text points to https://mail.zoho.com/UnblockMe, opened as the blocked mailbox (support@ is an
   address of the info@ mailbox).
+- **Zoho's reason.** Its "Email Outgoing Blocked" notice to info@ (17:59 IST) says the sending rate exceeded the allowed limit, and
+  recommends ZeptoMail for welcome and OTP mail. The same notice came on 12 October 2026.
+- **Recovery.** Two more sends were refused at 18:44 and 18:47. The owner reported unblocking it from Zoho's page by 18:52, and
+  Zoho accepted the next app email, a welcome, at 19:14.
 - **Where to look.** App logs are files in `/app/apps/bff/logs`, not `docker logs`: search those for `Failed to send email`.
 - **Side effect.** The scan turned the two 16:46 addresses, previously temporary bounces, into permanent ones; an upgraded row keeps
   its older `createdAt`, so that date is not the date of the block. It also stored 7 US agents refused with `550 5.7.1` and one with
