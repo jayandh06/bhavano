@@ -432,3 +432,8 @@ spend), mostly in Rent Out House/Apartment, Sell House/Property and Rent Out Com
 `post/rent-free` and `post/sale-free` now become `post/property`, `post/rent` and `post/sale` (`PATHS` in the script; landing pages unchanged).
 `--paths` edited the 6 replacements that had them, in place, and read back clean. 2 old Generic ads still show `post/free-ads` until they are
 replaced by the next run.
+
+**Swap finished, 2026-12-22 about 14:00:** 34 replacements approved; `--finish` paused the 26 remaining old ads, and two more runs replaced the last
+4 (Generic ad groups) by swap. Read back: no enabled ad has "zero fee", "zero platform fee" or a "free" display path, and every ad group still has
+an approved ad. 44 replacements in all; 10 were in review when written (6 edited for their path, 4 new), with no policy topics. The scheduled run on
+2026-12-23 10:15 should only find their approval status.
