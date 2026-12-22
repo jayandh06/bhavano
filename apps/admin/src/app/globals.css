@@ -37,6 +37,13 @@
   /* Chart series (Page visits daily trend): slots 1-2 of the dataviz skill's validated palette, stepped per mode. */
   --series-1: #257de0;
   --series-2: #f47230;
+  /* Slots 3-7, for campaigns on Ads and sales, where 1 and 2 already mean spend and sales. In this order only: neighbours in a stack
+     were checked for colour blindness on both surfaces. Some are under 3:1 on white, so a chart using them needs its table. */
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
 }
 
 :root[data-theme="dark"] {
@@ -69,6 +76,11 @@
   --hl-requirement-edge: #af82d7;
   --series-1: #338ced;
   --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -102,6 +114,11 @@
     --hl-requirement-edge: #af82d7;
     --series-1: #338ced;
     --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
   }
 }
 
@@ -123,6 +140,12 @@ body {
   background: var(--bg);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 640px) {
+  .chart-axis-minor {
+    display: none;
+  }
 }
 
 .admin-page-content {

@@ -1,3 +1,4 @@
+import type { AdsAndSalesBucket, AdsAndSalesDto } from "@bhavano/types/adsAndSales";
 import type { UnpaidAdReleaseInput, UnpaidAdReleaseSettings } from "@bhavano/types/unpaidAdRelease";
 import type { BulkPublishCheckDto, BulkPublishInput } from "@bhavano/types/bulkPublish";
 import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
@@ -1236,6 +1237,23 @@ export function fetchCampaignAnalytics(accessToken: string, query: CampaignAnaly
     if (value !== undefined && value !== "" && !(typeof value === "number" && Number.isNaN(value))) params.set(key, String(value));
   }
   return authedBffFetch(accessToken, `/admin/analytics/campaigns?${params.toString()}`, { cache: "no-store" });
+}
+
+export interface AdsAndSalesQuery {
+  from?: string;
+  to?: string;
+  bucket?: AdsAndSalesBucket;
+  /** Google Ads campaign ids, comma separated. */
+  campaigns?: string;
+  compare?: "previous" | "off";
+  yearStartMonth?: "1" | "4";
+}
+
+/** Google Ads spend and sales over time. */
+export function fetchAdsAndSales(accessToken: string, query: AdsAndSalesQuery): Promise<AdsAndSalesDto> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);
+  return authedBffFetch(accessToken, `/admin/analytics/ads-and-sales?${params.toString()}`, { cache: "no-store" });
 }
 
 export function fetchAppVersionSettings(accessToken: string): Promise<AppVersionSettingsDto> {

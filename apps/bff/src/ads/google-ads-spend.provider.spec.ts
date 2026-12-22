@@ -1,5 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
-import { buildSpendQuery, GoogleAdsSpendProvider, groupSpend } from './google-ads-spend.provider';
+import { buildDailySpendQuery, buildSpendQuery, GoogleAdsSpendProvider, groupSpend, toDailySpend } from './google-ads-spend.provider';
 
 jest.mock('google-auth-library', () => ({
   OAuth2Client: jest.fn().mockImplementation(() => ({ setCredentials: jest.fn(), getAccessToken: jest.fn().mockResolvedValue({ token: 't' }) })),
@@ -33,6 +33,20 @@ describe('groupSpend', () => {
     const shown = { campaign: { id: '3', name: 'New' }, metrics: { costMicros: '0', impressions: '8' } };
     const paused = { campaign: { id: '4', name: 'Paused' }, metrics: { costMicros: '0', impressions: '0' } };
     expect(groupSpend([shown, paused], 'campaign').map((g) => [g.key, g.spend])).toEqual([['3', 0]]);
+  });
+});
+
+describe('daily spend', () => {
+  it('asks for campaigns by day and refuses anything that is not a day', () => {
+    expect(buildDailySpendQuery('2026-12-12', '2026-12-18')).toContain('segments.date');
+    expect(() => buildDailySpendQuery("2026' --", '2026-12-18')).toThrow('Invalid day');
+  });
+
+  it('keeps shown campaigns and drops days on which nothing ran', () => {
+    const api = (date: string, costMicros: string, impressions: string) => ({ campaign: { id: '1', name: 'One' }, segments: { date }, metrics: { costMicros, impressions, clicks: '2' } });
+    expect(toDailySpend([api('2026-12-12', '2500000', '9'), api('2026-12-13', '0', '0')])).toEqual([
+      { day: '2026-12-12', campaignId: '1', campaignName: 'One', spend: 2.5, clicks: 2 },
+    ]);
   });
 });
 

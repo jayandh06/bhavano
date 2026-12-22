@@ -35,11 +35,21 @@ export interface AdSpend {
   groups: AdSpendGroup[];
 }
 
+/** One campaign on one day. */
+export interface DailyAdSpend {
+  day: string;
+  campaignId: string;
+  campaignName: string;
+  spend: number;
+  clicks: number;
+}
+
 interface ApiRow {
   campaign?: { id?: string; name?: string };
   adGroup?: { id?: string; name?: string };
   adGroupAd?: { ad?: { id?: string } };
-  metrics?: { costMicros?: string; impressions?: string };
+  segments?: { date?: string };
+  metrics?: { costMicros?: string; impressions?: string; clicks?: string };
 }
 
 const FIELDS: Record<AdSpendLevel, { from: string; select: string }> = {
@@ -62,6 +72,25 @@ export function buildSpendQuery(level: AdSpendLevel, q: AdSpendQuery): string {
     (q.campaignId ? ` AND campaign.id = ${q.campaignId}` : '') +
     (q.adGroupId ? ` AND ad_group.id = ${q.adGroupId}` : '')
   );
+}
+
+/** Every campaign on every day of the range, for charts. The account's whole history is under a thousand rows. */
+export function buildDailySpendQuery(fromDay: string, toDay: string): string {
+  if (!DAY.test(fromDay) || !DAY.test(toDay)) throw new Error('Invalid day');
+  return (
+    'SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.clicks, metrics.impressions FROM campaign ' +
+    `WHERE segments.date BETWEEN '${fromDay}' AND '${toDay}'`
+  );
+}
+
+export function toDailySpend(rows: ApiRow[]): DailyAdSpend[] {
+  return rows.flatMap((row) => {
+    const campaignId = row.campaign?.id;
+    const day = row.segments?.date;
+    const spend = Number(row.metrics?.costMicros ?? 0) / 1e6;
+    if (!campaignId || !day || (!spend && !Number(row.metrics?.impressions ?? 0))) return [];
+    return [{ day, campaignId, campaignName: row.campaign?.name ?? campaignId, spend, clicks: Number(row.metrics?.clicks ?? 0) }];
+  });
 }
 
 /** Keeps what cost money or was shown in the range, so a new campaign is listed at 0 before its first click and paused ones stay out.
@@ -98,7 +127,7 @@ export function groupSpend(rows: ApiRow[], level: AdSpendLevel): AdSpendGroup[] 
 @Injectable()
 export class GoogleAdsSpendProvider {
   private readonly logger = new Logger(GoogleAdsSpendProvider.name);
-  private readonly cache = new Map<string, { at: number; value: Promise<AdSpend> }>();
+  private readonly cache = new Map<string, { at: number; value: Promise<unknown> }>();
   private oauth: OAuth2Client | null = null;
 
   constructor(private readonly config: ConfigService) {}
@@ -117,11 +146,19 @@ export class GoogleAdsSpendProvider {
 
   /** Null when Google could not be reached or refused: the page still shows everything else. */
   async spend(query: AdSpendQuery): Promise<AdSpend | null> {
-    const key = JSON.stringify([query.fromDay, query.toDay, query.level, query.campaignId, query.adGroupId]);
-    const cached = this.cache.get(key);
-    if (cached && Date.now() - cached.at < CACHE_MS) return cached.value.catch(() => null);
+    return this.cached(JSON.stringify([query.fromDay, query.toDay, query.level, query.campaignId, query.adGroupId]), () => this.load(query));
+  }
 
-    const value = this.load(query);
+  /** Spend and clicks per campaign per day. Null when Google could not be reached or refused. */
+  async dailySpend(fromDay: string, toDay: string): Promise<DailyAdSpend[] | null> {
+    return this.cached(JSON.stringify(['daily', fromDay, toDay]), async () => toDailySpend(await this.search(buildDailySpendQuery(fromDay, toDay))));
+  }
+
+  private async cached<T>(key: string, load: () => Promise<T>): Promise<T | null> {
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.at < CACHE_MS) return (cached.value as Promise<T>).catch(() => null);
+
+    const value = load();
     if (this.cache.size >= CACHE_MAX) this.cache.clear();
     this.cache.set(key, { at: Date.now(), value });
     try {

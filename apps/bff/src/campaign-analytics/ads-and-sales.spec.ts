@@ -1,0 +1,215 @@
+import type { GoogleAdsSpendProvider } from '../ads/google-ads-spend.provider';
+import type { PrismaService } from '../prisma/prisma.service';
+import { bucketStart, buildReport, chartCampaigns, resolveRange, weekdayOf, yearStart, type ReportData } from './ads-and-sales.report';
+import { AdsAndSalesService, salesSql } from './ads-and-sales.service';
+
+const TODAY = '2026-12-22'; // a Tuesday
+const spendRow = (day: string, campaignId: string, spend: number, clicks = 1) => ({ day, campaignId, campaignName: `C${campaignId}`, spend, clicks });
+const sale = (day: string, campaignId: string | null, amount: number, currency = 'INR') => ({ day, campaignId, currency, amount, payments: 1 });
+const NONE: ReportData = { spend: [], sales: [], signups: [], posts: [] };
+
+const report = (data: Partial<ReportData>, q: Parameters<typeof resolveRange>[0] = {}, campaignIds: string[] = []) =>
+  buildReport(
+    { ...NONE, ...data },
+    { range: resolveRange(q, TODAY), campaignIds, currency: 'INR', spendStatus: data.spend === null ? 'unavailable' : 'ok', nameFor: () => undefined },
+  );
+
+describe('calendar', () => {
+  it('starts weeks on Monday and months on the 1st', () => {
+    expect(weekdayOf('2026-12-21')).toBe(1);
+    expect(weekdayOf('2026-12-20')).toBe(7);
+    expect(bucketStart('2026-12-20', 'week')).toBe('2026-12-14');
+    expect(bucketStart('2027-01-01', 'week')).toBe('2026-12-28');
+    expect(bucketStart('2026-12-20', 'month')).toBe('2026-12-01');
+  });
+
+  it('knows the calendar and the April year', () => {
+    expect(yearStart('2027-02-10', 1)).toBe('2027-01-01');
+    expect(yearStart('2027-02-10', 4)).toBe('2026-04-01');
+    expect(yearStart('2027-04-01', 4)).toBe('2027-04-01');
+  });
+});
+
+describe('resolveRange', () => {
+  it('compares whole days only, with an equal number before', () => {
+    expect(resolveRange({ from: '2026-12-01' }, TODAY).compare).toEqual({ from: '2026-12-01', to: '2026-12-21', previousFrom: '2026-11-10', previousTo: '2026-11-30' });
+    expect(resolveRange({ from: '2026-11-01', to: '2026-11-30' }, TODAY).compare).toMatchObject({ to: '2026-11-30', previousFrom: '2026-10-02' });
+  });
+
+  it('has nothing to compare for today alone, for all time, or when switched off', () => {
+    expect(resolveRange({ from: TODAY, to: TODAY }, TODAY).compare).toBeNull();
+    expect(resolveRange({}, TODAY).compare).toBeNull();
+    expect(resolveRange({ from: '2026-12-01', compare: 'off' }, TODAY).compare).toBeNull();
+  });
+
+  it('never reaches past today or before there was anything to count, and survives swapped dates', () => {
+    expect(resolveRange({ from: '2026-01-01', to: '2027-05-01' }, TODAY)).toMatchObject({ from: '2026-07-01', to: TODAY, bucket: 'month' });
+    expect(resolveRange({ from: '2026-12-10', to: '2026-12-01' }, TODAY)).toMatchObject({ from: '2026-12-01', to: '2026-12-01' });
+  });
+});
+
+describe('buildReport', () => {
+  it('shows every day, with zero where nothing happened, and marks today', () => {
+    const r = report({ spend: [spendRow('2026-12-20', '1', 100)], sales: [sale('2026-12-22', null, 50)] }, { from: '2026-12-20' });
+    expect(r.points.map((p) => [p.start, p.spend, p.sales, p.partial])).toEqual([
+      ['2026-12-20', 100, 0, false],
+      ['2026-12-21', 0, 0, false],
+      ['2026-12-22', 0, 50, true],
+    ]);
+  });
+
+  it('cuts weeks and months to the period, and they add up to the total', () => {
+    const data = { spend: [spendRow('2026-11-29', '1', 1), spendRow('2026-11-30', '1', 2), spendRow('2026-12-01', '1', 4)] };
+    const q = { from: '2026-11-28', to: '2026-12-02' };
+    expect(report(data, { ...q, bucket: 'week' }).points.map((p) => [p.start, p.end, p.spend])).toEqual([
+      ['2026-11-28', '2026-11-29', 1],
+      ['2026-11-30', '2026-12-02', 6],
+    ]);
+    expect(report(data, { ...q, bucket: 'month' }).points.map((p) => p.spend)).toEqual([3, 4]);
+    expect(report(data, q).totals.spend).toBe(7);
+  });
+
+  it('averages weekdays by how many there were, leaving today out', () => {
+    const r = report(
+      { spend: [spendRow('2026-12-08', '1', 10), spendRow('2026-12-15', '1', 30), spendRow(TODAY, '1', 900)] },
+      { from: '2026-12-08' },
+    );
+    expect(r.weekdays[1]).toMatchObject({ weekday: 2, days: 2, avgSpend: 20 });
+    expect(r.weekdays[0]).toMatchObject({ weekday: 1, days: 2, avgSpend: 0 });
+  });
+
+  it('does not average in the weeks before the first ad ran', () => {
+    const r = report({ spend: [spendRow('2026-12-15', '1', 30)] }, {});
+    expect(r.weekdays[1]).toMatchObject({ days: 1, avgSpend: 30 });
+  });
+
+  it('runs the yearly total from the start of the year, not of the period', () => {
+    const r = report({ spend: [spendRow('2026-10-01', '1', 5), spendRow('2026-12-20', '1', 7)], sales: [sale('2026-09-01', null, 3)] }, { from: '2026-12-15' });
+    expect(r.totals.spend).toBe(7);
+    expect(r.yearToDate.from).toBe('2026-07-01');
+    expect(r.yearToDate.points.at(-1)).toEqual({ day: TODAY, spend: 12, sales: 3 });
+  });
+
+  it('counts only the chosen campaigns, and only sales credited to them', () => {
+    const data = {
+      spend: [spendRow('2026-12-20', '1', 100), spendRow('2026-12-20', '2', 40)],
+      sales: [sale('2026-12-20', '1', 30), sale('2026-12-20', '2', 20), sale('2026-12-20', null, 10)],
+    };
+    expect(report(data, { from: '2026-12-20' }).totals).toMatchObject({ spend: 140, sales: 60, payments: 3 });
+    const one = report(data, { from: '2026-12-20' }, ['2']);
+    expect(one.totals).toMatchObject({ spend: 40, sales: 20, payments: 1 });
+    expect(one.campaigns.map((c) => c.id)).toEqual(['2']);
+    expect(one.campaignOptions.map((c) => c.id)).toEqual(['1', '2']);
+  });
+
+  it('gives sales without a campaign their own row, so the rows add up', () => {
+    const r = report({ spend: [spendRow('2026-12-20', '1', 100)], sales: [sale('2026-12-20', '1', 30), sale('2026-12-20', null, 10)] }, { from: '2026-12-20' });
+    expect(r.campaigns.map((c) => [c.id, c.spend, c.sales])).toEqual([['1', 100, 30], [null, null, 10]]);
+  });
+
+  it('never adds another currency in', () => {
+    const r = report({ sales: [sale('2026-12-20', null, 100), sale('2026-12-20', null, 9, 'USD')] }, { from: '2026-12-20' });
+    expect(r.totals.sales).toBe(100);
+    expect(r.otherCurrencies).toEqual([{ currency: 'USD', payments: 1, amount: 9 }]);
+  });
+
+  it('says spend is unknown, never zero, when Google did not answer', () => {
+    const r = report({ spend: null, sales: [sale('2026-12-20', '1', 30)] }, { from: '2026-12-20' });
+    expect(r.totals).toMatchObject({ spend: null, clicks: null, sales: 30 });
+    expect(r.points[0]).toMatchObject({ spend: null, spendByCampaign: [] });
+    expect(r.weekdays[6].avgSpend).toBeNull();
+    expect(r.yearToDate.points.at(-1)?.spend).toBeNull();
+    expect(r.campaigns[0]).toMatchObject({ id: '1', spend: null });
+  });
+
+  it('puts campaigns past the fifth under Other, and the parts add up to the bar', () => {
+    const spend = ['1', '2', '3', '4', '5', '6', '7'].map((id, i) => spendRow('2026-12-20', id, 70 - i * 10));
+    const r = report({ spend }, { from: '2026-12-20', to: '2026-12-20' });
+    expect(r.points[0].spendByCampaign).toEqual([70, 60, 50, 40, 30, 30]);
+    expect(r.points[0].spend).toBe(280);
+  });
+});
+
+describe('listings by category', () => {
+  const post = (day: string, category: ReportData['posts'][number]['category'], count: number, campaignId: string | null = null) => ({ day, category, count, campaignId });
+
+  it('counts each category per week and per weekday, and the parts add up', () => {
+    const posts = [post('2026-12-08', 'apartment', 4), post('2026-12-15', 'apartment', 2), post('2026-12-15', 'plot', 3), post(TODAY, 'plot', 9)];
+    const { listings, weekdays } = report({ posts }, { from: '2026-12-08', bucket: 'week' });
+    expect(listings.total).toBe(18);
+    expect(listings.chartCategories.map((c) => c.category)).toEqual(['plot', 'apartment']);
+    expect(listings.byPoint).toEqual([[0, 4, 0], [3, 2, 0], [9, 0, 0]]);
+    // Two whole Tuesdays: today is a Tuesday too, but is left out.
+    expect(weekdays[1].days).toBe(2);
+    expect(listings.byWeekday[1]).toEqual([1.5, 3, 0]);
+    expect(listings.rows.map((r) => [r.category, r.count, r.weekdayAverages[1]])).toEqual([['plot', 12, 1.5], ['apartment', 6, 3]]);
+  });
+
+  it('puts the sixth category under Other', () => {
+    const posts = (['apartment', 'house', 'villa', 'plot', 'pg', 'commercial', 'storage'] as const).map((c, i) => post('2026-12-20', c, 10 - i));
+    expect(report({ posts }, { from: '2026-12-20', to: '2026-12-20' }).listings.byPoint).toEqual([[10, 9, 8, 7, 6, 9]]);
+  });
+
+  it('compares whole days, and keeps a category that has stopped', () => {
+    const posts = [post('2026-12-20', 'plot', 5), post(TODAY, 'plot', 1), post('2026-12-18', 'villa', 2)];
+    expect(report({ posts }, { from: '2026-12-20' }).listings.rows.map((r) => [r.category, r.count, r.compared])).toEqual([
+      ['plot', 6, { current: 5, previous: 0 }],
+      ['villa', 0, { current: 0, previous: 2 }],
+    ]);
+  });
+
+  it('follows the campaign filter without changing the colours', () => {
+    const posts = [post('2026-12-20', 'plot', 5), post('2026-12-20', 'villa', 2, '1')];
+    const { listings } = report({ posts }, { from: '2026-12-20', to: '2026-12-20' }, ['1']);
+    expect(listings.total).toBe(2);
+    expect(listings.chartCategories.map((c) => c.category)).toEqual(['plot', 'villa']);
+    expect(listings.byPoint).toEqual([[0, 2, 0]]);
+  });
+});
+
+describe('chartCampaigns', () => {
+  const spend = ['1', '2', '3', '4', '5', '6'].map((id, i) => spendRow('2026-12-20', id, 60 - i * 10));
+
+  it('keeps a campaign its colour when the filter narrows', () => {
+    expect(chartCampaigns(spend, ['3'])).toEqual([{ id: '3', slot: 2 }]);
+  });
+
+  it('gives a chosen campaign outside the top five a free colour', () => {
+    expect(chartCampaigns(spend, ['1', '6'])).toEqual([{ id: '1', slot: 0 }, { id: '6', slot: 1 }]);
+  });
+});
+
+describe('AdsAndSalesService', () => {
+  const service = (daily: unknown, configured = true) => {
+    const queryRaw = jest
+      .fn()
+      .mockResolvedValueOnce([
+        { day: '2026-12-20', campaignId: '24185962743', currency: 'INR', amount: 19900n, count: 1n },
+        { day: '2026-12-20', campaignId: '120210000000000001', currency: 'INR', amount: 5000n, count: 1n },
+      ])
+      .mockResolvedValue([]);
+    const dailySpend = jest.fn().mockResolvedValue(daily);
+    const s = new AdsAndSalesService({ $queryRaw: queryRaw } as unknown as PrismaService, { isConfigured: () => configured, dailySpend } as unknown as GoogleAdsSpendProvider);
+    return { s, dailySpend };
+  };
+  const NOW = new Date('2026-12-22T06:00:00Z');
+
+  it('turns paise into rupees and leaves Meta campaigns out of the Google rows', async () => {
+    const r = await service([]).s.report({ from: '2026-12-20' }, NOW);
+    expect(r.campaigns.map((c) => [c.name, c.sales])).toEqual([['Metro-Rent Out Property (Owners)', 199], ['Not from a Google campaign', 50]]);
+  });
+
+  it('reads back to the start of the year and tells the two kinds of missing spend apart', async () => {
+    const down = service(null);
+    expect((await down.s.report({ from: '2026-12-20' }, NOW)).spendStatus).toBe('unavailable');
+    expect(down.dailySpend).toHaveBeenCalledWith('2026-07-01', '2026-12-22');
+    const off = service(null, false);
+    expect((await off.s.report({ from: '2026-12-20' }, NOW)).spendStatus).toBe('not_configured');
+    expect(off.dailySpend).not.toHaveBeenCalled();
+  });
+
+  it('counts only money received', () => {
+    const { sql } = salesSql(NOW, NOW);
+    expect(sql).toContain(`p."status" = 'paid' AND p."amount" > 0`);
+  });
+});

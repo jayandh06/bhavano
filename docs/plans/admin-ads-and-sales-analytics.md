@@ -1,0 +1,139 @@
+# Admin "Ads and sales" analytics: spend, sales and campaigns over time
+
+## Status: phase 1 built 2026-12-22, not deployed yet. Phases 2 and 3 are not started.
+
+A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
+It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
+table and stays as it is, for visits and drill-down to ad groups and ads.
+
+## What exists already
+
+| Need | Where | State |
+|---|---|---|
+| Ad spend | `apps/bff/src/ads/google-ads-spend.provider.ts` | Live, read-only, both markets. Totals for a range only, not by day. |
+| Sales | `Payment` (`paidAt`, `amount` in paise/cents, `currency`, `purpose`, `platform`, `provider`) | Complete, except refunds (see below). |
+| Which campaign brought the buyer | `User.acquisitionCampaignId` (first ad click) | Used by Campaign analytics. |
+| Ads posted, sign-ups | `Listing.createdAt`, `User.createdAt` | Same counting rules as Campaign analytics' first-click mode. |
+| Charts | Small hand-made bars on Page visits; no chart library | Theme colours `--series-1` and `--series-2` only. |
+
+Checked in Google Ads on 2026-12-22 (India, read-only): spend starts **2026-08-26**; 15 campaigns; 825 campaign-day rows for the whole
+history, read in 1.1 seconds; 12,723 rows by hour in 3.6 seconds.
+
+| Month | Aug (from 26th) | Sep | Oct | Nov | Dec (to 21st) |
+|---|---|---|---|---|---|
+| Spend, before tax | ₹19,232 | ₹87,859 | ₹95,040 | ₹46,432 | ₹62,857 |
+
+So "year to date" for ads means four months at present, and there is no last year to compare with until August 2027.
+
+## The page
+
+Admin → Analytics → **Ads and sales**, at `/analytics/ads-and-sales`. Controls at the top apply to everything below:
+
+- **Period:** this month (default), last month, last 30 / 90 days, year to date, financial year to date (April, India only), all time, custom.
+- **Show by:** day, week or month. The default follows the period's length.
+- **Campaign:** all, or one or more. Narrows spend, and sales credited to those campaigns.
+- **Compare with the previous period:** on by default, equal number of days.
+
+| # | Section | Shows | Phase |
+|---|---|---|---|
+| 1 | Number cards | Spend, sales, sales ÷ spend, spend minus sales, number of payments, average payment, spend per ad posted; each with its change from the previous period | 1 |
+| 2 | Spend and sales | Two bars per day, week or month on one axis (same currency) | 1 |
+| 3 | Sales ÷ spend | Line, with a mark at 100% (break-even on ad spend) | 1 |
+| 4 | Year to date | Running total of spend and of sales | 1 |
+| 5 | Day of week | **Average** spend and sales for Monday to Sunday, not totals, so an extra Monday does not distort it. Today is left out. | 1 |
+| 6 | Spend by campaign | Stacked bars, top 5 campaigns plus "Other" | 1 |
+| 7 | Campaign table | Spend, share of spend, clicks, cost per click, sign-ups, ads posted, payments, sales, sales ÷ spend; sortable; links to Campaign analytics | 1 |
+| 7a | Listings by category | Ads users posted, by property category: stacked bars by day, week or month; average by day of week; a table of every category with share, change and weekday averages. Asked 2026-12-22. | 1 |
+| 8 | Sales by type | Platform fee, Featured, subscriptions, credits, alerts | 2 |
+| 9 | Where sales came from | Google Ads, Meta ads, organic, direct; website / Android / iOS | 2 |
+| 10 | Hour of day by day of week | Two heat maps: spend and sales | 2 |
+| 11 | Click figures | Clicks, impressions, click rate, cost per click over time; spend by device | 2 |
+| 12 | Google's conversions | By action, using **all conversions**, next to our own counts | 2 |
+| 13 | New and repeat buyers | First payment or later payment, by month | 2 |
+| 14 | Month-end forecast | Spend and sales at the current daily average, labelled as an estimate | 3 |
+| 15 | CSV download | The day-by-campaign rows behind the page | 3 |
+
+Every chart has a hover value and a table view of the same numbers, and works in the dark theme.
+
+## Rules for the numbers
+
+- **Sales** = `Payment` rows with status `paid` and an amount above 0, on the day of `paidAt` in the market's time zone. Free and
+  referral orders (amount 0) are excluded. The "Total sales" card on Subscriptions counts the same payments but filters by the day the order
+  was **created**, so the two can differ slightly when someone starts a checkout on one day and pays on another.
+- **Currency:** never added across currencies. The page uses the market's currency; an Apple sale in another one is listed in a note.
+- **Spend** is before tax, from the campaign level (Performance Max has no ad groups). It covers Google only; Meta spend is not read.
+- **Total sales include all buyers**, from ads or not. "Sales ÷ spend" on the cards therefore shows whether the business covers its ad
+  spend. In the campaign table, only sales by people whose first ad click was that campaign count.
+- **A sale counts on the day it was paid**, not the day of the click, so a campaign's recent spend can look worse than it will turn out.
+- **Today is incomplete:** shown lighter, and left out of averages, comparisons and the forecast.
+- **If Google does not answer,** sales still show, with a message instead of spend. Spend is never shown as 0 for that reason.
+
+### Refunds are not in the data (affects accuracy)
+
+- Razorpay refunds are recorded only for Android sales reported to Google Play (`handleRefund` in `payments.service.ts` returns early
+  otherwise). A refunded India web payment stays `paid`.
+- Apple refunds change the payment to `refunded` with no refund date, so the sale disappears from its original day.
+
+Phase 1 labels sales "before refunds and payment fees". Phase 3 records every Razorpay refund in the existing `PaymentRefund` table and
+adds net sales. The Google Play retry job reads that table, so it must first be limited to payments with a `googleBillingToken`. Past
+refunds need a one-time import from Razorpay, which writes to live data and needs separate approval.
+
+## How it is built
+
+1. **Spend by day:** add `dailySpend(from, to)` to `GoogleAdsSpendProvider`: one query for campaign × `segments.date` with cost, clicks and
+   impressions. Weeks, months, weekdays and year to date are added up from those rows in memory, so one request serves the whole page.
+   Reuse the 10-minute cache.
+2. **Sales by day:** one grouped SQL query on `Payment` joined to `User` (day, campaign, purpose, currency). Sign-ups and posted ads get one each.
+3. **No `Visit` scan in phase 1.** The visits query takes about 11 seconds for 30 days and shares the database pool; a year of it would slow
+   the whole admin. Results go through `SharedQueryCache`.
+4. **Endpoint:** `GET /admin/analytics/ads-and-sales` behind `AdminGuard`, in `apps/bff/src/campaign-analytics`; shared types in
+   `packages/types/src/adsAndSales.ts`. The adding-up is pure functions with unit tests (week and month edges, US clock change, days with no data,
+   averages with today left out).
+5. **Admin page:** a Server Component reading the filters from the URL. `DateRangeFilter` gets an optional list of presets.
+6. **Charts:** small SVG components in `apps/admin/src/components/charts/` (bars, stacked bars, line, heat map), with one small client
+   component for the hover value. No chart library. Add `--series-3` to `--series-6` to `globals.css` for light and dark, checked for contrast
+   and colour blindness.
+7. **Campaign names** come from Google with the spend rows, so new campaigns never show as bare ids.
+
+**Not storing spend in a table** is deliberate: the whole history is under 1,000 rows and reads in about a second, Google corrects past
+days, and it avoids a nightly job. Revisit if Google's availability becomes a problem or Meta spend is added.
+
+No database change in phases 1 and 2. No SEO impact (admin only). Same code for India and the US.
+
+## Phases
+
+| Phase | Delivers | Done when |
+|---|---|---|
+| 1 | Sections 1 to 7a | Monthly spend matches the table above (December up to the 21st), all-time sales match the all-time "Total sales" card on Subscriptions, checked on both admin sites |
+| 2 | Sections 8 to 13 | Sales by type and by source each add up to total sales; hourly spend adds up to daily |
+| 3 | Refunds and net sales, forecast, CSV | A test refund appears once and Google Play reporting is unchanged |
+
+Each phase is its own PR and deploy (`bff` and `admin`, India then US).
+
+## Decisions needed
+
+1. **Which year for YTD?** Proposed: calendar year by default, with the April financial year as a second option for India.
+2. **Which campaign gets a sale?** Proposed: the buyer's first ad click, the existing first-click rule. The alternative, a visit within 24 hours,
+   needs the slow visits query and misses people who pay later.
+3. **Is Meta spend needed?** Proposed: not now. It needs a Meta token with ads-read access.
+
+The owner approved phase 1 without answering, so the proposed answers were used.
+
+## Built: phase 1 (2026-12-22)
+
+- **Code:** `ads-and-sales.report.ts` (all the arithmetic, pure), `ads-and-sales.service.ts` (three SQL queries), the page in
+  `apps/admin/src/app/analytics/ads-and-sales`, charts in `apps/admin/src/components/charts`. No migration, no new setting.
+- **Different from the plan above:**
+  - `DateRangeFilter` was not changed. The page has its own Period list, saved by name, so "This month" stays this month when remembered.
+  - The year-to-date chart always starts at the start of the year, whatever the period.
+  - Charts start at 2026-07-01 at the earliest; nothing was sold or advertised before that. A period whose comparison would reach
+    further back shows no comparison.
+  - Weekday averages start on the first day ads ran, or the weeks before would pull them down.
+  - Campaigns and categories use `--series-3` to `--series-7`, because 1 and 2 mean spend and sales on this page.
+- **Counting:** "Ads posted" and the category section count ads (`source = direct`, not awaiting a claim, paid for or not), where
+  Campaign analytics' first-click mode counts people who posted, so the two differ. The "Spend per ad posted" card uses only ads by people
+  from a Google campaign. Facebook and Instagram buyers are in "Not from a Google campaign".
+- **Checked:** unit tests; the real queries on a throwaway Postgres with made-up users, sales and listings (totals match direct counts; a
+  payment at 00:15 IST is on the right day; free, refunded and other-currency payments stay out), with live Google spend, which matches the
+  table of months above; the page in a browser, light and dark, desktop and phone, and with Google unavailable.
+- **Not checked:** real sales and listings, query time on the live database, and the US admin site in a browser. Do these after the deploy.

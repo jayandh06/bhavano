@@ -105,6 +105,10 @@
       "types": "./dist/pageViewQuery.d.ts",
       "default": "./dist/pageViewQuery.js"
     },
+    "./adsAndSales": {
+      "types": "./dist/adsAndSales.d.ts",
+      "default": "./dist/adsAndSales.js"
+    },
     "./campaignAnalytics": {
       "types": "./dist/campaignAnalytics.d.ts",
       "default": "./dist/campaignAnalytics.js"
