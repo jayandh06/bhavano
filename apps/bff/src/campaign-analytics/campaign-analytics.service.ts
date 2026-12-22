@@ -283,7 +283,7 @@ const n = (value: bigint | number | null | undefined): number => Number(value ??
  * that did not come from an ad, otherwise the bare id (a campaign created after the name list was
  * last updated). */
 /** A Meta (Facebook / Instagram) id: 15 digits or more. Google Ads ids are shorter, so the two never collide in the same columns. */
-const isMetaId = (id: string): boolean => /^\d{15,}$/.test(id);
+export const isMetaId = (id: string): boolean => /^\d{15,}$/.test(id);
 
 function labelFor(key: string, groupBy: CampaignAnalyticsGroupBy, utmCampaign?: string | null): string {
   if (key.startsWith(SOURCE_KEY_PREFIX)) return key.slice(SOURCE_KEY_PREFIX.length);

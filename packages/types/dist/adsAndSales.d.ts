@@ -1,0 +1,114 @@
+/** The admin "Ads and sales" page: Google Ads spend and sales over time. See docs/plans/admin-ads-and-sales-analytics.md.
+ * Money is in whole units of the market's currency (rupees, dollars). Days are `YYYY-MM-DD` in the market's time zone. */
+import type { ListingCategory } from "./index";
+export type AdsAndSalesBucket = "day" | "week" | "month";
+/** `spend` and `clicks` are null whenever Google's figures could not be read, so "unknown" is never shown as 0. */
+export interface AdsAndSalesTotals {
+    spend: number | null;
+    clicks: number | null;
+    sales: number;
+    payments: number;
+    /** New accounts and ads posted by people whose first ad click was a Google campaign (one of the chosen ones, if any). */
+    signups: number;
+    adsPosted: number;
+}
+export interface AdsAndSalesPoint {
+    /** First and last day covered, cut to the period: the first week of a period can be shorter than seven days. */
+    start: string;
+    end: string;
+    /** Contains today, which is still counting. */
+    partial: boolean;
+    spend: number | null;
+    sales: number;
+    payments: number;
+    /** Spend by the campaigns in `chartCampaigns`, in that order, then every other campaign. Empty when spend is unknown. */
+    spendByCampaign: number[];
+}
+export interface AdsAndSalesWeekday {
+    /** 1 is Monday, 7 is Sunday. */
+    weekday: number;
+    /** How many such days the period holds, leaving out today and any before the first ad ran. The averages are 0 when it is 0. */
+    days: number;
+    avgSpend: number | null;
+    avgSales: number;
+}
+export interface AdsAndSalesCampaignRow extends AdsAndSalesTotals {
+    /** Null for sales, sign-ups and posts by people who did not come from a Google campaign. */
+    id: string | null;
+    name: string;
+}
+export interface AdsAndSalesComparison {
+    /** The part of the period compared: today is left out, because it is incomplete. */
+    from: string;
+    to: string;
+    previousFrom: string;
+    previousTo: string;
+    current: AdsAndSalesTotals;
+    previous: AdsAndSalesTotals;
+}
+export interface AdsAndSalesListingRow {
+    category: ListingCategory;
+    count: number;
+    /** Counts over the two halves of `comparison`; null when there is none. */
+    compared: {
+        current: number;
+        previous: number;
+    } | null;
+    /** Average posted on a Monday, Tuesday … Sunday, over the same days as `weekdays`. */
+    weekdayAverages: number[];
+}
+/** Ads users posted themselves, by property category. Imported ads and ones awaiting a claim are not counted. */
+export interface AdsAndSalesListings {
+    total: number;
+    /** The categories with their own colour, and which colour (0 to 4) each has. */
+    chartCategories: {
+        category: ListingCategory;
+        slot: number;
+    }[];
+    /** One entry per `points`: counts for `chartCategories` in order, then every other category. */
+    byPoint: number[][];
+    /** Monday to Sunday, the average day in the same layout. */
+    byWeekday: number[][];
+    /** Every category posted in the period or the one it is compared with, most posted first. */
+    rows: AdsAndSalesListingRow[];
+}
+export interface AdsAndSalesDto {
+    from: string;
+    to: string;
+    today: string;
+    bucket: AdsAndSalesBucket;
+    spendStatus: "ok" | "not_configured" | "unavailable";
+    totals: AdsAndSalesTotals;
+    /** Null when switched off, when the period is only today, or when there is no history before it. */
+    comparison: AdsAndSalesComparison | null;
+    points: AdsAndSalesPoint[];
+    /** The campaigns with their own colour in the spend by campaign chart, and which colour (0 to 4) each has. */
+    chartCampaigns: {
+        id: string;
+        name: string;
+        slot: number;
+    }[];
+    weekdays: AdsAndSalesWeekday[];
+    /** Running totals from the start of the year to the last day of the period, whatever the period's first day. */
+    yearToDate: {
+        from: string;
+        points: {
+            day: string;
+            spend: number | null;
+            sales: number;
+        }[];
+    };
+    campaigns: AdsAndSalesCampaignRow[];
+    listings: AdsAndSalesListings;
+    /** Every campaign that can be chosen in the filter. */
+    campaignOptions: {
+        id: string;
+        name: string;
+    }[];
+    /** Sales in the period in a currency other than the market's, not included in any figure above. */
+    otherCurrencies: {
+        currency: string;
+        payments: number;
+        amount: number;
+    }[];
+}
