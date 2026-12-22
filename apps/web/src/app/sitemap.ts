@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { fetchCities, fetchListingsSitemap } from "@/lib/bff";
 import { buildBrowsePath, buildListingPath } from "@/lib/listingPath";
 import { transactionGroupFor } from "@/lib/seoRoute";
-import { POSTS } from "@/lib/blog/posts";
+import { postsFor } from "@/lib/blog/posts";
 import { isThinAreaPage } from "@/lib/seoIndexing";
 import { isOnGroupPage } from "@/lib/linkInventory";
 import { buildMarket } from "@/lib/marketRobots";
@@ -115,11 +115,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...toolLinks().map((tool) => tool.href),
     "/cities",
   ]
-    // Each market lists its own calculators (lib/toolPaths.ts). The US build lists no blog, moving guide or plans page here.
-    .filter((path) => isIndia || !(path === "/blog" || path === "/moving-to-a-new-city" || path === "/premium"))
+    // Each market lists its own calculators (lib/toolPaths.ts) and its own blog. The US build has no moving guide or plans page.
+    .filter((path) => isIndia || !(path === "/moving-to-a-new-city" || path === "/premium"))
     .map((path) => ({ url: `${SITE_URL}${path}` }));
 
-  const blogEntries: MetadataRoute.Sitemap = (isIndia ? POSTS : []).map((post) => ({
+  // Each market's own articles (India's and the US's are separate lists; see docs/plans/us-blog.md).
+  const blogEntries: MetadataRoute.Sitemap = postsFor(market.id).map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,
     lastModified: new Date(post.updated ?? post.published),
   }));

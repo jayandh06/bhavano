@@ -1,16 +1,21 @@
 import { io, type Socket } from "socket.io-client";
 import { apiUrl } from "./marketEndpoints";
 import { onMarketChange } from "./marketState";
+import { subscribeViewingAs } from "./viewingAsState";
 
 let socket: Socket | null = null;
 let socketToken: string | null = null;
 
-// The connection is to one market's server.
-onMarketChange(() => {
+function close(): void {
   socket?.disconnect();
   socket = null;
   socketToken = null;
-});
+}
+
+// The connection is to one market's server.
+onMarketChange(close);
+// And belongs to one account: the server does not close it when a "View as user" session ends.
+subscribeViewingAs(close);
 
 export function getSocket(accessToken: string): Socket {
   // Recreate when the session token changes — a singleton opened with the first login kept

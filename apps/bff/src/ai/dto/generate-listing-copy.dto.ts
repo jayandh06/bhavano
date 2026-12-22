@@ -1,6 +1,6 @@
-import { ArrayNotEmpty, IsArray, IsIn, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsUUID } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsIn, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import type { ListingCategory, TransactionType } from '@bhavano/types';
-import { INDIAN_LANGUAGES, type GenerateListingCopyField, type IndianLanguage } from '@bhavano/types/listingCopyAssist';
+import { INDIAN_LANGUAGES, SELLER_NOTE_MAX_LENGTH, type GenerateListingCopyField, type IndianLanguage } from '@bhavano/types/listingCopyAssist';
 
 const LISTING_CATEGORIES: ListingCategory[] = [
   'house',
@@ -82,4 +82,9 @@ export class GenerateListingCopyDto {
   @IsOptional()
   @IsIn(INDIAN_LANGUAGES)
   language?: IndianLanguage;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(SELLER_NOTE_MAX_LENGTH)
+  sellerNote?: string;
 }

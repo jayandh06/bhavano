@@ -36,6 +36,15 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_REPLY_TO: ${SMTP_REPLY_TO:-}
+      # Bounce reports from Amazon SES, and the separate account for cold outreach email
+      # (docs/plans/transactional-email-provider.md). All empty: reports are refused and outreach email is off.
+      SES_SNS_TOPIC_ARNS: ${SES_SNS_TOPIC_ARNS:-}
+      OUTREACH_SMTP_HOST: ${OUTREACH_SMTP_HOST:-}
+      OUTREACH_SMTP_PORT: ${OUTREACH_SMTP_PORT:-}
+      OUTREACH_SMTP_USER: ${OUTREACH_SMTP_USER:-}
+      OUTREACH_SMTP_PASS: ${OUTREACH_SMTP_PASS:-}
+      OUTREACH_SMTP_FROM: ${OUTREACH_SMTP_FROM:-}
       IMAP_HOST: ${IMAP_HOST:-}
       IMAP_PORT: ${IMAP_PORT:-}
       IMAP_USER: ${IMAP_USER:-}

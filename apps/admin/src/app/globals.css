@@ -351,6 +351,110 @@ button {
   min-width: 440px;
 }
 
+/* Who is signed in. The initial is always in the bar; the name joins it only where the bar has room. */
+.admin-nav-account .admin-nav-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 4px;
+  padding-left: 4px;
+}
+
+.admin-nav-account .admin-nav-dropdown {
+  right: 0;
+  left: auto;
+  min-width: 230px;
+}
+
+.admin-nav-account .admin-nav-logout {
+  width: 100%;
+}
+
+.admin-nav-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-alt);
+  color: var(--green);
+}
+
+.admin-nav-user-name {
+  display: none;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .admin-nav-user-name {
+    display: inline;
+  }
+}
+
+/* Below 960px the account control sits alone at the right, after the Menu button's row. */
+@media (max-width: 959px) {
+  .admin-nav-account {
+    margin-left: auto;
+  }
+}
+
+/* A phone's bar has no spare width: the initial alone, and tighter spacing. */
+@media (max-width: 479px) {
+  .admin-nav-inner {
+    gap: 8px !important;
+  }
+
+  .admin-nav-account .admin-nav-caret {
+    display: none;
+  }
+}
+
+/* The US bar also holds the clock, which leaves no room for the name. Where even that is not enough, the bar wraps
+   rather than pushing the account menu (and Logout) off the screen. */
+.admin-nav-inner {
+  flex-wrap: wrap;
+}
+
+.admin-nav-account {
+  margin-left: auto;
+}
+
+.admin-nav-clock ~ .admin-nav-account .admin-nav-user-name {
+  display: none;
+}
+
+@media (max-width: 1199px) {
+  .admin-nav-clock-day {
+    display: none;
+  }
+}
+
+.admin-nav-signed-in {
+  margin: 0 0 4px;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 10px 8px;
+  color: var(--text-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.admin-nav-signed-in strong {
+  display: block;
+  color: var(--text);
+}
+
+.admin-nav-signed-in span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 /* The US admin's live Eastern clock (MarketClock). Tabular figures so the seconds don't make it jitter. */
 .admin-nav-clock {
   color: var(--text-soft);
@@ -475,6 +579,36 @@ select {
   left: 0;
   z-index: 3;
   box-shadow: 1px 0 0 var(--border);
+}
+
+/* Admin Listings: the title sticks beside the tick box, so a row can still be told apart when scrolled sideways. Only where there
+   is room for it. A ticked row tints its sticky cells too, and wins over the Featured colour. */
+.listings-table tr > .pv-sticky-col {
+  width: 76px;
+  min-width: 76px;
+  box-sizing: border-box;
+}
+
+.listings-table .admin-table-row-selected {
+  --row-tint: color-mix(in srgb, var(--gold) 16%, transparent) !important;
+}
+
+@media (min-width: 900px) {
+  .listings-table .listings-sticky-title {
+    position: sticky;
+    left: 76px;
+    z-index: 1;
+    box-shadow: 1px 0 0 var(--border);
+  }
+
+  .listings-table td.listings-sticky-title {
+    min-width: 200px;
+    background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--surface);
+  }
+
+  .listings-table thead th.listings-sticky-title {
+    z-index: 3;
+  }
 }
 
 /* Loading skeleton (app/loading.tsx). */

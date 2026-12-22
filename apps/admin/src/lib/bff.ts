@@ -1,3 +1,5 @@
+import type { UnpaidAdReleaseInput, UnpaidAdReleaseSettings } from "@bhavano/types/unpaidAdRelease";
+import type { BulkPublishCheckDto, BulkPublishInput } from "@bhavano/types/bulkPublish";
 import type { SchoolListsDto } from "@bhavano/types/assignedSchools";
 import type { LoginSettingsDto, MoveToMobileAudienceDto, MoveToMobileSendResultDto } from "@bhavano/types/loginSettings";
 import type { OwnerAlertSettingsDto } from "@bhavano/types/ownerAlerts";
@@ -12,6 +14,7 @@ import type { CampaignAnalyticsDto, CampaignAnalyticsGroupByDto } from "@bhavano
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
 import type { PurchaseSource } from "@bhavano/types/purchaseSource";
+import type { AdminBuilderLeadPage } from "@bhavano/types/builderLead";
 import type { AdminPostFeedbackPage } from "@bhavano/types/postFeedback";
 import type { PostDetailsBlockersDto, PostFunnelDto } from "@bhavano/types/postFunnel";
 import type {
@@ -26,7 +29,7 @@ import type {
   BulkAreaOverviewResult,
 } from "@bhavano/types/areaOverview";
 import type { PostEntrySource } from "@bhavano/types/postEntry";
-import type { NotificationDaySummaryDto, NotificationLogEntryDto } from "@bhavano/types/notificationLog";
+import type { NotificationLogEntryDto, NotificationOverviewDto } from "@bhavano/types/notificationLog";
 import type {
   AdminConversationRowsPage,
   ImpersonationPlatform,
@@ -292,6 +295,8 @@ export interface AdminListingsQuery {
   transactionType?: TransactionType;
   status?: ListingStatus;
   publishState?: ListingPublishState;
+  /** Splits ads awaiting payment: `payment` = posted and not paid, `preview` = only saved at Preview. */
+  unpaid?: "payment" | "preview";
   /** "exclude" hides listings created by the bulk-import tools, "only" shows just those. */
   bulkImport?: "exclude" | "only";
   cityId?: string;
@@ -318,7 +323,7 @@ export async function fetchDistrictSchoolNames(districtId: string): Promise<stri
   }
 }
 
-export function fetchAdminListings(accessToken: string, query: AdminListingsQuery): Promise<AdminListingsPage> {
+function adminListingsParams(query: AdminListingsQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.search) params.set("search", query.search);
   if (query.moderationState) params.set("moderationState", query.moderationState);
@@ -327,6 +332,7 @@ export function fetchAdminListings(accessToken: string, query: AdminListingsQuer
   if (query.transactionType) params.set("transactionType", query.transactionType);
   if (query.status) params.set("status", query.status);
   if (query.publishState) params.set("publishState", query.publishState);
+  if (query.unpaid) params.set("unpaid", query.unpaid);
   if (query.bulkImport) params.set("bulkImport", query.bulkImport);
   if (query.boosted) params.set("boosted", query.boosted);
   if (query.cityId) params.set("cityId", query.cityId);
@@ -339,7 +345,27 @@ export function fetchAdminListings(accessToken: string, query: AdminListingsQuer
   if (query.sort) params.set("sort", query.sort);
   if (query.offset !== undefined) params.set("offset", String(query.offset));
   if (query.limit) params.set("limit", String(query.limit));
-  return authedBffFetch(accessToken, `/admin/listings?${params.toString()}`, { cache: "no-store" });
+  return params;
+}
+
+export function fetchAdminListings(accessToken: string, query: AdminListingsQuery): Promise<AdminListingsPage> {
+  return authedBffFetch(accessToken, `/admin/listings?${adminListingsParams(query).toString()}`, { cache: "no-store" });
+}
+
+/** The Listings CSV export for these filters and this order, as the BFF's raw streaming response, so the file is never held in
+ * memory here. */
+export async function openListingsExport(accessToken: string, query: AdminListingsQuery): Promise<Response> {
+  const ip = await clientIp();
+  return fetch(`${BFF_URL}/admin/listings/export?${adminListingsParams(query).toString()}`, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${accessToken}`, ...(ip ? { "X-Forwarded-For": ip } : undefined) },
+  });
+}
+
+/** How many ads the same query would list. */
+export async function fetchAdminListingCount(accessToken: string, query: AdminListingsQuery): Promise<number> {
+  const path = `/admin/listings/count?${adminListingsParams(query).toString()}`;
+  return (await authedBffFetch<{ total: number }>(accessToken, path, { cache: "no-store" })).total;
 }
 
 export function fetchCities(q?: string, all?: boolean): Promise<City[]> {
@@ -407,6 +433,30 @@ export function forcePublishListing(accessToken: string, id: string): Promise<Li
   return authedBffFetch(accessToken, `/admin/listings/${id}/force-publish`, { method: "POST" });
 }
 
+/** What publishing the selected unpaid ads would do. Changes nothing. */
+export function checkBulkPublish(accessToken: string, listingIds: string[]): Promise<BulkPublishCheckDto> {
+  return authedBffFetch(accessToken, "/admin/listings/bulk-publish/check", {
+    method: "POST",
+    body: JSON.stringify({ listingIds }),
+    cache: "no-store",
+  });
+}
+
+/** Puts the selected unpaid ads live without payment — see BFF AdminService.bulkPublish. */
+export function bulkPublishListings(accessToken: string, input: BulkPublishInput): Promise<SendPostedNotificationResponseDto> {
+  return authedBffFetch(accessToken, "/admin/listings/bulk-publish", { method: "POST", body: JSON.stringify(input) });
+}
+
+/** One bulk action on the selected ads, with a result per ad — see BFF AdminService.bulkMarkReviewed / bulkDeactivate and
+ * PendingCheckoutReminderJob.sendNow. */
+export function runListingBulkAction(
+  accessToken: string,
+  path: "bulk-review" | "bulk-deactivate" | "bulk-payment-reminder",
+  listingIds: string[],
+): Promise<SendPostedNotificationResponseDto> {
+  return authedBffFetch(accessToken, `/admin/listings/${path}`, { method: "POST", body: JSON.stringify({ listingIds }) });
+}
+
 /** Permanent hard-delete with full R2 + DB cleanup — see BFF ListingsService.deleteCompletely. */
 /** How many admin test-scenario ads ("[TEST]" title, admin owner) exist — see BFF AdminService.countTestAds. */
 export async function fetchTestAdCount(accessToken: string): Promise<number> {
@@ -472,6 +522,14 @@ export function setReraVerified(accessToken: string, id: string, verified: boole
   return authedBffFetch(accessToken, `/admin/users/${id}/rera-verified`, {
     method: "PATCH",
     body: JSON.stringify({ verified }),
+  });
+}
+
+/** Make admin / Revoke admin — see docs/plans/admin-grant-revoke-admin-role.md. */
+export function setUserRole(accessToken: string, id: string, role: UserRole): Promise<{ role: UserRole }> {
+  return authedBffFetch(accessToken, `/admin/users/${encodeURIComponent(id)}/role`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
   });
 }
 
@@ -630,6 +688,10 @@ export function fetchAdminPostFeedback(accessToken: string, query: PostFeedbackQ
     if (value !== undefined && value !== "") params.set(key, String(value));
   }
   return authedBffFetch(accessToken, `/admin/feedback/post?${params.toString()}`, { cache: "no-store" });
+}
+
+export function fetchAdminBuilderLeads(accessToken: string, query: { offset: number; limit: number }): Promise<AdminBuilderLeadPage> {
+  return authedBffFetch(accessToken, `/admin/builder-leads?offset=${query.offset}&limit=${query.limit}`, { cache: "no-store" });
 }
 
 export function fetchAnyConversationMessages(accessToken: string, conversationId: string): Promise<MessageDto[]> {
@@ -817,7 +879,7 @@ export interface PostFunnelQuery {
   /** Where the visit's IP geolocates: `other` is every non-India session, including ones with no geolocation. */
   country?: "india" | "other";
   /** Which Details form the session saw: the original (`v1`) or the redesign (`v2`). Sessions from before it was recorded match neither. */
-  variant?: "v1" | "v2";
+  variant?: "v1" | "v2" | "guided";
 }
 
 export function fetchPostFunnel(accessToken: string, query: PostFunnelQuery = {}): Promise<PostFunnelDto> {
@@ -1201,6 +1263,9 @@ export function updateLoginNudgeSettings(
 /** Share of visitors (0 to 100) who get the redesigned post-ad Details form. See docs/plans/post-ad-simpler-form.md. */
 export interface PostFormSettings {
   v2Percent: number;
+  guidedPercent: number;
+  /** Share of Android and iPhone installs that get the guided questions. */
+  appGuidedPercent: number;
 }
 
 export function fetchPostFormSettings(accessToken: string): Promise<PostFormSettings> {
@@ -1253,6 +1318,17 @@ export function updatePlatformFeeSettings(
   input: import("@bhavano/types/platformFeePricing").PlatformFeeSettings,
 ): Promise<import("@bhavano/types/platformFeePricing").PlatformFeeSettings> {
   return authedBffFetch(accessToken, "/admin/platform-fee", { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export async function fetchUnpaidAdReleaseSettings(accessToken: string): Promise<UnpaidAdReleaseSettings> {
+  return authedBffFetch(accessToken, "/admin/unpaid-ad-release", { cache: "no-store" });
+}
+
+export async function updateUnpaidAdReleaseSettings(
+  accessToken: string,
+  input: UnpaidAdReleaseInput,
+): Promise<UnpaidAdReleaseSettings> {
+  return authedBffFetch(accessToken, "/admin/unpaid-ad-release", { method: "PATCH", body: JSON.stringify(input) });
 }
 
 export interface ListDiscountCodesQuery {
@@ -1478,29 +1554,27 @@ export function fetchClaimVerificationSends(
   });
 }
 
-export interface NotificationLogQuery {
-  from?: string;
-  to?: string;
+export interface NotificationLogDetailFilters {
   channel?: string;
+  category?: string;
   kind?: string;
   userId?: string;
 }
 
-export function fetchNotificationDailySummary(
+export interface NotificationLogQuery extends NotificationLogDetailFilters {
+  from?: string;
+  to?: string;
+}
+
+export function fetchNotificationOverview(
   accessToken: string,
   query: NotificationLogQuery = {},
-): Promise<NotificationDaySummaryDto[]> {
+): Promise<NotificationOverviewDto> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== "") params.set(key, String(value));
   }
-  return authedBffFetch(accessToken, `/admin/notifications/daily-summary?${params.toString()}`, { cache: "no-store" });
-}
-
-export interface NotificationLogDetailFilters {
-  channel?: string;
-  kind?: string;
-  userId?: string;
+  return authedBffFetch(accessToken, `/admin/notifications/overview?${params.toString()}`, { cache: "no-store" });
 }
 
 export function fetchNotificationDayDetail(

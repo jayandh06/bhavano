@@ -121,6 +121,11 @@ const AD_GROUP_INTENTS: Record<string, AdLandingIntentKey> = {
   "198875640605": "rent_furniture",
   "203420143351": "lease_commercial",
   "203420143191": "lease_home",
+  // Tier 3A, 12 more cities (ads_create_t3a_campaigns.py, docs/plans/india-ads-city-tier-expansion.md)
+  "202849940773": "rent_home",
+  "211402804748": "rent_pg",
+  "206554643681": "rent_commercial",
+  "206554643721": "sell_property",
   // Other-Metro-Lease Property-MaxConv, the active replacement for the paused campaign above. Its
   // ad groups have their own ids, so without these a lease click got the generic "post your
   // property" card instead of the lease one. Found in the 2026-10-19 final-URL audit.

@@ -10,6 +10,7 @@ import { ViewAsUserPanel } from "@/components/ViewAsUserPanel";
 import { formatDate, formatDateTime } from "@/lib/formatDateTime";
 import { adminMarket } from "@/lib/market";
 import { DeleteUserPanel } from "@/components/DeleteUserPanel";
+import { AdminRolePanel } from "@/components/AdminRolePanel";
 import { AgentStatusPanel } from "@/components/AgentStatusPanel";
 import { UserSavedSearchesPanel } from "@/components/UserSavedSearchesPanel";
 import { PurchasesPanel } from "@/components/PurchasesPanel";
@@ -50,7 +51,7 @@ function formatIpLocation(city: string | null, region: string | null, country: s
 }
 
 export default async function UserActivityPage({ params }: { params: Promise<{ id: string }> }) {
-  const { accessToken } = await requireAdmin();
+  const { accessToken, userId: viewerId } = await requireAdmin();
   const { id } = await params;
 
   const [activity, savedSearches, cities, purchases, conversations, impersonations] = await Promise.all([
@@ -113,6 +114,8 @@ export default async function UserActivityPage({ params }: { params: Promise<{ i
           agentProUntil={user.agentProUntil}
           proActive={user.agentProUntil !== null && new Date(user.agentProUntil) > new Date()}
         />
+
+        <AdminRolePanel userId={id} role={user.role} isSelf={id === viewerId} />
 
         <DeleteUserPanel userId={id} canDelete={user.role !== "admin"} />
 

@@ -22,6 +22,14 @@ copy-and-send material. The order of work, pitches and target are for India; the
   `https://www.bhavano.com/us/sitemap.xml` were submitted by hand (both Processing). Check Backlinks and Sitemaps
   again after 2026-12-07.
 
+### Check on 2026-12-21
+- **Search Console → Links (`bhavano.com`):** 25 external links, up from 14. Linking sites shown: apple.com 13,
+  chrome-stats.com 6, google.com 5, crunchbase.com 1. The new one is the App Store listing; no outreach link shows yet.
+- **Outreach pages:** none of the contacted pages links to bhavano.com (Careers360 blocked the check).
+- **Replies:** not checked. Chrome was signed in to another Zoho account, not info@bhavano.com. For the same reason the
+  batch approved for 2026-12-12 (rows 21 to 30) could not be confirmed as sent or unsent.
+- **Semrush:** still no API units.
+
 ## Company profiles (task 3)
 Checked 2026-12-05:
 | Site | State |

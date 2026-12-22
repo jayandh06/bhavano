@@ -150,6 +150,10 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
 
 ## 9. As built (2026-12-07): the 24 h and 72 h follow-ups
 
+**Changed 2026-12-21** ([auto-release-unpaid-ads.md](auto-release-unpaid-ads.md), not yet deployed): the three times are admin
+settings (default 3, 24 and 72 hours after the save), a follow-up needs the one before it at least 6 hours old instead of the
+fixed windows below, and when automatic release is on the email and push copy give the day the ad goes live.
+
 - `PendingCheckoutReminderJob` (same hourly run) now sends three stages. Stage 1 is unchanged (3 h to 7 days after
   `createdAt`). **Stage 2** (`pending_checkout_reminder_2`) goes when the stage-1 log row is 21–48 h old; **stage 3**
   (`pending_checkout_reminder_3`) when the stage-2 row is 48–96 h old. So a stage only follows one that actually
@@ -159,6 +163,8 @@ The second query sizes gap 2.1: rows with `has_email = false, has_app = false` a
   sold/rented ends the sequence (stop rule added 2026-12-08). Also skipped (2026-12-08): the owner has published a
   different ad since this one was created (usually "Start over", which takes a new id); the skip is not logged, so it is
   re-checked each run until the ad ages out.
+- **Sent by staff (deployed 2026-12-19):** admin Listings can send an ad's next stage now, whatever its age. It is logged like any other,
+  so each stage still goes once and the next is timed from it. See [admin-listings-bulk-publish.md](admin-listings-bulk-publish.md), phase 3.
 - **Quiet hours:** no stage sends before 09:00 or from 21:00 market time; the next daytime run catches up.
 - **Email:** new folders `preview-saved-reminder-2/-3` and `pending-checkout-reminder-2/-3`. Stage 2: "Featured is
   optional" for a preview, "try UPI, card or net banking" after a started payment. Stage 3: last reminder, with the

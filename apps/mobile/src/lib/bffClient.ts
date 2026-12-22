@@ -69,6 +69,7 @@ import type {
 import { installAcquisitionFields } from "./installReferrer";
 import { isTrackingAuthorized } from "./trackingConsent";
 import { apiUrl } from "./marketEndpoints";
+import { isViewingAs } from "./viewingAsState";
 import { appPlatform } from "./platform";
 import { currentSaleHeaders } from "./storeSale";
 import type { SearchFacts } from "@bhavano/types/searchFacts";
@@ -134,7 +135,16 @@ export function friendlyErrorMessage(e: unknown, fallback: string): string {
   return fallback;
 }
 
+/** The server refuses every change made with a viewing token, but cannot tell who sends one without a token (a login code, a support message):
+ * those stop here. Crash reports still go. */
+function refuseAnonymousChangeWhileViewing(path: string, init?: RequestInit): void {
+  if (!isViewingAs() || path === "/client-errors") return;
+  if (!init?.method || init.method === "GET" || (init.headers && "Authorization" in init.headers)) return;
+  throw new BffError(403, path, JSON.stringify({ message: "Read-only while viewing as a user" }));
+}
+
 async function bffFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  refuseAnonymousChangeWhileViewing(path, init);
   // Only ever sent when explicitly denied — see trackingConsent.ts's own doc comment on why
   // "not asked yet" must never look like a denial to the server-side conversion gate.
   const trackingHeaders =
@@ -280,6 +290,11 @@ export async function fetchLoginMethods(): Promise<LoginMethodsDto> {
 /** Whether owners may see interested people's numbers (Admin -> Settings -> Seeker contact). Public; the caller treats a failure as off. */
 export function fetchSeekerContactSettings(): Promise<import("@bhavano/types/seekerContact").SeekerContactSettingsDto> {
   return bffFetch("/seeker-contact/settings");
+}
+
+/** Which post-ad form app installs get (Admin -> Settings -> Post ad form). Public. A server from before the apps had a share sends none. */
+export function fetchPostFormSettings(): Promise<{ appGuidedPercent?: number }> {
+  return bffFetch("/listings/post-form-settings");
 }
 
 export function fetchLoginNudgeSettings(): Promise<PublicLoginNudgeDto> {

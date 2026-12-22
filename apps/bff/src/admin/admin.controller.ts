@@ -55,6 +55,9 @@ import type { SubscriptionPlanSettings } from '@bhavano/types/subscriptionPricin
 import type { InstantAlertsPriceSettings } from '@bhavano/types/instantAlertsPricing';
 import type { PlatformFeeSettings } from '@bhavano/types/platformFeePricing';
 import { UpdatePlatformFeeDto } from './dto/update-platform-fee.dto';
+import { UpdateUnpaidAdReleaseDto } from './dto/update-unpaid-ad-release.dto';
+import { UnpaidAdReleaseSettingsService } from '../seller-jobs/unpaid-ad-release-settings.service';
+import type { UnpaidAdReleaseSettings } from '@bhavano/types/unpaidAdRelease';
 import { AdminGuard } from '../auth/guards/auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { RequestUser } from '../auth/guards/auth.guard';
@@ -82,14 +85,18 @@ import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
 import type { PostDetailsBlockersDto, PostFunnelDto } from '@bhavano/types/postFunnel';
 import { NotificationLogQueryDto } from './dto/notification-log-query.dto';
 import type {
-  NotificationDaySummaryDto,
+  NotificationOverviewDto,
   NotificationLogEntryDto,
 } from '@bhavano/types/notificationLog';
 import { ListUsersDto } from './dto/list-users.dto';
 import { SendWelcomeDto } from './dto/send-welcome.dto';
 import { GrantAgentProDto } from './dto/grant-agent-pro.dto';
 import { SetReraVerifiedDto } from './dto/set-rera-verified.dto';
+import { SetUserRoleDto } from './dto/set-user-role.dto';
 import { SendPostedNotificationDto } from './dto/notify-posted.dto';
+import { BulkListingIdsDto, BulkPublishRequestDto } from './dto/bulk-publish.dto';
+import type { BulkPublishCheckDto } from '@bhavano/types/bulkPublish';
+import { PendingCheckoutReminderJob } from '../seller-jobs/pending-checkout-reminder.job';
 import { ListPaymentsDto } from './dto/list-payments.dto';
 import { UpdateRateLimitsDto } from './dto/update-rate-limits.dto';
 import { UpdateContactRevealSettingsDto } from './dto/update-contact-reveal-settings.dto';
@@ -162,11 +169,29 @@ export class AdminController {
     private readonly referralsAdmin: ReferralsAdminService,
     private readonly payments: PaymentsService,
     private readonly impersonation: ImpersonationService,
+    private readonly pendingCheckoutReminder: PendingCheckoutReminderJob,
+    private readonly unpaidAdReleaseSettings: UnpaidAdReleaseSettingsService,
   ) {}
 
   @Get('listings')
   listListings(@Query() query: ListAdminListingsDto): Promise<AdminListingsPage> {
     return this.adminService.listListings(query);
+  }
+
+  /** How many ads the same filters would list, for the counts on the Listings tabs. */
+  @Get('listings/count')
+  countListings(@Query() query: ListAdminListingsDto): Promise<{ total: number }> {
+    return this.adminService.countListings(query);
+  }
+
+  /** The whole list for these filters as a CSV download, without the owner's name, email or phone. */
+  @Get('listings/export')
+  async exportListings(@Query() query: ListAdminListingsDto): Promise<StreamableFile> {
+    const { filename, lines } = await this.adminService.listingsExport(query);
+    return new StreamableFile(Readable.from(lines), {
+      type: 'text/csv; charset=utf-8',
+      disposition: `attachment; filename="${filename}"`,
+    });
   }
 
   /** docs/plans/admin-listing-performance-screen.md — a literal segment, not `listings/:id`, so
@@ -233,6 +258,34 @@ export class AdminController {
   @Post('listings/:id/approve')
   approveListing(@Param('id') id: string, @CurrentUser() user: RequestUser): Promise<ListingDetailDto> {
     return this.adminService.approveListing(id, user.id);
+  }
+
+  /** What publishing the selected unpaid ads would do, for the confirmation on admin Listings. Read-only. */
+  @Post('listings/bulk-publish/check')
+  checkBulkPublish(@Body() dto: BulkListingIdsDto): Promise<BulkPublishCheckDto> {
+    return this.adminService.checkBulkPublish(dto.listingIds);
+  }
+
+  /** Puts the selected unpaid ads live without payment — see AdminService.bulkPublish. */
+  @Post('listings/bulk-publish')
+  bulkPublish(@Body() dto: BulkPublishRequestDto, @CurrentUser() user: RequestUser): Promise<SendPostedNotificationResponseDto> {
+    return this.adminService.bulkPublish(dto.listingIds, dto.includePreviewOnly, user.id);
+  }
+
+  @Post('listings/bulk-review')
+  bulkMarkReviewed(@Body() dto: BulkListingIdsDto): Promise<SendPostedNotificationResponseDto> {
+    return this.adminService.bulkMarkReviewed(dto.listingIds);
+  }
+
+  @Post('listings/bulk-deactivate')
+  bulkDeactivate(@Body() dto: BulkListingIdsDto, @CurrentUser() user: RequestUser): Promise<SendPostedNotificationResponseDto> {
+    return this.adminService.bulkDeactivate(dto.listingIds, user.id);
+  }
+
+  /** Sends each selected unpaid ad its next payment reminder now — see PendingCheckoutReminderJob.sendNow. */
+  @Post('listings/bulk-payment-reminder')
+  sendPaymentReminders(@Body() dto: BulkListingIdsDto): Promise<SendPostedNotificationResponseDto> {
+    return this.pendingCheckoutReminder.sendNow(dto.listingIds);
   }
 
   /** Support override: flip `pending_checkout` → `live` without a successful Razorpay payment
@@ -457,11 +510,11 @@ export class AdminController {
     return this.adminService.getPostFunnel(query);
   }
 
-  @Get('notifications/daily-summary')
-  getNotificationDailySummary(
+  @Get('notifications/overview')
+  getNotificationOverview(
     @Query() query: NotificationLogQueryDto,
-  ): Promise<NotificationDaySummaryDto[]> {
-    return this.adminService.getNotificationDailySummary(query);
+  ): Promise<NotificationOverviewDto> {
+    return this.adminService.getNotificationOverview(query);
   }
 
   @Get('notifications/daily-summary/detail')
@@ -549,6 +602,17 @@ export class AdminController {
   @Patch('users/:id/rera-verified')
   setReraVerified(@Param('id') id: string, @Body() dto: SetReraVerifiedDto): Promise<{ reraVerifiedAt: string | null }> {
     return this.adminService.setReraVerified(id, dto.verified);
+  }
+
+  /** Make admin / Revoke admin from the user page. Refuses your own account, and revoking someone
+   * the ADMIN_EMAILS / ADMIN_PHONES allowlist would promote again. */
+  @Patch('users/:id/role')
+  setUserRole(
+    @Param('id') id: string,
+    @Body() dto: SetUserRoleDto,
+    @CurrentUser() user: RequestUser,
+  ): Promise<{ role: 'user' | 'admin' }> {
+    return this.adminService.setUserRole(id, dto.role, user.id);
   }
 
   @Get('rate-limits')
@@ -791,6 +855,16 @@ export class AdminController {
   @Patch('instant-alerts-pricing')
   updateInstantAlertsPricingSettings(@Body() dto: UpdateInstantAlertsPricingDto): Promise<InstantAlertsPriceSettings> {
     return this.adminService.updateInstantAlertsPricingSettings(dto);
+  }
+
+  @Get('unpaid-ad-release')
+  getUnpaidAdReleaseSettings(): Promise<UnpaidAdReleaseSettings> {
+    return this.unpaidAdReleaseSettings.getSettings();
+  }
+
+  @Patch('unpaid-ad-release')
+  updateUnpaidAdReleaseSettings(@Body() dto: UpdateUnpaidAdReleaseDto): Promise<UnpaidAdReleaseSettings> {
+    return this.unpaidAdReleaseSettings.updateSettings(dto);
   }
 
   @Get('platform-fee')

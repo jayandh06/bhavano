@@ -296,7 +296,7 @@ function listingJsonLd(listing: ListingDetailDto) {
   // priceOnRequest listings ("Contact for price") have no real amount to report — emitting
   // `price: "0"` would be actively misleading to crawlers/rich results, so the whole Offer is
   // omitted rather than reporting a fake price. See docs/plans/pg-coworking-google-places-leadgen.md.
-  // Offer.price must be the actual whole-rupee total a buyer pays — when `priceUnit` is set,
+  // Offer.price must be the actual whole-unit total (rupees or dollars) a buyer pays — when `priceUnit` is set,
   // `listing.price` is a per-unit display figure ("5,000" meaning ₹5,000/cent), not the total, so
   // it's re-derived from the area attribute rather than reported as-is.
   const offerPriceDigits = (() => {
@@ -311,7 +311,8 @@ function listingJsonLd(listing: ListingDetailDto) {
     : {
         "@type": "Offer",
         price: offerPriceDigits,
-        priceCurrency: "INR",
+        // The build's market currency: US listings are in dollars (they said INR until 2026-12-10).
+        priceCurrency: buildMarket().currency,
         availability: listing.status === "active" ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
         url: `${SITE_URL}${buildListingPath(listing)}`,
       };

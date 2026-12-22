@@ -294,7 +294,7 @@ function SessionTrailPanel({
     <div style={{ padding: 16, background: "var(--bg)" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
         <h3 style={{ fontSize: 13, fontWeight: 700, margin: 0 }}>
-          Page trail — {visit.pageViewCount} page{visit.pageViewCount === 1 ? "" : "s"}
+          Page trail — {visit.pageViewCount} {visit.pageViewCount === 1 ? "entry" : "entries"}
           {sessionCount ? ` across ${sessionCount} sessions, in time order` : ""}
         </h3>
         <Link href={`/page-visits/${sessionId}`} style={{ fontSize: 12, color: "var(--green)", fontWeight: 700 }}>

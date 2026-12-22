@@ -1,6 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { isOnAdminAllowlist } from '../auth/admin-allowlist';
 import { Prisma } from '@prisma/client';
 import type {
+  UserRole,
   ActivityEventDto,
   AdminConversationsPage,
   AdminDiscountCodesPage,
@@ -56,6 +59,9 @@ import {
   type BoostPriceSettings,
 } from '@bhavano/types/boostPricing';
 import { ACTIVE_PROMO_CODE, promoPriceFor } from '@bhavano/types/promoCode';
+import { RECENT_CHECKOUT_MINUTES, summarizeBulkPublish, type BulkPublishCheckDto } from '@bhavano/types/bulkPublish';
+import { unpaidFeeFor } from '../listings/holds-for-payment';
+import { bulkPublishEligibility } from './bulk-publish-rules';
 import { ListingsService } from '../listings/listings.service';
 import { MessagingService } from '../messaging/messaging.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -88,14 +94,16 @@ import {
 import { groupVisitsByUser, groupVisitsByUserDay, marketDay, mergeVisitGroup, PAGE_VISIT_GROUP_SCAN_CAP } from './page-visit-groups';
 import { dailyVisitCounts, PAGE_VISIT_DAILY_SCAN_CAP } from './page-visit-daily';
 import { previousPeriod } from './page-visit-period';
-import { csvLine, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, PAGE_VISIT_EXPORT_CHUNK, pageVisitCsvRow } from './page-visit-csv';
+import { LISTING_CSV_HEADER, LISTING_EXPORT_CAP, LISTING_EXPORT_CHUNK, listingCsvRow } from './listing-csv';
+import { csvLine, marketDateTime, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, PAGE_VISIT_EXPORT_CHUNK, pageVisitCsvRow } from './page-visit-csv';
 
 type VisitWithUser = Prisma.VisitGetPayload<{ include: { user: { select: { name: true; phone: true; email: true; deletedAt: true } } } }>;
 import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
 import { summarizePostFieldEvents, type PostDetailsBlockersDto, type PostFunnelDto } from '@bhavano/types/postFunnel';
 import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX } from '@bhavano/types/postFieldEvents';
 import { NotificationLogQueryDto } from './dto/notification-log-query.dto';
-import type { NotificationDaySummaryDto, NotificationLogEntryDto } from '@bhavano/types/notificationLog';
+import { isDuplicateMarker, notificationKindInfo, type NotificationLogEntryDto, type NotificationOverviewDto } from '@bhavano/types/notificationLog';
+import { buildNotificationOverview } from './notification-overview';
 import { normalizeOffChannels, normalizeOwnerAlertOrder } from '@bhavano/types/ownerAlerts';
 import { ListRequirementsDto } from './dto/list-requirements.dto';
 import { UpdateRequirementDto } from './dto/update-requirement.dto';
@@ -218,7 +226,7 @@ function visitMatches(
 }
 
 /** `YYYY-MM-DD` for the calendar day a UTC instant falls on in the market's zone (IST for India, Eastern for the US,
- * daylight saving included). Used by `getNotificationDailySummary` to bucket `ListingNotificationLog`/
+ * daylight saving included). Used by `getNotificationOverview` to bucket `ListingNotificationLog`/
  * `UserNotificationLog` rows by day regardless of the server's own timezone. */
 function marketDateKey(d: Date): string {
   return dayInZone(d, MARKET_TIME_ZONE);
@@ -414,6 +422,12 @@ const OWNER_ALERT_LOG_KINDS = new Set(['new_message', 'listing_interest', 'conta
 
 /** `ListingNotificationLog.channel` for a message delivered inside the app (an announcement thread). */
 const IN_APP_CHANNEL = 'in_app';
+
+interface InAppMessageState {
+  readAt: Date | null;
+  deletedAt: Date | null;
+  body?: string;
+}
 /** The title prefix the /post test scenarios give their ads (apps/web/src/lib/postAdScenarios.ts). */
 export const TEST_AD_TITLE_PREFIX = '[TEST]';
 
@@ -452,10 +466,16 @@ export class AdminService {
     private readonly savedSearchesService: SavedSearchesService,
     private readonly pushService: PushService,
     private readonly messagingGateway: MessagingGateway,
+    /** Only for the ADMIN_EMAILS / ADMIN_PHONES check in setUserRole; optional so unit tests can omit it. */
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   listListings(query: ListAdminListingsDto): Promise<AdminListingsPage> {
     return this.listingsService.listForAdmin(query);
+  }
+
+  async countListings(query: ListAdminListingsDto): Promise<{ total: number }> {
+    return { total: await this.listingsService.countForAdmin(query) };
   }
 
   listListingPerformance(query: ListListingPerformanceDto): Promise<ListingPerformancePage> {
@@ -632,32 +652,183 @@ export class AdminService {
   }
 
   /** Waives the publish-checkout gate — support cases where payment was settled offline, fee
-   * waived, or Razorpay never confirmed. Never silent: a moderation-thread note records who
-   * overrode. Idempotent when already live. */
+   * waived, or Razorpay never confirmed. Never silent: a moderation-thread note and the ad's edit
+   * history record who overrode. Idempotent when already live. */
   async forcePublishListing(id: string, adminId: string): Promise<ListingDetailDto> {
+    await this.publishAsStaff(id, adminId);
+    return this.listingsService.findOne(id, { id: adminId, role: 'admin' });
+  }
+
+  /** Puts one held ad live without payment, for both the single-ad button and the bulk one. Returns whether this call is the
+   * one that put it live, so a double click or two admins never leave two notes. */
+  private async publishAsStaff(id: string, adminId: string, options: { skipFacebook?: boolean } = {}): Promise<boolean> {
     const existing = await this.prisma.listing.findUnique({
       where: { id },
       select: { id: true, publishState: true, previewOnly: true },
     });
     if (!existing) throw new NotFoundException(`Listing ${id} not found`);
 
-    const wasPending = existing.publishState === 'pending_checkout';
-    const wasScheduled = existing.publishState === 'scheduled';
-    await this.listingsService.completePendingPublish(id);
+    const wentLive = await this.listingsService.completePendingPublish(id, undefined, 'staff', options);
+    if (!wentLive) return false;
 
-    if (wasPending) {
-      await this.sendModerationMessage(
-        id,
-        adminId,
-        existing.previewOnly
-          ? 'An admin published this saved ad before you posted it. No payment was taken.'
-          : 'An admin published this ad without payment (fee waived / settled offline).',
+    // The ad is live from here on, so nothing below may report the publish as failed.
+    await this.prisma.listingEditLog
+      .create({
+        data: {
+          listingId: id,
+          actorType: 'admin',
+          actorId: adminId,
+          action: 'published_by_staff',
+          changes: { publishState: { before: existing.publishState, after: 'live' } },
+        },
+      })
+      .catch((error: unknown) => this.logger.warn(`Failed to log staff publish of ${id}: ${String(error)}`));
+
+    // Closes the order the seller left unpaid, as their own cancel does. A payment they still complete is honoured by the
+    // webhook, which matches on the Razorpay order and not on this status.
+    await this.prisma.payment
+      .updateMany({ where: { listingId: id, purpose: 'listing_publish', status: 'created' }, data: { status: 'failed' } })
+      .catch((error: unknown) => this.logger.warn(`Failed to close the unpaid order of ${id}: ${String(error)}`));
+
+    const note =
+      existing.publishState === 'scheduled'
+        ? 'An admin published this ad ahead of its scheduled time.'
+        : existing.publishState !== 'pending_checkout'
+          ? null
+          : existing.previewOnly
+            ? 'An admin published this saved ad before you posted it. No payment was taken.'
+            : 'An admin published this ad without payment (fee waived / settled offline).';
+    if (note) {
+      await this.sendModerationMessage(id, adminId, note).catch((error: unknown) =>
+        this.logger.warn(`Failed to send the staff-publish note for ${id}: ${String(error)}`),
       );
-    } else if (wasScheduled) {
-      await this.sendModerationMessage(id, adminId, 'An admin published this ad ahead of its scheduled time.');
     }
+    return true;
+  }
 
-    return this.listingsService.findOne(id, { id: adminId, role: 'admin' });
+  /** What bulk publishing the selected ads would do — the confirmation on admin Listings. Changes nothing. */
+  async checkBulkPublish(listingIds: string[]): Promise<BulkPublishCheckDto> {
+    const ids = [...new Set(listingIds)];
+    const [rows, feeSettings] = await Promise.all([
+      this.prisma.listing.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true,
+          title: true,
+          category: true,
+          publishState: true,
+          previewOnly: true,
+          status: true,
+          moderationState: true,
+          owner: { select: { deletedAt: true } },
+          payments: {
+            where: {
+              purpose: 'listing_publish',
+              status: 'created',
+              createdAt: { gte: new Date(Date.now() - RECENT_CHECKOUT_MINUTES * 60 * 1000) },
+            },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      }),
+      this.platformFeeSettingsService.getSettings(),
+    ]);
+    const byId = new Map(rows.map((row) => [row.id, row]));
+
+    return {
+      items: ids.map((listingId) => {
+        const row = byId.get(listingId);
+        if (!row) {
+          return { listingId, title: listingId, kind: null, skipReason: 'No longer exists', fee: 0, checkoutOpenedRecently: false };
+        }
+        const eligibility = bulkPublishEligibility({ ...row, ownerDeleted: !!row.owner.deletedAt });
+        return {
+          listingId,
+          title: row.title,
+          ...eligibility,
+          fee: unpaidFeeFor(row, feeSettings),
+          checkoutOpenedRecently: row.payments.length > 0,
+        };
+      }),
+    };
+  }
+
+  /** Puts the selected unpaid ads live, one after another, each exactly as the single-ad button does. One failure does not stop
+   * the rest. docs/plans/admin-listings-bulk-publish.md. */
+  async bulkPublish(listingIds: string[], includePreviewOnly: boolean, adminId: string): Promise<SendPostedNotificationResponseDto> {
+    const { items } = await this.checkBulkPublish(listingIds);
+    const { skipsFacebook } = summarizeBulkPublish(items, includePreviewOnly);
+    const results: SendPostedNotificationResultDto[] = [];
+    for (const { listingId, kind, skipReason } of items) {
+      if (kind === null) {
+        results.push({ listingId, success: false, error: skipReason ?? 'Cannot be published' });
+        continue;
+      }
+      if (kind === 'preview' && !includePreviewOnly) {
+        results.push({ listingId, success: false, error: 'Only saved at Preview, never posted by the seller' });
+        continue;
+      }
+      try {
+        const wentLive = await this.publishAsStaff(listingId, adminId, { skipFacebook: skipsFacebook });
+        results.push(wentLive ? { listingId, success: true } : { listingId, success: false, error: 'Already live' });
+      } catch (error) {
+        this.logger.error(`Bulk publish failed for ${listingId}: ${error instanceof Error ? error.message : String(error)}`);
+        results.push({ listingId, success: false, error: 'Something went wrong, try again' });
+      }
+    }
+    const sent = results.filter((r) => r.success).length;
+    this.logger.log(`Bulk publish by ${adminId}: ${sent} of ${items.length} went live`);
+    return { sent, failed: results.length - sent, results };
+  }
+
+  /** Marks the selected ads reviewed, as the single-ad button does. Nothing is sent to the owner. */
+  async bulkMarkReviewed(listingIds: string[]): Promise<SendPostedNotificationResponseDto> {
+    return this.bulkEach('mark reviewed', listingIds, async (row) => {
+      if (row.adminReviewed) return 'Already reviewed';
+      const { count } = await this.prisma.listing.updateMany({
+        where: { id: row.id, adminReviewed: false },
+        data: { adminReviewed: true },
+      });
+      return count > 0 ? null : 'Already reviewed';
+    });
+  }
+
+  /** Takes the selected ads off the site, each exactly as the single-ad status change does. The owner can make them active
+   * again, so this is not the way to keep a bad ad down: that is Flag. */
+  async bulkDeactivate(listingIds: string[], adminId: string): Promise<SendPostedNotificationResponseDto> {
+    return this.bulkEach('deactivate', listingIds, async (row) => {
+      if (row.status === 'deactivated') return 'Already deactivated';
+      // Overwriting sold or rented would lose what the owner told us.
+      if (row.status !== 'active') return `Marked ${row.status}`;
+      await this.setListingStatus(row.id, 'deactivated', adminId);
+      return null;
+    });
+  }
+
+  /** Runs one action on each ad in turn, reading the ad just before acting on it. `act` returns null when it is done, or why it
+   * was skipped. One failure does not stop the rest. */
+  private async bulkEach(
+    label: string,
+    listingIds: string[],
+    act: (row: { id: string; status: ListingStatus; adminReviewed: boolean }) => Promise<string | null>,
+  ): Promise<SendPostedNotificationResponseDto> {
+    const results: SendPostedNotificationResultDto[] = [];
+    for (const listingId of new Set(listingIds)) {
+      try {
+        const row = await this.prisma.listing.findUnique({
+          where: { id: listingId },
+          select: { id: true, status: true, adminReviewed: true },
+        });
+        const skipped = row ? await act(row) : 'No longer exists';
+        results.push(skipped === null ? { listingId, success: true } : { listingId, success: false, error: skipped });
+      } catch (error) {
+        this.logger.error(`Bulk ${label} failed for ${listingId}: ${error instanceof Error ? error.message : String(error)}`);
+        results.push({ listingId, success: false, error: 'Something went wrong, try again' });
+      }
+    }
+    const sent = results.filter((r) => r.success).length;
+    return { sent, failed: results.length - sent, results };
   }
 
   /** Admin override of a listing's status (active/sold/rented/deactivated) — see
@@ -668,7 +839,10 @@ export class AdminService {
    * something worth chasing the owner across channels for. */
   async setListingStatus(id: string, status: ListingStatus, adminId: string): Promise<ListingDetailDto> {
     const listing = await this.listingsService.setStatusAsAdmin(id, status, adminId);
-    await this.sendModerationMessage(id, adminId, `Status changed to "${status}" by an admin.`);
+    // The status has changed by now, so a failed note must not report it as failed.
+    await this.sendModerationMessage(id, adminId, `Status changed to "${status}" by an admin.`).catch((error: unknown) =>
+      this.logger.warn(`Failed to send the status note for ${id}: ${String(error)}`),
+    );
     return listing;
   }
 
@@ -1136,6 +1310,27 @@ export class AdminService {
       total,
       avgPageViewsPerSession: avgRow && avgRow.sessions > 0 ? avgRow.views / avgRow.sessions : null,
     };
+  }
+
+  /** The admin Listings list for these filters as CSV: every page of it, in the chosen order, up to LISTING_EXPORT_CAP. Lines are
+   * produced a chunk at a time so a large export never sits in memory whole. */
+  async listingsExport(query: ListAdminListingsDto): Promise<{ filename: string; lines: AsyncGenerator<string> }> {
+    const listings = this.listingsService;
+    const total = await listings.countForAdmin(query);
+    const wanted = Math.min(total, LISTING_EXPORT_CAP);
+    const today = marketDateTime(new Date().toISOString(), MARKET_TIME_ZONE).slice(0, 10);
+    const filename = `listings-${MARKET.id}-${today}${total > wanted ? `-first-${LISTING_EXPORT_CAP}` : ''}.csv`;
+
+    async function* lines(): AsyncGenerator<string> {
+      // A byte-order mark, so Excel opens the file as UTF-8 (titles in other scripts).
+      yield `\uFEFF${csvLine([...LISTING_CSV_HEADER])}`;
+      for (let offset = 0; offset < wanted; offset += LISTING_EXPORT_CHUNK) {
+        const { items } = await listings.listForAdmin({ ...query, offset, limit: Math.min(LISTING_EXPORT_CHUNK, wanted - offset) });
+        if (items.length === 0) return;
+        yield items.map((ad) => listingCsvRow(ad, MARKET_TIME_ZONE)).join('');
+      }
+    }
+    return { filename, lines: lines() };
   }
 
   /**
@@ -1729,28 +1924,16 @@ export class AdminService {
     };
   }
 
-  /** Per-IST-calendar-day count of notifications sent on each channel, across every kind in the
-   * system (`ListingNotificationLog` + `UserNotificationLog`) — see docs/plans/
-   * owner-win-back-notifications-and-mobile-email-capture.md's Part D. Fetch-then-bucket-in-JS,
-   * same style `getPostFunnel` already uses above — no day-truncation convention existed in this
-   * codebase before this, so this is the first rather than inventing raw SQL for it. */
-  async getNotificationDailySummary(
-    query: NotificationLogQueryDto,
-  ): Promise<NotificationDaySummaryDto[]> {
-    const { from, to, channel, kind, userId } = query;
-    const sentAtFilter =
-      from || to
-        ? {
-            sentAt: {
-              ...(from ? { gte: new Date(from) } : {}),
-              ...(to ? { lte: new Date(to) } : {}),
-            },
-          }
-        : {};
-    const commonWhere = {
-      ...sentAtFilter,
+  /** Counts for the admin notification log: per category, kind, day and person, across `ListingNotificationLog` and
+   * `UserNotificationLog` — see docs/plans/admin-notification-log-categories.md. Category and kind are applied in
+   * `buildNotificationOverview`, not in SQL, because the category tiles need the counts of the categories not picked. */
+  async getNotificationOverview(query: NotificationLogQueryDto): Promise<NotificationOverviewDto> {
+    const { from, to, channel, category, kind, userId } = query;
+    const where = {
+      ...(from || to
+        ? { sentAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lte: new Date(to) } : {}) } }
+        : {}),
       ...(channel ? { channel } : {}),
-      ...(kind ? { kind } : {}),
     };
 
     const [listingLogs, userLogs] = await Promise.all([
@@ -1758,55 +1941,65 @@ export class AdminService {
         // `userId` on this table is only ever set for `saved_search_match`'s seeker — every
         // other kind's recipient is the listing's own owner, so a recipient filter has to match
         // either one (see getNotificationDayDetail's identical OR for the same reason).
-        where: {
-          ...commonWhere,
-          ...(userId
-            ? { OR: [{ userId }, { listing: { ownerId: userId } }] }
-            : {}),
+        where: { ...where, ...(userId ? { OR: [{ userId }, { listing: { ownerId: userId } }] } : {}) },
+        select: {
+          kind: true,
+          channel: true,
+          sentAt: true,
+          userId: true,
+          providerMessageId: true,
+          deliveryStatus: true,
+          deliveryStatusAt: true,
+          listing: { select: { ownerId: true } },
         },
-        select: { sentAt: true, channel: true },
       }),
       this.prisma.userNotificationLog.findMany({
-        where: { ...commonWhere, ...(userId ? { userId } : {}) },
-        select: { sentAt: true, channel: true },
+        where: { ...where, ...(userId ? { userId } : {}) },
+        select: { kind: true, channel: true, sentAt: true, userId: true },
       }),
     ]);
 
-    const byDate = new Map<
-      string,
-      { email: number; whatsapp: number; push: number; inApp: number }
-    >();
-    for (const row of [...listingLogs, ...userLogs]) {
-      const key = marketDateKey(row.sentAt);
-      const entry = byDate.get(key) ?? {
-        email: 0,
-        whatsapp: 0,
-        push: 0,
-        inApp: 0,
-      };
-      if (row.channel === 'email') entry.email += 1;
-      else if (row.channel === 'whatsapp') entry.whatsapp += 1;
-      else if (row.channel === 'push') entry.push += 1;
-      else if (row.channel === IN_APP_CHANNEL) entry.inApp += 1;
-      byDate.set(key, entry);
-    }
+    const inAppById = await this.inAppMessagesFor(listingLogs);
+    const rows = [
+      ...listingLogs.map((row) => ({
+        kind: row.kind,
+        channel: row.channel,
+        sentAt: row.sentAt,
+        // Same rule as getNotificationDayDetail: an old saved_search_match row never named its recipient.
+        userId: row.userId ?? (row.kind === 'saved_search_match' ? null : row.listing.ownerId),
+        status: this.deliveryOf(row, inAppById).deliveryStatus,
+      })),
+      ...userLogs.map((row) => ({ ...row, status: null })),
+    ];
+    const { recipients, ...overview } = buildNotificationOverview(rows, { category, kind }, marketDateKey);
 
-    return [...byDate.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, counts]) => ({ date, ...counts }));
+    const users = recipients.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: recipients.map((r) => r.userId) } },
+          select: { id: true, name: true, phone: true, email: true },
+        })
+      : [];
+    const userById = new Map(users.map((u) => [u.id, u]));
+    return {
+      ...overview,
+      topRecipients: recipients.map((r) => {
+        const user = userById.get(r.userId);
+        return { ...r, userName: user?.name ?? null, userPhone: user?.phone ?? null, userEmail: user?.email ?? null };
+      }),
+    };
   }
 
   /** The actual notification sends for one calendar day (`YYYY-MM-DD`) in the market's zone — the lazy drill-down
-   * behind `getNotificationDailySummary`'s per-day counts, fetched only when that day is clicked,
+   * behind `getNotificationOverview`'s per-day counts, fetched only when that day is clicked,
    * mirroring `PageVisitsTable`'s own fetch-once-per-row cache on the admin UI side. */
   async getNotificationDayDetail(
     date: string,
-    filters: Pick<NotificationLogQueryDto, 'channel' | 'kind' | 'userId'> = {},
+    filters: Pick<NotificationLogQueryDto, 'channel' | 'category' | 'kind' | 'userId'> = {},
   ): Promise<NotificationLogEntryDto[]> {
     // Bounds in the market's zone; a US day on which the clocks change is 23 or 25 hours long, not 24.
     const dayStart = new Date(zonedDayStart(date, MARKET_TIME_ZONE));
     const dayEnd = new Date(new Date(zonedDayEnd(date, MARKET_TIME_ZONE)).getTime() + 1);
-    const { channel, kind, userId } = filters;
+    const { channel, category, kind, userId } = filters;
     const commonWhere = {
       sentAt: { gte: dayStart, lt: dayEnd },
       ...(channel ? { channel } : {}),
@@ -1847,7 +2040,7 @@ export class AdminService {
 
     // An in-app send logs the id of the message it created, so its read state is the message's own:
     // readAt is set when the owner opens the thread (see MessagingService.markRead).
-    const inAppById = await this.inAppMessagesFor(listingLogs);
+    const inAppById = await this.inAppMessagesFor(listingLogs, true);
 
     const fromListings: NotificationLogEntryDto[] = listingLogs.map((row) => {
       // `saved_search_match` notifies the matching seeker, not the listing's owner — `row.user`
@@ -1868,6 +2061,7 @@ export class AdminService {
         listingId: row.listing.id,
         listingTitle: row.listing.title,
         ...this.deliveryOf(row, inAppById),
+        ...this.previewOf(row, inAppById),
       };
     });
     const fromUsers: NotificationLogEntryDto[] = userLogs.map((row) => ({
@@ -1881,7 +2075,9 @@ export class AdminService {
     }));
 
     const entries = await this.withPreferredChannel([...fromListings, ...fromUsers]);
-    return entries.sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+    return entries
+      .filter((e) => !isDuplicateMarker(e) && (!category || notificationKindInfo(e.kind).category === category))
+      .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
   }
 
   /** Adds `preferredChannel` to the owner-alert rows, so the log shows the channel the owner chose next to the one that delivered. */
@@ -1901,14 +2097,15 @@ export class AdminService {
   /** The in-app messages behind a set of logged sends, keyed by message id. */
   private async inAppMessagesFor(
     rows: { channel: string; providerMessageId: string | null }[],
-  ): Promise<Map<string, { readAt: Date | null; deletedAt: Date | null }>> {
+    withBody = false,
+  ): Promise<Map<string, InAppMessageState>> {
     const ids = rows
       .filter((row) => row.channel === IN_APP_CHANNEL && row.providerMessageId)
       .map((row) => row.providerMessageId as string);
     if (ids.length === 0) return new Map();
     const messages = await this.prisma.message.findMany({
       where: { id: { in: ids } },
-      select: { id: true, readAt: true, deletedAt: true },
+      select: { id: true, readAt: true, deletedAt: true, ...(withBody ? { body: true } : {}) },
     });
     return new Map(messages.map((m) => [m.id, m]));
   }
@@ -1918,7 +2115,7 @@ export class AdminService {
    * in their inbox). Email and push report nothing, so those stay null. */
   private deliveryOf(
     row: { channel: string; providerMessageId: string | null; deliveryStatus: string | null; deliveryStatusAt: Date | null },
-    inAppById: Map<string, { readAt: Date | null; deletedAt: Date | null }>,
+    inAppById: Map<string, InAppMessageState>,
   ): { deliveryStatus: string | null; deliveryStatusAt: string | null } {
     if (row.channel === IN_APP_CHANNEL) {
       const message = row.providerMessageId ? inAppById.get(row.providerMessageId) : undefined;
@@ -1931,6 +2128,17 @@ export class AdminService {
       deliveryStatus: row.deliveryStatus ?? null,
       deliveryStatusAt: row.deliveryStatusAt?.toISOString() ?? null,
     };
+  }
+
+  /** The opening of an in-app message, so the log shows what was said. A deleted message keeps its text out of the log. */
+  private previewOf(
+    row: { channel: string; providerMessageId: string | null },
+    inAppById: Map<string, InAppMessageState>,
+  ): { messagePreview?: string } {
+    const message = row.channel === IN_APP_CHANNEL && row.providerMessageId ? inAppById.get(row.providerMessageId) : undefined;
+    if (!message?.body || message.deletedAt) return {};
+    const text = message.body.replace(/\s+/g, ' ').trim();
+    return { messagePreview: text.length > 160 ? `${text.slice(0, 159)}…` : text };
   }
 
   /** Listing-scoped notification history for the moderation detail page. */
@@ -2391,6 +2599,37 @@ export class AdminService {
       select: { reraVerifiedAt: true },
     });
     return { reraVerifiedAt: updated.reraVerifiedAt?.toISOString() ?? null };
+  }
+
+  /** Grants or revokes admin from the admin app's user page — see
+   * docs/plans/admin-grant-revoke-admin-role.md. Takes effect for the target on their next
+   * admin request (AdminGuard re-reads the role), or their next login for a grant. */
+  async setUserRole(userId: string, role: UserRole, adminId: string): Promise<{ role: UserRole }> {
+    if (userId === adminId) {
+      throw new BadRequestException('You cannot change your own admin access');
+    }
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null, mergedIntoUserId: null },
+      select: { role: true, phone: true, email: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.role === role) return { role };
+
+    if (
+      role === 'user' &&
+      isOnAdminAllowlist(user, {
+        adminPhones: this.config?.get<string>('ADMIN_PHONES'),
+        adminEmails: this.config?.get<string>('ADMIN_EMAILS'),
+      })
+    ) {
+      throw new BadRequestException(
+        'This account is on the ADMIN_EMAILS / ADMIN_PHONES list in the server settings, so it would become admin again at its next login. Remove it from that list first.',
+      );
+    }
+
+    await this.prisma.user.update({ where: { id: userId }, data: { role } });
+    this.logger.log(JSON.stringify({ event: 'admin_role_changed', userId, role, by: adminId }));
+    return { role };
   }
 
   /** Admin-triggered (re)send of the "your ad is live" acknowledgement (see
@@ -3185,7 +3424,7 @@ export class AdminService {
     // is a safe narrowing, not a real type mismatch.
     if (listingTitleClause) where.listing = { title: listingTitleClause as Prisma.StringFilter };
 
-    const [rows, total] = await Promise.all([
+    const [rows, total, sales] = await Promise.all([
       this.prisma.payment.findMany({
         where,
         include: {
@@ -3202,6 +3441,14 @@ export class AdminService {
         take: limit,
       }),
       this.prisma.payment.count({ where }),
+      // ANDed with the filters rather than spread over them, so a "Failed" status filter totals
+      // nothing instead of being overridden.
+      this.prisma.payment.groupBy({
+        by: ['currency'],
+        where: { AND: [where, { status: 'paid', amount: { gt: 0 } }] },
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
     ]);
 
     return {
@@ -3238,6 +3485,7 @@ export class AdminService {
         };
       }),
       total,
+      sales: sales.map((s) => ({ currency: s.currency, count: s._count._all, amount: s._sum.amount ?? 0 })),
     };
   }
 

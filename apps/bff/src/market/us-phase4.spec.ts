@@ -32,7 +32,7 @@ describe('manufactured homes', () => {
   it('ask about the home and the land under it, with lot rent only on a leased lot', () => {
     const keys = categoryFieldsFor('manufactured', 'us').map((f) => f.key);
     expect(keys).toEqual(expect.arrayContaining(['bedrooms', 'carpetAreaSqft', 'homeWidth', 'lotOwnership', 'lotRent']));
-    const filled = { ...defaultAttributesFor('manufactured', 'us'), carpetAreaSqft: '1200', fromBroker: 'no', lotOwnership: 'leased', lotRent: '450' };
+    const filled = { ...defaultAttributesFor('manufactured', 'us'), bedrooms: '3', bathrooms: '2', carpetAreaSqft: '1200', fromBroker: 'no', lotOwnership: 'leased', lotRent: '450' };
     expect(listingAttributeIssues('manufactured', 'sell', filled, 90_000, 'us')).toEqual([]);
   });
 

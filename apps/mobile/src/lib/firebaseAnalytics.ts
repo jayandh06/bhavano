@@ -1,4 +1,4 @@
-import { getAnalytics, logEvent } from "@react-native-firebase/analytics";
+import { getAnalytics, logEvent, setAnalyticsCollectionEnabled } from "@react-native-firebase/analytics";
 
 /**
  * Reports a completed post straight to GA4-for-Firebase, under the same event name
@@ -20,6 +20,16 @@ export async function logPostAdSuccess(params: {
     logEvent(getAnalytics(), "post_ad_success", params);
   } catch {
     // Offline, or Analytics not yet enabled on the Firebase project — either way, silent.
+  }
+}
+
+/** Off while staff view the app as a user, so their taps never count as that person's or feed the App campaign. The phone remembers it between
+ * launches. See viewingAs.ts. */
+export async function setAnalyticsCollection(enabled: boolean): Promise<void> {
+  try {
+    await setAnalyticsCollectionEnabled(getAnalytics(), enabled);
+  } catch {
+    // No Analytics in this build (the browser preview).
   }
 }
 

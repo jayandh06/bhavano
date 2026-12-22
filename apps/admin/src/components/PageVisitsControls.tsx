@@ -6,9 +6,9 @@ import {
   columnToggleHref,
   exactTextFilter,
   withParamsHref,
-  type FilterChip,
   type PageVisitColumnKey,
 } from "@/lib/pageVisitColumns";
+import type { FilterChip } from "@/lib/filterChips";
 import type { SearchParams } from "@/lib/searchParams";
 
 /** Show or hide Page visits columns. Each choice is a plain link that rewrites `?cols=`, like the Listings table, so

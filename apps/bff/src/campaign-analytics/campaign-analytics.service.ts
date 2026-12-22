@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { CampaignAnalyticsDto, CampaignAnalyticsRowDto } from '@bhavano/types/campaignAnalytics';
+import type { CampaignAnalyticsAdSpend, CampaignAnalyticsDto, CampaignAnalyticsRowDto } from '@bhavano/types/campaignAnalytics';
 import { PrismaService } from '../prisma/prisma.service';
+import { GoogleAdsSpendProvider, type AdSpend, type AdSpendLevel } from '../ads/google-ads-spend.provider';
+import { MARKET } from '../market/market-config';
 import { AD_GROUP_NAMES, AD_NAMES, CAMPAIGN_NAMES } from '../ads/campaign-names';
 import type { CampaignAnalyticsGroupBy, CampaignAnalyticsQueryDto, CampaignAnalyticsSortColumn } from './campaign-analytics.dto';
 
@@ -74,14 +76,15 @@ function visitFilters(q: CampaignAnalyticsQueryDto, from: Date, to: Date): Prism
   if (q.platform === 'web') conditions.push(Prisma.sql`v."deviceType" IS DISTINCT FROM 'mobile_app'`);
   if (q.deviceType && q.deviceType !== 'any') conditions.push(Prisma.sql`v."deviceType" = ${q.deviceType}`);
 
-  // Google Ads (a gclid, or medium cpc) and Meta ads (utm_medium=paid_social). fbclid alone is not paid: organic Facebook clicks carry it too.
-  const paidClick = Prisma.sql`(v."gclid" IS NOT NULL OR v."medium" IN ('cpc', 'paid_social'))`;
+  // Google Ads (a gclid, medium cpc, or a campaign id) and Meta ads (utm_medium=paid_social). Only ad links carry a campaign id, so a visit that
+  // lost its gclid on the way is still an ad visit. fbclid alone is not paid: organic Facebook clicks carry it too.
+  const paidClick = Prisma.sql`(v."gclid" IS NOT NULL OR v."campaignId" IS NOT NULL OR v."medium" IN ('cpc', 'paid_social'))`;
   if (q.paid === 'paid') conditions.push(paidClick);
   // COALESCE: a visit with no gclid and no medium (direct traffic) makes the test NULL, and NOT NULL is NULL, which dropped every direct visit from "Not from an ad".
   if (q.paid === 'organic') conditions.push(Prisma.sql`NOT COALESCE(${paidClick}, false)`);
   // One network at a time: Meta is paid_social, Google is everything else that counts as a paid click.
   if (q.paid === 'meta') conditions.push(Prisma.sql`v."medium" = 'paid_social'`);
-  if (q.paid === 'google') conditions.push(Prisma.sql`(v."gclid" IS NOT NULL OR v."medium" = 'cpc') AND v."medium" IS DISTINCT FROM 'paid_social'`);
+  if (q.paid === 'google') conditions.push(Prisma.sql`(v."gclid" IS NOT NULL OR v."campaignId" IS NOT NULL OR v."medium" = 'cpc') AND v."medium" IS DISTINCT FROM 'paid_social'`);
 
   if (q.campaignId) conditions.push(Prisma.sql`v."campaignId" = ${q.campaignId}`);
   if (q.adGroupId) conditions.push(Prisma.sql`v."adGroupId" = ${q.adGroupId}`);
@@ -134,12 +137,12 @@ function acquisitionKeyExpression(groupBy: CampaignAnalyticsGroupBy): Prisma.Sql
  * describe a visit and have no equivalent on an account, so they only narrow the visits column. */
 function acquisitionFilters(q: CampaignAnalyticsQueryDto): Prisma.Sql[] {
   const conditions: Prisma.Sql[] = [];
-  const paidClick = Prisma.sql`(u."acquisitionGclid" IS NOT NULL OR u."acquisitionMedium" IN ('cpc', 'paid_social'))`;
+  const paidClick = Prisma.sql`(u."acquisitionGclid" IS NOT NULL OR u."acquisitionCampaignId" IS NOT NULL OR u."acquisitionMedium" IN ('cpc', 'paid_social'))`;
   if (q.paid === 'paid') conditions.push(paidClick);
   if (q.paid === 'organic') conditions.push(Prisma.sql`NOT COALESCE(${paidClick}, false)`);
   if (q.paid === 'meta') conditions.push(Prisma.sql`u."acquisitionMedium" = 'paid_social'`);
   if (q.paid === 'google') {
-    conditions.push(Prisma.sql`((u."acquisitionGclid" IS NOT NULL OR u."acquisitionMedium" = 'cpc') AND u."acquisitionMedium" IS DISTINCT FROM 'paid_social')`);
+    conditions.push(Prisma.sql`((u."acquisitionGclid" IS NOT NULL OR u."acquisitionCampaignId" IS NOT NULL OR u."acquisitionMedium" = 'cpc') AND u."acquisitionMedium" IS DISTINCT FROM 'paid_social')`);
   }
   if (q.campaignId) conditions.push(Prisma.sql`u."acquisitionCampaignId" = ${q.campaignId}`);
   if (q.adGroupId) conditions.push(Prisma.sql`u."acquisitionAdGroupId" = ${q.adGroupId}`);
@@ -309,7 +312,52 @@ export function toRow(raw: RawRow, groupBy: CampaignAnalyticsGroupBy): CampaignA
     posted: n(raw.posted),
     paid: n(raw.paid),
     revenue: n(raw.revenuePaise) / 100,
+    spend: null,
   };
+}
+
+const marketDay = new Intl.DateTimeFormat('en-CA', { timeZone: MARKET.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** The calendar days a range covers in the market's time zone, which is also the ad account's. */
+export function spendDays(from: Date, to: Date, now: Date): { fromDay: string; toDay: string; days: number } {
+  const fromDay = marketDay.format(from);
+  const toDay = marketDay.format(to);
+  const lastDay = [toDay, marketDay.format(now)].sort()[0];
+  return { fromDay, toDay, days: Math.max(1, Math.round((Date.parse(lastDay) - Date.parse(fromDay)) / DAY_MS) + 1) };
+}
+
+/** Puts Google's spend on the rows, and adds a row for anything that cost money or was shown but has no visit in view, so no spend and no new campaign is hidden. */
+export function addSpend(rows: CampaignAnalyticsRowDto[], spend: AdSpend, groupBy: AdSpendLevel): CampaignAnalyticsRowDto[] {
+  const left = new Map(spend.groups.map((g) => [g.key, g]));
+  const out = rows.map((row) => {
+    const group = row.fromAds ? left.get(row.key) : undefined;
+    if (!group) return row;
+    left.delete(row.key);
+    const name = groupBy === 'campaign' ? group.campaignName : groupBy === 'adGroup' ? group.adGroupName : null;
+    return {
+      ...row,
+      // Google's own name helps where the name list does not have the id yet.
+      label: row.label === row.key ? (name ?? row.label) : row.label,
+      campaignName: row.campaignName ?? group.campaignName,
+      adGroupName: row.adGroupName ?? group.adGroupName,
+      spend: group.spend,
+    };
+  });
+  for (const group of left.values()) {
+    const row = toRow(
+      { key: group.key, campaignId: group.campaignId, adGroupId: group.adGroupId, visits: 0, bots: 0, engaged: 0, reachedPost: 0, signups: 0, posted: 0, paid: 0, revenuePaise: 0 },
+      groupBy,
+    );
+    const name = groupBy === 'campaign' ? group.campaignName : groupBy === 'adGroup' ? group.adGroupName : null;
+    out.push({
+      ...row,
+      label: row.label === row.key ? (name ?? row.label) : row.label,
+      campaignName: row.campaignName ?? group.campaignName,
+      adGroupName: row.adGroupName ?? group.adGroupName,
+      spend: group.spend,
+    });
+  }
+  return out;
 }
 
 const rate = (part: number, whole: number): number => (whole > 0 ? part / whole : 0);
@@ -327,6 +375,9 @@ const SORT_VALUE: Record<CampaignAnalyticsSortColumn, (r: CampaignAnalyticsRowDt
   signupRate: (r) => rate(r.signups, r.visits),
   postedRate: (r) => rate(r.posted, r.visits),
   paidRate: (r) => rate(r.paid, r.visits),
+  spend: (r) => r.spend ?? -1,
+  // Money spent and nothing posted is the worst cost per ad, so it sorts above every number; rows with no spend go below.
+  costPerPost: (r) => (r.spend === null ? -1 : r.posted > 0 ? r.spend / r.posted : Number.MAX_VALUE),
 };
 
 /** Search, conversion and minimum-visit filters, then the sort and limit. In memory, because the
@@ -367,15 +418,33 @@ export function parseSort(sort: string | undefined): [CampaignAnalyticsSortColum
 
 @Injectable()
 export class CampaignAnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly adsSpend: GoogleAdsSpendProvider,
+  ) {}
+
+  private async readSpend(q: CampaignAnalyticsQueryDto, from: Date, to: Date, now: Date): Promise<{ summary: CampaignAnalyticsAdSpend; spend: AdSpend | null }> {
+    const { fromDay, toDay, days } = spendDays(from, to, now);
+    const none = (status: CampaignAnalyticsAdSpend['status']) => ({ summary: { status, total: null, days }, spend: null });
+    if (q.paid === 'organic' || q.paid === 'meta') return none('not_applicable');
+    if (!this.adsSpend.isConfigured()) return none('not_configured');
+    const groupBy = q.groupBy ?? 'campaign';
+    const level = groupBy === 'source' || groupBy === 'landing' ? null : groupBy;
+    const spend = await this.adsSpend.spend({ fromDay, toDay, level, campaignId: q.campaignId, adGroupId: q.adGroupId });
+    return spend ? { summary: { status: 'ok', total: spend.total, days }, spend } : none('unavailable');
+  }
 
   async report(query: CampaignAnalyticsQueryDto, now: Date = new Date()): Promise<CampaignAnalyticsDto> {
     const to = query.to ? new Date(query.to) : now;
     const from = query.from ? new Date(query.from) : new Date(to.getTime() - 7 * DAY_MS);
     const groupBy = query.groupBy ?? 'campaign';
 
-    const raw = await this.prisma.$queryRaw<RawRow[]>(buildCampaignAnalyticsSql({ ...query, groupBy }, from, to));
-    const all = raw.map((r) => toRow(r, groupBy));
+    const [raw, { summary, spend }] = await Promise.all([
+      this.prisma.$queryRaw<RawRow[]>(buildCampaignAnalyticsSql({ ...query, groupBy }, from, to)),
+      this.readSpend(query, from, to, now),
+    ]);
+    const visitRows = raw.map((r) => toRow(r, groupBy));
+    const all = spend && groupBy !== 'source' && groupBy !== 'landing' ? addSpend(visitRows, spend, groupBy) : visitRows;
     const { rows, matched, truncated } = shapeRows(all, query);
     // Totals cover every row that matches the filters, not only the page shown.
     const total = (pick: (r: CampaignAnalyticsRowDto) => number) => matched.reduce((s, r) => s + pick(r), 0);
@@ -396,7 +465,10 @@ export class CampaignAnalyticsService {
         posted: total((r) => r.posted),
         paid: total((r) => r.paid),
         revenue: total((r) => r.revenue),
+        spend: matched.some((r) => r.spend !== null) ? total((r) => r.spend ?? 0) : null,
+        adPosted: total((r) => (r.spend === null ? 0 : r.posted)),
       },
+      adSpend: summary,
     };
   }
 }

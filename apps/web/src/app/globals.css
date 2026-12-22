@@ -408,6 +408,18 @@ html:root {
   border-color: var(--green);
 }
 
+/* Guided post-ad questions (components/home/GuidedPostFlow.tsx): an answer lights up briefly as it lands in the list beside the question. */
+@keyframes guided-answer-in {
+  from {
+    background-color: color-mix(in srgb, var(--green) 25%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guided-answer {
+    animation: guided-answer-in 1.4s ease-out;
+  }
+}
+
 /* Diwali greeting on the home page (components/home/DiwaliBanner.tsx). The flames move only for visitors who have not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .diya-flame {

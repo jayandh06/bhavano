@@ -128,6 +128,7 @@ export class AiService {
         areaName: dto.areaName,
         attributes: dto.attributes ? withoutSchoolAnswers(dto.attributes) : undefined,
         language: MARKET.id === 'in' ? dto.language : undefined,
+        sellerNote: dto.sellerNote?.trim() || undefined,
       },
       tier: 'free',
       lat: dto.lat,

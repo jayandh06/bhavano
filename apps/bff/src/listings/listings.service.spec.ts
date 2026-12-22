@@ -2302,8 +2302,73 @@ describe('ListingsService.listForAdmin — status filter and sort', () => {
 
   it('shows only bulk imports when asked, leaving out admin-assisted listings awaiting claim', async () => {
     const { where } = await callWith({ bulkImport: 'only' });
-    expect(where).toMatchObject({ owner: { phone: '9000000002' }, publishState: { not: 'awaiting_claim' } });
+    expect(where.AND).toEqual([{ owner: { phone: '9000000002' }, publishState: { not: 'awaiting_claim' } }]);
     expect(where).not.toHaveProperty('OR');
+  });
+
+  it('keeps the tab filter when showing only bulk imports', async () => {
+    const { where } = await callWith({ bulkImport: 'only', publishState: 'pending_checkout' });
+    expect(where.publishState).toBe('pending_checkout');
+  });
+
+  it('splits ads awaiting payment into posted-but-unpaid and only saved at Preview', async () => {
+    expect((await callWith({ unpaid: 'payment' })).where.AND).toEqual([{ publishState: 'pending_checkout', previewOnly: false }]);
+    expect((await callWith({ unpaid: 'preview' })).where.AND).toEqual([{ publishState: 'pending_checkout', previewOnly: true }]);
+  });
+
+  it('counts with exactly the filters it lists with', async () => {
+    const query = { unpaid: 'preview', bulkImport: 'exclude', search: 'flat', limit: 25 };
+    const { where } = await callWith(query);
+    const { service, prisma } = makeService();
+    (prisma.listing.count as jest.Mock).mockResolvedValue(7);
+    expect(await service.countForAdmin(query as never)).toBe(7);
+    expect(prisma.listing.count).toHaveBeenCalledWith({ where });
+  });
+
+  describe('the Awaiting payment columns', () => {
+    const facts = (prisma: object, rows: object[]) => {
+      const { service } = makeService();
+      Object.assign(service, {
+        prisma,
+        platformFeeSettingsService: {
+          getSettings: jest.fn().mockResolvedValue({
+            propertyListingFee: 99, coworkingPgStorageListingFee: 0, furnitureInteriorsListingFee: 0, allowLivePublishWithPendingPayment: false,
+          }),
+        },
+      });
+      return (service as unknown as { awaitingPaymentFacts(rows: object[]): Promise<Map<string, unknown>> }).awaitingPaymentFacts(rows);
+    };
+    const fakePrisma = () => ({
+      payment: { groupBy: jest.fn().mockResolvedValue([{ listingId: 'a', _count: { _all: 2 }, _max: { createdAt: new Date('2026-12-12T01:00:00Z') } }]) },
+      listingNotificationLog: {
+        groupBy: jest.fn().mockResolvedValue([
+          { listingId: 'a', kind: 'pending_checkout_reminder_2', _max: { sentAt: new Date('2026-12-12T03:00:00Z') } },
+          { listingId: 'a', kind: 'pending_checkout_reminder', _max: { sentAt: new Date('2026-12-11T03:00:00Z') } },
+        ]),
+      },
+      listing: { groupBy: jest.fn().mockResolvedValue([{ ownerId: 'o1', _count: { _all: 3 } }]) },
+    });
+    const row = (id: string, over = {}) => ({
+      id, ownerId: 'o1', category: 'apartment', publishState: 'pending_checkout', createdAt: new Date(Date.now() - 90 * 60_000), ...over,
+    });
+
+    it('gathers what an unpaid ad owes, how long it waited, and what was tried', async () => {
+      const result = await facts(fakePrisma(), [row('a'), row('b', { ownerId: 'o2', category: 'furniture' }), row('c', { publishState: 'live' })]);
+      expect(result.get('a')).toEqual({
+        fee: 99, waitingMinutes: 90, checkoutsOpened: 2, lastCheckoutAt: '2026-12-12T01:00:00.000Z',
+        remindersSent: 2, lastReminderAt: '2026-12-12T03:00:00.000Z', ownerLiveAds: 3,
+      });
+      expect(result.get('b')).toEqual({
+        fee: 0, waitingMinutes: 90, checkoutsOpened: 0, lastCheckoutAt: null, remindersSent: 0, lastReminderAt: null, ownerLiveAds: 0,
+      });
+      expect(result.has('c')).toBe(false);
+    });
+
+    it('looks nothing up when no ad on the page is unpaid', async () => {
+      const prisma = fakePrisma();
+      expect((await facts(prisma, [row('c', { publishState: 'live' })])).size).toBe(0);
+      expect(prisma.payment.groupBy).not.toHaveBeenCalled();
+    });
   });
 
   it('does not touch owner or OR when the bulk-import filter is not given', async () => {
@@ -3203,7 +3268,15 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
 
     await service.completePendingPublish('listing1');
 
-    expect(recordPageView).toHaveBeenCalledWith({ sessionId: 'session-abc', path: '/post/success' });
+    expect(recordPageView).toHaveBeenCalledWith({ sessionId: 'session-abc', path: '/post/success', query: 'by=seller' });
+  });
+
+  it('records who put the ad live, keeping the path bare for the post funnel', async () => {
+    const { service, recordPageView } = makeService({ createSessionId: 'session-abc' });
+
+    await service.completePendingPublish('listing1', undefined, 'staff');
+
+    expect(recordPageView).toHaveBeenCalledWith({ sessionId: 'session-abc', path: '/post/success', query: 'by=staff' });
   });
 
   it('skips the write when no session was ever captured (admin/outreach-created listing)', async () => {
@@ -3223,6 +3296,19 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
     expect(recordPageView).not.toHaveBeenCalled();
   });
 
+  it('posts to the Facebook Page unless told not to, and says whether it put the ad live', async () => {
+    const usual = makeService();
+    expect(await usual.service.completePendingPublish('listing1', undefined, 'staff')).toBe(true);
+    expect(usual.notificationsService.publishToFacebookPage).toHaveBeenCalledTimes(1);
+
+    const large = makeService();
+    expect(await large.service.completePendingPublish('listing1', undefined, 'staff', { skipFacebook: true })).toBe(true);
+    expect(large.notificationsService.publishToFacebookPage).not.toHaveBeenCalled();
+
+    const alreadyLive = makeService({ publishState: 'live' });
+    expect(await alreadyLive.service.completePendingPublish('listing1')).toBe(false);
+  });
+
   it('flips a scheduled ad live and clears its publishAt', async () => {
     const { service, updateMany } = makeService({ publishState: 'scheduled' });
 
@@ -3238,13 +3324,13 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
     it('publishes each scheduled ad whose time has come, and only those', async () => {
       const { service, findMany } = makeService({ publishState: 'scheduled' });
       findMany.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
-      const publish = jest.spyOn(service, 'completePendingPublish').mockResolvedValue(undefined);
+      const publish = jest.spyOn(service, 'completePendingPublish').mockResolvedValue(true);
       const now = new Date('2026-10-22T10:00:00Z');
 
       const published = await service.publishDueScheduled(now);
 
       expect(findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { publishState: 'scheduled', publishAt: { lte: now } } }),
+        expect.objectContaining({ where: { publishState: 'scheduled', publishAt: { lte: now }, status: 'active' } }),
       );
       expect(publish).toHaveBeenCalledTimes(2);
       expect(published).toBe(2);
@@ -3256,7 +3342,7 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
       const publish = jest
         .spyOn(service, 'completePendingPublish')
         .mockRejectedValueOnce(new Error('boom'))
-        .mockResolvedValueOnce(undefined);
+        .mockResolvedValueOnce(true);
 
       expect(await service.publishDueScheduled()).toBe(1);
       expect(publish).toHaveBeenCalledTimes(2);

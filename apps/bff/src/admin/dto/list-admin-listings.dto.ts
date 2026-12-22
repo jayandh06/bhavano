@@ -81,6 +81,10 @@ export type AdminListingSort = (typeof ADMIN_LISTING_SORT_VALUES)[number];
 export const BOOSTED_FILTERS = ['now', 'ended', 'ever', 'never'] as const;
 export type BoostedFilter = (typeof BOOSTED_FILTERS)[number];
 
+/** Splits ads awaiting payment: `payment` = the seller posted it and has not paid; `preview` = only saved at Preview, never posted. */
+export const UNPAID_FILTERS = ['payment', 'preview'] as const;
+export type UnpaidFilter = (typeof UNPAID_FILTERS)[number];
+
 export class ListAdminListingsDto {
   @IsOptional()
   @IsString()
@@ -116,6 +120,10 @@ export class ListAdminListingsDto {
   @IsOptional()
   @IsIn(PUBLISH_STATES)
   publishState?: ListingPublishState;
+
+  @IsOptional()
+  @IsIn(UNPAID_FILTERS)
+  unpaid?: UnpaidFilter;
 
   @IsOptional()
   @IsIn(BULK_IMPORT_FILTERS)

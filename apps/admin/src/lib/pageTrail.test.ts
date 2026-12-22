@@ -3,6 +3,8 @@ import {
   trailEntry,
   trailEntryHref,
   publicPath,
+  trailKind,
+  trailPageName,
   trailText,
 } from "./pageTrail";
 
@@ -84,6 +86,23 @@ describe("trailEntry", () => {
     });
   });
 
+  it("decodes the fee-only offer on leaving Preview, each trigger and outcome", () => {
+    expect(trailEntry("/post/fee-only-nudge?event=shown&trigger=back")).toEqual({
+      text: "Fee-only offer shown, Featured taken off (pressed Back)",
+      isError: false,
+    });
+    expect(trailEntry("/post/fee-only-nudge?event=shown&trigger=exit").text).toBe(
+      "Fee-only offer shown, Featured taken off (mouse left the window)",
+    );
+    expect(trailEntry("/post/fee-only-nudge?event=shown&trigger=return").text).toBe(
+      "Fee-only offer shown, Featured taken off (came back to the tab)",
+    );
+    expect(trailEntry("/post/fee-only-nudge?event=paid&trigger=return").text).toBe("Fee-only offer \u2014 tapped Pay fee and publish");
+    expect(trailEntry("/post/fee-only-nudge?event=kept_featured&trigger=exit").text).toBe("Fee-only offer \u2014 put Featured back");
+    expect(trailEntry("/post/fee-only-nudge?event=closed&trigger=exit").text).toBe("Fee-only offer \u2014 closed, stayed on Preview");
+    expect(trailEntry("/post/fee-only-nudge?event=back&trigger=back").text).toBe("Fee-only offer \u2014 went back to edit");
+  });
+
   it("decodes the login-nudge card's shown/logged-in/dismissed events", () => {
     expect(trailEntry("/login-nudge?event=shown&surface=web_prompt")).toEqual({
       text: "Login nudge shown (card)",
@@ -161,6 +180,7 @@ describe("trailEntryHref", () => {
   it("has no link for a boost-recovery, error, or login-nudge marker — none are real pages", () => {
     expect(trailEntryHref("/post/boost-recovery?event=shown&trigger=idle")).toBeNull();
     expect(trailEntryHref("/post/error?stage=checkout")).toBeNull();
+    expect(trailEntryHref("/post/fee-only-nudge?event=shown&trigger=back")).toBeNull();
     expect(trailEntryHref("/login-nudge?event=shown&surface=one_tap")).toBeNull();
     expect(trailEntryHref("/get-app?event=click&placement=strip")).toBeNull();
     expect(trailEntryHref("/app-install?source=google-play&medium=organic")).toBeNull();
@@ -169,9 +189,17 @@ describe("trailEntryHref", () => {
 
 describe("trailEntry — the Featured prompt", () => {
   it("reads as shown / clicked / dismissed with where it appeared", () => {
+    expect(trailEntry("/post/action?screen=preview&event=pay_fee_only")).toEqual({ text: "Preview \u2014 tapped Post for the fee only", isError: false });
     expect(trailEntry("/post/action?screen=upsell&event=shown&surface=my_listings")).toEqual({ text: "Featured prompt \u2014 shown (My listings)", isError: false });
     expect(trailEntry("/post/action?screen=upsell&event=clicked&surface=listing_page")).toEqual({ text: "Featured prompt \u2014 tapped Make it Featured (their listing page)", isError: false });
     expect(trailEntry("/post/action?screen=upsell&event=dismissed&surface=my_listings")).toEqual({ text: "Featured prompt \u2014 dismissed (Not now) (My listings)", isError: false });
+  });
+});
+
+describe("trailEntry — an owner sharing their ad", () => {
+  it("reads the channel and which page it was tapped on", () => {
+    expect(trailEntry("/post/action?screen=share&event=share_whatsapp&surface=listing_page")).toEqual({ text: "Owner share \u2014 shared on WhatsApp (their listing page)", isError: false });
+    expect(trailEntry("/post/action?screen=share&event=share_facebook&surface=my_listings")).toEqual({ text: "Owner share \u2014 shared on Facebook (My listings)", isError: false });
   });
 });
 
@@ -256,6 +284,15 @@ describe("trailEntry: /post/field events", () => {
   });
 });
 
+describe("trailEntry: the guided questions", () => {
+  it("reads each step of the conversation", () => {
+    expect(trailEntry("/post/field?event=question_done&field=rooms&ms=6200&left=7").text).toBe("Guided \u2014 answered rooms (6s), 7 left");
+    expect(trailEntry("/post/field?event=question_skipped&field=photos").text).toBe("Guided \u2014 skipped photos");
+    expect(trailEntry("/post/field?event=question_back&field=price").text).toBe("Guided \u2014 went back to price");
+    expect(trailEntry("/post/field?event=switched_to_form&field=location").text).toBe("Guided \u2014 switched to the full form at location");
+  });
+});
+
 describe("trailEntry: the post form's exit question and the Finish your ad prompt", () => {
   it("reads the exit question's events", () => {
     expect(trailEntry("/post/exit-reason?event=shown&trigger=idle").text).toBe("Exit question shown (a minute idle)");
@@ -299,3 +336,62 @@ describe("paths on the US admin", () => {
   });
 });
 
+
+describe("trailKind: who caused an entry", () => {
+  const kind = (path: string, query?: string) => trailKind({ path, query });
+
+  it("separates pages opened from taps, prompts and problems", () => {
+    expect(kind("/my-listings")).toBe("page");
+    expect(kind("/bengaluru/buy", "bedrooms=2")).toBe("page");
+    expect(kind("/post/details?from=footer")).toBe("page");
+    expect(kind("/post/action?screen=offer&event=pay_tapped&days=15")).toBe("action");
+    expect(kind("/login-nudge?event=dismissed&surface=one_tap")).toBe("action");
+    expect(kind("/post/success/share-whatsapp")).toBe("action");
+    expect(kind("/login-nudge?event=shown&surface=one_tap")).toBe("shown");
+    expect(kind("/post/fee-only-nudge?event=shown&trigger=back")).toBe("shown");
+    expect(kind("/post/login-required?step=review")).toBe("shown");
+    expect(kind("/post/error?stage=publish&reason=x")).toBe("problem");
+    expect(kind("/post/field?event=preview_blocked&field=photos&left=2")).toBe("problem");
+  });
+
+  it("marks what our server wrote, and staff's publish apart from the seller's", () => {
+    expect(kind("/post/success", "by=seller")).toBe("action");
+    expect(kind("/post/success", "by=payment")).toBe("system");
+    expect(kind("/post/success")).toBe("system");
+    expect(kind("/post/success", "by=staff")).toBe("staff");
+    expect(kind("/requirement/success")).toBe("system");
+    expect(kind("/app-install?source=google-play&medium=organic")).toBe("system");
+  });
+});
+
+describe("an ad going live", () => {
+  const text = (query?: string) => trailText({ path: "/post/success", query });
+
+  it("says who published it, and says so when that was never recorded", () => {
+    expect(text("by=seller")).toBe("Ad went live — the seller posted it");
+    expect(text("by=payment")).toBe("Ad went live — payment received");
+    expect(text("by=schedule")).toBe("Ad went live — at its scheduled time");
+    expect(text("by=staff")).toBe("Ad went live — published by staff");
+    expect(text()).toBe("Ad went live (who published it wasn't recorded)");
+  });
+
+  it("is not a page anyone can open", () => {
+    expect(trailEntryHref("/post/success", "by=staff")).toBeNull();
+    expect(trailEntryHref("/requirement/success")).toBeNull();
+  });
+});
+
+describe("trailPageName", () => {
+  it("names the pages staff see most", () => {
+    expect(trailPageName("/")).toBe("Home");
+    expect(trailPageName("/my-listings/abc/edit")).toBe("Edit an ad");
+    expect(trailPageName("/bengaluru/buy/apartment")).toBe("Search results");
+    expect(trailPageName("/bengaluru/hsr-layout/buy/apartment/2-bhk-cmrkwg8gk00004qquau1sbbim")).toBe("Listing");
+  });
+
+  it("leaves unknown pages, form steps and events to their own text", () => {
+    expect(trailPageName("/bengaluru")).toBeNull();
+    expect(trailPageName("/post/details?from=footer")).toBeNull();
+    expect(trailPageName("/login-nudge?event=shown&surface=one_tap")).toBeNull();
+  });
+});

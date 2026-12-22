@@ -54,6 +54,8 @@ import { appWebUrl } from "../lib/appWebUrl";
 import { getCurrentMarketId, marketKey, useMarket } from "../lib/market";
 import { beforeMarketLeave, SESSION_TOKEN_NAME } from "../lib/marketState";
 import { getMarket } from "@bhavano/types/market";
+import { endViewing, getViewingAs, isViewingAs } from "../lib/viewingAs";
+import { tellViewingEnded } from "../lib/viewingAsNotice";
 
 // Exported so PostAdWizard can re-read the just-written token directly after a login it
 // triggered mid-submit — see its own onSubmit for why a fresh read beats the accessToken prop.
@@ -264,6 +266,11 @@ export function HomeSheetsProvider({
    * rejection that arrives after the user has already logged in again is about the old token. */
   const endDeadSession = useCallback(async (token: string) => {
     if (token !== accessTokenRef.current) return;
+    // Staff viewing as a user: the hour is up or someone pressed End. The phone's own session is untouched and comes back.
+    if (isViewingAs()) {
+      if (await endViewing()) tellViewingEnded();
+      return;
+    }
     accessTokenRef.current = null;
     setIsLoggedIn(false);
     setAccessToken(null);
@@ -299,7 +306,8 @@ export function HomeSheetsProvider({
   /** Swaps a day-old token for a fresh one, so someone who keeps opening the app stays logged in
    * (see docs/plans/more-login-conversion.md). A failure keeps the current, still-valid token. */
   const renewSessionIfDue = useCallback(async (token: string) => {
-    if (!isTokenDueForRenewal(token)) return;
+    // A viewing session is never renewed.
+    if (isViewingAs() || !isTokenDueForRenewal(token)) return;
     // Read now: if the market changes while the server answers, the new token still belongs to this one.
     const key = tokenKey();
     try {
@@ -327,6 +335,15 @@ export function HomeSheetsProvider({
   }, [endDeadSession, renewSessionIfDue]);
 
   useEffect(() => {
+    // "View as user": the viewed account instead of the phone's own, and no push registration. Starting or ending it redraws the whole app, so
+    // this runs again and reads the stored session below.
+    const viewing = getViewingAs();
+    if (viewing) {
+      setIsLoggedIn(true);
+      setAccessToken(viewing.token);
+      setSessionReady(true);
+      return;
+    }
     // expo-secure-store has no web implementation — the browser preview simply starts logged out.
     if (Platform.OS === "web") return;
     const key = tokenKey();
@@ -521,7 +538,8 @@ export function HomeSheetsProvider({
 
   /** Cold start / already-logged-in: force a name if missing. */
   useEffect(() => {
-    if (!accessToken || !profile || sessionBasicsCheckedRef.current) return;
+    // Staff viewing this account cannot fill it in, and the sheet cannot be closed.
+    if (!accessToken || !profile || sessionBasicsCheckedRef.current || isViewingAs()) return;
     if (!profileNeedsMandatoryBasics(profile)) {
       sessionBasicsCheckedRef.current = true;
       return;
@@ -679,6 +697,11 @@ export function HomeSheetsProvider({
    * cannot be revoked. What actually ends the session is deleting the stored token, so that is
    * done unconditionally: a network failure must never leave someone stuck logged in. */
   const logout = useCallback(async () => {
+    // The viewed person stays signed in on their own phone; logging out here only stops the viewing.
+    if (isViewingAs()) {
+      await endViewing();
+      return;
+    }
     const token = accessToken;
     const key = tokenKey();
     // Drop this device's push token first, while the access token is still valid to authenticate

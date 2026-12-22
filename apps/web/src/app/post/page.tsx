@@ -33,9 +33,11 @@ export default async function PostAdPage({
   // a typed URL, bookmark, back/forward, or an unrecognised value.
   const entry = resolvePostEntry(sp.from);
   // The redesigned Details form (docs/plans/post-ad-simpler-form.md) is rolled out by percentage, set in admin under Settings > Post ad
-  // form and read here per request (cached about 30 seconds). `?form=v1|v2` forces a version for testing; admins always get v2.
+  // form and read here per request (cached about 30 seconds). `?form=v1|v2|guided` forces a version for testing; admins always get v2.
   const formOverride = parsePostFormVariant(sp.form);
-  const formV2Percent = normalizeRolloutPercent((await fetchPostFormSettings()).v2Percent);
+  const formSettings = await fetchPostFormSettings();
+  const formV2Percent = normalizeRolloutPercent(formSettings.v2Percent);
+  const formGuidedPercent = normalizeRolloutPercent(formSettings.guidedPercent);
   // `resolvePageCityContext`'s `allCities` is fetched with `all=true` — not just the popular
   // subset — so a previously-selected tier-2 city is still a real option in the wizard's
   // dropdown, not just a dangling id with no matching entry.
@@ -125,6 +127,7 @@ export default async function PostAdPage({
             entry={entry}
             formOverride={formOverride}
             formV2Percent={formV2Percent}
+            formGuidedPercent={formGuidedPercent}
             slotNotice={slotNotice}
             leadContactOn={(await fetchSeekerContactSettings()).enabled}
           />

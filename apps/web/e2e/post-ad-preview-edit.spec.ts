@@ -65,6 +65,27 @@ test.describe("post-ad preview page", () => {
     await expect(skip).toHaveCount(0);
   });
 
+  test("Post for the fee only is offered beside a total that includes Featured, and goes when Featured does", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPreview(page);
+    const feeOnly = page.locator("[data-preview-fee-only-button]");
+    const box = page.locator("[data-preview-pay-box]");
+    const bothInTotal = await expect(box)
+      .toContainText(/Platform fee.*Featured/, { timeout: 10_000 })
+      .then(() => true, () => false);
+    if (!bothInTotal) {
+      await expect(feeOnly).toHaveCount(0);
+      return;
+    }
+    await expect(feeOnly).toBeInViewport();
+    await expect(feeOnly).toHaveText(/^Post for .+ only$/);
+
+    await page.getByRole("button", { name: "Skip — post without featuring" }).click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(box).not.toContainText("Featured");
+    await expect(feeOnly).toHaveCount(0);
+  });
+
   test("on a phone the Pay row stays on screen while the page scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openPreview(page);

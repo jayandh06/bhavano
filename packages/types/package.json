@@ -93,6 +93,14 @@
       "types": "./dist/goLive.d.ts",
       "default": "./dist/goLive.js"
     },
+    "./unpaidAdRelease": {
+      "types": "./dist/unpaidAdRelease.d.ts",
+      "default": "./dist/unpaidAdRelease.js"
+    },
+    "./bulkPublish": {
+      "types": "./dist/bulkPublish.d.ts",
+      "default": "./dist/bulkPublish.js"
+    },
     "./pageViewQuery": {
       "types": "./dist/pageViewQuery.d.ts",
       "default": "./dist/pageViewQuery.js"
@@ -253,6 +261,14 @@
       "types": "./dist/socialLinks.d.ts",
       "default": "./dist/socialLinks.js"
     },
+    "./builderLead": {
+      "types": "./dist/builderLead.d.ts",
+      "default": "./dist/builderLead.js"
+    },
+    "./sponsored": {
+      "types": "./dist/sponsored.d.ts",
+      "default": "./dist/sponsored.js"
+    },
     "./support": {
       "types": "./dist/support.d.ts",
       "default": "./dist/support.js"
@@ -296,6 +312,18 @@
     "./postDetailsIssues": {
       "types": "./dist/postDetailsIssues.d.ts",
       "default": "./dist/postDetailsIssues.js"
+    },
+    "./postQuestions": {
+      "types": "./dist/postQuestions.d.ts",
+      "default": "./dist/postQuestions.js"
+    },
+    "./guidedPost": {
+      "types": "./dist/guidedPost.d.ts",
+      "default": "./dist/guidedPost.js"
+    },
+    "./listingDescriptionSuggestion": {
+      "types": "./dist/listingDescriptionSuggestion.d.ts",
+      "default": "./dist/listingDescriptionSuggestion.js"
     },
     "./listingTitleSuggestion": {
       "types": "./dist/listingTitleSuggestion.d.ts",

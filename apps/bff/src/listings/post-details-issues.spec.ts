@@ -197,6 +197,42 @@ describe('summarizePostFieldEvents', () => {
   });
 });
 
+describe('summarizePostFieldEvents, guided questions', () => {
+  it('counts sessions per question, not taps, with the median time of those who finished', () => {
+    const at = (sessionId: string, event: Parameters<typeof postFieldEventPath>[0], field: string, ms?: number) => ({
+      sessionId,
+      path: postFieldEventPath(event, { field, category: 'apartment', ms }),
+    });
+    const { questions } = summarizePostFieldEvents(
+      [
+        at('a', 'question_done', 'rooms', 4000),
+        at('b', 'question_done', 'rooms', 8000),
+        at('a', 'question_back', 'rooms'),
+        at('a', 'question_back', 'rooms'),
+        at('a', 'question_skipped', 'photos', 2000),
+        at('b', 'switched_to_form', 'location'),
+      ],
+      parsePostFieldEventPath,
+      new Set(),
+    );
+    expect(questions[0]).toEqual({
+      question: 'rooms',
+      doneSessions: 2,
+      skippedSessions: 0,
+      changedSessions: 1,
+      switchedSessions: 0,
+      medianSeconds: 6,
+    });
+    expect(questions.find((q) => q.question === 'photos')).toMatchObject({ skippedSessions: 1, medianSeconds: null });
+    expect(questions.find((q) => q.question === 'location')).toMatchObject({ switchedSessions: 1, doneSessions: 0 });
+  });
+
+  it('is empty for the two forms', () => {
+    const path = postFieldEventPath('details_exit', { field: 'price', ms: 1000 });
+    expect(summarizePostFieldEvents([{ sessionId: 'a', path }], parsePostFieldEventPath, new Set()).questions).toEqual([]);
+  });
+});
+
 describe('detailsPartOfTarget', () => {
   it('puts location and photos first, title and description last, and everything else in the middle', () => {
     expect(detailsPartOfTarget('location')).toBe(0);

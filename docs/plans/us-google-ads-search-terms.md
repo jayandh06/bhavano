@@ -125,3 +125,13 @@ Added as campaign-level phrase negatives on US-Owners-Post (222 → 230): `how m
 `contracts`, `taxes`, `irs`, `what is`. `calculator`, `sample(s)`, `example(s)`, `tax` and `reddit` were already negatives.
 None blocks an enabled keyword. "Without a realtor" and "where to list" searches are kept on purpose: those are owners about
 to list, even when worded as questions.
+
+## 2026-12-20: "sell without a realtor" paused (owner approved)
+
+- **Result so far (5 to 19 Dec):** $170.04, 112 clicks, 3 registrations, 0 posts. The click cap was lowered in the Google Ads website from US$4.00 to US$2.00 on
+  9 Dec and to US$1.00 on 11 Dec (account change history). Since then: 12 to 19 Dec, $19.83, 165 impressions, 20 clicks, about 90% of impressions lost to rank.
+- **Change:** the phrase keyword `sell without a realtor` (All Cities Sell) is paused: 122 impressions, 15 clicks, $21.22 since 5 Dec. Google matched it to
+  buyer-style searches such as "houses on sale by owner", "sold by owner" and "private property sale". This reverses part of the 10 Dec note above, which
+  kept "without a realtor" searches. `sell my house without a realtor` (exact and phrase) still runs.
+- **Not changed:** the US$1.00 cap and the US$20 daily budget. Of 24 ad visits from 12 to 19 Dec, 3 reached the posting page, so paying more per click is
+  not expected to bring posts yet.

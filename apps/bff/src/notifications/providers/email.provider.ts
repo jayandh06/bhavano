@@ -22,29 +22,26 @@ export interface SendEmailOptions {
    * verification code): they may have just fixed their inbox, and a skipped send would leave them
    * stuck. Everything else — alerts, reminders, notices — skips a bounced address. */
   ignoreBounces?: boolean;
+  /** Mail to someone who never gave us their address (the claim-your-listing email to a scraped business). It goes through
+   * the OUTREACH_SMTP_* account and is not sent without one: the providers account mail depends on forbid it, and a block
+   * there stops verification codes and alerts for everyone. */
+  outreach?: boolean;
 }
 
 /**
- * Outbound email over Zoho Mail's SMTP.
+ * Outbound email over SMTP. The provider is whatever SMTP_* points at, so switching between Zoho Mail and Amazon SES is an
+ * environment change (docs/plans/transactional-email-provider.md has the values, cut-over and rollback).
  *
- * SMTP rather than a transactional email API because bhavano.com's mail already lives in Zoho —
- * the MX records and the `include:zohomail.com` SPF are in place, so sending through the same
- * provider needs no DNS changes and no second vendor.
+ * - Zoho Mail (`smtp.zoho.com`, `.in` or `.eu` by data centre; the wrong one fails with a misleading credentials error).
+ *   SMTP_PASS is an app-specific password, not the account's. It is a mailbox product whose policy excludes automated
+ *   mail, and it blocked our address on 2026-12-21.
+ * - Amazon SES (`email-smtp.<region>.amazonaws.com`). SMTP_USER/SMTP_PASS are SES SMTP credentials for that region.
  *
- * SMTP_PASS must be a Zoho **app-specific password** (Zoho Mail → Settings → Security → App
- * Passwords), not the account password: Zoho rejects the account password for SMTP whenever 2FA
- * is on.
+ * Replies go to the from-address (support@bhavano.com, whose inbox stays at Zoho whoever sends), or to SMTP_REPLY_TO if
+ * set, unless the caller gives its own `replyTo`.
  *
- * SMTP_HOST is configurable because Zoho's host is data-centre specific — `smtp.zoho.com` for
- * the global DC, `smtp.zoho.in` for India, `smtp.zoho.eu` for Europe. Using the wrong one fails
- * authentication with a misleading credentials error.
- *
- * Note Zoho Mail is a mailbox product, so its SMTP carries a daily send cap in the hundreds.
- * That comfortably covers support tickets and moderation notices; if saved-search alerts ever
- * grow into bulk volume, this wants moving to a transactional service (ZeptoMail is Zoho's).
- *
- * Bounces: SMTP accepts a message and any failure comes back later as a report in the sending
- * mailbox. EmailBounceJob reads those into SuppressionEntry, and `send` skips an address whose
+ * Bounces: SMTP accepts a message and any failure is reported later, to the sending mailbox (read by EmailBounceJob) or,
+ * for SES, to SesWebhookController. Both write SuppressionEntry, and `send` skips an address whose
  * latest bounce still applies (docs/plans/email-bounce-suppression.md). Repeatedly mailing a full
  * or non-existent inbox hurts bhavano.com's sender reputation for everyone else's mail.
  */
@@ -53,6 +50,9 @@ export class EmailProvider {
   private readonly logger = new Logger(EmailProvider.name);
   private readonly transporter: Transporter | null;
   private readonly from: string;
+  private readonly replyTo: string | undefined;
+  private readonly outreachTransporter: Transporter | null;
+  private readonly outreachFrom: string | undefined;
 
   constructor(
     private readonly config: ConfigService,
@@ -60,24 +60,36 @@ export class EmailProvider {
     // PrismaModule is global, so it is always there.
     @Optional() private readonly prisma?: PrismaService,
   ) {
-    const host = this.config.get<string>('SMTP_HOST');
-    const user = this.config.get<string>('SMTP_USER');
-    const pass = this.config.get<string>('SMTP_PASS');
-    const port = Number(this.config.get<string>('SMTP_PORT') ?? 465);
-
+    // `||`, not `??`: docker compose passes an unset variable as an empty string.
     this.from =
-      this.config.get<string>('SMTP_FROM') ?? 'Bhavano <support@bhavano.com>';
+      this.config.get<string>('SMTP_FROM') || 'Bhavano <support@bhavano.com>';
+    this.replyTo = this.config.get<string>('SMTP_REPLY_TO') || undefined;
+    this.transporter = this.transportFor('SMTP');
+    this.outreachFrom =
+      this.config.get<string>('OUTREACH_SMTP_FROM') || undefined;
+    this.outreachTransporter = this.transportFor('OUTREACH_SMTP');
+  }
 
-    this.transporter =
-      host && user && pass
-        ? createTransport({
-            host,
-            port,
-            // 465 is implicit TLS; 587 upgrades via STARTTLS after connecting.
-            secure: port === 465,
-            auth: { user, pass },
-          })
-        : null;
+  /** Whether mail sent with `outreach: true` has an account to go through. */
+  get outreachConfigured(): boolean {
+    return !!this.outreachTransporter && !!this.outreachFrom;
+  }
+
+  private transportFor(prefix: 'SMTP' | 'OUTREACH_SMTP'): Transporter | null {
+    const host = this.config.get<string>(`${prefix}_HOST`);
+    const user = this.config.get<string>(`${prefix}_USER`);
+    const pass = this.config.get<string>(`${prefix}_PASS`);
+    const port = Number(this.config.get<string>(`${prefix}_PORT`) || 465);
+    if (!host || !user || !pass) return null;
+    // 465 is TLS from the start; any other port upgrades with STARTTLS, and never sends the password without it.
+    const secure = port === 465;
+    return createTransport({
+      host,
+      port,
+      secure,
+      requireTLS: !secure,
+      auth: { user, pass },
+    });
   }
 
   /** Best-effort — notifications are a side effect of moderation actions, not the action
@@ -93,9 +105,12 @@ export class EmailProvider {
     text: string,
     options?: SendEmailOptions,
   ): Promise<boolean> {
-    if (!this.transporter) {
+    const outreach = options?.outreach === true;
+    const transporter = outreach ? this.outreachTransporter : this.transporter;
+    const from = outreach ? this.outreachFrom : this.from;
+    if (!transporter || !from) {
       this.logger.warn(
-        `SMTP is not configured (SMTP_HOST/SMTP_USER/SMTP_PASS) — skipping email to ${to}: "${subject}"`,
+        `${outreach ? 'Outreach SMTP is not configured (OUTREACH_SMTP_HOST/USER/PASS/FROM)' : 'SMTP is not configured (SMTP_HOST/SMTP_USER/SMTP_PASS)'} — skipping email to ${to}: "${subject}"`,
       );
       return false;
     }
@@ -107,14 +122,15 @@ export class EmailProvider {
       return false;
     }
 
+    const replyTo = options?.replyTo ?? (outreach ? undefined : this.replyTo);
     try {
-      await this.transporter.sendMail({
-        from: this.from,
+      await transporter.sendMail({
+        from,
         to,
         subject,
         text,
         ...(options?.html && { html: options.html }),
-        ...(options?.replyTo && { replyTo: options.replyTo }),
+        ...(replyTo && { replyTo }),
         ...(options?.attachments?.length && {
           attachments: options.attachments,
         }),

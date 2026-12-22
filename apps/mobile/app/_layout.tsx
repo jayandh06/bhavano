@@ -26,6 +26,8 @@ import { SoftNavAppPageViews } from "../src/components/home/SoftNavAppPageViews"
 import { ReferralLinkBridge } from "../src/components/home/ReferralLinkBridge";
 import { ProfileCompletionDialog } from "../src/components/home/ProfileCompletionDialog";
 import { importFavourites, reportClientError } from "../src/lib/bffClient";
+import { isViewingAs, useViewingAs } from "../src/lib/viewingAs";
+import { ViewingAsBar } from "../src/components/ViewingAsBar";
 import { clearGuestSaves, guestSaveIds, useGuestSaves } from "../src/lib/guestSaves";
 
 // Once, at module load — decides how a push behaves while the app is foregrounded. A no-op if
@@ -67,6 +69,8 @@ function PushBridge() {
   useEffect(
     () =>
       onNotificationTap((target) => {
+        // It belongs to the phone's own account, not to the one being viewed.
+        if (isViewingAs()) return;
         if (target.conversationId) {
           router.push(`/messages/${target.conversationId}`);
           return;
@@ -90,9 +94,11 @@ function IosPurchaseBridge() {
   const market = useMarket();
   // Handed over in every country the iPhone app sells in. A purchase left unfinished in one country and replayed while the app shows another is refused by
   // that country's server and stays unfinished, to be retried back home.
+  // Nobody while staff view as a user: this phone's own unfinished purchase must not be offered to that account.
+  const viewing = !!useViewingAs();
   useEffect(() => {
-    iosPurchases.setAccessToken(iosPurchaseToken(market, accessToken));
-  }, [accessToken, market, market.id]);
+    iosPurchases.setAccessToken(viewing ? null : iosPurchaseToken(market, accessToken));
+  }, [accessToken, market, market.id, viewing]);
   return null;
 }
 
@@ -101,10 +107,12 @@ function IosPurchaseBridge() {
 function GuestSavesSync() {
   const { accessToken } = useHomeSheets();
   const queryClient = useQueryClient();
+  const viewing = !!useViewingAs();
+  // This phone's saves, never the viewed person's.
   const saveCount = useGuestSaves().length;
 
   useEffect(() => {
-    if (!accessToken || saveCount === 0) return;
+    if (!accessToken || saveCount === 0 || viewing) return;
     let cancelled = false;
     importFavourites(accessToken, guestSaveIds())
       .then(() => {
@@ -116,7 +124,7 @@ function GuestSavesSync() {
     return () => {
       cancelled = true;
     };
-  }, [accessToken, saveCount, queryClient]);
+  }, [accessToken, saveCount, queryClient, viewing]);
 
   return null;
 }
@@ -138,6 +146,7 @@ function AppCrashBoundary({ children }: { children: ReactNode }) {
 function AppNavigation() {
   const { data: popularCities } = useCitiesQuery();
   const { colors } = useAppTheme();
+  const viewing = !!useViewingAs();
 
   // A beat after the home screen paints, not at cold-launch — asking before the user has seen
   // anything of the app has worse opt-in rates and no context for what's being asked. iOS only
@@ -164,7 +173,7 @@ function AppNavigation() {
         {/* Root-level, not tab-level: the nudge needs to be reachable from any screen, same as
             web's isn't scoped to the homepage. Reads its own gate (isLoggedIn/isNewUser/the BFF's
             cap+snooze) and renders nothing until that resolves true — see its own doc comment. */}
-        <ProfileCompletionDialog />
+        {!viewing && <ProfileCompletionDialog />}
         {/* Every screen runs headerShown:false and draws its own header, so nothing was reserving
             the status-bar area — content rendered under the clock, Dynamic Island and Wi-Fi icons
             on notched devices. SafeAreaProvider alone doesn't fix this: it supplies inset values,
@@ -174,6 +183,7 @@ function AppNavigation() {
             background of its own — it shows whatever view sits behind it); the forced-light
             StatusBar below keeps the clock/battery legible on it in both themes. */}
         <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.chrome }}>
+          <ViewingAsBar />
           <View style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
           </View>

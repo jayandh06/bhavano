@@ -91,6 +91,13 @@ const KNOWN_ROUTES = new Set([
   "/blog/property-registration-process-india",
   "/blog/buying-property-in-india-as-an-nri",
   "/blog/tds-on-rent-and-property-purchase-india",
+  "/blog/how-to-choose-an-area-to-live-in-mumbai",
+  "/blog/how-to-choose-an-area-to-live-in-delhi-ncr",
+  "/blog/how-to-choose-an-area-to-live-in-kolkata",
+  "/blog/how-to-choose-an-area-to-live-in-ahmedabad",
+  "/blog/how-to-choose-an-area-to-live-in-jaipur",
+  "/blog/how-to-choose-an-area-to-live-in-lucknow",
+  "/blog/how-to-choose-an-area-to-live-in-coimbatore",
   // homeJourneyGuides.ts
   "/blog/how-to-photograph-your-property-for-a-listing",
   "/blog/how-to-set-the-right-rent-for-your-property",
@@ -104,6 +111,15 @@ const KNOWN_ROUTES = new Set([
   "/blog/karnataka-bhoomi-rtc-pahani-explained",
   "/blog/mp-bhulekh-khasra-khatauni-explained",
   "/blog/bhu-naksha-land-map-explained",
+  "/blog/up-bhulekh-khatauni-khasra-explained",
+  "/blog/maharashtra-7-12-satbara-utara-explained",
+  "/blog/tamil-nadu-patta-chitta-fmb-explained",
+  // topicGuides.ts
+  "/blog/gst-on-property-india",
+  "/blog/home-insurance-india-explained",
+  "/blog/rental-income-tax-for-property-owners-india",
+  "/blog/society-and-rwa-rules-for-residents-india",
+  "/blog/co-living-and-student-housing-checklist-india",
 ]);
 
 function textsOf(block: BlogBlock): string[] {

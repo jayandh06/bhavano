@@ -57,7 +57,12 @@ export interface GenerateListingCopyInput {
    * already ignored server-side for Free; a shared field would make that same mistake produce a
    * *different* silent no-op instead of a clear one). */
   language?: IndianLanguage;
+  /** What the seller said about the place in their own words (the guided posting flow), so the AI version keeps it. At most
+   * `SELLER_NOTE_MAX_LENGTH`; ignored with a `listingId`, like every other structured field. */
+  sellerNote?: string;
 }
+
+export const SELLER_NOTE_MAX_LENGTH = 400;
 
 export interface GenerateListingCopyResult {
   title?: string;

@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
@@ -6,6 +7,13 @@ import {
   type ScannedBounce,
 } from './email-bounce.job';
 import { bounceReason } from './email-bounces';
+
+const mockImapFlow = jest.fn();
+jest.mock('imapflow', () => ({
+  ImapFlow: function (...args: unknown[]) {
+    return mockImapFlow(...args);
+  },
+}));
 
 type Row = { value: string; reason: string; createdAt: Date };
 
@@ -66,6 +74,78 @@ describe('describeImapError', () => {
     expect(describeImapError(err)).toBe(
       'Command failed — login rejected — You are yet to enable IMAP for your account.',
     );
+  });
+});
+
+describe('EmailBounceJob.run', () => {
+  it('survives the mail server hanging up, and can scan again next hour', async () => {
+    const clients: EventEmitter[] = [];
+    mockImapFlow.mockImplementation(() => {
+      const client = Object.assign(new EventEmitter(), {
+        connect: jest.fn().mockRejectedValue(new Error('Unexpected close')),
+      });
+      clients.push(client);
+      return client;
+    });
+    const settings: Record<string, string> = {
+      IMAP_HOST: 'imap.example.com',
+      IMAP_USER: 'info@example.com',
+      IMAP_PASS: 'test',
+    };
+    const job = new EmailBounceJob({} as PrismaService, {
+      get: (key: string) => settings[key],
+    } as unknown as ConfigService);
+
+    await expect(job.run()).resolves.toBeUndefined();
+    // With no listener, emitting 'error' throws, which in production ended the process.
+    expect(() =>
+      clients[0].emit('error', new Error('Connection not available')),
+    ).not.toThrow();
+
+    await job.run();
+    expect(clients).toHaveLength(2);
+  });
+});
+
+describe('EmailBounceJob mailboxes', () => {
+  const scannedWith = async (settings: Record<string, string>) => {
+    mockImapFlow.mockReset().mockImplementation(() =>
+      Object.assign(new EventEmitter(), {
+        connect: jest.fn().mockRejectedValue(new Error('stop here')),
+      }),
+    );
+    await new EmailBounceJob(
+      {} as PrismaService,
+      { get: (key: string) => settings[key] } as unknown as ConfigService,
+    ).run();
+    return mockImapFlow.mock.calls.map(([o]) => `${o.auth.user}@${o.host}`);
+  };
+  const ses = {
+    SMTP_HOST: 'email-smtp.ap-south-1.amazonaws.com',
+    SMTP_USER: 'ses-user',
+    SMTP_PASS: 'p',
+  };
+
+  it('derives the mailbox from Zoho SMTP settings', async () => {
+    expect(
+      await scannedWith({ SMTP_HOST: 'smtp.zoho.in', SMTP_USER: 'u', SMTP_PASS: 'p', IMAP_HOST: '' }),
+    ).toEqual(['u@imap.zoho.in']);
+  });
+
+  it('never offers SES credentials to a mailbox', async () => {
+    expect(await scannedWith(ses)).toEqual([]);
+    expect(await scannedWith({ ...ses, IMAP_HOST: 'imap.zoho.com' })).toEqual([]);
+  });
+
+  it('keeps reading the support mailbox after the switch, and the outreach one even if the first fails', async () => {
+    const support = { IMAP_HOST: 'imap.zoho.com', IMAP_USER: 'support', IMAP_PASS: 'p' };
+    const outreach = { OUTREACH_SMTP_HOST: 'smtp.zoho.com', OUTREACH_SMTP_USER: 'hello', OUTREACH_SMTP_PASS: 'p' };
+    expect(await scannedWith({ ...ses, ...support })).toEqual(['support@imap.zoho.com']);
+    expect(await scannedWith({ ...ses, ...support, ...outreach })).toEqual([
+      'support@imap.zoho.com',
+      'hello@imap.zoho.com',
+    ]);
+    expect(await scannedWith({ ...ses, ...support, ...outreach, OUTREACH_SMTP_USER: 'support' })).toHaveLength(1);
   });
 });
 

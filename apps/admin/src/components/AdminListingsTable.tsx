@@ -1,7 +1,7 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
-import { HighlightBadge, HighlightLegend, rowHighlightStyle, type HighlightKey } from "@/components/RowHighlights";
+import { Fragment, useRef, useState, type ReactNode } from "react";
+import { HighlightBadge, HighlightLegend, rowHighlightStyle, rowHighlightVars, type HighlightKey } from "@/components/RowHighlights";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
@@ -17,13 +17,21 @@ import type {
   SendPostedNotificationResponseDto,
   TransactionType,
 } from "@bhavano/types";
+import { MAX_BULK_ADS, type BulkPublishCheckItemDto } from "@bhavano/types/bulkPublish";
 import { listingPriceText } from "@bhavano/types/priceWords";
 import {
+  bulkDeactivateAction,
+  bulkMarkReviewedAction,
+  bulkPublishAction,
+  checkBulkPublishAction,
   fetchListingDetailAction,
   sendBoostMessageAction,
   sendBoostPromotionAction,
+  sendPaymentRemindersAction,
   sendPostedNotificationAction,
 } from "@/app/actions/admin";
+import { BulkConfirmPanel } from "@/components/BulkConfirmPanel";
+import { BulkPublishPanel } from "@/components/BulkPublishPanel";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { ListingRowDetail } from "@/components/ListingRowDetail";
 import type { AdminListingSortField } from "@/lib/bff";
@@ -31,6 +39,12 @@ import { formatDate, formatDateTime } from "@/lib/formatDateTime";
 import { buildSuffixSortHref, carriedValue, str, suffixSortDirectionFor, type SearchParams } from "@/lib/searchParams";
 import { CLEAR_FILTERS_PARAM, SKIP_REMEMBER_PARAM } from "@/lib/rememberedFilters";
 import { SortableHeader } from "@/components/SortableHeader";
+import { formatMoney } from "@bhavano/types/market";
+import { currentAdminMarket } from "@/lib/market";
+import { adsFor, type BulkAd, type ListingBulkAction } from "@/lib/listingBulkActions";
+import { CATEGORY_LABELS, FEATURED_FILTER_OPTIONS, STATUS_FILTER_OPTIONS, TRANSACTION_TYPE_LABELS } from "@/lib/listingLabels";
+import { toggledSelection, useListingSelection, withSelected } from "@/lib/listingSelection";
+import { columnsParamFor, defaultSortFor, listingsExportHref, waitingText, type FilterTab } from "@/lib/listingTabs";
 
 /** The dashboard's listing moderation queue as an actual table — was previously a card list
  * with no view/like/message counts visible at all.
@@ -54,38 +68,8 @@ import { SortableHeader } from "@/components/SortableHeader";
 
 const dash = <span style={{ color: "var(--muted)" }}>—</span>;
 
-const CATEGORY_LABELS: Record<ListingCategory, string> = {
-  house: "House",
-  apartment: "Apartment",
-  villa: "Villa",
-  condo: "Condo / Co-op",
-  townhouse: "Townhouse",
-  multifamily: "Multi-family",
-  manufactured: "Manufactured home",
-  room: "Room for rent",
-  plot: "Plot",
-  pg: "PG / Hostel",
-  storage: "Storage",
-  coworking: "Coworking",
-  commercial: "Commercial",
-  furniture: "Furniture",
-  interiors: "Interiors",
-};
-
-const TRANSACTION_TYPE_LABELS: Record<TransactionType, string> = {
-  buy: "Buy",
-  sell: "Sell",
-  rent: "Rent",
-  lease: "Lease",
-};
-
-const STATUS_FILTER_OPTIONS: { value: string; label: string }[] = [
-  { value: "", label: "Any status" },
-  { value: "active", label: "Active" },
-  { value: "sold", label: "Sold" },
-  { value: "rented", label: "Rented" },
-  { value: "deactivated", label: "Deactivated" },
-];
+/** Most ads one message action may go to: a full page, as before a selection could span pages. */
+const MAX_BULK_MESSAGES = 100;
 
 interface ListingColumn {
   /** Stable key used in `?cols=` — renaming one silently drops it from anybody's saved URL. */
@@ -103,34 +87,55 @@ interface ListingColumn {
   nowrap?: boolean;
 }
 
-/** Which columns to render, from `?cols=` — falling back to the default set when absent, and
+/** What Awaiting payment shows until the admin chooses otherwise: what is needed to decide whether to wait, remind or publish. */
+const AWAITING_PAYMENT_COLUMNS = new Set([
+  "title", "owner", "status", "fee", "waiting", "checkouts", "reminders", "ownerLiveAds", "price",
+]);
+
+function isDefaultColumn(column: ListingColumn, tab: FilterTab): boolean {
+  return tab === "awaitingPayment" ? AWAITING_PAYMENT_COLUMNS.has(column.key) : column.defaultVisible;
+}
+
+/** Which columns to render, from `?cols=` (`?payCols=` on Awaiting payment) — falling back to the default set when absent, and
  * ignoring unknown keys so an old bookmark can't render a blank table. Order follows the column
  * registry, not the order the keys happen to appear in the URL. */
-function visibleColumnKeys(sp: SearchParams, all: ListingColumn[]): Set<string> {
-  const raw = str(sp.cols);
-  if (raw === undefined) return new Set(all.filter((c) => c.defaultVisible).map((c) => c.key));
+function visibleColumnKeys(sp: SearchParams, all: ListingColumn[], tab: FilterTab): Set<string> {
+  const raw = str(sp[columnsParamFor(tab)]);
+  if (raw === undefined) return new Set(all.filter((c) => isDefaultColumn(c, tab)).map((c) => c.key));
   const known = new Set(all.map((c) => c.key));
   const chosen = raw.split(",").map((k) => k.trim()).filter((k) => known.has(k));
   // An explicitly empty `?cols=` would otherwise render a table of nothing but checkboxes.
-  return chosen.length > 0 ? new Set(chosen) : new Set(all.filter((c) => c.defaultVisible).map((c) => c.key));
+  return chosen.length > 0 ? new Set(chosen) : new Set(all.filter((c) => isDefaultColumn(c, tab)).map((c) => c.key));
 }
 
 export function AdminListingsTable({
   items,
   sp,
+  tab,
+  viewKey,
   cities,
   areas,
 }: {
   items: AdminListingRowDto[];
   sp: SearchParams;
+  tab: FilterTab;
+  /** Which list this is (tab and filters, not page or order): a selection lasts while it stays the same. */
+  viewKey: string;
   /** Only id and name: the whole city list rides in the page payload, so the page slims it. */
   cities: Pick<City, "id" | "name">[];
   areas: Area[];
 }) {
   const router = useRouter();
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [storedAds, setSelected] = useListingSelection(viewKey);
+  // The last row ticked, where a Shift-click range starts.
+  const lastClicked = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
+  // What the server says publishing the selection would do; open while the admin is confirming. Any change to the selection
+  // closes it, so what is confirmed is always what was checked.
+  const [publishCheck, setPublishCheck] = useState<BulkPublishCheckItemDto[] | null>(null);
+  // The same for the two other actions that ask first. Only one confirmation is open at a time.
+  const [confirming, setConfirming] = useState<"remind" | "deactivate" | null>(null);
   // Expand-on-demand, cached, multiple rows can stay open at once — same shape as
   // ConversationsTable/PageVisitsTable, fetching the full ListingDetailDto only once per listing.
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -150,14 +155,15 @@ export function AdminListingsTable({
     setDetails((prev) => ({ ...prev, [id]: result.success ? result.listing : "error" }));
   }
 
-  // Every row is selectable. Selection used to be limited to listings still missing the "your ad
-  // is live" acknowledgement, which was right while that was the only bulk action — it is no
-  // longer, and a Boost promotion is worth sending to exactly the ads that *did* get theirs. Each
-  // action's own rules stay on the server, where they belong: the posted resend still refuses an
-  // already-sent listing and the promotion still refuses one promoted recently, and both report
-  // per-listing in the summary below.
+  // Every row is selectable. The bar offers only the actions that fit some of the selected ads (lib/listingBulkActions.ts), and
+  // the server applies its own rules to each ad and reports per listing in the summary below.
+  const freshById = new Map(items.map((item) => [item.id, item]));
+  // Ads on this page as they are now; those on other pages as they were when ticked. The server checks each one again anyway.
+  const selectedAds: BulkAd[] = storedAds.map((ad) => freshById.get(ad.id) ?? ad);
+  const selected = new Set(selectedAds.map((ad) => ad.id));
+  const onOtherPages = selectedAds.filter((ad) => !freshById.has(ad.id)).length;
   const allSelected = items.length > 0 && items.every((item) => selected.has(item.id));
-  const pendingPostedCount = items.filter((item) => item.postedNotificationSent === false).length;
+  const pendingPostedCount = adsFor("posted", items).length;
 
   const cityId = str(sp.cityId);
 
@@ -232,6 +238,52 @@ export function AdminListingsTable({
       ),
       defaultVisible: true,
       nowrap: true,
+    },
+    // The next five are filled in only for ads awaiting payment. The BFF can't sort by any but the waiting time.
+    {
+      key: "fee",
+      label: "Fee owed",
+      render: ({ awaitingPayment: a }) => (a ? (a.fee > 0 ? formatMoney(currentAdminMarket().id, a.fee) : "None") : dash),
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "waiting",
+      label: "Waiting",
+      sortField: "createdAt",
+      render: ({ awaitingPayment: a, createdAt }) =>
+        a ? <span title={`Saved ${formatDateTime(createdAt)}`}>{waitingText(a.waitingMinutes)}</span> : dash,
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "checkouts",
+      label: "Payment tried",
+      render: ({ awaitingPayment: a }) =>
+        a ? (
+          <WithDate
+            text={a.checkoutsOpened === 0 ? "Never" : a.checkoutsOpened === 1 ? "Opened once" : `Opened ${a.checkoutsOpened} times`}
+            at={a.lastCheckoutAt}
+          />
+        ) : (
+          dash
+        ),
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "reminders",
+      label: "Reminders sent",
+      render: ({ awaitingPayment: a }) =>
+        a ? <WithDate text={a.remindersSent === 0 ? "None" : `${a.remindersSent} of 3`} at={a.lastReminderAt} /> : dash,
+      defaultVisible: false,
+      nowrap: true,
+    },
+    {
+      key: "ownerLiveAds",
+      label: "Owner's live ads",
+      render: ({ awaitingPayment: a }) => (a ? a.ownerLiveAds : dash),
+      defaultVisible: false,
     },
     {
       key: "moderation",
@@ -368,11 +420,11 @@ export function AdminListingsTable({
       sortField: "boosted",
       filter: (
         <select name="boosted" defaultValue={str(sp.boosted) ?? ""} style={headerSelectStyle}>
-          <option value="">Any</option>
-          <option value="now">Featured now</option>
-          <option value="ended">Was featured (ended)</option>
-          <option value="ever">Ever featured</option>
-          <option value="never">Never featured</option>
+          {FEATURED_FILTER_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
       ),
       render: (item) => <BoostedBadge boostedUntil={item.boostedUntil} isBoosted={item.isBoosted} />,
@@ -434,53 +486,100 @@ export function AdminListingsTable({
     },
   ];
 
-  const visibleKeys = visibleColumnKeys(sp, columns);
+  const visibleKeys = visibleColumnKeys(sp, columns, tab);
   const visible = columns.filter((c) => visibleKeys.has(c.key));
   const hasAnyFilter = visible.some((c) => c.filter);
 
-  // A filter on a column that's currently hidden still applies (CarriedParams keeps it alive, as
-  // it should — hiding a column shouldn't silently widen the result set). But with its input off
-  // screen there's no way to tell why the table looks filtered, so say so explicitly.
-  const hiddenActiveFilters = columns.filter(
-    (c) => c.filter && !visibleKeys.has(c.key) && str(sp[filterNameFor(c)]),
-  );
+  function closeConfirmations() {
+    setPublishCheck(null);
+    setConfirming(null);
+  }
+
+  function changeSelection(ads: BulkAd[]) {
+    closeConfirmations();
+    setSelected(ads);
+  }
 
   function toggleAll() {
-    setSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)));
+    changeSelection(withSelected(selectedAds, items, !allSelected));
   }
 
-  function toggleOne(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  function toggleOne(id: string, shift: boolean) {
+    changeSelection(toggledSelection(selectedAds, items, id, shift ? lastClicked.current : null));
+    lastClicked.current = id;
   }
 
-  /** Both bulk actions report the same shape, so they share one handler — only which server
-   * action runs differs. */
-  async function onSend(send: (listingIds: string[]) => Promise<SendPostedNotificationResponseDto | { success: false; error: string }>) {
-    const listingIds = Array.from(selected);
-    if (listingIds.length === 0) return;
+  /** After an action, only the ads it skipped stay ticked. */
+  function keepSelected(skipped: { listingId: string }[]) {
+    const ids = new Set(skipped.map((r) => r.listingId));
+    setSelected(selectedAds.filter((ad) => ids.has(ad.id)));
+  }
+
+  const notLive = selectedAds.filter((item) => item.publishState !== "live");
+  const fits: Record<ListingBulkAction, BulkAd[]> = {
+    review: adsFor("review", selectedAds),
+    publish: adsFor("publish", selectedAds),
+    remind: adsFor("remind", selectedAds),
+    posted: adsFor("posted", selectedAds),
+    promo: adsFor("promo", selectedAds),
+    deactivate: adsFor("deactivate", selectedAds),
+  };
+  const nothingFits = Object.values(fits).every((ads) => ads.length === 0);
+  const tooMany = (count: number, most = MAX_BULK_ADS) => (count > most ? `Select ${most} of these ads or fewer` : undefined);
+
+  async function onCheckPublish() {
+    closeConfirmations();
     setPending(true);
     setSummary(null);
-
-    const result = await send(listingIds);
+    const result = await checkBulkPublishAction(notLive.map((item) => item.id));
     setPending(false);
+    if (result.success) setPublishCheck(result.items);
+    else setSummary(`Failed: ${result.error}`);
+  }
 
-    if ("success" in result && result.success === false) {
-      setSummary(`Failed: ${result.error}`);
+  async function onPublish(includePreviewOnly: boolean) {
+    if (!publishCheck) return;
+    setPending(true);
+    const result = await bulkPublishAction({ listingIds: publishCheck.map((i) => i.listingId), includePreviewOnly });
+    setPending(false);
+    setPublishCheck(null);
+    if ("success" in result) {
+      // The request may have got part way before it failed, so show the real state rather than assume nothing happened.
+      setSummary(`Failed: ${result.error}. Some ads may already be live, so check the list before trying again.`);
+      router.refresh();
       return;
     }
-    const ok = result as SendPostedNotificationResponseDto;
-    const byId = new Map(items.map((item) => [item.id, item]));
-    const failedDetail = ok.results
-      .filter((r) => !r.success)
-      .map((r) => `${byId.get(r.listingId)?.title ?? r.listingId}: ${r.error}`)
-      .join(", ");
-    setSummary(ok.failed > 0 ? `${ok.sent} sent, ${ok.failed} failed — ${failedDetail}` : `${ok.sent} sent`);
-    setSelected(new Set());
+    const titles = new Map(publishCheck.map((i) => [i.listingId, i.title]));
+    const skipped = result.results.filter((r) => !r.success);
+    const detail = skipped.map((r) => `${titles.get(r.listingId) ?? r.listingId}: ${r.error}`).join("; ");
+    setSummary(`${result.sent} published${skipped.length > 0 ? `, ${skipped.length} skipped. ${detail}` : ""}`);
+    keepSelected(skipped);
+    router.refresh();
+  }
+
+  /** Every other action takes the ads it fits and reports a result per ad, so they share one handler. `done` is what happened to
+   * the ads that went through: "3 reminded". */
+  async function runBulk(
+    ads: BulkAd[],
+    done: string,
+    run: (listingIds: string[]) => Promise<SendPostedNotificationResponseDto | { success: false; error: string }>,
+  ) {
+    if (ads.length === 0) return;
+    setPending(true);
+    setSummary(null);
+    const result = await run(ads.map((ad) => ad.id));
+    setPending(false);
+    closeConfirmations();
+    if ("success" in result) {
+      setSummary(`Failed: ${result.error}`);
+      router.refresh();
+      return;
+    }
+    const titles = new Map(ads.map((ad) => [ad.id, ad.title]));
+    const skipped = result.results.filter((r) => !r.success);
+    const detail = skipped.map((r) => `${titles.get(r.listingId) ?? r.listingId}: ${r.error}`).join("; ");
+    setSummary(`${result.sent} ${done}${skipped.length > 0 ? `, ${skipped.length} skipped. ${detail}` : ""}`);
+    keepSelected(skipped);
     router.refresh();
   }
 
@@ -490,6 +589,7 @@ export function AdminListingsTable({
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: 12,
             marginBottom: 12,
@@ -499,67 +599,163 @@ export function AdminListingsTable({
             background: "var(--surface)",
           }}
         >
-          <span style={{ fontSize: 13, fontWeight: 700 }}>{selected.size} selected</span>
+          <span style={{ fontSize: 13, fontWeight: 700 }}>
+            {selected.size} selected
+            {onOtherPages > 0 && <span style={{ fontWeight: 400, color: "var(--muted)" }}>, {onOtherPages} not on this page</span>}
+          </span>
           <button
             type="button"
-            onClick={() => void onSend(sendPostedNotificationAction)}
+            onClick={() => changeSelection([])}
             disabled={pending}
-            style={actionButtonStyle}
+            style={{ ...secondaryActionButtonStyle, border: "none", padding: "7px 0", color: "var(--muted)" }}
           >
-            {pending ? "Sending…" : "Send posted notification"}
+            Clear
           </button>
-          {/* Boost/Instant Alerts promotion to the owners of the selected live ads. Secondary
-            * styling because it is the marketing one of the two: reaching for it should be a
-            * decision, not the thing your cursor lands on. type="button" so these don't submit
-            * the surrounding filter form. */}
-          <button
-            type="button"
-            onClick={() => void onSend(sendBoostPromotionAction)}
-            disabled={pending}
-            style={secondaryActionButtonStyle}
-            title="Emails (or WhatsApps) the owner a Feature / Instant Alerts offer linking straight to checkout for that ad"
-          >
-            {pending ? "Sending…" : "Send Feature promo"}
-          </button>
-          {/* The same offer as an in-app message from "Bhavano Admin" in the owner's inbox (plus a
-            * push if they have the app). Free, and it has its own cooldown, so it can follow an
-            * email/WhatsApp promo. The "Boost promo" column counts these as "in-app". */}
-          <button
-            type="button"
-            onClick={() => void onSend(sendBoostMessageAction)}
-            disabled={pending}
-            style={secondaryActionButtonStyle}
-            title="Sends the owner an in-app Feature / Instant Alerts message from Bhavano Admin (push notification if they have the app). Free — the admin's own name is never shown."
-          >
-            {pending ? "Sending…" : "Send Feature message (in-app)"}
-          </button>
+          {fits.review.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void runBulk(fits.review, "marked reviewed", bulkMarkReviewedAction)}
+              disabled={pending || fits.review.length > MAX_BULK_ADS}
+              style={actionButtonStyle}
+              title={tooMany(fits.review.length)}
+            >
+              Mark reviewed ({fits.review.length})
+            </button>
+          )}
+          {fits.publish.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void onCheckPublish()}
+              disabled={pending || publishCheck !== null || notLive.length > MAX_BULK_ADS}
+              style={actionButtonStyle}
+              title={tooMany(notLive.length)}
+            >
+              Publish without payment ({fits.publish.length})
+            </button>
+          )}
+          {fits.remind.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                closeConfirmations();
+                setConfirming("remind");
+              }}
+              disabled={pending || confirming === "remind" || fits.remind.length > MAX_BULK_ADS}
+              style={actionButtonStyle}
+              title={tooMany(fits.remind.length)}
+            >
+              Send payment reminder ({fits.remind.length})
+            </button>
+          )}
+          {fits.posted.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void runBulk(fits.posted, "sent", sendPostedNotificationAction)}
+              disabled={pending || fits.posted.length > MAX_BULK_MESSAGES}
+              style={actionButtonStyle}
+              title={tooMany(fits.posted.length, MAX_BULK_MESSAGES)}
+            >
+              Send posted notification ({fits.posted.length})
+            </button>
+          )}
+          {fits.promo.length > 0 && (
+            <>
+              {/* Boost/Instant Alerts promotion to the owners of the selected live ads. Secondary
+                * styling because it is marketing: reaching for it should be a decision, not the
+                * thing your cursor lands on. type="button" so these don't submit the surrounding
+                * filter form. */}
+              <button
+                type="button"
+                onClick={() => void runBulk(fits.promo, "sent", sendBoostPromotionAction)}
+                disabled={pending || fits.promo.length > MAX_BULK_MESSAGES}
+                style={secondaryActionButtonStyle}
+                title={
+                  tooMany(fits.promo.length, MAX_BULK_MESSAGES) ??
+                  "Emails (or WhatsApps) the owner a Feature / Instant Alerts offer linking straight to checkout for that ad"
+                }
+              >
+                Send Feature promo ({fits.promo.length})
+              </button>
+              {/* The same offer as an in-app message from "Bhavano Admin" in the owner's inbox (plus a
+                * push if they have the app). Free, and it has its own cooldown, so it can follow an
+                * email/WhatsApp promo. The "Boost promo" column counts these as "in-app". */}
+              <button
+                type="button"
+                onClick={() => void runBulk(fits.promo, "sent", sendBoostMessageAction)}
+                disabled={pending || fits.promo.length > MAX_BULK_MESSAGES}
+                style={secondaryActionButtonStyle}
+                title={
+                  tooMany(fits.promo.length, MAX_BULK_MESSAGES) ??
+                  "Sends the owner an in-app Feature / Instant Alerts message from Bhavano Admin (push notification if they have the app). Free — the admin's own name is never shown."
+                }
+              >
+                Send Feature message (in-app) ({fits.promo.length})
+              </button>
+            </>
+          )}
+          {fits.deactivate.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                closeConfirmations();
+                setConfirming("deactivate");
+              }}
+              disabled={pending || confirming === "deactivate" || fits.deactivate.length > MAX_BULK_ADS}
+              style={{ ...secondaryActionButtonStyle, color: "var(--danger)" }}
+              title={tooMany(fits.deactivate.length)}
+            >
+              Deactivate ({fits.deactivate.length})
+            </button>
+          )}
+          {nothingFits && <span style={{ fontSize: 12.5, color: "var(--muted)" }}>No bulk action fits these ads</span>}
+          {pending && <span style={{ fontSize: 12.5, color: "var(--muted)" }}>Working…</span>}
           {pendingPostedCount > 0 && (
             <span style={{ fontSize: 11.5, color: "var(--muted)" }}>
-              {pendingPostedCount} on this page never got the posted notification
+              {pendingPostedCount} live on this page never got the posted notification
             </span>
           )}
         </div>
       )}
 
+      {publishCheck && (
+        <BulkPublishPanel
+          items={publishCheck}
+          alreadyLive={selectedAds.length - notLive.length}
+          pending={pending}
+          onConfirm={(includePreviewOnly) => void onPublish(includePreviewOnly)}
+          onCancel={() => setPublishCheck(null)}
+        />
+      )}
+
+      {confirming && fits[confirming].length > 0 && (
+        <BulkConfirmPanel
+          action={confirming}
+          ads={fits[confirming]}
+          leftOut={selectedAds.length - fits[confirming].length}
+          pending={pending}
+          onConfirm={() =>
+            void (confirming === "remind"
+              ? runBulk(fits.remind, "reminded", sendPaymentRemindersAction)
+              : runBulk(fits.deactivate, "deactivated", bulkDeactivateAction))
+          }
+          onCancel={closeConfirmations}
+        />
+      )}
+
       {summary && <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 12px" }}>{summary}</p>}
 
-      <ColumnSelector columns={columns} visibleKeys={visibleKeys} sp={sp} />
-
-      {hiddenActiveFilters.length > 0 && (
-        <p style={{ fontSize: 12, color: "var(--muted)", margin: "0 0 12px" }}>
-          Still filtering on{" "}
-          {hiddenActiveFilters.map((c, i) => (
-            <span key={c.key}>
-              {i > 0 ? ", " : ""}
-              <strong style={{ color: "var(--text-soft)" }}>
-                {c.label}: {describeFilterValue(c, sp, cities, areas)}
-              </strong>
-            </span>
-          ))}{" "}
-          — turn {hiddenActiveFilters.length === 1 ? "that column" : "those columns"} back on above to change{" "}
-          {hiddenActiveFilters.length === 1 ? "it" : "them"}.
-        </p>
-      )}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start", justifyContent: "space-between" }}>
+        <ColumnSelector columns={columns} visibleKeys={visibleKeys} sp={sp} param={columnsParamFor(tab)} />
+        {/* A plain link, not next/link: it's a file download, and prefetching it would build the file on hover. */}
+        <a
+          href={listingsExportHref(sp, tab)}
+          download
+          title="Every ad in this list, all pages, as a spreadsheet file (up to 50,000). No owner names, phones or emails."
+          style={{ ...secondaryActionButtonStyle, color: "var(--text-soft)", background: "var(--surface)", textDecoration: "none", whiteSpace: "nowrap" }}
+        >
+          Export CSV
+        </a>
+      </div>
 
       {/* Header inputs bind to the page's ancestor <form> (see page.tsx) — one "Apply filters"
           submit for bar + columns. CarriedParams only keeps filters whose column is currently
@@ -576,20 +772,23 @@ export function AdminListingsTable({
         ]}
       />
       <HighlightLegend keys={["featured", "featuredPast"]} labels={{ featured: "Featured now", featuredPast: "Was featured" }} />
-      <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: 10 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+      {/* Its own scroll box (both ways) so the header and the first columns can stick, as on Page visits. */}
+      <div style={{ overflow: "auto", maxHeight: "calc(100vh - 90px)", border: "1px solid var(--border)", borderRadius: 10 }}>
+        <table className="pv-table listings-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
           <thead>
             <tr style={{ background: "var(--surface-alt)", textAlign: "left" }}>
-              <th style={thStyle}>
-                {items.length > 0 && <input type="checkbox" checked={allSelected} onChange={toggleAll} />}
+              <th style={thStyle} className="pv-sticky-col">
+                {items.length > 0 && (
+                  <input type="checkbox" aria-label="Select every ad on this page" checked={allSelected} onChange={toggleAll} />
+                )}
               </th>
               {visible.map((c) => (
-                <th key={c.key} style={thStyle}>
+                <th key={c.key} style={thStyle} className={stickyClass(c)}>
                   {c.sortField ? (
                     <SortableHeader
                       label={c.label}
-                      href={buildSuffixSortHref("/", sp, c.sortField, "createdAt_desc")}
-                      direction={suffixSortDirectionFor(sp, c.sortField, "createdAt_desc")}
+                      href={buildSuffixSortHref("/", sp, c.sortField, defaultSortFor(tab))}
+                      direction={suffixSortDirectionFor(sp, c.sortField, defaultSortFor(tab))}
                     />
                   ) : (
                     c.label
@@ -600,9 +799,9 @@ export function AdminListingsTable({
             {hasAnyFilter && (
               <tr style={{ background: "var(--surface-alt)" }}>
                 {/* Empty corner cell — Apply lives in the page bar, not a second "Go" here. */}
-                <th style={filterThStyle} />
+                <th style={filterThStyle} className="pv-sticky-col" />
                 {visible.map((c) => (
-                  <th key={c.key} style={filterThStyle}>
+                  <th key={c.key} style={filterThStyle} className={stickyClass(c)}>
                     {c.filter ?? null}
                   </th>
                 ))}
@@ -612,14 +811,20 @@ export function AdminListingsTable({
           <tbody>
             {items.map((item) => {
               const isOpen = expandedIds.has(item.id);
+              const mark = featuredMark(item);
+              const marks = mark ? [mark] : [];
               return (
                 <Fragment key={item.id}>
                   <tr
-                    className="admin-table-row"
+                    className={`admin-table-row${selected.has(item.id) ? " admin-table-row-selected" : ""}`}
                     onClick={() => router.push(`/listings/${item.id}`)}
-                    style={{ borderTop: "1px solid var(--border)", ...rowHighlightStyle(featuredMark(item) ? [featuredMark(item)!] : []) }}
+                    style={{
+                      borderTop: "1px solid var(--border)",
+                      ...(selected.has(item.id) ? {} : rowHighlightStyle(marks)),
+                      ...rowHighlightVars(marks),
+                    }}
                   >
-                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                    <td className="pv-sticky-col" style={{ ...tdStyle, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <button
                           type="button"
@@ -629,12 +834,19 @@ export function AdminListingsTable({
                         >
                           {isOpen ? "▾" : "▸"}
                         </button>
-                        <input type="checkbox" checked={selected.has(item.id)} onChange={() => toggleOne(item.id)} />
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${item.title}`}
+                          title="Shift-click to select a range"
+                          checked={selected.has(item.id)}
+                          onChange={(e) => toggleOne(item.id, (e.nativeEvent as MouseEvent).shiftKey === true)}
+                        />
                       </div>
                     </td>
                     {visible.map((c) => (
                       <td
                         key={c.key}
+                        className={stickyClass(c)}
                         style={{
                           ...tdStyle,
                           ...(c.nowrap ? { whiteSpace: "nowrap" as const } : {}),
@@ -699,17 +911,6 @@ function filterNameFor(column: ListingColumn): string {
   return column.key;
 }
 
-/** The hidden-filter notice's value, as something readable. City and Area filter by id, so the
- * raw param is a cuid — useless in a sentence meant to tell an admin what's narrowing the table.
- * Falls back to the raw value when the id isn't in the list we have (a stale bookmarked area id
- * from another city, say), since showing nothing at all would be worse. */
-function describeFilterValue(column: ListingColumn, sp: SearchParams, cities: Pick<City, "id" | "name">[], areas: Area[]): string {
-  const raw = str(sp[filterNameFor(column)]) ?? "";
-  if (column.key === "city") return cities.find((c) => c.id === raw)?.name ?? raw;
-  if (column.key === "area") return areas.find((a) => a.id === raw)?.name ?? raw;
-  return raw;
-}
-
 /** Keeps filters whose inputs aren't currently on the page alive through Apply — typically a
  * column filter whose column is hidden. `omit` covers `page` (filter changes reset to page 1),
  * every field the page bar / visible headers already submit, and anything else that would
@@ -735,10 +936,13 @@ function ColumnSelector({
   columns,
   visibleKeys,
   sp,
+  param,
 }: {
   columns: ListingColumn[];
   visibleKeys: Set<string>;
   sp: SearchParams;
+  /** The query param that holds this tab's column choice. */
+  param: string;
 }) {
   function hrefToggling(key: string): string {
     const next = new Set(visibleKeys);
@@ -747,13 +951,13 @@ function ColumnSelector({
 
     const params = new URLSearchParams();
     for (const [k, value] of Object.entries(sp)) {
-      if (k === "cols" || k === "page") continue;
+      if (k === param || k === "page") continue;
       const v = carriedValue(k, value);
       if (v !== undefined) params.set(k, v);
     }
     // Registry order, not click order, so the URL is stable regardless of how it was built.
     const ordered = columns.filter((c) => next.has(c.key)).map((c) => c.key);
-    if (ordered.length > 0) params.set("cols", ordered.join(","));
+    if (ordered.length > 0) params.set(param, ordered.join(","));
     return `/?${params.toString()}`;
   }
 
@@ -816,7 +1020,7 @@ function ColumnSelector({
           * same page it's rendered on — and see AdminNav.tsx's comment for why that specific case
           * needs prefetching disabled. */}
         <Link
-          href={hrefResetting(sp)}
+          href={hrefResetting(sp, param)}
           prefetch={false}
           style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", alignSelf: "center" }}
         >
@@ -827,22 +1031,32 @@ function ColumnSelector({
   );
 }
 
-/** Drops `cols` entirely rather than listing the defaults out — an absent param is what "default
+/** Drops the column choice entirely rather than listing the defaults out — an absent param is what "default
  * columns" means, so this keeps the URL clean and the default able to change later.
  *
  * When no other filter survives that drop, the result would otherwise be a bare "/" — the exact
  * shape middleware.ts's restore check is looking for, and this is a column reset, not a "please
  * bring back whatever filter I had" request. CLEAR_FILTERS_PARAM makes that explicit instead of
  * leaving it to look like a fresh arrival. */
-function hrefResetting(sp: SearchParams): string {
+function hrefResetting(sp: SearchParams, param: string): string {
   const params = new URLSearchParams();
   for (const [k, value] of Object.entries(sp)) {
-    if (k === "cols" || k === "page") continue;
+    if (k === param || k === "page") continue;
     const v = carriedValue(k, value);
     if (v !== undefined) params.set(k, v);
   }
   const qs = params.toString();
   return qs ? `/?${qs}` : `/?${CLEAR_FILTERS_PARAM}=1`;
+}
+
+/** A short fact with when it last happened under it. */
+function WithDate({ text, at }: { text: string; at: string | null }) {
+  return (
+    <>
+      {text}
+      {at && <div style={{ fontSize: 11.5, color: "var(--muted)" }}>{formatDateTime(at)}</div>}
+    </>
+  );
 }
 
 const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
@@ -1080,6 +1294,11 @@ const actionButtonStyle: React.CSSProperties = {
   fontWeight: 700,
   cursor: "pointer",
 };
+
+/** The title stays in view beside the tick box (globals.css). */
+function stickyClass(column: ListingColumn): string | undefined {
+  return column.key === "title" ? "listings-sticky-title" : undefined;
+}
 
 /** A listing's highlight: featured while a boost runs, "was featured" once it has ended (the BFF's `everFeatured`). */
 function featuredMark(item: { isBoosted: boolean; everFeatured?: boolean }): HighlightKey | null {

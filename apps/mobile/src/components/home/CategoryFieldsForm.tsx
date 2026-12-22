@@ -139,7 +139,8 @@ export function CategoryFieldsForm({
     onAttributesChange((prev) => {
       const raw = prev[field.key];
       const min = field.min ?? 0;
-      if ((typeof raw !== "string" || raw === "") && delta < 0) return prev;
+      // Down on a blank counter answers with the lowest value where a blank shows as a dash (0 bedrooms for a studio).
+      if ((typeof raw !== "string" || raw === "") && delta < 0) return field.startsBlank ? { ...prev, [field.key]: String(min) } : prev;
       const current = typeof raw === "string" ? Number(raw) || 0 : 0;
       const next = Math.min(maxCountFor(field), Math.max(min, current + delta));
       return { ...prev, [field.key]: String(next) };
@@ -390,6 +391,7 @@ export function CategoryFieldsForm({
 /** Exported for the edit screen's plain (non-counter, non-select) text fields, which need the
  * same digit-clamping PostAdWizard applies — kept here rather than a third copy. */
 export function sanitizeFieldInput(field: FieldConfig, value: string): string {
+  if (field.type === "area") return sanitizeAreaInput(value);
   if (field.type !== "number") return value;
   if (field.decimal) {
     const [whole, fraction] = sanitizeAreaInput(value).split(".");

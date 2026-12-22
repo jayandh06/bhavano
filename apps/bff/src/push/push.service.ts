@@ -318,8 +318,9 @@ export class PushService {
     listingId: string,
     previewOnly = false,
     stage: 1 | 2 | 3 = 1,
+    goLiveDay: string | null = null,
   ): Promise<void> {
-    const { title, body } = pendingCheckoutPushCopy(listingTitle, previewOnly, stage);
+    const { title, body } = pendingCheckoutPushCopy(listingTitle, previewOnly, stage, goLiveDay);
     await this.sendToUser(recipientId, {
       title,
       body,
@@ -474,7 +475,14 @@ export function pendingCheckoutPushCopy(
   listingTitle: string,
   previewOnly: boolean,
   stage: 1 | 2 | 3,
+  goLiveDay: string | null = null,
 ): { title: string; body: string } {
+  if (goLiveDay) {
+    return {
+      title: previewOnly ? 'Your ad is not live yet' : 'Complete payment to publish',
+      body: `"${listingTitle}": pay to go live now, or it goes live on ${goLiveDay}.`,
+    };
+  }
   if (stage === 2) {
     return previewOnly
       ? { title: 'Your ad is still waiting', body: `"${listingTitle}" is saved. Featured is optional — post it now.` }

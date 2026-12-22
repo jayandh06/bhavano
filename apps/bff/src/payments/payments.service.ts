@@ -962,6 +962,7 @@ export class PaymentsService {
     await this.listingsService.completePendingPublish(
       payment.listingId,
       payment.adsTrackingAuthorized ?? undefined,
+      'payment',
     );
     if (payment.boostDays) {
       // The App Store charges its full price, so an iPhone purchase never uses up an Agent Pro Feature credit.
@@ -1159,7 +1160,11 @@ export class PaymentsService {
       // A scheduled ad (held off the site for the Posted confirmation time) goes live as soon as
       // Featured is paid, since the seller has just paid to be seen.
       if (held?.publishState === 'pending_checkout' || held?.publishState === 'scheduled') {
-        await this.listingsService.completePendingPublish(payment.listingId, payment.adsTrackingAuthorized ?? undefined);
+        await this.listingsService.completePendingPublish(
+          payment.listingId,
+          payment.adsTrackingAuthorized ?? undefined,
+          'payment',
+        );
       }
       const boostedUntil = await this.activateListingBoost(payment.listingId, payment.boostDays, payment.id);
       this.logger.log(`Boost activated for listing ${payment.listingId}`);

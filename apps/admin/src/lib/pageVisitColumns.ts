@@ -1,5 +1,5 @@
-import { carriedValue, str, type SearchParams } from "./searchParams";
-import { CLEAR_FILTERS_PARAM } from "./rememberedFilters";
+import { str, type SearchParams } from "./searchParams";
+import { carriedParams, filterHref, type FilterChip } from "./filterChips";
 
 /** The Page visits table's columns, in display order. `key` is what `?cols=` holds, so renaming one silently drops it
  * from saved links. `filter` is the query param of the column's header filter, if it has one: when the column is
@@ -42,30 +42,14 @@ export function visiblePageVisitColumns(raw: string | undefined): Set<PageVisitC
   return keys;
 }
 
-/** Every current param except `page` and `drop`, as a URL search string builder. */
-function carried(sp: SearchParams, drop: string[]): URLSearchParams {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(sp)) {
-    if (key === "page" || drop.includes(key)) continue;
-    const v = carriedValue(key, value);
-    if (v !== undefined) params.set(key, v);
-  }
-  return params;
-}
-
-/** A href with nothing left in it would be a bare /page-visits, which the remembered-filters middleware treats as
- * "bring back my last filters". Removing a filter or resetting columns must never do that. */
-function hrefFor(params: URLSearchParams): string {
-  if ([...params.keys()].length === 0) params.set(CLEAR_FILTERS_PARAM, "1");
-  return `/page-visits?${params.toString()}`;
-}
+const hrefFor = (params: URLSearchParams) => filterHref("/page-visits", params);
 
 /** The link that shows or hides one column. Keys are written in registry order so the URL is stable. */
 export function columnToggleHref(sp: SearchParams, visible: Set<PageVisitColumnKey>, key: PageVisitColumnKey): string {
   const next = new Set(visible);
   if (next.has(key)) next.delete(key);
   else next.add(key);
-  const params = carried(sp, ["cols"]);
+  const params = carriedParams(sp, ["cols"]);
   const ordered = PAGE_VISIT_COLUMNS.filter((c) => next.has(c.key)).map((c) => c.key);
   const isDefault = ordered.length === DEFAULT_KEYS.length && ordered.every((k, i) => k === DEFAULT_KEYS[i]);
   if (!isDefault) params.set("cols", ordered.join(","));
@@ -73,13 +57,7 @@ export function columnToggleHref(sp: SearchParams, visible: Set<PageVisitColumnK
 }
 
 export function columnResetHref(sp: SearchParams): string {
-  return hrefFor(carried(sp, ["cols"]));
-}
-
-export interface FilterChip {
-  label: string;
-  value: string;
-  removeHref: string;
+  return hrefFor(carriedParams(sp, ["cols"]));
 }
 
 /** One chip per filter that is on, each linking to the same page without it. The date range and the sort are not
@@ -101,7 +79,7 @@ export function activeFilterChips(
   const chips: FilterChip[] = [];
   const add = (label: string, value: string | undefined, drop: string[]) => {
     if (!value) return;
-    chips.push({ label, value, removeHref: hrefFor(carried(sp, drop)) });
+    chips.push({ label, value, removeHref: hrefFor(carriedParams(sp, drop)) });
   };
   const names = (raw: string | undefined, map: Record<string, string>) =>
     raw
@@ -140,7 +118,7 @@ export function activeFilterChips(
 
 /** The current page with some params set (and paging reset), for the summary figures that narrow the table. */
 export function withParamsHref(sp: SearchParams, set: Record<string, string>): string {
-  const params = carried(sp, Object.keys(set));
+  const params = carriedParams(sp, Object.keys(set));
   for (const [k, v] of Object.entries(set)) params.set(k, v);
   return hrefFor(params);
 }

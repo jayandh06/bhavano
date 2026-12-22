@@ -89,7 +89,7 @@ describe('US listing form', () => {
 
   it('starts with no India answers, and pre-fills no pet policy', () => {
     const defaults = defaultAttributesFor('apartment', 'us');
-    expect(Object.keys(defaults).sort()).toEqual(['bathrooms', 'bedrooms', 'halfBathrooms']);
+    expect(Object.keys(defaults).sort()).toEqual(['halfBathrooms']);
   });
 
   it('checks the year and the lot size', () => {

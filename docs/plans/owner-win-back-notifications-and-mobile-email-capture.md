@@ -334,6 +334,9 @@ view/favourite/message counts via one `listing.findMany` plus two `groupBy`s and
 
 ## Part D — admin notification log page
 
+**Superseded 2026-12-12** by [admin-notification-log-categories.md](admin-notification-log-categories.md): the page now groups
+messages by purpose, and `daily-summary` is replaced by `notifications/overview`. The per-day detail route below is still in use.
+
 **New BFF endpoints** in `apps/bff/src/admin/admin.service.ts`, following `getPostFunnel`'s own
 fetch-then-bucket-in-JS style rather than inventing raw-SQL date truncation — confirmed no
 day-bucketing convention exists anywhere in this codebase yet, so this is the first:

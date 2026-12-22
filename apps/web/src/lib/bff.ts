@@ -482,11 +482,11 @@ export function fetchLoginNudgeSettings(): Promise<PublicLoginNudgeDto> {
 
 /** Share of visitors (0 to 100) who get the redesigned post-ad Details form, set in admin under Settings > Post ad form. Cached briefly, so a
  * change lands within about 30 seconds. If the BFF cannot be reached the answer is 0 (nobody), never a guess that switches the new form on. */
-export async function fetchPostFormSettings(): Promise<{ v2Percent: number }> {
+export async function fetchPostFormSettings(): Promise<{ v2Percent: number; guidedPercent?: number }> {
   try {
-    return await bffFetch<{ v2Percent: number }>("/listings/post-form-settings", { next: { revalidate: 30 } });
+    return await bffFetch<{ v2Percent: number; guidedPercent?: number }>("/listings/post-form-settings", { next: { revalidate: 30 } });
   } catch {
-    return { v2Percent: 0 };
+    return { v2Percent: 0, guidedPercent: 0 };
   }
 }
 
@@ -1270,4 +1270,33 @@ export async function interpretSearch(text: string, cityName?: string): Promise<
   } catch {
     return null;
   }
+}
+
+/** A builder's answer on /builders. */
+export async function submitBuilderLead(lead: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`${BFF_URL}/builder-leads`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(lead),
+  });
+  if (res.ok) return;
+  const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+  const message = Array.isArray(body.message) ? body.message.join(", ") : body.message;
+  throw new Error(res.status === 429 ? "Too many messages just now. Please try again in a minute." : (message ?? "Couldn't send your details."));
+}
+
+/** Open to logged-out visitors, like the contact form. */
+export async function submitProjectEnquiry(
+  slug: string,
+  enquiry: { name: string; phone: string; consent: boolean; website?: string },
+): Promise<void> {
+  const res = await fetch(`${BFF_URL}/projects/${encodeURIComponent(slug)}/enquiries`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(enquiry),
+  });
+  if (res.ok) return;
+  const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+  const message = Array.isArray(body.message) ? body.message.join(", ") : body.message;
+  throw new Error(res.status === 429 ? "Too many enquiries just now. Please try again in a minute." : (message ?? "Couldn't send your enquiry."));
 }

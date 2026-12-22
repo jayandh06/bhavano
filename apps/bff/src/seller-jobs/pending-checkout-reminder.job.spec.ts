@@ -1,4 +1,6 @@
+import { DEFAULT_UNPAID_AD_RELEASE_SETTINGS } from '@bhavano/types/unpaidAdRelease';
 import { PendingCheckoutReminderJob } from './pending-checkout-reminder.job';
+import type { UnpaidAdReleaseSettingsService } from './unpaid-ad-release-settings.service';
 import type { NotificationsService } from '../notifications/notifications.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -32,7 +34,7 @@ describe('PendingCheckoutReminderJob', () => {
     const prisma = {
       // First call is stage 1 (the 3h reminder); the follow-up stages find nothing unless a test says so.
       listing: { findMany: jest.fn().mockResolvedValueOnce(listings).mockResolvedValue([]) },
-      listingNotificationLog: { createMany: jest.fn().mockResolvedValue({}) },
+      listingNotificationLog: { createMany: jest.fn().mockResolvedValue({}), count: jest.fn().mockResolvedValue(0) },
     };
     // Owner has posted no other ad since, unless a test says otherwise.
     (prisma.listing as Record<string, jest.Mock>).count = jest.fn().mockResolvedValue(0);
@@ -42,6 +44,7 @@ describe('PendingCheckoutReminderJob', () => {
     const job = new PendingCheckoutReminderJob(
       prisma as unknown as PrismaService,
       notifications as unknown as NotificationsService,
+      { getSettings: async () => DEFAULT_UNPAID_AD_RELEASE_SETTINGS } as unknown as UnpaidAdReleaseSettingsService,
     );
     return { job, prisma, notifications };
   }
@@ -74,6 +77,7 @@ describe('PendingCheckoutReminderJob', () => {
       'listing1',
       false,
       1,
+      null,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
       data: [
@@ -158,43 +162,23 @@ describe('PendingCheckoutReminderJob', () => {
     expect(prisma.listing.findMany).toHaveBeenCalled();
   });
 
-  it('queries the 24h and 72h follow-ups from the previous stage log row, each sent once', async () => {
+  it('queries the follow-ups by the set hours after saving and the previous stage log row, each sent once', async () => {
     const { job, prisma } = makeJob([]);
     await job.sendReminders(now);
     const calls = (prisma.listing.findMany as jest.Mock).mock.calls.map((args: unknown[]) => args[0] as { where: unknown });
     expect(calls).toHaveLength(3);
-    expect(calls[1].where).toEqual({
+    const followUp = (hours: number, after: string, kind: string) => ({
       publishState: 'pending_checkout',
       status: 'active',
       moderationState: 'approved',
+      createdAt: { lte: new Date(now.getTime() - hours * hour), gte: new Date(now.getTime() - 7 * 24 * hour) },
       AND: [
-        {
-          notificationLogs: {
-            some: {
-              kind: 'pending_checkout_reminder',
-              sentAt: { lte: new Date(now.getTime() - 21 * hour), gte: new Date(now.getTime() - 48 * hour) },
-            },
-          },
-        },
-        { notificationLogs: { none: { kind: 'pending_checkout_reminder_2' } } },
+        { notificationLogs: { some: { kind: after, sentAt: { lte: new Date(now.getTime() - 6 * hour) } } } },
+        { notificationLogs: { none: { kind } } },
       ],
     });
-    expect(calls[2].where).toEqual({
-      publishState: 'pending_checkout',
-      status: 'active',
-      moderationState: 'approved',
-      AND: [
-        {
-          notificationLogs: {
-            some: {
-              kind: 'pending_checkout_reminder_2',
-              sentAt: { lte: new Date(now.getTime() - 48 * hour), gte: new Date(now.getTime() - 96 * hour) },
-            },
-          },
-        },
-        { notificationLogs: { none: { kind: 'pending_checkout_reminder_3' } } },
-      ],
-    });
+    expect(calls[1].where).toEqual(followUp(24, 'pending_checkout_reminder', 'pending_checkout_reminder_2'));
+    expect(calls[2].where).toEqual(followUp(72, 'pending_checkout_reminder_2', 'pending_checkout_reminder_3'));
   });
 
   it('sends a follow-up with its stage number and logs it under that stage kind', async () => {
@@ -206,10 +190,10 @@ describe('PendingCheckoutReminderJob', () => {
       .mockResolvedValueOnce([stubListing({ id: 'l3' })]);
     await job.sendReminders(now);
     expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
-      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2,
+      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2, null,
     );
     expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
-      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3,
+      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3, null,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(1, {
       data: [{ listingId: 'l2', kind: 'pending_checkout_reminder_2', channel: 'email', providerMessageId: null }],
@@ -229,5 +213,87 @@ describe('PendingCheckoutReminderJob', () => {
     });
     expect(notifications.notifyPendingCheckoutReminder).not.toHaveBeenCalled();
     expect(prisma.listingNotificationLog.createMany).not.toHaveBeenCalled();
+  });
+
+  it('does not repeat a stage that staff sent after the run read the ad', async () => {
+    const { job, prisma, notifications } = makeJob([stubListing()]);
+    prisma.listingNotificationLog.count.mockResolvedValue(1);
+    await job.sendReminders(now);
+    expect(notifications.notifyPendingCheckoutReminder).not.toHaveBeenCalled();
+  });
+
+  describe('sendNow', () => {
+    const log = (kind: string, hoursAgo: number) => ({ kind, sentAt: new Date(now.getTime() - hoursAgo * hour) });
+    function makeSendNow(ads: Record<string, unknown>[]) {
+      const made = makeJob([]);
+      const byId = new Map(
+        ads.map((ad) => {
+          const row = {
+            ...stubListing(), publishState: 'pending_checkout', status: 'active', moderationState: 'approved',
+            notificationLogs: [], payments: [], ...ad,
+          };
+          return [row.id, row] as const;
+        }),
+      );
+      const findUnique = jest.fn(({ where }: { where: { id: string } }) => Promise.resolve(byId.get(where.id) ?? null));
+      (made.prisma.listing as Record<string, unknown>).findUnique = findUnique;
+      return made;
+    }
+
+    it.each([
+      ['first', [], 1, 'pending_checkout_reminder'],
+      ['second', [log('pending_checkout_reminder', 13)], 2, 'pending_checkout_reminder_2'],
+      ['third', [log('pending_checkout_reminder', 60), log('pending_checkout_reminder_2', 13)], 3, 'pending_checkout_reminder_3'],
+    ])('sends the %s reminder next and logs it', async (_name, notificationLogs, stage, kind) => {
+      const { job, prisma, notifications } = makeSendNow([{ id: 'a', notificationLogs }]);
+      expect(await job.sendNow(['a', 'a'], now)).toEqual({ sent: 1, failed: 0, results: [{ listingId: 'a', success: true }] });
+      expect(notifications.notifyPendingCheckoutReminder).toHaveBeenCalledWith('owner1', expect.anything(), 'Nice flat', 'a', false, stage, null);
+      expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
+        data: [{ listingId: 'a', kind, channel: 'email', providerMessageId: null }],
+      });
+    });
+
+    it.each([
+      ['Not waiting for payment', { publishState: 'live' }],
+      ['Flagged', { moderationState: 'flagged' }],
+      ['Marked sold', { status: 'sold' }],
+      ['The seller opened payment in the last 30 minutes', { payments: [{ id: 'p' }] }],
+      ['Reminded in the last 12 hours', { notificationLogs: [log('pending_checkout_reminder', 11)] }],
+      [
+        'All 3 reminders have gone',
+        { notificationLogs: [log('pending_checkout_reminder', 90), log('pending_checkout_reminder_2', 70), log('pending_checkout_reminder_3', 20)] },
+      ],
+    ])('skips: %s', async (error, over) => {
+      const { job, notifications } = makeSendNow([{ id: 'a', ...over }]);
+      expect((await job.sendNow(['a'], now)).results).toEqual([{ listingId: 'a', success: false, error }]);
+      expect(notifications.notifyPendingCheckoutReminder).not.toHaveBeenCalled();
+    });
+
+    it('carries on past an ad that fails, one that is gone and one it cannot reach', async () => {
+      const { job, notifications } = makeSendNow([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+      notifications.notifyPendingCheckoutReminder
+        .mockRejectedValueOnce(new Error('smtp secret'))
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ channel: 'push' }]);
+      const result = await job.sendNow(['a', 'gone', 'b', 'c'], now);
+      expect(result.results.map((r) => r.error ?? 'ok')).toEqual([
+        'Something went wrong, try again',
+        'No longer exists',
+        'No way to reach the seller: no app, email or phone we can use',
+        'ok',
+      ]);
+    });
+
+    it('sends once when two admins press it together', async () => {
+      const { job, notifications } = makeSendNow([{ id: 'a' }]);
+      const [first, second] = await Promise.all([job.sendNow(['a'], now), job.sendNow(['a'], now)]);
+      expect(first.sent + second.sent).toBe(1);
+      expect(notifications.notifyPendingCheckoutReminder).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses at night', async () => {
+      const { job } = makeSendNow([{ id: 'a' }]);
+      await expect(job.sendNow(['a'], new Date('2026-10-09T20:30:00Z'))).rejects.toThrow('between 9 am and 9 pm');
+    });
   });
 });

@@ -169,6 +169,20 @@ Checked first: landing page experience is average or above everywhere, expected 
 - **Still to decide (cost money):** a modest Target CPA increase (owner campaigns lose 51 to 67% of impressions to rank, none to budget), keyword insertion in headlines for the big mixed ad groups, and bids by city and hour once
   conversions per city and hour are measured.
 
+### Removing the "free to post" claims, 2026-12-19
+
+Property, PG, coworking and storage ads have carried a platform fee since 2026-12-05 (₹50; raised to ₹99 in admin by the owner on
+2026-12-19), but the India ads still said posting was free. Removed, approved by the owner:
+- **Callout "Free to Post Ads"** (asset 416702112248): from the 9 enabled owner campaigns (T3A included) and from the account level.
+- **Sitelink "Post Property Free"** (asset 414440133494, 414472575872, 414633887316, 414648346086): from the same 9 campaigns and the 2 paused Other-Metro-Lease campaigns.
+
+Only the links were removed; the assets stay in the library, so they can be linked again. Checked afterwards: no enabled ad, sitelink or
+callout says posting is free (the seeker ads' "Search Rentals Free" is true and stays). The owner campaigns now have 5 sitelinks and 6
+callouts each. `ads_relevance_assets.py` no longer adds the callout.
+
+**Replacement sitelink, same day, approved by the owner:** "Post Your Property" (asset 449899693102, same `/post` page, descriptions and
+tracking suffix as the old one) linked to the 9 enabled owner campaigns, so 6 sitelinks each. In Google review when added.
+
 ### Removing the "verified" claims, 2026-10-27
 Scan: 110 ads in the account mention "verified" ("Reach Verified Tenants" 31 times, "Verified Rental Listings", "Verified Sale Listings", "Browse verified flats...", "...verified buyer inquiries", lease ads), plus 4 "Buy Property"
 sitelinks ("Browse verified listings online") and the account callout "Verified Listings". The product has no verified-only listings, so these are claims we cannot back (misleading-ad risk). Only what is serving now was touched:
@@ -373,3 +387,14 @@ Rs 13.4k of Rs 50k scored spend, and Rs 12.6k of that is on keywords no headline
 `--rollback` pauses them. City phrases are left out (one group serves several cities). Skipped: Generic Ad group 1 (already 3 ads)
 and Sell 1.2 (small spend). Judge after about 14 days on ad relevance, CPC and cost per posted ad. The target CPA / click cap change of the same day can confound this.
 Noted, not changed: some live ads say "Reach thousands of active renters" and "Trusted by property owners", which may not be backed by the product.
+
+### Payments against spend, 2026-12-19
+Read-only, production `Payment` joined to `User.acquisitionCampaignId`, 1 to 18 Dec (IST), against Google Ads cost: ad
+sign-ups paid Rs 28,025 against Rs 49,604 (0.56 per rupee) of Rs 29,073 paid in all. Metro-Lease 0.31 (Rs 749 against
+Rs 2,443); 90-day cohort 0.20 (Rs 3,458 against Rs 17,338), against 0.26 across campaigns.
+
+**Change:** Metro-Lease target CPA lowered from Rs 100 to **Rs 85** on its two ad groups (3.1, 3.2) with
+`ads_lease_adgroup_target_cpa_2026_12.py`; read back as effective Rs 85. The `Bhavano-TargetCPA` portfolio (Rs 100,
+CPC ceiling Rs 40, shared by 7 campaigns) is unchanged. 30 days before: Rs 3,774, 38 conversions, 226 clicks.
+**Check about 2 Jan 2027:** spend, cost per conversion, payments from this campaign's sign-ups. Expect less traffic.
+Rollback: `python ads_lease_adgroup_target_cpa_2026_12.py --rollback`.

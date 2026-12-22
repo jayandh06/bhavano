@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ListingOwnerDto, SendWelcomeResponseDto, WelcomeChannel } from "@bhavano/types";
+import QRCode from "qrcode";
+import type { ListingOwnerDto, SendWelcomeResponseDto, UserRole, WelcomeChannel } from "@bhavano/types";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { deleteUser, endImpersonation, grantAgentPro, mergeUsers, searchUsers, sendWelcome, setReraVerified, startImpersonation } from "@/lib/bff";
+import { deleteUser, endImpersonation, grantAgentPro, mergeUsers, searchUsers, sendWelcome, setReraVerified, setUserRole, startImpersonation } from "@/lib/bff";
 import { adminMarket } from "@/lib/market";
 import { publicSiteUrl } from "@/lib/pageTrail";
+import { appViewAsUrl } from "@/lib/viewAsLink";
 
 export type ActionResult = { success: true } | { success: false; error: string };
 
@@ -59,6 +61,20 @@ export async function setReraVerifiedAction(userId: string, verified: boolean): 
   }
 }
 
+/** Make admin / Revoke admin on the user page. The BFF refuses your own account and revoking
+ * someone the ADMIN_EMAILS / ADMIN_PHONES allowlist would promote again; its message is shown. */
+export async function setUserRoleAction(userId: string, role: UserRole): Promise<ActionResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    await setUserRole(accessToken, userId, role);
+    revalidatePath(`/users/${userId}`);
+    revalidatePath("/users");
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to change admin access" };
+  }
+}
+
 /** Backs UserPicker's live search. A read, not a mutation — swallows errors into an empty
  * result set rather than surfacing them, since a failed search just means "no matches yet"
  * from the picker's point of view. */
@@ -100,6 +116,23 @@ export async function startViewAsUserAction(
     const { code } = await startImpersonation(accessToken, userId, { reason, platform: "web" });
     revalidatePath(`/users/${userId}`);
     return { success: true, url: `${publicSiteUrl("/impersonate", adminMarket().id)}#code=${encodeURIComponent(code)}` };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Could not start viewing as this user" };
+  }
+}
+
+/** "View as user" in the mobile app: the link, its QR code as an image, and when the one-time code runs out. */
+export async function startViewAsUserInAppAction(
+  userId: string,
+  reason: string,
+): Promise<{ success: true; url: string; qr: string; expiresAt: string } | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const { code, codeExpiresAt } = await startImpersonation(accessToken, userId, { reason, platform: "app" });
+    const url = appViewAsUrl(code, adminMarket().id);
+    const qr = await QRCode.toDataURL(url, { width: 440, margin: 2, errorCorrectionLevel: "M" });
+    revalidatePath(`/users/${userId}`);
+    return { success: true, url, qr, expiresAt: codeExpiresAt };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Could not start viewing as this user" };
   }

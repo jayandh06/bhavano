@@ -13,7 +13,18 @@ import { withBasePath } from "@/lib/basePath";
 // days after posting still leaves a trail in Page visits (docs/plans/admin-purchases-trail.md).
 // "upsell" is the "make your ad Featured" prompt (dialog on My listings, card on the owner's listing page): events shown / clicked / dismissed, with `surface`.
 // "slotcap" is the "your slots are full" notice: events shown / clicked / check_again, with `surface` (category or review, plus _pack / _pro / _manage for a click).
-export type PostActionScreen = "offer" | "live" | "boost" | "upsell" | "slotcap";
+// "preview" is Preview itself: event pay_fee_only, the "Post for ₹99 only" button.
+// "share" is an owner sharing their own ad outside the post flow: share_whatsapp / share_facebook / share_poster, with `surface`
+// (my_listings or listing_page). On the "Your ad is live!" screen the same taps are written under "live".
+export type PostActionScreen = "offer" | "live" | "preview" | "boost" | "upsell" | "slotcap" | "share";
+
+/** Where an owner's share button sits. */
+export type OwnerSharePlacement = "post_success" | "my_listings" | "listing_page";
+
+export function reportOwnerShare(placement: OwnerSharePlacement, channel: "whatsapp" | "facebook" | "poster") {
+  if (placement === "post_success") reportPostAction("live", `share_${channel}`);
+  else reportPostAction("share", `share_${channel}`, { surface: placement });
+}
 
 export function reportPostAction(screen: PostActionScreen, event: string, detail?: { days?: number; surface?: string }) {
   const days = (detail?.days != null ? `&days=${detail.days}` : "") + (detail?.surface ? `&surface=${encodeURIComponent(detail.surface)}` : "");

@@ -19,6 +19,8 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
     const exitMap = new Map();
     const pinSessions = new Set();
     const pinMethodMap = new Map();
+    const questionMap = new Map();
+    const QUESTION_EVENTS = { question_done: "done", question_skipped: "skipped", question_back: "changed", switched_to_form: "switched" };
     for (const { sessionId, path } of events) {
         const e = parse(path);
         if (!e)
@@ -54,6 +56,13 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
             set.add(sessionId);
             pinMethodMap.set(method, set);
         }
+        else if (e.event in QUESTION_EVENTS && e.field) {
+            const row = questionMap.get(e.field) ?? { done: new Set(), skipped: new Set(), changed: new Set(), switched: new Set(), ms: [] };
+            row[QUESTION_EVENTS[e.event]].add(sessionId);
+            if (e.event === "question_done" && e.ms !== null)
+                row.ms.push(e.ms);
+            questionMap.set(e.field, row);
+        }
     }
     const firstTouch = median(firstTouchMs);
     return {
@@ -81,5 +90,18 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
         })
             .sort((a, b) => b.sessions - a.sessions)
             .slice(0, 20),
+        questions: [...questionMap.entries()]
+            .map(([question, r]) => {
+            const m = median(r.ms);
+            return {
+                question,
+                doneSessions: r.done.size,
+                skippedSessions: r.skipped.size,
+                changedSessions: r.changed.size,
+                switchedSessions: r.switched.size,
+                medianSeconds: m === null ? null : Math.round(m / 1000),
+            };
+        })
+            .sort((a, b) => b.doneSessions - a.doneSessions || b.skippedSessions - a.skippedSessions),
     };
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import type { BulkPublishCheckItemDto, BulkPublishInput } from "@bhavano/types/bulkPublish";
 import { revalidatePath } from "next/cache";
 import type { LoginSettingsDto, MoveToMobileSendResultDto } from "@bhavano/types/loginSettings";
 import type { OwnerAlertSettingsDto } from "@bhavano/types/ownerAlerts";
@@ -10,6 +11,7 @@ import type { AppVersionSettingsDto } from "@bhavano/types/appVersion";
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
+import type { UnpaidAdReleaseInput, UnpaidAdReleaseSettings } from "@bhavano/types/unpaidAdRelease";
 import type {
   Area,
   AdminUpdateListingInput,
@@ -28,6 +30,7 @@ import type {
   SessionTrailDto,
   UserLoginHistoryPage,
 } from "@bhavano/types";
+import type { NotificationLogDetailFilters } from "@/lib/bff";
 import type { NotificationLogEntryDto } from "@bhavano/types/notificationLog";
 import { requireAdmin } from "@/lib/requireAdmin";
 import {
@@ -43,6 +46,9 @@ import {
   fetchUserLoginHistory,
   fetchAreas,
   flagListing,
+  bulkPublishListings,
+  runListingBulkAction,
+  checkBulkPublish,
   forcePublishListing,
   grantBoost,
   revokeBoost,
@@ -72,6 +78,7 @@ import {
   updateSavedSearchSettings,
   updateInstantAlertsPricingSettings,
   updatePlatformFeeSettings,
+  updateUnpaidAdReleaseSettings,
   updateListingAsAdmin,
   updateRateLimitSettings,
   updateSubscriptionPlanSettings,
@@ -154,6 +161,65 @@ export async function forcePublishListingAction(listingId: string): Promise<Acti
       error: error instanceof Error ? error.message : "Failed to publish listing",
     };
   }
+}
+
+/** The confirmation for publishing several unpaid ads at once. Read-only. */
+export async function checkBulkPublishAction(
+  listingIds: string[],
+): Promise<{ success: true; items: BulkPublishCheckItemDto[] } | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    return { success: true, items: (await checkBulkPublish(accessToken, listingIds)).items };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to check these ads" };
+  }
+}
+
+/** Puts the selected unpaid ads live without payment. Each ad's outcome comes back on its own. */
+export async function bulkPublishAction(
+  input: BulkPublishInput,
+): Promise<SendPostedNotificationResponseDto | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const result = await bulkPublishListings(accessToken, input);
+    revalidatePath("/");
+    for (const { listingId, success } of result.results) if (success) revalidatePath(`/listings/${listingId}`);
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to publish these ads" };
+  }
+}
+
+type BulkActionResult = SendPostedNotificationResponseDto | { success: false; error: string };
+
+async function bulkListingAction(
+  path: Parameters<typeof runListingBulkAction>[1],
+  listingIds: string[],
+  failure: string,
+): Promise<BulkActionResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const result = await runListingBulkAction(accessToken, path, listingIds);
+    revalidatePath("/");
+    for (const { listingId, success } of result.results) if (success) revalidatePath(`/listings/${listingId}`);
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : failure };
+  }
+}
+
+export async function bulkMarkReviewedAction(listingIds: string[]): Promise<BulkActionResult> {
+  return bulkListingAction("bulk-review", listingIds, "Failed to mark these ads reviewed");
+}
+
+/** Hides the selected ads from buyers. Each owner is told, and can undo it. */
+export async function bulkDeactivateAction(listingIds: string[]): Promise<BulkActionResult> {
+  return bulkListingAction("bulk-deactivate", listingIds, "Failed to deactivate these ads");
+}
+
+/** Sends each selected unpaid ad its next payment reminder now. */
+export async function sendPaymentRemindersAction(listingIds: string[]): Promise<BulkActionResult> {
+  return bulkListingAction("bulk-payment-reminder", listingIds, "Failed to send the reminders");
 }
 
 export async function setListingStatusAction(listingId: string, status: ListingStatus): Promise<ActionResult> {
@@ -379,7 +445,7 @@ export async function updateAppVersionSettingsAction(input: AppVersionSettingsDt
   }
 }
 
-export async function updatePostFormSettingsAction(input: { v2Percent: number }): Promise<ActionResult> {
+export async function updatePostFormSettingsAction(input: { v2Percent: number; guidedPercent: number; appGuidedPercent: number }): Promise<ActionResult> {
   const { accessToken } = await requireAdmin();
   try {
     await updatePostFormSettings(accessToken, input);
@@ -431,6 +497,19 @@ export async function updateInstantAlertsPricingAction(input: InstantAlertsPrice
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to update Instant Alerts pricing" };
+  }
+}
+
+export async function updateUnpaidAdReleaseAction(
+  input: UnpaidAdReleaseInput,
+): Promise<{ success: true; settings: UnpaidAdReleaseSettings } | { success: false; error: string }> {
+  const { accessToken } = await requireAdmin();
+  try {
+    const settings = await updateUnpaidAdReleaseSettings(accessToken, input);
+    revalidatePath("/settings/plans");
+    return { success: true, settings };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to update the unpaid ad settings" };
   }
 }
 
@@ -556,7 +635,7 @@ export async function fetchSessionTrailAction(
  * when that day is clicked, mirroring PageVisitsTable's fetch-once-per-row cache. */
 export async function fetchNotificationDayDetailAction(
   date: string,
-  filters: { channel?: string; kind?: string; userId?: string } = {},
+  filters: NotificationLogDetailFilters = {},
 ): Promise<{ success: true; entries: NotificationLogEntryDto[] } | { success: false; error: string }> {
   const { accessToken } = await requireAdmin();
   try {

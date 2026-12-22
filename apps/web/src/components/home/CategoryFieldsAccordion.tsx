@@ -141,7 +141,7 @@ function CheckboxDropdown({
 
 /** A `select` field is really a Yes/No question if its only two options are exactly
  * "yes"/"no" — those render as a toggle switch instead of a dropdown. */
-function isYesNoField(field: FieldDef): boolean {
+export function isYesNoField(field: FieldDef): boolean {
   if (field.key === "fromBroker") return false;
   if (field.type !== "select" || field.options?.length !== 2) return false;
   const values = new Set(field.options.map((opt: FieldOption) => opt.value));
@@ -217,7 +217,7 @@ const SchoolListsContext = createContext<SchoolListsDto | null>(null);
 /** Renders one field's input control — the same switch every category-field form in the app
  * needs (toggle / multi-select / select / number / text), factored out so it isn't copy-pasted
  * per consumer of `CATEGORY_FIELD_CONFIG`. */
-function CategoryFieldInput({
+export function CategoryFieldInput({
   field,
   value,
   onChange,
@@ -345,6 +345,8 @@ function CategoryFieldInput({
     const min = field.min ?? 0;
     const max = maxValue ?? Number.MAX_SAFE_INTEGER;
     const step = (delta: number) => onChange(String(Math.min(max, Math.max(min, current + delta))));
+    // Down on a blank counter answers with the lowest value, so a studio's 0 bedrooms needs no keyboard.
+    const unanswered = field.startsBlank === true && (value === undefined || value === "");
     // One bordered control rather than three loose ones: the value and its arrows share a
     // frame, so a row of counters reads as a column of fields instead of a scatter of buttons.
     // Stacked up/down rather than −/+ on either side — the same shape as the spinner a browser
@@ -359,6 +361,7 @@ function CategoryFieldInput({
           value={typeof value === "string" ? value : ""}
           onChange={(e) => onChange(clampDigits(sanitizeWholeNumber(e.target.value), field.maxDigits))}
           onBlur={() => raiseToMin(value, min, onChange)}
+          placeholder={field.placeholder}
           aria-label={field.label}
           className="min-w-0 flex-1 px-2 py-3 text-base sm:text-sm text-center bg-transparent text-text outline-none border-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
@@ -376,7 +379,7 @@ function CategoryFieldInput({
             type="button"
             aria-label={`Decrease ${field.label}`}
             onClick={() => step(-1)}
-            disabled={current <= min}
+            disabled={current <= min && !unanswered}
             className={`${stepperButtonClass} border-t border-border`}
           >
             ▼
@@ -603,7 +606,7 @@ function FieldRunBlock({
  * row (the toggle is compact enough to share the row); every other field keeps the label
  * stacked above the input. Labels always truncate to one line rather than wrapping — `title`
  * carries the full text for anything long enough to actually get clipped. */
-function CategoryField({
+export function CategoryField({
   field,
   value,
   onChange,
@@ -651,7 +654,7 @@ function CategoryField({
  * its own grid cell right beside the field it belongs to (see FieldRunBlock), not paired inline
  * with the number input, so it can take an equal share of the row's width instead of a fixed
  * 130px slice of whatever the number input didn't use. */
-function AreaUnitField({
+export function AreaUnitField({
   field,
   unit,
   onChange,

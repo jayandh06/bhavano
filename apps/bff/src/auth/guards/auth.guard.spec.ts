@@ -108,3 +108,40 @@ describe('AdminGuard — role: admin required', () => {
     expect(() => guard.canActivate(context)).toThrow(UnauthorizedException);
   });
 });
+
+describe('AdminGuard — role re-read from the database (Revoke admin takes effect now)', () => {
+  function prismaReturning(row: unknown) {
+    return { user: { findUnique: jest.fn().mockResolvedValue(row) } } as never;
+  }
+
+  it('passes when the account is still an admin', async () => {
+    const { context, request } = makeContext(bearerFor('admin1', 'admin'));
+    const guard = new AdminGuard(makeConfig(), prismaReturning({ role: 'admin', deletedAt: null, mergedIntoUserId: null }));
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(request.user).toEqual({ id: 'admin1', role: 'admin' });
+  });
+
+  it('refuses an admin token whose account was revoked to user', async () => {
+    const { context } = makeContext(bearerFor('admin1', 'admin'));
+    const guard = new AdminGuard(makeConfig(), prismaReturning({ role: 'user', deletedAt: null, mergedIntoUserId: null }));
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses an admin token whose account is gone, deleted or merged away', async () => {
+    for (const row of [
+      null,
+      { role: 'admin', deletedAt: new Date(), mergedIntoUserId: null },
+      { role: 'admin', deletedAt: null, mergedIntoUserId: 'other' },
+    ]) {
+      const { context } = makeContext(bearerFor('admin1', 'admin'));
+      await expect(new AdminGuard(makeConfig(), prismaReturning(row)).canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+    }
+  });
+
+  it('never queries the database for a non-admin token', () => {
+    const prisma = prismaReturning({ role: 'admin', deletedAt: null, mergedIntoUserId: null }) as unknown as { user: { findUnique: jest.Mock } };
+    const { context } = makeContext(bearerFor('u1', 'user'));
+    expect(() => new AdminGuard(makeConfig(), prisma as never).canActivate(context)).toThrow(ForbiddenException);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+});

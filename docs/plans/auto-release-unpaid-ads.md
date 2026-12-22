@@ -1,0 +1,72 @@
+# Nudge unpaid sellers, then put the ad live on its own after a wait (2026-12-21)
+
+Status: **built and deployed to India 2026-12-21** (PR 357, `sha-cbd355b6`, `bff` and `admin`; migration applied). Everything is switched by admin settings. Automatic release is **off** until an
+admin turns it on, so deploying changes nothing about when ads go live.
+
+Asked 2026-12-21 by the owner: nudge sellers whose ad is waiting for payment, tell them it will not go live for three days,
+then take it live automatically after three days. Whether to release unpaid ads, how often to nudge and the rest must be
+configurable in admin.
+
+## Why this exists
+
+Staff already put unpaid ads live by hand with the bulk "Publish without payment" tool (built 2026-12-12). From 13 to 21 Dec,
+215 ads were released that way, typically 14 to 31 hours after posting, and nothing told sellers it would happen
+([revenue-per-visitor-2026-12-21.md](revenue-per-visitor-2026-12-21.md)). This makes that wait a stated rule, applied by the
+server instead of by hand.
+
+## Conflicts with an earlier decision
+
+[fee-and-featured-payment-dropoff-2026-12.md](fee-and-featured-payment-dropoff-2026-12.md) records the owner's decision of
+2026-12-12 not to offer sellers a free path, and not to say in the reminders that one exists. The owner has now asked for this
+on 2026-12-21, so that decision is superseded for the reminders and the doc says so. What the earlier doc warned about still
+holds and is not tested: once the reminders say an ad goes live without payment, some sellers will wait rather than pay.
+Measured so far, ads released by staff got fewer enquiries than Featured ads and about the same as fee-only ads, so the waiting
+route costs less than it looks, but the fee line (₹99) is the revenue at risk. Measure after a fortnight (section "Measure").
+
+## Settings (admin, Settings, Plans, "Unpaid ads")
+
+Stored in one row, `UnpaidAdReleaseSetting` (singleton), read live by the hourly jobs. Limits are checked on the server and in the
+form (`packages/types/src/unpaidAdRelease.ts`).
+
+| Setting | Default | Limits |
+|---|---|---|
+| Send payment nudges | on | |
+| First, second, third nudge: hours after the ad is saved | 3, 24, 72 (what runs today) | first 1 or more, each at least 6 hours after the one before, last within 168 (7 days) |
+| Put unpaid ads live automatically | **off** | |
+| Hours before it goes live | 72 | 24 to 720 |
+| Include ads saved at Preview that the seller never posted | **off** | |
+
+The server also keeps `autoReleaseFrom`: the moment automatic release was last switched on. Only ads saved after it are
+released, so turning it on never puts the ads already waiting live in one go. Those stay with the bulk tool.
+
+## What the server does
+
+- **Nudges** (`PendingCheckoutReminderJob`, hourly at :20, 09:00 to 21:00 only): the three hours come from the settings instead
+  of being fixed. A nudge still only follows the one before it that reached the seller, and stops when the ad is paid,
+  released, deleted, flagged, marked sold, or the seller posted a different ad. Ads older than 7 days get none.
+- **When automatic release is on, the email and push copy say so**: "If you do not pay, we will put it live on <date>."
+  It states the date that applies to that ad. The WhatsApp templates are approved by Meta as status-only and are unchanged, so
+  they do not mention it.
+- **Release** (`UnpaidAdAutoReleaseJob`, hourly at :40, 09:00 to 21:00 only, India only because the US has no payments): an ad
+  goes live when it is still waiting for payment, active and approved, its owner's account is not deleted, it was saved
+  at least the set hours ago and after `autoReleaseFrom`, the seller opened no payment window in the last 30 minutes, and the
+  seller has not posted another ad since. Preview-only ads need the include switch. At most 50 ads a run; beyond 5 in a run
+  the Facebook Page post is skipped, as in the bulk tool.
+- It uses the same publish step as staff, closes the seller's open unpaid order, writes an ad history row
+  `published_automatically` (actor type `system`; staff releases stay `published_by_staff`), records the live page view as
+  `by=auto`, and sends the seller the existing "your ad is live" email or WhatsApp. A payment the seller completes after
+  that is still honoured by the webhook.
+
+## Not done, not verified
+
+- US not deployed: it has not run the migration, and the jobs would do nothing there.
+- Not yet switched on. The admin screen has not been checked signed in.
+- Not tried against real ads. Unit tests cover the settings limits, the nudge schedule and the release rules.
+- The Awaiting payment tab does not yet show when an ad will go live.
+- Nothing yet shows the seller the go-live date on the Preview or My listings screens, only in the nudges.
+
+## Measure (two weeks after switching it on)
+
+Paid fee and Featured purchases per ad posted, against the fortnight before; the share of released ads that were paid before the
+deadline; enquiries per ad for auto-released ads against paid ones; seller complaints. If fee payments fall by more than the
+enquiries and later Featured sales recover, turn it off in the same screen.

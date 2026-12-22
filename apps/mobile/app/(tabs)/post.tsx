@@ -5,6 +5,7 @@ import { resolvePostEntry } from "@bhavano/types/postEntry";
 import { useAppTheme } from "../../src/theme/ThemeContext";
 import { useHomeSheets } from "../../src/context/HomeSheetsProvider";
 import { useCitiesQuery } from "../../src/lib/queries";
+import { parseAppPostForm } from "../../src/lib/postForm";
 import { logPostPageView } from "../../src/lib/firebaseAnalytics";
 import { PostAdWizard } from "../../src/components/home/PostAdWizard";
 import { ScreenHeader } from "../../src/components/home/ScreenHeader";
@@ -21,8 +22,10 @@ export default function PostScreen() {
   // docs/plans/post-ad-funnel-step-tracking-and-entry-attribution.md. Unlike web, there's no
   // "typed URL"/bookmark case on mobile — tapping the bottom tab itself (the overwhelmingly
   // common path) carries no `from` param at all, so that's the default rather than "direct".
-  const params = useLocalSearchParams<{ from?: string }>();
+  const params = useLocalSearchParams<{ from?: string; form?: string }>();
   const entry = resolvePostEntry(params.from ?? "bottom_tab");
+  // bhavano://post?form=guided (or =full) opens that form whatever the rollout says, for testing. Kept out of the funnel's comparisons.
+  const forcedForm = parseAppPostForm(params.form);
   const pageViewSentRef = useRef(false);
   useEffect(() => {
     if (pageViewSentRef.current) return;
@@ -96,11 +99,12 @@ export default function PostScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Trellis surface="body" />
       <PostAdWizard
-        key={`${city?.id ?? "none"}-${visitKey}`}
+        key={`${city?.id ?? "none"}-${visitKey}-${forcedForm ?? ""}`}
         cities={cities}
         defaultCityId={city?.id}
         accessToken={accessToken ?? undefined}
         entry={entry}
+        forcedForm={forcedForm}
       />
     </View>
   );

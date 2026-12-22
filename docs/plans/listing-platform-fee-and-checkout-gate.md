@@ -16,6 +16,10 @@ Related: [`monetization-boosted-listings-premium-tiers.md`](monetization-boosted
 
 ---
 
+> **Fee raised 2026-12-19** by the owner in Admin → Plans: ₹50 to ₹99 for property and for PG, coworking and storage; furniture and
+> interiors stay ₹0. Website and Android follow the setting. iPhone does not: its price is set in App Store Connect. Baseline at ₹50
+> (5 to 19 Dec): 140 of 441 new seller ads were paid for (32%). Compare around 2027-01-02.
+
 ## Wording that no longer says posting is free (2026-12-05)
 
 Ahead of charging a fee, the claim was removed from the India home page intro, the description of the all-cities browse

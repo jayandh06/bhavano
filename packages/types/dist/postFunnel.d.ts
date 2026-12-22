@@ -37,6 +37,18 @@ export interface PostDetailsExitDto {
     /** Median number of problems still left when they went (from the release that sends it; null before). */
     medianLeft: number | null;
 }
+/** One question of the guided flow: how many sessions finished it, skipped it or came back to change it. With the exits table
+ * (`question` events and `details_exit` name the same question ids) it shows where the conversation loses people. */
+export interface PostGuidedQuestionDto {
+    question: string;
+    doneSessions: number;
+    skippedSessions: number;
+    changedSessions: number;
+    /** Sessions that left for the full form from this question. */
+    switchedSessions: number;
+    /** Median seconds spent on it by those who finished. */
+    medianSeconds: number | null;
+}
 /** Field-level view of the Details step (docs/plans/post-details-step-experience.md, Phase 0), built from the
  * `/post/field` events the wizards write. */
 export interface PostDetailsBlockersDto {
@@ -57,6 +69,8 @@ export interface PostDetailsBlockersDto {
     }[];
     blockers: PostDetailsBlockerDto[];
     exits: PostDetailsExitDto[];
+    /** Guided sessions only; empty for the two forms. In the order sellers met them (most finished first). */
+    questions: PostGuidedQuestionDto[];
 }
 /** Turns raw `/post/field` events into the blockers and exits tables. `events` are the PageView rows (session id +
  * path); malformed paths are ignored. A session counts as having *exited* only if it sent `details_exit` and never
@@ -70,4 +84,4 @@ export declare function summarizePostFieldEvents(events: {
     category: string | null;
     ms: number | null;
     left?: number | null;
-} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits">;
+} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions">;

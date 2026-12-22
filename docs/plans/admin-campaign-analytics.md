@@ -17,7 +17,7 @@ and/or money received), plus whatever else the data we already hold can answer.
 | What Google was told | `GoogleAdsConversionProvider` uploads (registration, post-ad success, purchases) | Not stored: there is no record of what was uploaded or whether it worked. |
 
 ## Gaps that limit the analysis (fix as part of the work)
-1. **No cost or click data.** Spend, clicks and impressions live only in Google Ads. Without them there is no CPA, ROAS or "clicks that never became a visit". Fix: a nightly import from the Ads API into a daily stats table.
+1. **No cost or click data** (cost: built 2026-12-19, read live instead of imported, see the last section). Spend, clicks and impressions live only in Google Ads. Without them there is no CPA, ROAS or "clicks that never became a visit". Fix: a nightly import from the Ads API into a daily stats table.
 2. **Landing page has no filters.** `Visit.landingPath` is the path only. `PageView.query` now holds the filters for every page, including the first, so the landing page's filters can be read from the session's first `PageView`.
 3. **No keyword.** The Final URL suffix carries campaign, ad group, ad and `gclid`, not the search term. Adding `keyword={keyword}`, `matchtype={matchtype}`, `network={network}` and `device={device}` to the suffix and capturing them would add keyword-level analysis. (Search terms themselves come from the Ads API, not the click.)
 4. **No upload log.** A small `ConversionEvent` table (person, session, kind, value, sent at, result) would show which conversions reached Google, and stop double sends.
@@ -106,7 +106,7 @@ log, keywords (phases 2 to 4 above).
 
 ## Filter by ad network (2026-10-30)
 
-The "Arrived from" filter now splits paid clicks by network: **All paid ad clicks**, **Google Ads only** (a gclid or `utm_medium=cpc`, never a `paid_social` visit) and **Facebook / Instagram ads only** (`utm_medium=paid_social`), next to **Not from an ad** and the default (all). Query value is `paid=any|paid|google|meta|organic`; the logic is in `visitFilters` (`apps/bff/src/campaign-analytics/campaign-analytics.service.ts`) with a test in the spec. Group by Source / medium still shows both networks side by side when the filter is on "All".
+The "Arrived from" filter now splits paid clicks by network: **All paid ad clicks**, **Google Ads only** (a gclid, a campaign id or `utm_medium=cpc`, never a `paid_social` visit) and **Facebook / Instagram ads only** (`utm_medium=paid_social`), next to **Not from an ad** and the default (all). Query value is `paid=any|paid|google|meta|organic`; the logic is in `visitFilters` (`apps/bff/src/campaign-analytics/campaign-analytics.service.ts`) with a test in the spec. Group by Source / medium still shows both networks side by side when the filter is on "All".
 
 ## Fix: one payment counted twice (2026-11-01)
 Reported on the "direct / none" row: 2 paid where it was 1. Cause: paid, revenue and sign-ups were matched per visit (the user's payment, or account creation,
@@ -119,3 +119,51 @@ apart and one payment: before, paid 3 and revenue 46,900 paise for a scenario th
 - The credit goes to the first visit in the view, so with a filter such as "Google Ads only" a payment is credited to the ad click and not to a later direct
   visit; in the unfiltered view it is the user's earliest visit that day.
 - Not changed: the 24-hour window itself, and users who bought more than once (each payment is counted, once).
+
+## Google Ads spend on the page (deployed 2026-12-19)
+Asked 2026-12-19: show the total spent in the filtered days, and the spend by campaign.
+
+- **Page:** a card above the table with the range's Google Ads total and the average per day, and two sortable columns, **Ad spend** (next to the
+  name) and **Spend per ad posted**, by campaign, ad group and ad. The card follows the dates and the drill-down; the other filters do not
+  change it. Source and landing-page groupings show the card only. "Not from an ad" and "Facebook / Instagram ads only" hide it (Meta spend is not read).
+- **How:** `GoogleAdsSpendProvider` (`apps/bff/src/ads/google-ads-spend.provider.ts`) asks the Google Ads API (v25, read-only) when the page
+  opens and keeps the answer for 10 minutes. No table and no nightly job, unlike phase 3 above: the numbers are always Google's own, and a page
+  view costs one or two requests of the account's daily allowance (2,880). If Google does not answer in 8 seconds the rest of the page still shows,
+  with a message instead of a figure.
+- **No new setting.** It uses the login the conversion upload already has. Google retired developer tokens on 2026-09-09, so none is sent. Checked
+  read-only from both live servers on 2026-12-19: each reads its own account (12 to 18 Dec: India ₹24,712.18, US $17.83).
+- **Campaigns shown but not clicked yet** (2026-12-19) are listed at 0, so a new campaign is visible from its first day. Paused ones that did not run stay out.
+- **An ad visit without a gclid is not organic** (2026-12-19). About 1% of ad visits (58 of 5,957 in 30 days) keep the campaign id but lose the gclid, and were
+  listed under "Not from an ad" and missing from "Google Ads only". A campaign id now counts as an ad click, for visits and for first-click accounts.
+- **Rows with spend and no visits** are added, so the rows add up to the total. Performance Max has no ad groups or ads, so the card's total
+  comes from campaigns and can be higher than an ad group table.
+- **Read it with care:** spend is before tax, today is still counting, and it covers all traffic, platforms and devices. Spend per ad posted uses the posts
+  counted on this page (same session, or first click), so it differs from Google's cost per conversion.
+- **Also:** Revenue now uses the market's currency; the US admin showed it with a ₹ sign.
+- **Checked:** unit tests; the page in a browser with live Google spend and made-up visit rows (no local database that day): totals, drill-down, sorting,
+  each grouping, and both "no figure" messages.
+- **Deployed** 2026-12-19 to India and the US: `bff` and `admin`, `sha-504c03c8`, no migration (PR #336). Health checks pass. Checked on both live
+  admin sites with real visits, 12 to 18 Dec: India ₹24,712 and ₹110 per ad posted, US $18.
+
+- **New campaigns at 0 and no ad visits under organic: deployed** 2026-12-19 to India and the US, `bff` only, `sha-25ac5447`, no migration (PR #340). Checked on live
+  admin: both T3A campaigns are listed at ₹0 today, and "Not from an ad" has no campaign rows for 12 to 19 Dec (JS-confirmed visits).
+
+### Known problem: our own uptime checks are counted as human visits (found and fixed 2026-12-19)
+The India page took over 45 seconds for 7 days. The visits query alone takes 74 seconds, so this is not the Google request (which runs beside it, 8 seconds
+at most). `Visit` gets about 46,000 rows a day marked human and only about 550 of those are confirmed by a browser. Nearly all the rest land on `/`
+from the United States, Singapore, Japan, Brazil, Ireland and Australia in steady numbers; Caddy's log shows `Amazon-Route53-Health-Check-Service`
+from those addresses. They are the site-down checks in `ops-alerts.md`. They appear as "direct / none" (3.2 lakh visits in those 7 days) and drag
+the Total row's percentages to about 0%. Campaign rows are not affected.
+
+- **Fix:** `health-check` added to the crawler list (`packages/types/src/botUserAgent.ts`), which the website's middleware and the BFF share, so the checks are
+  no longer stored. They still get the normal page, so the down alarms are unaffected.
+- **Rows already stored:** India has 987,144 (2026-11-27 to 2026-12-19, 29 addresses, all inside Amazon's published `ROUTE53_HEALTHCHECKS` ranges; none has a
+  confirmed browser, a user, an ad click, another landing page or another source). The US has none. **Done 2026-12-20:** all 987,407 set to
+  `isBot = true`, nothing deleted (in 6-hour batches, with a free-space check before each, because the database disk is only 8 GB). Deleted later the same day, see below.
+- **Deployed** 2026-12-19, 18:21 IST, to India and the US: `web` and `bff`, `sha-7dd612f4`, no migration (PR #339). None stored since.
+- **Result:** the visits query for 12 to 18 Dec went from 74 seconds to about 4; for 30 days it takes about 19.
+- **Deleted 2026-12-20, approved by the owner:** the 987,407 marked `Visit` rows and their home-page `PageView` rows (985,006 counted just before), in the same
+  kind of batches, then `VACUUM FULL` on both tables (2.5 and 7 seconds). This cannot be undone from the database. The 02:30 dump of 2026-12-20, read end to end
+  first, still holds the rows, as do the daily snapshots (kept 7 days).
+- **After:** the India database went from 1,222 MB to 408 MB and its disk from about 1.1 GB to 1.9 GB free. The page loads 7 days in about 3 seconds and 30 days in
+  about 11, with the same 12 to 18 Dec figures as before. The disk is still 8 GB; growing it is open in `ops-alerts.md`.

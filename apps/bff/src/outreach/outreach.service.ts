@@ -563,7 +563,12 @@ export class OutreachService {
     const listingId = contact.claimedListing.id;
     const channels: ClaimSource[] = [];
 
-    if (contact.email && !suppressedValues.has(contact.email.toLowerCase())) {
+    // Cold email has its own SMTP account; without one this channel is off, which is not a failed attempt.
+    if (
+      contact.email &&
+      this.emailProvider.outreachConfigured &&
+      !suppressedValues.has(contact.email.toLowerCase())
+    ) {
       const sent = await this.sendClaimEmail(
         { name: contact.name, email: contact.email, area: contact.area, city: contact.city },
         listingId,
@@ -623,7 +628,7 @@ export class OutreachService {
       return {
         sent: false,
         channels: [],
-        reason: 'No eligible channel to send on — missing, suppressed, or every send attempt failed (check server logs)',
+        reason: 'No eligible channel to send on — missing, not configured, suppressed, or every send attempt failed (check server logs)',
       };
     }
 
@@ -838,6 +843,7 @@ export class OutreachService {
 
     return this.emailProvider.send(contact.email, renderEmailTemplate(tpl.subject, vars), text, {
       html,
+      outreach: true,
     });
   }
 

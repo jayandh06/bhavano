@@ -1,7 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "react-native";
 import type { BoostPlanSelection, City, ListingCategory, TransactionType } from "@bhavano/types";
-import { marketKey, onMarketChange } from "./marketState";
+import type { GuidedProgress } from "@bhavano/types/guidedPost";
+import { withoutUnaskedDefaults } from "@bhavano/types/postQuestions";
+import { getCurrentMarketId, marketKey, onMarketChange } from "./marketState";
 
 /**
  * The post-ad form, saved on the device while it is filled in, so the app being killed in the
@@ -20,6 +22,7 @@ export interface PostAdDraft {
   price: string;
   priceQualifier: string;
   priceMode: "total" | "perUnit";
+  /** Only the seller's own title and description. Ones written from the answers are written again when the draft comes back. */
   title: string;
   cityId: string;
   /** The chosen city, so one resolved by the map pin (not in the screen's list) can be restored. */
@@ -28,10 +31,21 @@ export interface PostAdDraft {
   areaId: string | null;
   /** Absent in drafts saved while the form still had a Specs box instead. */
   description?: string;
+  /** What the seller said they love about the place, in the guided questions. */
+  sellerNote?: string;
+  /** Where they were in the guided questions. Absent when they had the three-part form. */
+  guided?: GuidedProgress;
   pin: { lat: number; lng: number } | null;
   attributes: Record<string, string | string[]>;
   photoUris: string[];
   selectedBoostPlan: BoostPlanSelection | null;
+}
+
+/** What storage holds. `countersAsked`: saved since bedrooms and bathrooms started blank, so a 0 in it is the seller's own. */
+interface StoredDraft {
+  savedAt: number;
+  countersAsked?: true;
+  draft: PostAdDraft;
 }
 
 /** A draft names one market's city and categories. */
@@ -69,14 +83,17 @@ export async function loadPostAdDraft(): Promise<{ draft: PostAdDraft; savedAt: 
   try {
     const raw = await AsyncStorage.getItem(storageKey());
     if (!raw) return null;
-    const saved = JSON.parse(raw) as { savedAt: number; draft: PostAdDraft };
+    const saved = JSON.parse(raw) as StoredDraft;
     if (!saved?.draft?.category || Date.now() - saved.savedAt > MAX_AGE_MS) {
       await clearPostAdDraft();
       return null;
     }
     const present = await Promise.all(saved.draft.photoUris.map(fileStillThere));
+    const attributes = saved.countersAsked
+      ? saved.draft.attributes
+      : withoutUnaskedDefaults(saved.draft.category, saved.draft.attributes ?? {}, getCurrentMarketId());
     return {
-      draft: { ...saved.draft, photoUris: saved.draft.photoUris.filter((_, i) => present[i]) },
+      draft: { ...saved.draft, attributes, photoUris: saved.draft.photoUris.filter((_, i) => present[i]) },
       savedAt: saved.savedAt,
       resume: !leftFormThisRun && Date.now() - saved.savedAt < RESUME_WINDOW_MS,
     };
@@ -88,7 +105,7 @@ export async function loadPostAdDraft(): Promise<{ draft: PostAdDraft; savedAt: 
 export async function savePostAdDraft(draft: PostAdDraft): Promise<void> {
   leftFormThisRun = false;
   try {
-    await AsyncStorage.setItem(storageKey(), JSON.stringify({ savedAt: Date.now(), draft }));
+    await AsyncStorage.setItem(storageKey(), JSON.stringify({ savedAt: Date.now(), countersAsked: true, draft } satisfies StoredDraft));
   } catch {
     // Best-effort — the form still works, it just isn't kept.
   }

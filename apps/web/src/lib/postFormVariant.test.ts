@@ -18,9 +18,10 @@ describe("normalizeRolloutPercent", () => {
 });
 
 describe("parsePostFormVariant", () => {
-  it("accepts only v1 and v2; the removed v3 is ignored", () => {
+  it("accepts only v1, v2 and guided; the removed v3 is ignored", () => {
     expect(parsePostFormVariant("v1")).toBe("v1");
     expect(parsePostFormVariant("v2")).toBe("v2");
+    expect(parsePostFormVariant("guided")).toBe("guided");
     for (const bad of [undefined, null, "", "V2", "v3", "v4", "new", ["v2"], 2]) expect(parsePostFormVariant(bad)).toBeNull();
   });
 });
@@ -70,6 +71,36 @@ describe("resolvePostFormVariant", () => {
     }
     expect(v2).toBeGreaterThan(800);
     expect(v2).toBeLessThan(1200);
+  });
+});
+
+describe("resolvePostFormVariant with the guided questions", () => {
+  const resolve = (viewerKey: string, percent: number, guidedPercent: number) =>
+    resolvePostFormVariant({ override: null, percent, guidedPercent, viewerKey });
+  const visitors = Array.from({ length: 2000 }, (_, i) => `visitor-${i}-${i * 7919}`);
+
+  it("changes nothing at 0%, and is everyone at 100%", () => {
+    for (const key of visitors.slice(0, 200)) expect(resolve(key, 50, 0)).toBe(resolvePostFormVariant({ override: null, percent: 50, viewerKey: key }));
+    expect(resolve("", 50, 100)).toBe("guided");
+    expect(resolve("abc", 100, 100)).toBe("guided");
+  });
+
+  it("takes its share from the original form first, leaving v2 visitors where they are", () => {
+    for (const key of visitors) if (resolve(key, 50, 0) === "v2") expect(resolve(key, 50, 50)).toBe("v2");
+    expect(visitors.filter((key) => resolve(key, 50, 50) === "v1")).toHaveLength(0);
+    const guided = visitors.filter((key) => resolve(key, 50, 10) === "guided").length;
+    expect(guided).toBeGreaterThan(130);
+    expect(guided).toBeLessThan(270);
+  });
+
+  it("wins where it overlaps v2, so a v2 share of 100 can still be tested against", () => {
+    const seen = new Set(visitors.map((key) => resolve(key, 100, 50)));
+    expect(seen).toEqual(new Set(["guided", "v2"]));
+  });
+
+  it("is not forced on admins or on visitors with no viewer key", () => {
+    expect(resolvePostFormVariant({ isAdmin: true, override: null, percent: 0, guidedPercent: 100, viewerKey: "" })).toBe("v2");
+    expect(resolve("", 0, 50)).toBe("v1");
   });
 });
 

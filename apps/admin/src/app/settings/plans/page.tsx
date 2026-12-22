@@ -4,9 +4,11 @@ import {
   fetchBoostPricingSettings,
   fetchPlatformFeeSettings,
   fetchSubscriptionPlanSettings,
+  fetchUnpaidAdReleaseSettings,
 } from "@/lib/bff";
 import { BoostPricingSettingsForm } from "@/components/BoostPricingSettingsForm";
 import { PlatformFeeSettingsForm } from "@/components/PlatformFeeSettingsForm";
+import { UnpaidAdReleaseSettingsForm } from "@/components/UnpaidAdReleaseSettingsForm";
 import { SubscriptionPlanSettingsForm } from "@/components/SubscriptionPlanSettingsForm";
 import { adminMarket } from "@/lib/market";
 
@@ -14,10 +16,11 @@ import { FullPageLink } from "@/components/FullPageLink";
 export default async function PlansSettingsPage() {
   const { accessToken } = await requireAdmin();
   const market = adminMarket();
-  const [boostPricing, subscriptionPlans, platformFee] = await Promise.all([
+  const [boostPricing, subscriptionPlans, platformFee, unpaidAds] = await Promise.all([
     fetchBoostPricingSettings(accessToken),
     fetchSubscriptionPlanSettings(accessToken),
     fetchPlatformFeeSettings(accessToken),
+    fetchUnpaidAdReleaseSettings(accessToken),
   ]);
 
   return (
@@ -40,6 +43,14 @@ export default async function PlansSettingsPage() {
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>Platform fee</h2>
             <PlatformFeeSettingsForm initial={platformFee} marketId={market.id} />
           </section>
+
+          {/* The US takes no payments, so no ad there ever waits for one. */}
+          {market.paymentsEnabled && (
+            <section>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>Unpaid ads</h2>
+              <UnpaidAdReleaseSettingsForm initial={unpaidAds} />
+            </section>
+          )}
 
           <section>
             <h2 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>Feature prices</h2>
