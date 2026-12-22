@@ -47,11 +47,8 @@ export { PLATFORM_FEE_CONVERSION_ACTION_ID };
 
 /** The action a payment is reported to. A posting fee paid together with Featured (`boostDays` set) stays on "Boost purchase" with
  * the whole amount, fee included, so that action counts every Featured sale. One payment is one conversion: it is not split. */
-export function purchaseConversionActionId(
-  payment: { purpose: string; boostDays: number | null },
-  platformFeeActionId: string = PLATFORM_FEE_CONVERSION_ACTION_ID,
-): string | undefined {
-  if (payment.purpose === 'listing_publish' && !payment.boostDays && platformFeeActionId) return platformFeeActionId;
+export function purchaseConversionActionId(payment: { purpose: string; boostDays: number | null }): string | undefined {
+  if (payment.purpose === 'listing_publish' && !payment.boostDays) return PLATFORM_FEE_CONVERSION_ACTION_ID;
   return PURCHASE_CONVERSION_ACTION_IDS[payment.purpose];
 }
 

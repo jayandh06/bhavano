@@ -282,6 +282,5 @@ showed fee-only sales as Boost and Featured sales could not be told apart (`targ
 - **Refunds:** nothing to change. Ads is never told of a refund; only Google Play is, by payment.
 - **US:** the US account had no purchase action on 2026-12-22. When the fee is to be measured there, set
   `GOOGLE_ADS_PLATFORM_FEE_ACTION_ID`; unset, a fee-only sale sends nothing.
-- **Order of rollout:** create the action (`ads_create_offline_conversion_actions.py`), put its id in
-  `PLATFORM_FEE_CONVERSION_ACTION_ID` (`ads/ads-destination.ts`), deploy the bff. While the id is empty the code behaves as before.
-
+- **Created 2026-12-22:** "Platform fee purchase", id `7956523166`; read back with the settings above, campaign goals unchanged.
+  It receives nothing until the bff is deployed. Google advises waiting about 6 hours after creating an action before uploading to it.

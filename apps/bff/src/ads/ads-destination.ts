@@ -5,10 +5,9 @@ import { toE164 as indiaE164 } from '../outreach/phone';
 /** India's Google Ads account. Its conversion action ids are the constants in google-ads-conversion.provider.ts. */
 const INDIA_CUSTOMER_ID = '4214066478';
 
-/** "Platform fee purchase": a posting fee paid with no Featured. Empty until ads_create_offline_conversion_actions.py has created
- * the action in the live account; a fee-only sale is reported as "Boost purchase" while it is. Here, not beside the other ids,
- * because the map below needs it and the provider imports this file. */
-export const PLATFORM_FEE_CONVERSION_ACTION_ID: string = '';
+/** "Platform fee purchase": a posting fee paid with no Featured, created 2026-12-22 by ads_create_offline_conversion_actions.py.
+ * Here, not beside the other ids, because the map below needs it and the provider imports this file. */
+export const PLATFORM_FEE_CONVERSION_ACTION_ID = '7956523166';
 
 /**
  * Callers name a conversion by India's action id. Any other market reads its own account's id for the same conversion from
