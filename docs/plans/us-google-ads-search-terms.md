@@ -136,7 +136,7 @@ to list, even when worded as questions.
 - **Not changed:** the US$1.00 cap and the US$20 daily budget. Of 24 ad visits from 12 to 19 Dec, 3 reached the posting page, so paying more per click is
   not expected to bring posts yet.
 
-## 2026-12-22: posting page says it is free (not deployed)
+## 2026-12-22: posting page says it is free (deployed to US)
 
 - **Found:** of 117 non-bot ad sessions since 5 Dec (105 mobile), 70 reached `/us/post`, 62 saw the first screen, 8 reached the
   details step, none reached the preview, and there were 3 sign-ups with no listing.
@@ -144,3 +144,5 @@ to list, even when worded as questions.
   publish. It appears only while every posting fee in Admin is zero, and is loaded client-side, so it is not in the server HTML.
   URL, title and headings are unchanged.
 - **Not done:** taps on the first screen are still not recorded. Sign-in before preview is unchanged.
+- **Deployed to US 2026-12-22:** web `sha-7331403e` (PR 387), with the other web changes on master since 19 Dec, including the
+  homepage Rent / Buy / Post row. Checked live at phone size: the line shows on `/us/post`, no console errors.
