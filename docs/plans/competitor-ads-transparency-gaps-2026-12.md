@@ -81,8 +81,9 @@ Paused links are listed in `ads_owner_sitelinks_2026_12_22_backup.json`. Check a
 ## Unbacked claims on the seeker side (2026-12-22)
 
 - Site footer: "Verified listings ..." is now "Owner and agent listings ..." (`apps/web/src/lib/marketCopy.ts`, India only).
-- Metro-Seeker sitelinks with "Verified" (3, ad group level) or "property experts / free guidance" (Contact Us): replacements created with
-  `ads_seeker_claims_2026_12_22.py --apply`, in Google review. **Still to do:** `--status`, then `--finish` to pause the old links.
+- Metro-Seeker sitelinks with "Verified" (3, ad group level) or "property experts / free guidance" (Contact Us): replaced with
+  `ads_seeker_claims_2026_12_22.py`. Replacements approved and the 4 old links paused (not removed) on 2026-12-22; `--rollback` restores them.
+- Footer deployed to India 2026-12-22 (web, sha-04755c0f), checked on the live home page. US footer never had the claim.
 - `/help`, `/trust` and the home page "checked before it goes live" wording is accurate (automated checks in `ModerationService`).
 - Not checked: "New listings daily" / "updated daily" in the seeker ads and sitelinks.
 
