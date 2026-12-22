@@ -1,6 +1,6 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phase 1 built 2026-12-22, not deployed yet. Phases 2 and 3 are not started.
+## Status: phase 1 live in India and the US since 2026-12-22. Phases 2 and 3 are not started.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
 It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
@@ -136,4 +136,19 @@ The owner approved phase 1 without answering, so the proposed answers were used.
 - **Checked:** unit tests; the real queries on a throwaway Postgres with made-up users, sales and listings (totals match direct counts; a
   payment at 00:15 IST is on the right day; free, refunded and other-currency payments stay out), with live Google spend, which matches the
   table of months above; the page in a browser, light and dark, desktop and phone, and with Google unavailable.
-- **Not checked:** real sales and listings, query time on the live database, and the US admin site in a browser. Do these after the deploy.
+
+## Deployed: phase 1 (2026-12-22)
+
+`bff` and `admin`, `sha-915299e1` (PR 390), India then the US. No migration for this page; the US `bff` was three days behind and also applied four
+earlier ones (sponsored projects, builder leads, unpaid ad release settings). Health checks pass on both.
+
+- **Real figures, read-only, against direct counts:** India ₹72,112 from 319 payments, first on 2026-09-14; US $5 from 1 payment. Both match.
+  No payment is marked refunded in either database.
+- **Speed:** all time takes 1.4 seconds in India and 0.8 in the US, Google included.
+- **Not checked:** the page in a browser signed in to the live admin sites.
+
+### Fixed after the deploy: bulk imports counted as user listings
+
+Bulk imports are stored with `source = direct`, so the category section and the "Ads posted" column counted them as posted by users: 523 in India
+(12 Sep to 24 Oct) and all 1,157 in the US. They are now left out by owner, the rule of the Listings screen's "Hide bulk imports". Sales, spend
+and "Spend per ad posted" were not affected. **Not deployed yet.** An import that a business has claimed belongs to a real user and is counted.

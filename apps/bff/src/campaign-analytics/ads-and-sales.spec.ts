@@ -1,7 +1,7 @@
 import type { GoogleAdsSpendProvider } from '../ads/google-ads-spend.provider';
 import type { PrismaService } from '../prisma/prisma.service';
 import { bucketStart, buildReport, chartCampaigns, resolveRange, weekdayOf, yearStart, type ReportData } from './ads-and-sales.report';
-import { AdsAndSalesService, salesSql } from './ads-and-sales.service';
+import { AdsAndSalesService, postsSql, salesSql } from './ads-and-sales.service';
 
 const TODAY = '2026-12-22'; // a Tuesday
 const spendRow = (day: string, campaignId: string, spend: number, clicks = 1) => ({ day, campaignId, campaignName: `C${campaignId}`, spend, clicks });
@@ -206,6 +206,12 @@ describe('AdsAndSalesService', () => {
     const off = service(null, false);
     expect((await off.s.report({ from: '2026-12-20' }, NOW)).spendStatus).toBe('not_configured');
     expect(off.dailySpend).not.toHaveBeenCalled();
+  });
+
+  it('leaves bulk imports out of the listings, but keeps owners without a phone', () => {
+    const { sql, values } = postsSql(NOW, NOW);
+    expect(sql).toContain('u."phone" IS DISTINCT FROM');
+    expect(values).toContain('9000000002');
   });
 
   it('counts only money received', () => {
