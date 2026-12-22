@@ -9,6 +9,7 @@ Run: python ads_zero_fee_headlines_2026_12_22.py --dry-run     read-only: every 
      python ads_zero_fee_headlines_2026_12_22.py               create replacements and fix the "Plans For Owners" sitelink
      python ads_zero_fee_headlines_2026_12_22.py --status      approval of the replacements
      python ads_zero_fee_headlines_2026_12_22.py --finish      pause the old ads whose replacement is APPROVED
+     python ads_zero_fee_headlines_2026_12_22.py --paths       edit, in place, the replacements whose display path says "free" (--paths --validate first)
      python ads_zero_fee_headlines_2026_12_22.py --rollback    pause the replacements and re-enable old ads this script paused
 """
 import argparse
@@ -59,6 +60,8 @@ RELEVANCE = {
     (SELL, "1.1"): (["List Property For Sale", "Advertise Property For Sale", "Sell Property In {LOCATION(City):Your City}"],
                     ["Sell Property in simple Steps", "Sell Smart, Sell Direct"]),
 }
+# display path (path2) that says "free" -> what it becomes; the landing page is unaffected
+PATHS = {"free-ads": "property", "rent-free": "rent", "sale-free": "sale"}
 SITELINK, OLD_LINE, NEW_LINE = "Plans For Owners", "3 active ads on the free plan", "Plans for more active ads"
 
 
@@ -147,14 +150,45 @@ def sitelink_ops(client, ga):
     return list(ops.values())
 
 
+def fix_paths(client, ga, validate):
+    ours = {x["new"] for x in base.load()["ads"]}
+    ops = []
+    for r in ga.search(customer_id=CID, query="""
+        SELECT ad_group_ad.resource_name, ad_group_ad.ad.resource_name, ad_group_ad.ad.responsive_search_ad.path2
+        FROM ad_group_ad WHERE ad_group_ad.status = 'ENABLED'"""):
+        a = r.ad_group_ad
+        path = a.ad.responsive_search_ad.path2
+        if a.resource_name in ours and path in PATHS:
+            op = client.get_type("AdOperation")
+            op.update.resource_name = a.ad.resource_name
+            op.update.responsive_search_ad.path2 = PATHS[path]
+            op.update_mask.paths.append("responsive_search_ad.path2")
+            ops.append(op)
+    print("replacement ads with a 'free' display path: %d" % len(ops))
+    if not ops:
+        return
+    request = client.get_type("MutateAdsRequest")
+    request.customer_id = CID
+    request.operations.extend(ops)
+    request.validate_only = validate
+    try:
+        client.get_service("AdService").mutate_ads(request=request)
+    except GoogleAdsException as e:
+        raise SystemExit("mutate failed:\n" + "\n".join("  %s" % er.message for er in e.failure.errors))
+    print("validated only, nothing changed" if validate else "edited %d ads" % len(ops))
+
+
 def main():
     ap = argparse.ArgumentParser()
     mode = ap.add_mutually_exclusive_group()
     for m in ("dry-run", "validate", "status", "finish", "rollback"):
         mode.add_argument("--" + m, action="store_true")
+    ap.add_argument("--paths", action="store_true")
     args = ap.parse_args()
     client = make_client()
     ga = client.get_service("GoogleAdsService")
+    if args.paths:
+        return fix_paths(client, ga, args.validate)
     if args.status or args.finish or args.rollback:
         return base.phase2(client, ga, args)
 
@@ -203,7 +237,7 @@ def main():
                 if pin != "UNSPECIFIED":
                     t.pinned_field = client.enums.ServedAssetFieldTypeEnum[pin]
                 field.append(t)
-        rsa.path1, rsa.path2 = s["path1"], s["path2"]
+        rsa.path1, rsa.path2 = s["path1"], PATHS.get(s["path2"], s["path2"])
         created_at.append(len(ops))
         ops.append(op)
     ops += links

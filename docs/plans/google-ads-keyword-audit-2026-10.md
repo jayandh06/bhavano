@@ -427,3 +427,8 @@ spend), mostly in Rent Out House/Apartment, Sell House/Property and Rent Out Com
 
 **Still to do:** all 40 were in review when written. Once approved, run `--finish` (pauses the remaining old ads), then run the script again for
 4 ads that still carry the claim, and `--finish` once more. `--status` shows approval; `--rollback` restores the old ads. Judge after 2 to 3 weeks.
+
+**Display paths, 2026-12-22:** the owner spotted `www.bhavano.com/post/free-ads` under an ad; the script had copied paths unchanged. `post/free-ads`,
+`post/rent-free` and `post/sale-free` now become `post/property`, `post/rent` and `post/sale` (`PATHS` in the script; landing pages unchanged).
+`--paths` edited the 6 replacements that had them, in place, and read back clean. 2 old Generic ads still show `post/free-ads` until they are
+replaced by the next run.
