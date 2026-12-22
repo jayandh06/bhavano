@@ -257,3 +257,31 @@ Rs 1,400 each against about Rs 3,100 of real purchase value). Bidding is Target 
 **Keep:** only real purchases (Boost, Contact reveal credits, Subscription) carry value. **Revisit** only when purchases reach about 30 a month, for value-based bidding as in
 `target-roas-value-carrying-campaigns.md`, and then with real purchase value rather than this estimate. If the upload is ever confusing, the simplest cleanup is to stop sending `value`
 for Post ad success in `listings.service.ts`; nothing in the account changed as part of this decision.
+
+## Part F — Platform fee gets its own action (2026-12-22)
+
+**Why.** `listing_publish` uploaded to "Boost purchase" (`7781548730`), so from 5 December, when the posting fee started, Ads
+showed fee-only sales as Boost and Featured sales could not be told apart (`target-roas-value-carrying-campaigns.md`).
+
+| Payment | Ads action |
+|---|---|
+| `listing_publish` with no `boostDays` | Platform fee purchase (new) |
+| `listing_publish` with `boostDays` | Boost purchase, whole amount |
+| `listing_boost`, `instant_alerts` | Boost purchase |
+
+- **A fee paid with Featured is not split** into two uploads. One payment stays one conversion, so purchase counts and bidding are
+  unchanged, and the row stores only the total (splitting would rebuild the fee from settings that admin can change). So
+  "Boost purchase" value includes the fee on those sales, also when a code or a Pro credit made Featured itself free.
+- **Bidding.** The owner campaigns count the PURCHASE / WEBSITE goal (checked live 2026-12-22: biddable on all 9 enabled Target CPA
+  campaigns; Metro-Seeker Intent uses its own custom goal). The new action is **primary**, category PURCHASE, counts every
+  conversion, 90-day click window, like Boost purchase, so it falls in the same goal and bidding sees the same sales and values.
+  Secondary would have removed fee sales from bidding. No custom goal includes Boost purchase, so none needs the new action.
+- **No history moves.** Sales before the switch stay under "Boost purchase"; compare products only from the switch date. Reports
+  that read "Boost purchase" alone (`ads_conversion_value_by_day.py`, `ads_free_keyword_performance.py`,
+  `ads_lease_and_pool_proposal.py`) no longer include fee-only sales after it.
+- **Refunds:** nothing to change. Ads is never told of a refund; only Google Play is, by payment.
+- **US:** the US account had no purchase action on 2026-12-22. When the fee is to be measured there, set
+  `GOOGLE_ADS_PLATFORM_FEE_ACTION_ID`; unset, a fee-only sale sends nothing.
+- **Order of rollout:** create the action (`ads_create_offline_conversion_actions.py`), put its id in
+  `PLATFORM_FEE_CONVERSION_ACTION_ID` (`ads/ads-destination.ts`), deploy the bff. While the id is empty the code behaves as before.
+

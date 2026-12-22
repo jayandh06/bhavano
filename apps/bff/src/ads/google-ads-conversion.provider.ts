@@ -4,7 +4,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { createHash } from 'crypto';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { logThirdPartyCall } from '../logging/thirdPartyCallLogger';
-import { adsDestination, adsPhone } from './ads-destination';
+import { adsDestination, adsPhone, PLATFORM_FEE_CONVERSION_ACTION_ID } from './ads-destination';
 
 /** Fixed, permanent conversion action ids for this account's two UPLOAD_CLICKS actions —
  * created once by ads_create_offline_conversion_actions.py, not worth re-resolving on every
@@ -29,6 +29,7 @@ export const SEEKER_CONTACT_UNLOCK_CONVERSION_ACTION_ID = '7912011079';
  */
 export const PURCHASE_CONVERSION_ACTION_IDS: Record<string, string> = {
   listing_boost: '7781548730',
+  // Only when the payment includes Featured; the fee on its own has its own action, see purchaseConversionActionId.
   listing_publish: '7781548730',
   // Its own action (7781544854) was removed on 2026-10-05: Instant Alerts is no longer sold
   // separately, it comes with every boost, and only old app builds can still buy it standalone.
@@ -41,6 +42,18 @@ export const PURCHASE_CONVERSION_ACTION_IDS: Record<string, string> = {
   agent_pro: '7781648601',
   seller_slot_pack: '7781648601',
 };
+
+export { PLATFORM_FEE_CONVERSION_ACTION_ID };
+
+/** The action a payment is reported to. A posting fee paid together with Featured (`boostDays` set) stays on "Boost purchase" with
+ * the whole amount, fee included, so that action counts every Featured sale. One payment is one conversion: it is not split. */
+export function purchaseConversionActionId(
+  payment: { purpose: string; boostDays: number | null },
+  platformFeeActionId: string = PLATFORM_FEE_CONVERSION_ACTION_ID,
+): string | undefined {
+  if (payment.purpose === 'listing_publish' && !payment.boostDays && platformFeeActionId) return platformFeeActionId;
+  return PURCHASE_CONVERSION_ACTION_IDS[payment.purpose];
+}
 
 interface UploadClickConversionInput {
   /** Optional — Google's own guidance for this account was "you are only importing events that

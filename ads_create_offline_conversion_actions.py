@@ -43,6 +43,9 @@ ACTIONS = [
     ("Boost purchase", "PURCHASE"),
     ("Contact reveal credits purchase", "PURCHASE"),
     ("Subscription purchase", "PURCHASE"),
+    # Added 2026-12-22. A posting fee paid with no Featured; it was being uploaded as "Boost purchase". Primary like the other
+    # purchases: the owner campaigns count the PURCHASE goal, and these sales are already in it.
+    ("Platform fee purchase", "PURCHASE"),
     # Added 2026-11-21. A seeker unlocks an owner's phone number (a ContactReveal): the closest
     # thing to "the loop closed". Created SECONDARY (not used in bidding) so the poster campaigns
     # are unaffected; flip it to primary only once a seeker campaign bids on it.
@@ -89,8 +92,12 @@ def main():
             if category == "PURCHASE"
             else client.enums.ConversionActionCountingTypeEnum.ONE_PER_CLICK
         )
-        op.create.value_settings.always_use_default_value = True
+        # A purchase keeps the uploaded amount; "always use default" would replace every one with 0.
+        op.create.value_settings.always_use_default_value = category != "PURCHASE"
         op.create.value_settings.default_value = 0.0
+        if category == "PURCHASE":
+            # Google's default is 30 days; the other purchase actions use 90.
+            op.create.click_through_lookback_window_days = 90
 
         try:
             res = conv_action_svc.mutate_conversion_actions(customer_id=CID, operations=[op])

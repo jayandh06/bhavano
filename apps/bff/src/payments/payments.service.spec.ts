@@ -1,3 +1,4 @@
+import { PURCHASE_CONVERSION_ACTION_IDS, purchaseConversionActionId } from '../ads/google-ads-conversion.provider';
 import { createHmac } from 'node:crypto';
 import { PaymentsService } from './payments.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -50,6 +51,7 @@ const PAID = {
   id: 'pay_1',
   userId: 'u1',
   purpose: 'listing_boost',
+  boostDays: 7 as number | null,
   amount: 9950,
   currency: 'INR',
   paidAt: new Date('2026-09-20T09:00:00Z'),
@@ -115,6 +117,25 @@ describe('PaymentsService — purchase conversion upload', () => {
     await report(service, { ...PAID, purpose });
 
     expect(uploadClickConversion.mock.calls[0][0].conversionActionId).toBe(actionId);
+  });
+
+  // No id until the action exists in the Ads account: a fee-only sale stays on "Boost purchase" till then.
+  it.each([null, 15])('reports a posting fee payment (boostDays %s) to the action in force', async (boostDays) => {
+    const { service, uploadClickConversion } = make();
+
+    await report(service, { ...PAID, purpose: 'listing_publish', boostDays });
+
+    expect(uploadClickConversion.mock.calls[0][0].conversionActionId).toBe(
+      purchaseConversionActionId({ purpose: 'listing_publish', boostDays }),
+    );
+  });
+
+  it('gives a posting fee its own action only when no Featured came with it', () => {
+    const boost = PURCHASE_CONVERSION_ACTION_IDS.listing_boost;
+    expect(purchaseConversionActionId({ purpose: 'listing_publish', boostDays: null }, 'fee')).toBe('fee');
+    expect(purchaseConversionActionId({ purpose: 'listing_publish', boostDays: 15 }, 'fee')).toBe(boost);
+    expect(purchaseConversionActionId({ purpose: 'listing_boost', boostDays: 15 }, 'fee')).toBe(boost);
+    expect(purchaseConversionActionId({ purpose: 'listing_publish', boostDays: null }, '')).toBe(boost);
   });
 
   it('uploads nothing for a purpose it has no action for, rather than guessing one', async () => {
