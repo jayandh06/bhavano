@@ -8,10 +8,10 @@ canonical unchanged, `/buy`, `/rent-lease` and `/post` return 200, no console er
 India `bff` followed the same day about 15:45 IST (`sha-d3a4385d`), with the "Platform fee purchase" Ads conversion
 (server-side-google-ads-conversion-upload.md).
 
-**US not deployed**, by the owner's decision on 2026-12-22: its release would bring four database migrations and several other features.
+**US `bff` not deployed**, by the owner's decision on 2026-12-22: its release would bring four database migrations and several other features.
 
 **The row is nevertheless live on the US web** since 2026-12-22: the later web-only deploy for PR 387 (`sha-7331403e`) carried it.
-The US `bff` and database were not upgraded. Whether to keep or remove it there is the owner's call.
+The US `bff` and database were not upgraded. **The owner decided on 2026-12-22 to keep it.**
 
 ## Decision
 
