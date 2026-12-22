@@ -368,6 +368,10 @@
     "./listingStatusInfo": {
       "types": "./dist/listingStatusInfo.d.ts",
       "default": "./dist/listingStatusInfo.js"
+    },
+    "./guestEnquiry": {
+      "types": "./dist/guestEnquiry.d.ts",
+      "default": "./dist/guestEnquiry.js"
     }
   },
   "scripts": {

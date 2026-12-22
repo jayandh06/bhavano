@@ -555,7 +555,7 @@ export async function generateMetadata({
       : heading;
   const baseDescription =
     total > 0
-      ? `${metaHeading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"} posted by owners and agents.`
+      ? `${metaHeading} on Bhavano: ${total} ${total === 1 ? "listing" : "listings"}${buildMarket().id === "us" ? ". Browse without logging in." : " posted by owners and agents."}`
       : `Browse ${heading} on Bhavano.`;
 
   // Distinct-window pagination (docs/plans/seo-distinct-window-pagination.md): page 1 is the

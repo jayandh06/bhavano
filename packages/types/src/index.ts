@@ -194,6 +194,8 @@ export interface ListingCardDto {
    * no real owner on Bhavano to message, so clients hide Message and show a "not verified yet"
    * note instead. Doesn't by itself mean contact is unreachable — see `contactUnavailable`. */
   ownerUnverified: boolean;
+  /** US only: we added this listing from an agent's public ad; nobody posted it here. Clients label it. */
+  fromPublicAd?: boolean;
   /** True only when there is truly nothing to reveal: `ownerUnverified` and the linked scraped
    * contact (if any) has neither phone nor email on file. Independent of the viewer's login
    * state (unlike `revealMethod`, which is only ever computed for a logged-in viewer) — gates
@@ -269,6 +271,8 @@ export interface ListingSitemapEntry {
   updatedAt: string;
   /** Bedrooms, for the bedroom pages (/city/rent-lease/apartment/2bhk); null for categories without bedrooms. */
   bedrooms?: number | null;
+  /** US only: nobody can be contacted about it, so browse pages leave it out (its own page still works). */
+  hiddenFromBrowse?: boolean;
 }
 
 /** A real (category, transactionType, city) combination with active inventory — feeds the

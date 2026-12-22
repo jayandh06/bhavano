@@ -144,7 +144,7 @@ import { holdsForPayment, unpaidFeeFor } from './holds-for-payment';
 import { PENDING_CHECKOUT_REMINDER_KINDS } from '../seller-jobs/pending-checkout-reminder.job';
 import type { LastListingDetailsDto } from '@bhavano/types/listingReuse';
 import { scrubPhonesInText } from './scrub-listing-phones';
-import { BULK_IMPORT_OWNER_PHONE, isBulkImportOwner } from './bulk-import-owner';
+import { BULK_IMPORT_OWNER_PHONE, contactableListingFilters, isBulkImportOwner, isUncontactable } from './bulk-import-owner';
 import {
   getPostedConfirmationDelayMinutes,
   getPostedTimingSettings,
@@ -736,6 +736,7 @@ export class ListingsService {
     const andFilters = [
       ...attributeFilters,
       ...(titleMatchedIds ? [{ id: { in: titleMatchedIds } }] : []),
+      ...contactableListingFilters(MARKET.id),
     ];
 
     const where: Prisma.ListingWhereInput = {
@@ -3402,6 +3403,7 @@ export class ListingsService {
     limit = 6,
     cityId?: string,
   ): Promise<PopularSearchDto[]> {
+    const contactable = contactableListingFilters(MARKET.id);
     const groups = await this.prisma.listing.groupBy({
       by: ['category', 'transactionType', 'cityId'],
       where: {
@@ -3410,6 +3412,7 @@ export class ListingsService {
         moderationState: 'approved',
         // No expiresAt gate — see docs/plans/explicit-close-not-auto-expire.md.
         ...(cityId ? { cityId } : {}),
+        ...(contactable.length > 0 ? { AND: contactable } : {}),
       },
       _sum: { viewCount: true },
       _count: { _all: true },
@@ -3440,8 +3443,15 @@ export class ListingsService {
     const area = await this.prisma.area.findUnique({ where: { id: areaId } });
     if (!area) throw new NotFoundException('Area not found');
 
+    const contactable = contactableListingFilters(MARKET.id);
     const rows = await this.prisma.listing.findMany({
-      where: { cityId: area.cityId, status: 'active', publishState: 'live', moderationState: 'approved' },
+      where: {
+        cityId: area.cityId,
+        status: 'active',
+        publishState: 'live',
+        moderationState: 'approved',
+        ...(contactable.length > 0 ? { AND: contactable } : {}),
+      },
       select: {
         id: true,
         areaId: true,
@@ -3542,7 +3552,12 @@ export class ListingsService {
         publishState: 'live',
         moderationState: 'approved',
       },
-      include: { city: true, area: true },
+      include: {
+        city: true,
+        area: true,
+        owner: { select: { phone: true } },
+        claimContact: { select: { phone: true, email: true } },
+      },
       orderBy: { updatedAt: 'desc' },
       take: 5000,
     });
@@ -3569,6 +3584,8 @@ export class ListingsService {
         area: listing.area.name,
         updatedAt: modified.toISOString(),
         bedrooms: Number.isFinite(bedroomsRaw) && bedroomsRaw > 0 ? bedroomsRaw : null,
+        // Still listed here, so sitemap.xml is unchanged; the web app leaves these out of its links to browse pages.
+        ...(MARKET.id === 'us' && isUncontactable(listing) ? { hiddenFromBrowse: true } : {}),
       };
     });
   }
@@ -4797,8 +4814,9 @@ export class ListingsService {
         return mapPoint ? { mapPoint } : {};
       })(),
       ownerUnverified: isBulkImportOwner(listing.owner),
-      contactUnavailable:
-        isBulkImportOwner(listing.owner) && !listing.claimContact?.phone && !listing.claimContact?.email,
+      contactUnavailable: isUncontactable(listing),
+      // An ad staff prepared for a seller (createdByAdminId) is not one we found.
+      ...(MARKET.id === 'us' && isBulkImportOwner(listing.owner) && !listing.createdByAdminId ? { fromPublicAd: true } : {}),
       ...this.postedBy(listing),
       ...(revealStates?.get(listing.id) ?? { contactRevealed: false, ownerPhone: null, ownerEmail: null }),
     };

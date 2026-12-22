@@ -3,7 +3,7 @@ import type { PostEntrySource } from "@bhavano/types/postEntry";
 import { POST_ENTRY_SOURCES } from "@bhavano/types/postEntry";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchPostDetailsBlockers, fetchPostFunnel, type PostFunnelQuery } from "@/lib/bff";
-import { postFieldTargetLabel } from "@bhavano/types/postFieldEvents";
+import { postFieldTargetLabel, startChoiceLabel } from "@bhavano/types/postFieldEvents";
 import { str, type SearchParams } from "@/lib/searchParams";
 import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { POST_ENTRY_LABELS } from "@/lib/pageTrail";
@@ -258,6 +258,18 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
                 empty="No exits recorded yet."
               />
             </div>
+            {details.startChoices && (details.startChoices.length > 0 || details.startExits.nothingTapped > 0) && (
+              <div style={{ marginTop: 16 }}>
+                <SimpleTable
+                  title={`First screen: what was tapped. Left the site from it: ${details.startExits.nothingTapped} tapped nothing, ${details.startExits.afterTapping} after tapping${
+                    details.startExits.medianSeconds === null ? "" : ` (median ${details.startExits.medianSeconds}s)`
+                  }`}
+                  headers={["Choice", "Sessions"]}
+                  rows={details.startChoices.map((c) => [startChoiceLabel(c.choice), c.sessions])}
+                  empty="Nothing tapped yet."
+                />
+              </div>
+            )}
             {(details.questions ?? []).length > 0 && (
               <div style={{ marginTop: 16 }}>
                 <SimpleTable

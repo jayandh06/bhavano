@@ -20,12 +20,20 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
     const pinSessions = new Set();
     const pinMethodMap = new Map();
     const questionMap = new Map();
+    const startMap = new Map();
+    const startLeft = new Map();
     const QUESTION_EVENTS = { question_done: "done", question_skipped: "skipped", question_back: "changed", switched_to_form: "switched" };
     for (const { sessionId, path } of events) {
         const e = parse(path);
         if (!e)
             continue;
-        if (e.event === "first_touch") {
+        if (e.event === "start_tap" && e.field) {
+            startMap.set(e.field, (startMap.get(e.field) ?? new Set()).add(sessionId));
+        }
+        else if (e.event === "start_exit") {
+            startLeft.set(sessionId, e.ms);
+        }
+        else if (e.event === "first_touch") {
             touched.add(sessionId);
             if (e.ms !== null)
                 firstTouchMs.push(e.ms);
@@ -65,7 +73,18 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
         }
     }
     const firstTouch = median(firstTouchMs);
+    // A session that tapped on an earlier visit to the screen is not one that tapped nothing.
+    const tapped = new Set([...startMap.values()].flatMap((sessions) => [...sessions]));
+    const startExitMs = median([...startLeft.values()].filter((ms) => ms !== null));
     return {
+        startChoices: [...startMap.entries()]
+            .map(([choice, sessions]) => ({ choice, sessions: sessions.size }))
+            .sort((a, b) => b.sessions - a.sessions),
+        startExits: {
+            nothingTapped: [...startLeft.keys()].filter((id) => !tapped.has(id)).length,
+            afterTapping: [...startLeft.keys()].filter((id) => tapped.has(id)).length,
+            medianSeconds: startExitMs === null ? null : Math.round(startExitMs / 1000),
+        },
         sessionsTouched: touched.size,
         sessionsBlocked: blocked.size,
         medianSecondsToFirstTouch: firstTouch === null ? null : Math.round(firstTouch / 1000),

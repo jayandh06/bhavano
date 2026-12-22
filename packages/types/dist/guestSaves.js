@@ -43,6 +43,7 @@ function toGuestSave(listing) {
         postedByReraVerified: listing.postedByReraVerified,
         isOwner: false,
         ownerUnverified: listing.ownerUnverified,
+        ...(listing.fromPublicAd ? { fromPublicAd: true } : {}),
         contactUnavailable: listing.contactUnavailable,
         contactRevealed: false,
         ownerPhone: null,

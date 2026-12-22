@@ -107,7 +107,8 @@ two equal buttons, **Preview my ad** and **Add extras** (changed later: the extr
 Never one question per optional field: an apartment for rent has 23 of them.
 
 **Preview and confirmation.** The final card is "Check your ad". It opens the **existing Preview step unchanged**: change
-links, platform fee and Featured box, alert channel, Pay / Publish. Sign-in stays where it is now, on the way to Preview.
+links, platform fee and Featured box, alert channel, Pay / Publish. Sign-in stays where it is now, on the way to Preview (US since
+2026-12-22: at Publish, and address, price, rooms and photos are asked first, [us-fix-first.md](us-fix-first.md)).
 A change link comes back to that one question, then returns to Preview.
 
 **Rules of the conversation**

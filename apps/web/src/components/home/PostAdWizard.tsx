@@ -1544,6 +1544,26 @@ export function PostAdWizard({
   }
 
 
+  // Taps on the first screen, and leaving it without going on (docs/plans/us-fix-first.md).
+  const startScreenRef = useRef<{ openedAt: number; last: string | null }>({ openedAt: Date.now(), last: null });
+  function reportStartTap(choice: string) {
+    startScreenRef.current.last = choice;
+    reportPostFieldEvent("start_tap", { field: choice, ms: Date.now() - startScreenRef.current.openedAt });
+  }
+  useEffect(() => {
+    if (step !== "category") return;
+    startScreenRef.current = { openedAt: Date.now(), last: null };
+    let sent = false;
+    const onLeave = () => {
+      if (sent) return;
+      sent = true;
+      const { openedAt, last } = startScreenRef.current;
+      reportPostFieldEvent("start_exit", { field: last, ms: Date.now() - openedAt });
+    };
+    window.addEventListener("pagehide", onLeave);
+    return () => window.removeEventListener("pagehide", onLeave);
+  }, [step]);
+
   function selectCategory(next: ListingCategory) {
     userStartedRef.current = true;
     discardOfferedDraft();
@@ -2423,7 +2443,9 @@ export function PostAdWizard({
   }
 
   /**
-   * "Preview Ad" — where the account is first asked for.
+   * "Preview Ad" — where the account is first asked for, except in the US (`postPreviewNeedsLogin`), where it is asked for at Publish:
+   * nobody there had reached Preview by 2026-12-22, and an owner is asked to sign in only once they have seen their ad
+   * (docs/plans/us-fix-first.md).
    *
    * The login used to be a wall on arrival: a modal over an empty page, before the visitor had
    * seen that the form is short and free. It now waits until the details are filled in and the
@@ -2443,7 +2465,7 @@ export function PostAdWizard({
     setPhotoNotice(null);
     setError(null);
     setSellerTypeMissing(false);
-    if (!activeToken) {
+    if (!activeToken && market.postPreviewNeedsLogin) {
       pushDataLayerEvent("post_login_required", { step });
       reportLoginRequired(step);
       requireLogin({ onSuccess: () => void onPreview() });
@@ -3342,10 +3364,16 @@ export function PostAdWizard({
                   .join(" · ")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={continueOfferedDraft} className={primaryButtonClass}>
+                <button type="button" onClick={() => {
+                  reportStartTap("draft:continue");
+                  continueOfferedDraft();
+                }} className={primaryButtonClass}>
                   Continue this ad
                 </button>
-                <button type="button" onClick={startNewInsteadOfDraft} className={outlineButtonClass}>
+                <button type="button" onClick={() => {
+                  reportStartTap("draft:new");
+                  startNewInsteadOfDraft();
+                }} className={outlineButtonClass}>
                   Start a new ad
                 </button>
               </div>
@@ -3363,7 +3391,7 @@ export function PostAdWizard({
                 <>
                   <p className="m-0 font-lora font-bold text-[17px] text-text">Free to post. No commission.</p>
                   <p className="m-0 mt-1 text-sm text-text-soft">
-                    Add your property details and photos, then sign in to preview and publish your ad.
+                    Add your property details and photos, and see how your ad looks. You sign in only when you publish.
                   </p>
                 </>
               )}
@@ -3377,7 +3405,10 @@ export function PostAdWizard({
                   key={t}
                   type="button"
                   aria-pressed={transactionType === t}
-                  onClick={() => selectTransactionType(t)}
+                  onClick={() => {
+                    reportStartTap(`intent:${t}`);
+                    selectTransactionType(t);
+                  }}
                   className={transactionButtonClass(transactionType === t)}
                 >
                   {market.id === "us" && t === "lease" ? "Lease out (commercial)" : TRANSACTION_TYPE_LABELS[t]}
@@ -3406,7 +3437,10 @@ export function PostAdWizard({
                     type="button"
                     disabled={!available}
                     title={available ? undefined : `Not available to ${TRANSACTION_TYPE_LABELS[transactionType!].toLowerCase()}`}
-                    onClick={() => selectCategory(c.value)}
+                    onClick={() => {
+                      reportStartTap(`category:${c.value}`);
+                      selectCategory(c.value);
+                    }}
                     className={`${optionButtonClass(category === c.value)} ${available ? "" : "opacity-40 cursor-not-allowed"}`}
                   >
                     {isIconName(c.iconName) && (
@@ -3838,6 +3872,12 @@ export function PostAdWizard({
               ? "Saved hidden. It goes live when the seller signs in with their phone and presses Publish."
               : "Your phone/email may be shown to users who unlock this listing\u2019s contact details."}
           </p>
+
+          {!token && !assistedMode && !market.postPreviewNeedsLogin && (
+            <p className="m-0 text-[12px] text-muted">
+              You sign in next, to publish it. Until then your ad is kept on this device only.
+            </p>
+          )}
 
           {savedAtPreview && !assistedMode && !publishCheckoutError && (
             <p className="m-0 text-[12px] text-muted">Your ad is saved. Nobody else can see it until you post it.</p>

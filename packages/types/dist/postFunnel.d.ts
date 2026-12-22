@@ -49,6 +49,12 @@ export interface PostGuidedQuestionDto {
     /** Median seconds spent on it by those who finished. */
     medianSeconds: number | null;
 }
+/** One choice on the first screen (docs/plans/us-fix-first.md). */
+export interface PostStartChoiceDto {
+    /** `intent:rent`, `category:apartment`, `draft:continue`, ... */
+    choice: string;
+    sessions: number;
+}
 /** Field-level view of the Details step (docs/plans/post-details-step-experience.md, Phase 0), built from the
  * `/post/field` events the wizards write. */
 export interface PostDetailsBlockersDto {
@@ -71,6 +77,13 @@ export interface PostDetailsBlockersDto {
     exits: PostDetailsExitDto[];
     /** Guided sessions only; empty for the two forms. In the order sellers met them (most finished first). */
     questions: PostGuidedQuestionDto[];
+    /** The first screen: what was tapped, and sessions that left the site from it having tapped nothing / something. */
+    startChoices: PostStartChoiceDto[];
+    startExits: {
+        nothingTapped: number;
+        afterTapping: number;
+        medianSeconds: number | null;
+    };
 }
 /** Turns raw `/post/field` events into the blockers and exits tables. `events` are the PageView rows (session id +
  * path); malformed paths are ignored. A session counts as having *exited* only if it sent `details_exit` and never
@@ -84,4 +97,4 @@ export declare function summarizePostFieldEvents(events: {
     category: string | null;
     ms: number | null;
     left?: number | null;
-} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions">;
+} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions" | "startChoices" | "startExits">;
