@@ -88,7 +88,7 @@ import {
   type AssistedSeller,
 } from "./AssistedSellerPanel";
 import { listingPublishCheckoutTotalRupees, listingPublishRequiresCheckout } from "@bhavano/types/listingPublishPricing";
-import { platformFeeApplies, platformFeeFor } from "@bhavano/types/platformFeePricing";
+import { platformFeeApplies, platformFeeFor, postingFeeLabel, postingFeeRange } from "@bhavano/types/platformFeePricing";
 import { PreviewEditLinks, PreviewFeeOnlyButton, PreviewFeeOnlyDialog, PreviewPayBox, PreviewPayTrust, type PreviewEditTarget } from "./PreviewPayBox";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { startListingPublishCheckout } from "@/lib/listingPublishCheckout";
@@ -364,9 +364,6 @@ function reportLoginRequired(step: Step) {
  * request after the fact silently dropped on a network blip / blocker / backgrounding, which is
  * exactly what a "did the post actually finish" signal cannot afford to miss.
  */
-/** Every posting fee Admin can set; "Free to post" shows only when all are zero. */
-const POSTING_FEE_KEYS = ["propertyListingFee", "coworkingPgStorageListingFee", "furnitureInteriorsListingFee"] as const;
-
 /** An on-screen keyboard takes far more than this share of a phone's height; browser bars coming and going take less. */
 const KEYBOARD_CLOSED_RATIO = 0.85;
 
@@ -1249,8 +1246,12 @@ export function PostAdWizard({
   const showPublishPanelOnReview = !assistedMode && !!previewBoostDisplay;
   const boostIntent = showPublishPanelOnReview ? selectedBoostPlan : null;
 
-  // Featured starts selected at the default duration (15 days where offered) until the seller makes their own choice; when
-  // Admin → Plans requires Featured it is selected whatever happened before.
+  /** What posting costs, for the first screen, before a category is chosen. */
+  const startFeeRange = planPricingSettings ? postingFeeRange(market.categories, planPricingSettings.platformFee) : null;
+  const startFeeLabel = postingFeeLabel(startFeeRange, market.currencySymbol);
+
+  // Featured starts selected at the default duration (15 days where offered) until the seller makes their own choice, except
+  // where the market leaves it to them (`preselectFeatured`); when Admin → Plans requires Featured it is selected whatever happened before.
   // A skip lasts only for the visit to Preview: each time the seller arrives on it, Featured is selected again.
   const lastStepRef = useRef<Step>(step);
   useEffect(() => {
@@ -1260,10 +1261,10 @@ export function PostAdWizard({
     }
     lastStepRef.current = step;
     if (!previewBoostDisplay || selectedBoostPlan) return;
-    if (featuredChoiceMadeRef.current && previewBoostDisplay.allowSkippingBoost !== false) return;
+    if ((featuredChoiceMadeRef.current || !market.preselectFeatured) && previewBoostDisplay.allowSkippingBoost !== false) return;
     const duration = defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) as BoostPlanSelection["duration"];
     setSelectedBoostPlan({ duration, includeInstantAlerts: true });
-  }, [previewBoostDisplay, selectedBoostPlan, step]);
+  }, [previewBoostDisplay, selectedBoostPlan, step, market.preselectFeatured]);
 
   const publishTotalRupees =
     showPublishPanelOnReview && category && planPricingSettings && !planPricingSettings.platformFee.allowLivePublishWithPendingPayment
@@ -3383,15 +3384,16 @@ export function PostAdWizard({
             </div>
           )}
           {/* US ad visitors mostly left this screen without choosing (2026-12-22): say what it costs and what happens
-              next. Only once Admin's fees are known to be zero, so "free" is never claimed otherwise. The min height
-              keeps the choices below from jumping when the line arrives. */}
+              next. The price is Admin's fee, shown once it is known, so it is never a surprise at Preview
+              (docs/plans/us-listing-fee-5-dollars.md). The min height keeps the choices below from jumping. */}
           {market.id === "us" && (
             <div className="min-h-[68px]">
-              {planPricingSettings && POSTING_FEE_KEYS.every((key) => planPricingSettings.platformFee[key] === 0) && (
+              {startFeeLabel && (
                 <>
-                  <p className="m-0 font-lora font-bold text-[17px] text-text">Free to post. No commission.</p>
+                  <p data-posting-fee className="m-0 font-lora font-bold text-[17px] text-text">{startFeeLabel}. No commission.</p>
                   <p className="m-0 mt-1 text-sm text-text-soft">
-                    Add your property details and photos, and see how your ad looks. You sign in only when you publish.
+                    Add your property details and photos, and see how your ad looks. You sign in{" "}
+                    {startFeeRange && startFeeRange.max > 0 ? "and pay " : ""}only when you publish.
                   </p>
                 </>
               )}

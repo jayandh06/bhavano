@@ -28,9 +28,9 @@ describe("the refund policy", () => {
     expect(us).toContain("website or Android app");
   });
 
-  it("names the platform fee in India only", () => {
-    expect(text(createElement(RefundPolicy, { marketId: "in" }))).toContain("platform fee");
-    expect(text(createElement(RefundPolicy, { marketId: "us" }))).not.toContain("platform fee");
+  it("names the platform fee in both markets", () => {
+    expect(text(createElement(RefundPolicy, { marketId: "in" }))).toContain("does not promise any enquiry, sale or rental");
+    expect(text(createElement(RefundPolicy, { marketId: "us" }))).toContain("does not promise any inquiry, sale or rental");
   });
 
   it("promises delivery online, with nothing shipped", () => {
@@ -58,7 +58,7 @@ describe("the US terms on paid features", () => {
 
   it("say who charges, in what currency, and link the refund policy once it sells", () => {
     const page = render(true);
-    for (const part of ["US dollars", "Razorpay", "foreign transaction fee", "do not renew automatically", "Refund and cancellation policy"]) {
+    for (const part of ["US dollars", "Razorpay", "foreign transaction fee", "platform fee, a one-time payment for each ad", "do not renew automatically", "Refund and cancellation policy"]) {
       expect(page).toContain(part);
     }
     expect(page).not.toContain("free to use for now");

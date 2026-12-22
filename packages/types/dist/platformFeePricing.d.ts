@@ -15,3 +15,14 @@ export interface PlatformFeeSettings {
 export declare const DEFAULT_PLATFORM_FEE_SETTINGS: PlatformFeeSettings;
 export declare function platformFeeFor(category: ListingCategory, settings?: PlatformFeeSettings): number;
 export declare function platformFeeApplies(category: ListingCategory, settings?: PlatformFeeSettings): boolean;
+/** What posting costs across the categories a market offers, to say before a category is chosen: the lowest and highest fee. Null where fees
+ * are set but not collected (`allowLivePublishWithPendingPayment`), when neither "free" nor a price would be true. */
+export declare function postingFeeRange(categories: readonly ListingCategory[], settings: PlatformFeeSettings): {
+    min: number;
+    max: number;
+} | null;
+/** The price line on the first posting screen and the ad landing card, or null to say nothing. */
+export declare function postingFeeLabel(range: {
+    min: number;
+    max: number;
+} | null, currencySymbol: string): string | null;

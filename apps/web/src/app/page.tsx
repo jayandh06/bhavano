@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { ListingCategory } from "@bhavano/types";
 import { auth } from "@/auth";
-import { platformFeeFor } from "@bhavano/types/platformFeePricing";
+import { MARKETS } from "@bhavano/types/market";
+import { postingFeeLabel, postingFeeRange } from "@bhavano/types/platformFeePricing";
 import {
   BffAuthError,
   fetchAreaListingCounts,
@@ -221,7 +222,7 @@ export default async function HomePage({
   // Everything else the page needs depends only on the city, not on the listings, so it is fetched
   // at the same time as them instead of one request after another (TTFB was ~0.9 s in field data;
   // see docs/plans/homepage-modernization.md, Phase 1).
-  const [listingsPage, [cityAreas, areaCounts], popularSearches, freeToPost, popularAreas] = await Promise.all([
+  const [listingsPage, [cityAreas, areaCounts], popularSearches, postingFeeText, popularAreas] = await Promise.all([
     listingsPromise,
     // Full area list for both the search bar's placeholder hint and the AreaFilter multi-select.
     resolvedCity
@@ -229,13 +230,16 @@ export default async function HomePage({
       : Promise.resolve<[Awaited<ReturnType<typeof fetchAreas>>, Record<string, number>]>([[], {}]),
     resolvePopularSearches(resolvedCity?.name ?? COPY.anywhere, resolvedCity?.id),
     // A card with no category (generic, "House/Apartment") is judged on the property tier, which
-    // is what nearly every one of those clicks posts. Pricing unavailable → just don't say "free".
+    // is what nearly every one of those clicks posts. Pricing unavailable → say nothing. India's card says only "free", never a fee.
     adLanding
       ? fetchPlanPricing().then(
-          ({ platformFee }) => platformFeeFor(AD_LANDING_INTENTS[adLanding.intent].category ?? "house", platformFee) === 0,
-          () => false,
+          ({ platformFee }) => {
+            const range = postingFeeRange([AD_LANDING_INTENTS[adLanding.intent].category ?? "house"], platformFee);
+            return marketId === "in" && range?.max !== 0 ? null : postingFeeLabel(range, MARKETS[marketId].currencySymbol);
+          },
+          () => null,
         )
-      : Promise.resolve(false),
+      : Promise.resolve(null),
     // Only the plain homepage shows the block, so only it pays for the lookup.
     isPlainRoot ? fetchPublishedAreaOverviewLinks(12) : Promise.resolve([]),
   ]);
@@ -377,7 +381,7 @@ export default async function HomePage({
           <AdLandingCard
             intent={adLanding.intent}
             preview={adLanding.preview}
-            freeToPost={freeToPost}
+            postingFeeText={postingFeeText}
             marketId={marketId}
             city={typeof sp.city === "string" ? sp.city : undefined}
           />

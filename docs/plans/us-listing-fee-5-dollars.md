@@ -1,11 +1,13 @@
 # US listing fee: $5 per ad
 
-Date: 2026-12-22. Status: **plan only. The US fee is still $0 and nothing here is built.**
+Date: 2026-12-22. Status: **items 1 to 5 built and tested locally 2026-12-22, not deployed. The US fee is still $0.** The Terms and
+refund wording waits for the owner's approval.
 Asked by the owner: a US platform fee comparable to what competitors charge to post.
 
 ## The fee
 
-- **$5, once per ad**, for homes, land and commercial, and for coworking and storage. Furniture and interiors stay $0 (iPhone has no product for them).
+- **$5, once per ad**, for every category the US offers: homes, land, commercial and storage. In admin that is the first two fees; the furniture fee
+  stays $0, as the US has no furniture category.
 - Paid at Publish, after Preview and sign-in. The ad goes live when the payment is confirmed.
 - New ads only. Ads already live and imported listings are not charged.
 - One price in all 15 cities, for rent and for sale. Admin has one fee per category group; a fee by city needs new code and is not planned.
@@ -48,6 +50,20 @@ The fee does not pay for advertising: an ad-driven US post costs roughly $60 or 
 7. **App versions.** Confirm which versions US users have. iPhone builds before 1.6.1 cannot pay the fee, and builds up to 1.6.0 (25) could not complete
    any US purchase. An owner on one of those would have an ad stuck unpublished. The owner sets the forced-update minimum.
 8. **Android.** Make one real US purchase and check that it is reported to Google. This was still unconfirmed on 8 December.
+
+## As built (2026-12-22)
+
+- **Price at the start** (`postingFeeRange`, `postingFeeLabel`): the first screen and the US landing card say "$5 to post" or "Free to post" from the
+  setting, for the categories the US offers. If fees differ it gives the range. If fees are set but not collected it says nothing. India's card still
+  says only "free", never a fee. The first screen also says "You sign in and pay only when you publish" when there is a fee.
+- **Featured** (`preselectFeatured`, off for the US): Preview opens without it, on the website and, from their next build, in the apps. This applies
+  at a $0 fee too, so the button reads "Post ad" instead of "Pay $20 and publish".
+- **Reminder 2**: US copy of the email, and of the phone notification, which had the same UPI wording. House rule: US emails do not name India or Featured.
+- **Refund page and Terms**: dated 22 December 2026. The US refund page uses India's approved fee wording. New in the Terms: "Posting an ad may carry a
+  platform fee, a one-time payment for each ad. Where one applies, you see the amount before you pay, and the ad is not shown to others until it is paid."
+- **Checked in a browser on a local US site**: at $0 Preview says "Post ad"; at $5 it says "Pay $5 and publish", and with 7 days of Featured $15 plus
+  "Post for $5 only". No payment was made.
+- **Not built**: the apps do not name the fee before Preview.
 
 ## Order
 

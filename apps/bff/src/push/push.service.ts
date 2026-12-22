@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { MessageDto } from '@bhavano/types';
 import { PrismaService } from '../prisma/prisma.service';
-import { bothAppsSell } from '@bhavano/types/market';
+import { bothAppsSell, type MarketId } from '@bhavano/types/market';
 import { MARKET } from '../market/market-config';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
@@ -476,6 +476,7 @@ export function pendingCheckoutPushCopy(
   previewOnly: boolean,
   stage: 1 | 2 | 3,
   goLiveDay: string | null = null,
+  marketId: MarketId = MARKET.id,
 ): { title: string; body: string } {
   if (goLiveDay) {
     return {
@@ -486,7 +487,7 @@ export function pendingCheckoutPushCopy(
   if (stage === 2) {
     return previewOnly
       ? { title: 'Your ad is still waiting', body: `"${listingTitle}" is saved. Featured is optional — post it now.` }
-      : { title: 'Your ad is waiting to go live', body: `Payment for "${listingTitle}" wasn't completed. Try UPI, card or net banking.` };
+      : { title: 'Your ad is waiting to go live', body: `Payment for "${listingTitle}" wasn't completed. ${marketId === 'in' ? 'Try UPI, card or net banking.' : 'Try again, or use a different card.'}` };
   }
   if (stage === 3) {
     return { title: 'Last reminder', body: `"${listingTitle}" still isn't live. Finish posting in a minute, or ask us to help.` };
