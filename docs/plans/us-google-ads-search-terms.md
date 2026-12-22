@@ -135,3 +135,12 @@ to list, even when worded as questions.
   kept "without a realtor" searches. `sell my house without a realtor` (exact and phrase) still runs.
 - **Not changed:** the US$1.00 cap and the US$20 daily budget. Of 24 ad visits from 12 to 19 Dec, 3 reached the posting page, so paying more per click is
   not expected to bring posts yet.
+
+## 2026-12-22: posting page says it is free (not deployed)
+
+- **Found:** of 117 non-bot ad sessions since 5 Dec (105 mobile), 70 reached `/us/post`, 62 saw the first screen, 8 reached the
+  details step, none reached the preview, and there were 3 sign-ups with no listing.
+- **Change:** the first screen of the US posting page shows "Free to post. No commission." and says sign-in comes before preview and
+  publish. It appears only while every posting fee in Admin is zero, and is loaded client-side, so it is not in the server HTML.
+  URL, title and headings are unchanged.
+- **Not done:** taps on the first screen are still not recorded. Sign-in before preview is unchanged.
