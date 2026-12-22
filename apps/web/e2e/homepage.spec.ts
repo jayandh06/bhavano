@@ -14,6 +14,19 @@ test.describe("homepage", () => {
     await expect(page.getByRole("button", { name: "Contact", exact: true }).first()).toBeVisible();
   });
 
+  test("the choice row links to buy, rent and post, and is left out for ad visitors", async ({ page }) => {
+    await page.goto("/");
+    const row = page.getByRole("navigation", { name: "What would you like to do?" });
+    await expect(row.getByRole("link", { name: "Buy" })).toHaveAttribute("href", "/buy");
+    await expect(row.getByRole("link", { name: "Post my property" })).toHaveAttribute("href", "/post?from=home_intent");
+    await row.getByRole("link", { name: "Rent" }).click();
+    await expect(page).toHaveURL(/\/rent-lease$/);
+
+    await page.goto("/?adcard=generic");
+    await expect(page.getByRole("region", { name: "Post your property" })).toBeVisible();
+    await expect(row).toHaveCount(0);
+  });
+
   test("category tabs switch and update the URL", async ({ page }) => {
     await page.goto("/");
 
