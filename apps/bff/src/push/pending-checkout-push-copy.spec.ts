@@ -9,6 +9,9 @@ describe('pendingCheckoutPushCopy', () => {
   it('stage 2 says Featured is optional for a preview, and suggests other payment methods otherwise', () => {
     expect(pendingCheckoutPushCopy('Nice flat', true, 2).body).toContain('Featured is optional');
     expect(pendingCheckoutPushCopy('Nice flat', false, 2).body).toContain('UPI');
+    const us = pendingCheckoutPushCopy('Nice flat', false, 2, null, 'us').body;
+    expect(us).toContain('use a different card');
+    expect(us).not.toContain('UPI');
   });
 
   it('stage 3 is the last reminder', () => {

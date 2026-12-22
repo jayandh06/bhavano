@@ -32,15 +32,15 @@ function recordClick(action: "post" | "browse", intent: AdLandingIntentKey, prev
 export function AdLandingCard({
   intent,
   preview,
-  freeToPost,
+  postingFeeText,
   marketId,
   city,
 }: {
   intent: AdLandingIntentKey;
   preview: boolean;
-  /** False when the admin has a platform fee on for this card's category — "free" is then left
-   * unsaid rather than promised and contradicted at checkout. */
-  freeToPost: boolean;
+  /** "Free to post" or, in the US, the fee ("$5 to post") for this card's category. Null says nothing: the price is unknown, or
+   * India has a fee, which its card leaves to Preview. */
+  postingFeeText: string | null;
   marketId: MarketId;
   /** The `?city=` the ad landed with, handed on to the post form. */
   city?: string;
@@ -65,9 +65,9 @@ export function AdLandingCard({
           <li className="flex items-center gap-2">
             <Icon name="camera" /> Add photos and videos straight from your phone
           </li>
-          {freeToPost && (
+          {postingFeeText && (
             <li className="flex items-center gap-2">
-              <Icon name="check" /> Free to post
+              <Icon name="check" /> {postingFeeText}
             </li>
           )}
         </ul>

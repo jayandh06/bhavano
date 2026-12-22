@@ -51,6 +51,9 @@ export interface MarketConfig {
     publishRequiresVerifiedPhone: boolean;
     /** The posting form asks for an account at Preview. False: only at Publish (US, docs/plans/us-fix-first.md). */
     postPreviewNeedsLogin: boolean;
+    /** Preview opens with Featured already chosen. False: the seller adds it, so the first total is the platform fee alone
+     * (US, docs/plans/us-listing-fee-5-dollars.md). Where Admin makes Featured compulsory it is always chosen. */
+    preselectFeatured: boolean;
     /** A visitor can write to an owner with a name and a confirmed email, no account. */
     guestEnquiries: boolean;
     /** One-time codes can be sent to a phone here: phone sign-in and adding a phone to an account. */

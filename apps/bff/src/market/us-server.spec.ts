@@ -196,7 +196,7 @@ describe('email copy', () => {
 
   it('has US copies of the emails that name India or WhatsApp, or offer something to buy', () => {
     expect(usFolders.sort()).toEqual(
-      [...offers, ...receipts, 'claim-listing', 'listing-posted', 'listing-posted-reminder', 'welcome'].sort(),
+      [...offers, ...receipts, 'claim-listing', 'listing-posted', 'listing-posted-reminder', 'pending-checkout-reminder-2', 'welcome'].sort(),
     );
   });
 

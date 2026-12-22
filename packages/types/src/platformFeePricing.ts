@@ -40,3 +40,24 @@ export function platformFeeApplies(
 ): boolean {
   return platformFeeFor(category, settings) > 0;
 }
+
+/** What posting costs across the categories a market offers, to say before a category is chosen: the lowest and highest fee. Null where fees
+ * are set but not collected (`allowLivePublishWithPendingPayment`), when neither "free" nor a price would be true. */
+export function postingFeeRange(
+  categories: readonly ListingCategory[],
+  settings: PlatformFeeSettings,
+): { min: number; max: number } | null {
+  if (categories.length === 0) return null;
+  const fees = categories.map((category) => platformFeeFor(category, settings));
+  const range = { min: Math.min(...fees), max: Math.max(...fees) };
+  return range.max > 0 && settings.allowLivePublishWithPendingPayment ? null : range;
+}
+
+/** The price line on the first posting screen and the ad landing card, or null to say nothing. */
+export function postingFeeLabel(range: { min: number; max: number } | null, currencySymbol: string): string | null {
+  if (!range) return null;
+  if (range.max === 0) return "Free to post";
+  if (range.min === range.max) return `${currencySymbol}${range.max} to post`;
+  if (range.min === 0) return `Free or up to ${currencySymbol}${range.max} to post, depending on the category`;
+  return `${currencySymbol}${range.min} to ${currencySymbol}${range.max} to post, depending on the category`;
+}
