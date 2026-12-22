@@ -37,7 +37,7 @@ describe("marketCopy: India is exactly what the components hardcoded", () => {
     );
     expect(c.homeIntroShort).toBe("Buy, rent, sell & lease — no brokerage, message sellers directly.");
     expect(c.footerBlurb).toBe(
-      "Verified listings to buy, rent or lease houses, apartments, villas, plots, coworking desks, commercial spaces and PG accommodation across India — no login needed to browse.",
+      "Owner and agent listings to buy, rent or lease houses, apartments, villas, plots, coworking desks, commercial spaces and PG accommodation across India — no login needed to browse.",
     );
     expect(c.ownerBlurb).toBe(
       "List a house, flat, plot, PG, coworking desk or commercial space and reach people searching in your city. You deal directly with seekers.",

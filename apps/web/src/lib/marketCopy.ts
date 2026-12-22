@@ -73,7 +73,7 @@ const COPY: Record<MarketId, MarketCopy> = {
       "Bhavano is India's classifieds marketplace for buying, selling, renting and leasing homes, plots, commercial space, coworking desks, PG stays and furniture. Sign in with Google or your phone number only when you want to post a listing, save a favourite, or message a seller — we use your account solely to power those features.",
     homeIntroShort: "Buy, rent, sell & lease — no brokerage, message sellers directly.",
     footerBlurb:
-      "Verified listings to buy, rent or lease houses, apartments, villas, plots, coworking desks, commercial spaces and PG accommodation across India — no login needed to browse.",
+      "Owner and agent listings to buy, rent or lease houses, apartments, villas, plots, coworking desks, commercial spaces and PG accommodation across India — no login needed to browse.",
     ownerBlurb:
       "List a house, flat, plot, PG, coworking desk or commercial space and reach people searching in your city. You deal directly with seekers.",
     helpAbout:
