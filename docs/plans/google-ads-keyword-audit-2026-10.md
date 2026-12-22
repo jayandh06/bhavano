@@ -380,6 +380,14 @@ no better value per rupee), Target CPA on Metro-Seeker (Rs 150 against about Rs 
 blend app actions into web bidding), broad match, search partners, Display expansion, Customer Match, redundant keyword
 removal, App campaign. Still open, owner's choice: Other-Metro-Sell budget Rs 350 to 420, ad images, dynamic images.
 
+### Exact-phrase headlines, applied 2026-12-21
+Last 30 days: 82% of scored keyword spend is at Quality Score 8 or higher; landing page and expected CTR are fine; ad relevance is below average on
+Rs 13.4k of Rs 50k scored spend, and Rs 12.6k of that is on keywords no headline in the ad group contains as a phrase.
+`ads_exact_phrase_headlines.py` adds one ad to each of 11 ad groups (display path `kw-exact`) with those phrases as headlines. Applied 2026-12-21 (11 ads, enabled) at the owner's request;
+`--rollback` pauses them. City phrases are left out (one group serves several cities). Skipped: Generic Ad group 1 (already 3 ads)
+and Sell 1.2 (small spend). Judge after about 14 days on ad relevance, CPC and cost per posted ad. The target CPA / click cap change of the same day can confound this.
+Noted, not changed: some live ads say "Reach thousands of active renters" and "Trusted by property owners", which may not be backed by the product.
+
 ### Payments against spend, 2026-12-19
 Read-only, production `Payment` joined to `User.acquisitionCampaignId`, 1 to 18 Dec (IST), against Google Ads cost: ad
 sign-ups paid Rs 28,025 against Rs 49,604 (0.56 per rupee) of Rs 29,073 paid in all. Metro-Lease 0.31 (Rs 749 against

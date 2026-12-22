@@ -1,0 +1,204 @@
+{
+ "negatives": [
+  [
+   "Metro-Generic Post Ad Intent",
+   "airbnb"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "facebook"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "housing"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "justdial"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "brands"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "reliance"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "jiomart"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "franchise"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "flipkart"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "blinkit"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "zepto"
+  ],
+  [
+   "Metro-Generic Post Ad Intent",
+   "amazon"
+  ],
+  [
+   "Metro-Lease Property",
+   "airbnb"
+  ],
+  [
+   "Metro-Lease Property",
+   "facebook"
+  ],
+  [
+   "Metro-Lease Property",
+   "housing"
+  ],
+  [
+   "Metro-Lease Property",
+   "justdial"
+  ],
+  [
+   "Metro-Rent Out Property (Owners)",
+   "airbnb"
+  ],
+  [
+   "Metro-Rent Out Property (Owners)",
+   "facebook"
+  ],
+  [
+   "Metro-Rent Out Property (Owners)",
+   "housing"
+  ],
+  [
+   "Metro-Rent Out Property (Owners)",
+   "justdial"
+  ],
+  [
+   "Metro-Sell Property (Owners/Agents)",
+   "airbnb"
+  ],
+  [
+   "Metro-Sell Property (Owners/Agents)",
+   "facebook"
+  ],
+  [
+   "Metro-Sell Property (Owners/Agents)",
+   "housing"
+  ],
+  [
+   "Metro-Sell Property (Owners/Agents)",
+   "justdial"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "airbnb"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "facebook"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "housing"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "justdial"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "brands"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "reliance"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "jiomart"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "franchise"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "flipkart"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "blinkit"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "zepto"
+  ],
+  [
+   "Other-Metro-Generic Post Ad Intent",
+   "amazon"
+  ],
+  [
+   "Other-Metro-Rent Out Property (Owners)",
+   "airbnb"
+  ],
+  [
+   "Other-Metro-Rent Out Property (Owners)",
+   "facebook"
+  ],
+  [
+   "Other-Metro-Rent Out Property (Owners)",
+   "housing"
+  ],
+  [
+   "Other-Metro-Rent Out Property (Owners)",
+   "justdial"
+  ],
+  [
+   "Other-Metro-Sell Property (Owners/Agents)",
+   "airbnb"
+  ],
+  [
+   "Other-Metro-Sell Property (Owners/Agents)",
+   "facebook"
+  ],
+  [
+   "Other-Metro-Sell Property (Owners/Agents)",
+   "housing"
+  ],
+  [
+   "Other-Metro-Sell Property (Owners/Agents)",
+   "justdial"
+  ],
+  [
+   "T3A-Rent Out Property (Owners)",
+   "facebook"
+  ],
+  [
+   "T3A-Rent Out Property (Owners)",
+   "housing"
+  ],
+  [
+   "T3A-Rent Out Property (Owners)",
+   "justdial"
+  ],
+  [
+   "T3A-Sell Property (Owners/Agents)",
+   "facebook"
+  ],
+  [
+   "T3A-Sell Property (Owners/Agents)",
+   "housing"
+  ],
+  [
+   "T3A-Sell Property (Owners/Agents)",
+   "justdial"
+  ]
+ ]
+}
