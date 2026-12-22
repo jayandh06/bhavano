@@ -279,6 +279,34 @@
    "swapped": false,
    "campaign": "T3A-Rent Out Property (Owners)",
    "group": "Ad Group 2.2 \u2014 Rent Out PG"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198419903663~835530221261",
+   "new": "customers/4214066478/adGroupAds/198419903663~835559464517",
+   "swapped": true,
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/201547741818~835530221264",
+   "new": "customers/4214066478/adGroupAds/201547741818~835559464520",
+   "swapped": true,
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198419903663~835530571607",
+   "new": "customers/4214066478/adGroupAds/198419903663~835426636065",
+   "swapped": true,
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/201547741818~835530571610",
+   "new": "customers/4214066478/adGroupAds/201547741818~835426636068",
+   "swapped": true,
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1"
   }
  ]
 }
