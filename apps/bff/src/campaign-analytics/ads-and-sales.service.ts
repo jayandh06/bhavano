@@ -6,6 +6,7 @@ import { dayInZone, zonedDayEnd, zonedDayStart } from '@bhavano/types/zonedTime'
 import { SharedQueryCache } from '../admin/shared-query-cache';
 import { CAMPAIGN_NAMES } from '../ads/campaign-names';
 import { GoogleAdsSpendProvider } from '../ads/google-ads-spend.provider';
+import { BULK_IMPORT_OWNER_PHONE } from '../listings/bulk-import-owner';
 import { MARKET } from '../market/market-config';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AdsAndSalesQueryDto } from './ads-and-sales.dto';
@@ -51,13 +52,14 @@ export function signupsSql(from: Date, to: Date): Prisma.Sql {
     GROUP BY 1, 2`;
 }
 
-/** Ads posted by users, by category. Counts ads, where Campaign analytics counts people who posted. */
+/** Ads posted by users, by category. Bulk imports are stored as `direct` too, so they are told apart by their owner, as in the Listings
+ * screen's "Hide bulk imports". Counts ads, where Campaign analytics counts people who posted. */
 export function postsSql(from: Date, to: Date): Prisma.Sql {
   return Prisma.sql`
     SELECT ${marketDay(Prisma.sql`l."createdAt"`)} AS "day", u."acquisitionCampaignId" AS "campaignId", l."category"::text AS "category", count(*) AS "count"
     FROM "Listing" l
     JOIN "User" u ON u."id" = l."ownerId"
-    WHERE l."source" = 'direct' AND l."publishState" <> 'awaiting_claim' AND l."createdAt" >= ${from} AND l."createdAt" <= ${to}
+    WHERE l."source" = 'direct' AND u."phone" IS DISTINCT FROM ${BULK_IMPORT_OWNER_PHONE} AND l."publishState" <> 'awaiting_claim' AND l."createdAt" >= ${from} AND l."createdAt" <= ${to}
     GROUP BY 1, 2, 3`;
 }
 
