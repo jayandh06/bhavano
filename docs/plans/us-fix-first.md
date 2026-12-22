@@ -27,8 +27,7 @@ where nothing changes. Live check: 1,157 active listings, 155 hidden, 1,002 in b
 - An inquiry is an email only. It is not in the owner's Messages, and the owner is told so.
 - **sitemap.xml is unchanged**, so it still lists the hidden listings' addresses (155 on 22 Dec) and any browse page left with no visible listings.
   Taking them out needs the owner's confirmation.
-- The first screen says "Free to post", but Preview still arrives with 15 days of Featured ($20) selected and "Pay $20 and publish" on the button.
-  Now more people will see it. Owner decision.
+- Fixed 2026-12-22: Preview no longer arrives with Featured ($20) selected in the US ([us-listing-fee-5-dollars.md](us-listing-fee-5-dollars.md)).
 - The mobile app still asks for sign-in at Preview and for Message; it gets the new question order with its next build.
 - Not tested: Google sign-in followed by the ad going live (needs real sign-in and photo storage), and real email delivery.
 
