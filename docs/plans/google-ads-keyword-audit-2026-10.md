@@ -398,3 +398,15 @@ Rs 2,443); 90-day cohort 0.20 (Rs 3,458 against Rs 17,338), against 0.26 across 
 CPC ceiling Rs 40, shared by 7 campaigns) is unchanged. 30 days before: Rs 3,774, 38 conversions, 226 clicks.
 **Check about 2 Jan 2027:** spend, cost per conversion, payments from this campaign's sign-ups. Expect less traffic.
 Rollback: `python ads_lease_adgroup_target_cpa_2026_12.py --rollback`.
+
+### Unbacked claims replaced, 2026-12-22
+Scan of the 51 enabled ads: about 40 distinct lines claimed things the product cannot back: "Reach thousands of active renters / tenants / seekers / buyers" (17 ads), "Trusted by
+property / flat owners ... start getting buyer calls instantly" (about 10), "India's trusted real estate classifieds site" and headlines "India's Trusted Listing / Lease Site", "genuine" and
+"serious" buyers or tenants (about 35), "Best Site to Post Property". Same reasoning as "verified" (no vetting, no user counts). Replacements: "Reach X in your city",
+"Create your listing now. Buyers message you directly.", "Real estate classifieds for owners across India", "Listing Site For Owners", the adjectives dropped, "Easy Site To Post Property".
+Left alone on purpose: "Best Place To List Apartment / Flat / Rent Out Flat" (echoes a keyword with about 25 conversions a month); "India's Real Estate Classified".
+`ads_remove_unbacked_claims.py`, same two phases as `ads_remove_verified_claims.py`: run 1 (done 2026-12-22) created 32 replacement ads; in 7 ad groups that were at the limit of
+3 enabled ads, the claim-bearing ad with the fewest impressions was paused at the same time (those groups keep 2 other ads serving). 4 ads are left for a second run.
+Next: `--status`, then `--finish` (pauses the old ads whose replacement is APPROVED), then rerun the default mode for the last 4, `--status`, `--finish` again.
+`--rollback` pauses the replacements and re-enables the 7 swapped ads. The first run crashed after the Google call, before saving its backup; the backup was rebuilt by matching old and new ads (32 pairs, 7 swapped).
+Not checked: sitelinks and callouts (the October scan covered "verified" only).
