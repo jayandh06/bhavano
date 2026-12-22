@@ -406,7 +406,9 @@ property / flat owners ... start getting buyer calls instantly" (about 10), "Ind
 "Create your listing now. Buyers message you directly.", "Real estate classifieds for owners across India", "Listing Site For Owners", the adjectives dropped, "Easy Site To Post Property".
 Left alone on purpose: "Best Place To List Apartment / Flat / Rent Out Flat" (echoes a keyword with about 25 conversions a month); "India's Real Estate Classified".
 `ads_remove_unbacked_claims.py`, same two phases as `ads_remove_verified_claims.py`: run 1 (done 2026-12-22) created 32 replacement ads; in 7 ad groups that were at the limit of
-3 enabled ads, the claim-bearing ad with the fewest impressions was paused at the same time (those groups keep 2 other ads serving). 4 ads are left for a second run.
-Next: `--status`, then `--finish` (pauses the old ads whose replacement is APPROVED), then rerun the default mode for the last 4, `--status`, `--finish` again.
+3 enabled ads, the claim-bearing ad with the fewest impressions was paused at the same time (those groups keep 2 other ads serving). 4 more ads were left for later runs.
+**Done 2026-12-22:** all 32 replacements approved; `--finish` paused the 25 old ads that were not swapped; two more runs created the last 4 replacements, each by swap
+(old ad paused as the replacement was created), so 36 replacements in all and 36 old ads paused. The last 4 were still in review when written. Nothing left carries the claims (`--dry-run` shows 0).
+A scheduled check on 2026-12-23 10:00 runs `--status` and stops if any replacement is disapproved. The script must be run from master's copy if the checked-out branch lacks it.
 `--rollback` pauses the replacements and re-enables the 7 swapped ads. The first run crashed after the Google call, before saving its backup; the backup was rebuilt by matching old and new ads (32 pairs, 7 swapped).
 Not checked: sitelinks and callouts (the October scan covered "verified" only).
