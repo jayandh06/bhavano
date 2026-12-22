@@ -1,0 +1,2278 @@
+{
+ "new": [
+  "customers/4214066478/campaignAssets/24192021092~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24192021092~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24192021092~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24192021092~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24192021092~450557091193~SITELINK",
+  "customers/4214066478/campaignAssets/24192021092~450557094670~SITELINK",
+  "customers/4214066478/campaignAssets/24186099720~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24186099720~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24186099720~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24186099720~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24186099720~450458894519~SITELINK",
+  "customers/4214066478/campaignAssets/24186099720~450557094670~SITELINK",
+  "customers/4214066478/campaignAssets/24185962743~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24185962743~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24185962743~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24185962743~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24185962743~450458894519~SITELINK",
+  "customers/4214066478/campaignAssets/24185962743~450557094670~SITELINK",
+  "customers/4214066478/campaignAssets/24196652086~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24196652086~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24196652086~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24196652086~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24196652086~450458894519~SITELINK",
+  "customers/4214066478/campaignAssets/24196652086~450557091193~SITELINK",
+  "customers/4214066478/campaignAssets/24285013659~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24285013659~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24285013659~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24285013659~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24285013659~450557091193~SITELINK",
+  "customers/4214066478/campaignAssets/24285013659~450557094670~SITELINK",
+  "customers/4214066478/campaignAssets/24296141500~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24296141500~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24296141500~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24296141500~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24296141500~450458894519~SITELINK",
+  "customers/4214066478/campaignAssets/24296141500~450557094670~SITELINK",
+  "customers/4214066478/campaignAssets/24284961543~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24284961543~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24284961543~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24284961543~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24284961543~450458894519~SITELINK",
+  "customers/4214066478/campaignAssets/24284961543~450557091193~SITELINK",
+  "customers/4214066478/campaignAssets/24655290394~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24655290394~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24655290394~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24655290394~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24655290394~450458894519~SITELINK",
+  "customers/4214066478/campaignAssets/24655290394~450557094670~SITELINK",
+  "customers/4214066478/campaignAssets/24648796025~450557091190~SITELINK",
+  "customers/4214066478/campaignAssets/24648796025~450557087569~SITELINK",
+  "customers/4214066478/campaignAssets/24648796025~450557094667~SITELINK",
+  "customers/4214066478/campaignAssets/24648796025~450557041684~SITELINK",
+  "customers/4214066478/campaignAssets/24648796025~450458894519~SITELINK",
+  "customers/4214066478/campaignAssets/24648796025~450557091193~SITELINK"
+ ],
+ "paused": [
+  {
+   "level": "campaign",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24196652086~414440133506~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24284961543~414440133506~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24648796025~414440133506~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24192021092~414472656605~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24285013659~414472656605~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24192021092~414472658273~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24285013659~414472658273~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24192021092~414472658276~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24285013659~414472658276~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24196652086~414545895964~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24284961543~414545895964~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24648796025~414545895964~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24196652086~414545972200~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24284961543~414545972200~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24648796025~414545972200~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24196652086~414545972878~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24284961543~414545972878~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24648796025~414545972878~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24185962743~414561480025~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24296141500~414561480025~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24655290394~414561480025~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24185962743~414561489856~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24296141500~414561489856~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24655290394~414561489856~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Lease Property",
+   "res": "customers/4214066478/campaignAssets/24186099720~414575744104~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Lease Property",
+   "res": "customers/4214066478/campaignAssets/24186099720~414575748064~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Lease Property",
+   "res": "customers/4214066478/campaignAssets/24186099720~414575748070~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Lease Property",
+   "res": "customers/4214066478/campaignAssets/24186099720~414575748079~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24192021092~414578989687~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24285013659~414578989687~SITELINK",
+   "text": "Commercial Spaces",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24185962743~414633920469~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24296141500~414633920469~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24655290394~414633920469~SITELINK",
+   "text": "Rent a Home",
+   "url": "https://www.bhavano.com/rent-lease"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24185962743~414633920472~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24296141500~414633920472~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24655290394~414633920472~SITELINK",
+   "text": "Plots & Land",
+   "url": "https://www.bhavano.com"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24185962743~433628026301~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24296141500~433628026301~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24655290394~433628026301~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24192021092~433815881382~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24285013659~433815881382~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Lease Property",
+   "res": "customers/4214066478/campaignAssets/24186099720~433815881457~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24196652086~433815881487~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24284961543~433815881487~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24648796025~433815881487~SITELINK",
+   "text": "Buy Property",
+   "url": "https://www.bhavano.com/buy"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24185962743~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Lease Property",
+   "res": "customers/4214066478/campaignAssets/24186099720~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24192021092~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24196652086~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24284961543~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "res": "customers/4214066478/campaignAssets/24285013659~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24296141500~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "res": "customers/4214066478/campaignAssets/24648796025~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "campaign",
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "res": "customers/4214066478/campaignAssets/24655290394~449899693102~SITELINK",
+   "text": "Post Your Property",
+   "url": "https://www.bhavano.com/post"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/196651916541~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office",
+   "res": "customers/4214066478/adGroupAssets/198411059486~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/198419903663~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/198875640405~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/198875640445~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/198875640645~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/198875640685~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial",
+   "res": "customers/4214066478/adGroupAssets/199363402229~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment",
+   "res": "customers/4214066478/adGroupAssets/199595834373~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/200422013893~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200422013973~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property",
+   "res": "customers/4214066478/adGroupAssets/200422014133~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/200422014173~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online",
+   "res": "customers/4214066478/adGroupAssets/200702632978~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land",
+   "res": "customers/4214066478/adGroupAssets/201190284913~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG",
+   "res": "customers/4214066478/adGroupAssets/201241143962~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House",
+   "res": "customers/4214066478/adGroupAssets/201241519122~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1",
+   "res": "customers/4214066478/adGroupAssets/201547741818~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking",
+   "res": "customers/4214066478/adGroupAssets/202031070856~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent",
+   "res": "customers/4214066478/adGroupAssets/202274622940~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa",
+   "res": "customers/4214066478/adGroupAssets/202583649071~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term",
+   "res": "customers/4214066478/adGroupAssets/202586212471~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441474100013~SITELINK",
+   "text": "PG Hunting Checklist",
+   "url": "https://www.bhavano.com/blog/pg-hunting-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441474105041~SITELINK",
+   "text": "Owner Direct vs Broker",
+   "url": "https://www.bhavano.com/blog/owner-direct-vs-broker-listings"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441474105044~SITELINK",
+   "text": "Bhavano Blog",
+   "url": "https://www.bhavano.com/blog"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441474105047~SITELINK",
+   "text": "Stamp Duty Guide",
+   "url": "https://www.bhavano.com/blog/stamp-duty-and-registration-charges-explained"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441578422210~SITELINK",
+   "text": "Tenant Verification",
+   "url": "https://www.bhavano.com/blog/police-verification-and-tenant-documents-for-landlords"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441578423920~SITELINK",
+   "text": "Trust & Safety",
+   "url": "https://www.bhavano.com/trust"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441578424511~SITELINK",
+   "text": "Contact Us",
+   "url": "https://www.bhavano.com/contact"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441578424523~SITELINK",
+   "text": "PG vs Renting Guide",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~441652004349~SITELINK",
+   "text": "Women's PG Checklist",
+   "url": "https://www.bhavano.com/blog/womens-pg-checklist"
+  },
+  {
+   "level": "ad_group",
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat",
+   "res": "customers/4214066478/adGroupAssets/205333958048~448361880172~SITELINK",
+   "text": "PG vs Renting A Flat",
+   "url": "https://www.bhavano.com/blog/pg-vs-co-living-vs-renting-a-flat"
+  }
+ ]
+}
