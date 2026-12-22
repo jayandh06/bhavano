@@ -1,7 +1,8 @@
 # US "fix first" changes
 
 Date: 2026-12-22. The five items under "Fix first" in [us-growth-plan-2027.md](us-growth-plan-2027.md). US only; India is unchanged.
-Status: built and tested locally. Deployment is recorded at the end.
+Status: live in the US since 2026-12-22 (`sha-e1250013`: bff, web, admin; migration `20261222090000_add_guest_enquiries` applied). Not deployed to India,
+where nothing changes. Live check: 1,157 active listings, 155 hidden, 1,002 in browse.
 
 ## What changed
 
