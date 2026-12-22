@@ -364,6 +364,9 @@ function reportLoginRequired(step: Step) {
  * request after the fact silently dropped on a network blip / blocker / backgrounding, which is
  * exactly what a "did the post actually finish" signal cannot afford to miss.
  */
+/** Every posting fee Admin can set; "Free to post" shows only when all are zero. */
+const POSTING_FEE_KEYS = ["propertyListingFee", "coworkingPgStorageListingFee", "furnitureInteriorsListingFee"] as const;
+
 /** An on-screen keyboard takes far more than this share of a phone's height; browser bars coming and going take less. */
 const KEYBOARD_CLOSED_RATIO = 0.85;
 
@@ -3349,6 +3352,21 @@ export function PostAdWizard({
               <p className="m-0 mt-2 text-[12px] text-muted">
                 Picking a category below also starts a new ad and discards this one.
               </p>
+            </div>
+          )}
+          {/* US ad visitors mostly left this screen without choosing (2026-12-22): say what it costs and what happens
+              next. Only once Admin's fees are known to be zero, so "free" is never claimed otherwise. The min height
+              keeps the choices below from jumping when the line arrives. */}
+          {market.id === "us" && (
+            <div className="min-h-[68px]">
+              {planPricingSettings && POSTING_FEE_KEYS.every((key) => planPricingSettings.platformFee[key] === 0) && (
+                <>
+                  <p className="m-0 font-lora font-bold text-[17px] text-text">Free to post. No commission.</p>
+                  <p className="m-0 mt-1 text-sm text-text-soft">
+                    Add your property details and photos, then sign in to preview and publish your ad.
+                  </p>
+                </>
+              )}
             </div>
           )}
           <div>
