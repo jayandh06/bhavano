@@ -133,6 +133,11 @@ describe("trailEntry", () => {
     });
   });
 
+  it("labels homepage choice taps, which are not pages to open", () => {
+    expect(trailEntry("/home-intent/rent")).toEqual({ text: "Homepage choice — tapped Rent", isError: false });
+    expect(trailEntryHref("/home-intent/rent", null)).toBeNull();
+  });
+
   it("labels web get-the-app taps and dismissals", () => {
     expect(trailEntry("/get-app?event=click&placement=strip&to=listing%2Fabc").text).toBe(
       "Get app — tapped Open app (bottom bar) → listing/abc",

@@ -16,6 +16,7 @@ export const POST_ENTRY_SOURCES = [
   "post_another_ad",
   "bottom_tab",
   "diwali_banner",
+  "home_intent",
 ] as const;
 
 export type PostEntrySource = (typeof POST_ENTRY_SOURCES)[number];

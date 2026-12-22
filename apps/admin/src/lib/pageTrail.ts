@@ -18,8 +18,16 @@ export const POST_ENTRY_LABELS: Record<string, string> = {
   requirements_feed: "requirements feed",
   ad_landing_card: "ad landing card",
   diwali_banner: "Diwali banner",
+  home_intent: "homepage choice row",
   post_another_ad: "Post another ad button",
   bottom_tab: "bottom tab",
+};
+
+/** `/home-intent/<choice>` is a tap on the homepage's "What would you like to do?" row (HomeIntentRow.tsx). */
+const HOME_INTENT_LABELS: Record<string, string> = {
+  buy: "Buy",
+  rent: "Rent",
+  post: "Post my property",
 };
 
 function entrySuffix(params: URLSearchParams): string {
@@ -147,6 +155,10 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
   if (pathname === REQUIREMENT_POSTED_PATH) return { text: "Requirement posted", isError: false };
   if (pathname === `${AD_LIVE_PATH}/share-whatsapp`) return { text: "Ad live \u2014 shared on WhatsApp", isError: false };
   if (pathname === `${AD_LIVE_PATH}/share-poster`) return { text: "Ad live \u2014 shared the ad poster", isError: false };
+  if (path.startsWith("/home-intent/")) {
+    const choice = path.slice("/home-intent/".length);
+    return { text: `Homepage choice — tapped ${HOME_INTENT_LABELS[choice] ?? choice}`, isError: false };
+  }
   if (path.startsWith("/get-app")) return { text: getAppLabel(path), isError: false };
   if (path.startsWith("/app-install")) return { text: appInstallLabel(path), isError: false };
   for (const [slug, label] of Object.entries(POST_STEP_LABELS)) {
@@ -440,6 +452,7 @@ const EVENT_MARKER_PREFIXES = [
   "/post/error",
   "/post/login-required",
   "/get-app",
+  "/home-intent",
   "/app-install",
   AD_LIVE_PATH,
   REQUIREMENT_POSTED_PATH,

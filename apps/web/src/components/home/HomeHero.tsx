@@ -2,6 +2,8 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import type { City } from "@bhavano/types";
 import { buildBrowsePath } from "@/lib/listingPath";
+import type { HomeIntent } from "@/lib/homeIntent";
+import { HomeIntentRow } from "./HomeIntentRow";
 
 /**
  * The plain homepage's first screen: H1, the one-line intro, a full search field on phones and the
@@ -19,12 +21,15 @@ export function HomeHero({
   heading,
   intro,
   introShort,
+  intents,
   cities,
   search,
 }: {
   heading: string;
   intro: string;
   introShort: string;
+  /** The Buy / Rent / Post row. Empty → no row (ad landings, which have their own card). */
+  intents: HomeIntent[];
   /** Popular cities, in the order the header's city picker lists them. Empty → no chip row. */
   cities: City[];
   /** The same `SearchBar` element the header renders, or null to leave the field out (ad landings). */
@@ -41,6 +46,8 @@ export function HomeHero({
       {/* Same two versions as before the redesign: the full paragraph from sm up, one truncated line on phones. */}
       <p className="hidden sm:block text-[15px] text-text-soft m-0 max-w-[760px]">{intro}</p>
       <p className="sm:hidden truncate text-meta text-text-soft m-0">{introShort}</p>
+
+      {intents.length > 0 && <HomeIntentRow intents={intents} />}
 
       {search && (
         // 50px is SearchBar's rendered height (12px padding + 24px line + 2px border); the fallback

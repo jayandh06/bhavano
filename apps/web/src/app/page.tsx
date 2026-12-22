@@ -18,6 +18,7 @@ import { AdLandingCard, LISTINGS_ANCHOR_ID } from "@/components/home/AdLandingCa
 import { DiwaliBanner } from "@/components/home/DiwaliBanner";
 import { showDiwali } from "@/lib/festive";
 import { marketCopy } from "@/lib/marketCopy";
+import { homeIntents } from "@/lib/homeIntent";
 import { sessionAccessToken, sessionHeaderName } from "@/lib/session";
 import { Header } from "@/components/home/Header";
 import { segmentsForHomeCategory } from "@/lib/seoRoute";
@@ -336,6 +337,7 @@ export default async function HomePage({
             // Ad visitors get their own card right below; a search field or city row above it would
             // push the card and the rail down for people who already said what they want. Crawlers
             // never carry the ad params, so they always get the full hero.
+            intents={adLanding ? [] : homeIntents(marketId)}
             cities={adLanding ? [] : popularCities}
             search={
               adLanding ? null : (
