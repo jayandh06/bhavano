@@ -1,0 +1,284 @@
+{
+ "ads": [
+  {
+   "old": "customers/4214066478/adGroupAds/196651916541~835391047092",
+   "new": "customers/4214066478/adGroupAds/196651916541~835424943036",
+   "swapped": false,
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198411059486~835391047095",
+   "new": "customers/4214066478/adGroupAds/198411059486~835424943039",
+   "swapped": false,
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.1 \u2014 Lease Commercial/Office"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198419903663~835391047098",
+   "new": "customers/4214066478/adGroupAds/198419903663~835424943042",
+   "swapped": true,
+   "campaign": "Metro-Generic Post Ad Intent",
+   "group": "Ad group 1"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198875640405~835391047101",
+   "new": "customers/4214066478/adGroupAds/198875640405~835424943045",
+   "swapped": false,
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198875640405~830018921653",
+   "new": "customers/4214066478/adGroupAds/198875640405~835424943048",
+   "swapped": true,
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198875640445~835391047104",
+   "new": "customers/4214066478/adGroupAds/198875640445~835424943051",
+   "swapped": false,
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198875640645~835391047107",
+   "new": "customers/4214066478/adGroupAds/198875640645~835424943054",
+   "swapped": false,
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198875640645~835391047110",
+   "new": "customers/4214066478/adGroupAds/198875640645~835424943057",
+   "swapped": true,
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/198875640685~835391047113",
+   "new": "customers/4214066478/adGroupAds/198875640685~835424943060",
+   "swapped": false,
+   "campaign": "Other-Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/199363402229~835391047116",
+   "new": "customers/4214066478/adGroupAds/199363402229~835424943063",
+   "swapped": false,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/199363402229~835391047119",
+   "new": "customers/4214066478/adGroupAds/199363402229~835424943066",
+   "swapped": true,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/199595834373~835391047122",
+   "new": "customers/4214066478/adGroupAds/199595834373~835424943069",
+   "swapped": false,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/199595834373~830018921671",
+   "new": "customers/4214066478/adGroupAds/199595834373~835424943072",
+   "swapped": true,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200422013893~835391047125",
+   "new": "customers/4214066478/adGroupAds/200422013893~835424943075",
+   "swapped": false,
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200422013933~835391047128",
+   "new": "customers/4214066478/adGroupAds/200422013933~835424943078",
+   "swapped": false,
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200422013973~835391047131",
+   "new": "customers/4214066478/adGroupAds/200422013973~835424943081",
+   "swapped": false,
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200422013973~832012627628",
+   "new": "customers/4214066478/adGroupAds/200422013973~835424943084",
+   "swapped": true,
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200422014133~835391047134",
+   "new": "customers/4214066478/adGroupAds/200422014133~835424943087",
+   "swapped": false,
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.5 \u2014 Sell Commercial Property"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200422014173~835391047137",
+   "new": "customers/4214066478/adGroupAds/200422014173~835424943090",
+   "swapped": false,
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200422014173~835391047140",
+   "new": "customers/4214066478/adGroupAds/200422014173~835424943093",
+   "swapped": true,
+   "campaign": "Other-Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200702632978~835391047143",
+   "new": "customers/4214066478/adGroupAds/200702632978~835424943096",
+   "swapped": false,
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/200702632978~831877926915",
+   "new": "customers/4214066478/adGroupAds/200702632978~835424943099",
+   "swapped": true,
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/201190284913~835391047146",
+   "new": "customers/4214066478/adGroupAds/201190284913~835424943102",
+   "swapped": false,
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.4 \u2014 Sell Plot/Land"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/201241143962~835391047149",
+   "new": "customers/4214066478/adGroupAds/201241143962~835424943105",
+   "swapped": false,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/201241519122~835391047152",
+   "new": "customers/4214066478/adGroupAds/201241519122~835424943108",
+   "swapped": false,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.3 \u2014 Rent Out Villa/Independent House"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/201547741818~835391047155",
+   "new": "customers/4214066478/adGroupAds/201547741818~835424943111",
+   "swapped": true,
+   "campaign": "Other-Metro-Generic Post Ad Intent",
+   "group": "Ad group 1"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/202031070856~835391047158",
+   "new": "customers/4214066478/adGroupAds/202031070856~835424943114",
+   "swapped": false,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Ad Group 2.6 - Rent Out Coworking"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/202274622940~829970493024",
+   "new": "customers/4214066478/adGroupAds/202274622940~835424943117",
+   "swapped": false,
+   "campaign": "Metro-Rent Out Property (Owners)",
+   "group": "Star - best place to list apartment for rent"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/202583649071~835391047161",
+   "new": "customers/4214066478/adGroupAds/202583649071~835424943240",
+   "swapped": false,
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.3 \u2014 Sell Villa"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/202586212471~835391047164",
+   "new": "customers/4214066478/adGroupAds/202586212471~835424943243",
+   "swapped": false,
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/202586212471~827528613781",
+   "new": "customers/4214066478/adGroupAds/202586212471~835424943246",
+   "swapped": true,
+   "campaign": "Metro-Lease Property",
+   "group": "Ad Group 3.2 \u2014 Lease Residential/Long-term"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/202849940773~835391047167",
+   "new": "customers/4214066478/adGroupAds/202849940773~835424943249",
+   "swapped": false,
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/202849940773~835139717958",
+   "new": "customers/4214066478/adGroupAds/202849940773~835424943252",
+   "swapped": true,
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "group": "Ad Group 2.1 \u2014 Rent Out House/Apartment"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/205333958048~835391047170",
+   "new": "customers/4214066478/adGroupAds/205333958048~835424943255",
+   "swapped": false,
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/205333958048~835391047173",
+   "new": "customers/4214066478/adGroupAds/205333958048~835424943258",
+   "swapped": true,
+   "campaign": "Metro-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.2 \u2014 Sell Apartment/Flat"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/206554643681~835391047176",
+   "new": "customers/4214066478/adGroupAds/206554643681~835424943261",
+   "swapped": false,
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/206554643681~835391047179",
+   "new": "customers/4214066478/adGroupAds/206554643681~835424943264",
+   "swapped": true,
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "group": "Ad Group 2.4 \u2014 Rent Out Commercial"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/206554643721~835391047182",
+   "new": "customers/4214066478/adGroupAds/206554643721~835424943267",
+   "swapped": false,
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/206554643721~835139730477",
+   "new": "customers/4214066478/adGroupAds/206554643721~835424943270",
+   "swapped": true,
+   "campaign": "T3A-Sell Property (Owners/Agents)",
+   "group": "Ad Group 1.1 \u2014 Sell House/Property Online"
+  },
+  {
+   "old": "customers/4214066478/adGroupAds/211402804748~835391047185",
+   "new": "customers/4214066478/adGroupAds/211402804748~835424943273",
+   "swapped": false,
+   "campaign": "T3A-Rent Out Property (Owners)",
+   "group": "Ad Group 2.2 \u2014 Rent Out PG"
+  }
+ ]
+}

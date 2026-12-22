@@ -412,3 +412,18 @@ Left alone on purpose: "Best Place To List Apartment / Flat / Rent Out Flat" (ec
 A scheduled check on 2026-12-23 10:00 runs `--status` and stops if any replacement is disapproved. The script must be run from master's copy if the checked-out branch lacks it.
 `--rollback` pauses the replacements and re-enables the 7 swapped ads. The first run crashed after the Google call, before saving its backup; the backup was rebuilt by matching old and new ads (32 pairs, 7 swapped).
 Not checked: sitelinks and callouts (the October scan covered "verified" only).
+
+### Zero Fees wording and ad relevance, 2026-12-22
+
+Posting costs Rs 99, but enabled India ads still said "Zero Fees" (headlines) and "Zero platform fees" (descriptions), and the "Plans For Owners"
+sitelink said "3 active ads on the free plan". Quality Score was already high; the one weak part was ad relevance (below average on 27% of scored
+spend), mostly in Rent Out House/Apartment, Sell House/Property and Rent Out Commercial. Approved by the owner and applied with
+`ads_zero_fee_headlines_2026_12_22.py`:
+
+- 40 replacement ads created (claim removed; headlines added for the weak keywords, including `{LOCATION(City):Your City}` in two ad groups).
+  14 old ads in full ad groups were paused at once; the others keep running until their replacement is approved.
+- Sitelink line changed to "Plans for more active ads".
+- Seeker ads' "Search Rentals Free" and "It's free" were left (searching is free).
+
+**Still to do:** all 40 were in review when written. Once approved, run `--finish` (pauses the remaining old ads), then run the script again for
+4 ads that still carry the claim, and `--finish` once more. `--status` shows approval; `--rollback` restores the old ads. Judge after 2 to 3 weeks.
