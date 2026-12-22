@@ -284,3 +284,8 @@ showed fee-only sales as Boost and Featured sales could not be told apart (`targ
   `GOOGLE_ADS_PLATFORM_FEE_ACTION_ID`; unset, a fee-only sale sends nothing.
 - **Created 2026-12-22:** "Platform fee purchase", id `7956523166`; read back with the settings above, campaign goals unchanged.
   It receives nothing until the bff is deployed. Google advises waiting about 6 hours after creating an action before uploading to it.
+
+- **Deployed to India 2026-12-22, about 15:45 IST:** bff `sha-d3a4385d` (also carries the home intent entry value in
+  `packages/types`); `/health` 200, no errors in the first minutes. US bff not deployed. This was under 6 hours after the action
+  was created (about 13:00 IST), and a failed upload is not retried: check that fee-only sales from 22 December appear under
+  "Platform fee purchase".
