@@ -32,12 +32,12 @@ def main():
         for label, b in shown:
             print("      %-34s biddable=%s" % (label, b))
 
-    print("\n== Boost purchase per campaign, last 30 days: conversions, value, all-conversions value")
+    print("\n== Boost and platform fee purchases per campaign, last 30 days: conversions, value, all-conversions value")
     for r in ga.search(customer_id=CID, query="""
         SELECT campaign.name, metrics.conversions, metrics.conversions_value, metrics.all_conversions, metrics.all_conversions_value, segments.conversion_action_name
-        FROM campaign WHERE segments.date DURING LAST_30_DAYS AND segments.conversion_action_name = 'Boost purchase' AND metrics.all_conversions > 0"""):
-        print("  %-46s all_conv %5.1f all_value %9.2f | conv %5.1f value %9.2f" % (
-            r.campaign.name.encode("ascii", "replace").decode()[:46], r.metrics.all_conversions, r.metrics.all_conversions_value, r.metrics.conversions, r.metrics.conversions_value))
+        FROM campaign WHERE segments.date DURING LAST_30_DAYS AND segments.conversion_action_name IN ('Boost purchase', 'Platform fee purchase') AND metrics.all_conversions > 0"""):
+        print("  %-24s %-46s all_conv %5.1f all_value %9.2f | conv %5.1f value %9.2f" % (
+            r.segments.conversion_action_name, r.campaign.name.encode("ascii", "replace").decode()[:46], r.metrics.all_conversions, r.metrics.all_conversions_value, r.metrics.conversions, r.metrics.conversions_value))
 
 
 if __name__ == "__main__":

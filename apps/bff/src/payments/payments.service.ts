@@ -38,7 +38,7 @@ import { GooglePlayReportingService } from './google-play/google-play-reporting.
 import { ReferralsService } from '../referrals/referrals.service';
 import {
   GoogleAdsConversionProvider,
-  PURCHASE_CONVERSION_ACTION_IDS,
+  purchaseConversionActionId,
 } from '../ads/google-ads-conversion.provider';
 import { CONTACT_REVEAL_SETTINGS_ID, DEFAULT_CONTACT_REVEAL_SETTINGS } from '../contact-reveal/contact-reveal.constants';
 import {
@@ -144,6 +144,7 @@ export class PaymentsService {
     id: string;
     userId: string;
     purpose: string;
+    boostDays: number | null;
     amount: number;
     currency: string;
     paidAt: Date;
@@ -152,7 +153,7 @@ export class PaymentsService {
   }): Promise<void> {
     if (payment.adsTrackingAuthorized === false) return;
 
-    const conversionActionId = PURCHASE_CONVERSION_ACTION_IDS[payment.purpose];
+    const conversionActionId = purchaseConversionActionId(payment);
     if (!conversionActionId) {
       this.logger.warn(`No conversion action mapped for purpose ${payment.purpose} — not reported to Ads`);
       return;

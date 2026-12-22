@@ -50,6 +50,7 @@ const PAID = {
   id: 'pay_1',
   userId: 'u1',
   purpose: 'listing_boost',
+  boostDays: 7 as number | null,
   amount: 9950,
   currency: 'INR',
   paidAt: new Date('2026-09-20T09:00:00Z'),
@@ -113,6 +114,18 @@ describe('PaymentsService — purchase conversion upload', () => {
     const { service, uploadClickConversion } = make();
 
     await report(service, { ...PAID, purpose });
+
+    expect(uploadClickConversion.mock.calls[0][0].conversionActionId).toBe(actionId);
+  });
+
+  it.each([
+    ['fee only', 'listing_publish', null, '7956523166'],
+    ['fee with Featured', 'listing_publish', 15, '7781548730'],
+    ['Featured alone', 'listing_boost', 15, '7781548730'],
+  ])('reports a %s sale to its action', async (_label, purpose, boostDays, actionId) => {
+    const { service, uploadClickConversion } = make();
+
+    await report(service, { ...PAID, purpose, boostDays });
 
     expect(uploadClickConversion.mock.calls[0][0].conversionActionId).toBe(actionId);
   });

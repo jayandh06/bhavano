@@ -54,6 +54,9 @@ traffic, weeks in India time):
 Featured sales also rose. Featured 15 days has been selected by default on Preview since 5 December, and
 more ads were posted on more ad spend; how much each contributed was not measured.
 
+The fee is getting its own action, "Platform fee purchase" (`server-side-google-ads-conversion-upload.md`, Part F). From the day it is live,
+"Boost purchase" means a sale with Featured; earlier days stay mixed.
+
 The volume counted toward the trigger is therefore mostly new: fee-only sales are a different thing
 from Featured, at a price set in admin. Judge Target ROAS on data from after the 19 December fee change.
 
