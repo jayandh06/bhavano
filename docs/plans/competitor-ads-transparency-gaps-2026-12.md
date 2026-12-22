@@ -79,6 +79,13 @@ Paused links are listed in `ads_owner_sitelinks_2026_12_22_backup.json`. Check a
 - Still there afterwards: seeker sitelinks "Talk to our property experts" and "Browse Verified Rental...", and the site footer's "Verified
   listings".
 
+## Locality ads: checked 2026-12-22, not worth it yet
+
+This replaces gap 1 and step 2 of the suggested order. Metro-Seeker Intent, last 30 days: ₹3,022, 2,360 clicks, 62 owner-contact unlocks and
+177 registrations (all conversions). Of 1,298 clicks that have a visible search term, only about 140 named a locality with its own page. The
+largest were Tambaram (14 clicks, 2 listings), Velachery (11, 5) and Anna Nagar (10, 9). Too little traffic and stock per locality for separate
+ad groups. Look again when a locality has about 10 live rentals and a few dozen searched clicks a month.
+
 ## Not to copy
 
 Verified/genuine claims (removed 2026-12-22 as unbacked), outcome promises, pay-per-listing sourcing, and broad head-to-head bidding.
