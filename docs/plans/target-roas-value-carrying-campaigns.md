@@ -1,6 +1,68 @@
 # Target ROAS for Bhavano's value-carrying conversions
 
-## Status: proposed (2026-10-06) — not yet actionable; this doc defines the trigger to revisit
+## Status: proposed (2026-10-06), re-checked 2026-12-22 — no Target ROAS yet, and not 300%
+
+## Re-check, 2026-12-22
+
+Question asked: would Target ROAS 300% work on current sales? **No.** Figures are India Google Ads,
+purchases credited to an ad click (not total sales), all uploaded as "Boost purchase" (which includes the platform fee, below):
+
+| | Last 30 days | Last 14 days |
+|---|---|---|
+| Ad spend | ₹82,860 | ₹48,613 |
+| Purchase value | ₹37,441 | ₹27,419 |
+| Return on ad spend | 45% | 56% |
+| Ad cost per purchase | ₹505 | ₹378 |
+| Average purchase | ₹228 | ₹213 |
+
+- 300% would allow about ₹76 of ad cost per ₹228 purchase. Google would cut bids hard to chase it.
+- Best campaign over 14 days: Metro-Generic, 115% on 7 purchases. Metro-Rent Out 55%, Metro-Sell 53%.
+- Value bidding would ignore "Post ad success", which carries no value.
+- 100% only recovers ad spend, before payment fees and any GST.
+
+Weekly Boost purchases, all campaigns (week starting Monday, by click date):
+
+| Week | Spend | Purchases | Value | Return |
+|---|---|---|---|---|
+| 26 Oct | ₹26,942 | 11 | ₹3,368 | 13% |
+| 2 Nov | ₹3,725 | 7 | ₹3,024 | 81% |
+| 9 Nov | ₹8,461 | 10 | ₹3,760 | 44% |
+| 16 Nov | ₹14,569 | 12 | ₹5,088 | 35% |
+| 23 Nov | ₹15,592 | 8 | ₹3,353 | 22% |
+| 30 Nov | ₹14,729 | 16 | ₹3,432 | 23% |
+| 7 Dec | ₹17,962 | 50 | ₹11,677 | 65% |
+| 14 Dec | ₹27,709 | 78 | ₹16,143 | 58% |
+
+**Where the trigger (below) stands:** account-wide, Boost purchase now clears 30 a month. No single
+campaign has done so for 4–6 weeks: the jump came in the weeks of 7 and 14 December (explained below).
+Metro-Rent Out has 70 purchases in 30 days and is the nearest candidate.
+
+**Why purchases jumped (checked 2026-12-22):** the platform fee started on 5 December (₹50; ₹99 from 19
+December), and `PURCHASE_CONVERSION_ACTION_IDS` uploads `listing_publish` to the same Ads action as
+Boost. So "Boost purchase" now means any paid ad. Paid rupee payments in the production database (all
+traffic, weeks in India time):
+
+| Week | Sales with Featured | Platform fee only | All paid ad sales |
+|---|---|---|---|
+| 9 Nov | 11 | 0 | 11 |
+| 16 Nov | 14 | 0 | 14 |
+| 23 Nov | 8 | 0 | 8 |
+| 30 Nov | 9 | 7 | 16 |
+| 7 Dec | 27 | 28 | 55 |
+| 14 Dec | 31 | 57 | 88 |
+
+Featured sales also rose. Featured 15 days has been selected by default on Preview since 5 December, and
+more ads were posted on more ad spend; how much each contributed was not measured.
+
+The volume counted toward the trigger is therefore mostly new: fee-only sales are a different thing
+from Featured, at a price set in admin. Judge Target ROAS on data from after the 19 December fee change.
+
+**Next step:** stay on Target CPA. The shared target was set to drop from ₹100 to ₹80 on 21
+December (`ads_target_cpa_80_cpc_30_2026_12_21.py`), so allow 2–3 weeks before another change. Then,
+if value bidding is still wanted, run a 50/50 experiment on Metro-Rent Out only, with the target near
+its actual return at the time (about 50–60% today), raised in small steps if it holds.
+
+The sections below are the 2026-10-06 state and are kept as history.
 
 ## Context
 
