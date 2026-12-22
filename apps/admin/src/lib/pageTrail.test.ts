@@ -264,6 +264,12 @@ describe("trailEntry — /post/action clicks", () => {
 });
 
 describe("trailEntry: /post/field events", () => {
+  it("names first-screen taps and exits", () => {
+    expect(trailEntry("/post/field?event=start_tap&field=category%3Amulti_family&ms=3100").text).toBe("First screen \u2014 tapped Multi family (after 3s)");
+    expect(trailEntry("/post/field?event=start_exit&ms=9000").text).toBe("First screen \u2014 left, nothing tapped (after 9s)");
+    expect(trailEntry("/post/field?event=start_exit&field=intent%3Arent&ms=9000").text).toBe("First screen \u2014 left, last tapped Rent (after 9s)");
+  });
+
   it("reads a blocked Preview with the field and how many were left", () => {
     expect(trailEntry("/post/field?event=preview_blocked&field=attr%3AcarpetAreaSqft&category=apartment&left=3")).toEqual({
       text: "Details — tapped Preview, blocked by carpetAreaSqft (3 left)",

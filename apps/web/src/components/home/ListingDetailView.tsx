@@ -94,7 +94,9 @@ export async function ListingDetailView({
   accessToken?: string;
 }) {
   const attributes = listing.attributes as Record<string, string | string[]>;
-  const postedBy = postedByLabel(listing.postedBy, listing.postedByAgency, listing.postedByReraVerified);
+  const postedBy = listing.fromPublicAd
+    ? "From an agent's public ad"
+    : postedByLabel(listing.postedBy, listing.postedByAgency, listing.postedByReraVerified);
   // A field's stored value only makes sense to show once its `dependsOn` condition (if any) is
   // currently met — e.g. a brokerage fee shouldn't display for a listing where "posted by
   // broker" has since been edited back to "no". Same visibility rule the posting/edit forms use
@@ -337,7 +339,7 @@ export async function ListingDetailView({
           <aside data-sticky-aside className="lg:sticky lg:top-[181px] lg:max-h-[calc(100vh-197px)] lg:overflow-y-auto lg:border lg:border-border lg:rounded-2xl lg:p-5 lg:bg-surface lg:shadow-card">
             <div className="hidden lg:block">
               {priceBlock}
-              {postedBy && <div className="text-[13px] font-semibold text-text-soft mb-3">Posted by {postedBy}</div>}
+              {postedBy && <div className="text-[13px] font-semibold text-text-soft mb-3">{listing.fromPublicAd ? postedBy : `Posted by ${postedBy}`}</div>}
             </div>
             {listing.status !== "active" ? (
               <p className="text-[13px] text-muted">
@@ -353,6 +355,9 @@ export async function ListingDetailView({
                 isOwner={listing.isOwner}
                 ownerUnverified={listing.ownerUnverified}
                 contactUnavailable={listing.contactUnavailable}
+                fromPublicAd={listing.fromPublicAd}
+                askMoveIn={listing.transactionType === "rent"}
+                similarHref={`/${citySlug(listing.cityName)}`}
                 isLoggedIn={!!accessToken}
                 initialContactRevealed={listing.contactRevealed}
                 initialOwnerPhone={listing.ownerPhone}

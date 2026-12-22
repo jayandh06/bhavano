@@ -20,7 +20,7 @@ const GETTING_STARTED: Faq[] = [
         {COPY.helpAbout}{" "}
         {COPY.listingsCheckedClaim
           ? "Listings are checked before they go live and our team can take down ones that break the rules. See "
-          : "Listings are posted by owners and agents and are not checked before they appear. See "}
+          : "Listings are posted by owners and agents, or added by us from agents' public ads and labeled that way. They are not checked before they appear. See "}
         <Link href="/trust" className="text-green font-bold">
           {COPY.listingsCheckedClaim ? "how we keep listings clean" : "Trust & Safety"}
         </Link>
@@ -171,7 +171,7 @@ const SAFETY: Faq[] = [
       <>
         {COPY.listingsCheckedClaim
           ? "Every listing goes through automated checks before it goes live (banned content, price sense-check and a duplicate-photo check), and our team reviews and can take down listings that break the standards. We don't inspect properties or verify every owner's documents. Details on our "
-          : "No. Listings are posted by owners and agents and are not checked before they appear. We don't inspect properties or verify ownership, and we may remove listings that break our Terms. Tips and what to watch for are on our "}
+          : "No. Listings are posted by owners and agents, or added by us from agents' public ads and labeled that way. They are not checked before they appear. We don't inspect properties or verify ownership, and we may remove listings that break our Terms. Tips and what to watch for are on our "}
         <Link href="/trust" className="text-green font-bold">
           Trust &amp; Safety page
         </Link>

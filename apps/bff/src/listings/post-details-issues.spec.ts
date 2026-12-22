@@ -174,6 +174,23 @@ describe('summarizePostFieldEvents', () => {
     expect(summary.pinMethods).toEqual([]);
   });
 
+  it('counts first-screen choices once per session, and exits by whether anything was tapped', () => {
+    const summary = summarizePostFieldEvents(
+      [
+        ev('a', 'start_tap', { field: 'intent:rent', ms: 2000 }),
+        ev('a', 'start_tap', { field: 'intent:rent', ms: 3000 }),
+        ev('b', 'start_tap', { field: 'intent:rent', ms: 2000 }),
+        ev('b', 'start_exit', { field: 'intent:rent', ms: 8000 }),
+        ev('c', 'start_exit', { ms: 4000 }),
+      ],
+      parsePostFieldEventPath,
+      new Set(),
+    );
+    expect(summary.startChoices).toEqual([{ choice: 'intent:rent', sessions: 2 }]);
+    expect(summary.startExits).toEqual({ nothingTapped: 1, afterTapping: 1, medianSeconds: 6 });
+    expect(summary.sessionsTouched).toBe(0);
+  });
+
   it('tells location exits stuck on the map from those past it, with how much was left', () => {
     const summary = summarizePostFieldEvents(
       [

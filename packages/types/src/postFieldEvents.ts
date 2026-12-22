@@ -27,6 +27,11 @@ export const POST_FIELD_EVENTS = [
   "question_skipped",
   /** Went back to an earlier question, by Back or by "change". `field` is the question gone to. */
   "question_back",
+  /** The first screen (what to do, what to list). `field` is the choice tapped: `intent:rent`, `category:apartment`, `draft:continue` or
+   * `draft:new`; `ms` is the time since the screen opened. */
+  "start_tap",
+  /** Closed or left the site from the first screen. `field` is the last choice tapped, none when nothing was. */
+  "start_exit",
   /** Left the guided questions for the full form, from question `field`. */
   "switched_to_form",
 ] as const;
@@ -85,6 +90,15 @@ export function parsePostFieldEventPath(path: string): ParsedPostFieldEvent | nu
     ms: num("ms"),
     left: num("left"),
   };
+}
+
+/** A first-screen choice as a readable label for admin: "intent:rent" becomes "Rent". */
+export function startChoiceLabel(choice: string | null): string {
+  if (!choice) return "nothing";
+  if (choice === "draft:continue") return "Continue this ad";
+  if (choice === "draft:new") return "Start a new ad";
+  const words = choice.slice(choice.indexOf(":") + 1).replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** A target as a readable label for admin: "attr:carpetAreaSqft" becomes "carpetAreaSqft", "photos" stays. */

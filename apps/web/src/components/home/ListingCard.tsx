@@ -15,6 +15,7 @@ import { toggleGuestSave, useGuestSaves } from "@/lib/guestSaves";
 import { pushDataLayerEvent } from "@/lib/gtm";
 import { Icon } from "./Icon";
 import { ShareButton } from "./ShareButton";
+import { GUEST_ENQUIRIES, GuestEnquiryDialog } from "./LazyGuestEnquiryDialog";
 import { ListingPrice } from "./PriceWithWords";
 
 /** How long each photo of a Featured card stays up while it cycles. It was 1.2 s, too quick to see what a photo shows; 2.5 s lets each one register. */
@@ -53,6 +54,7 @@ export function ListingCard({
   imageSizes?: string;
 }) {
   const { requireLogin } = useAuthGate();
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const { buyCredits } = useBuyCredits();
   const router = useRouter();
   const [accountFavourited, setIsFavourited] = useState(item.isFavourited);
@@ -62,7 +64,7 @@ export function ListingCard({
   const [contactError, setContactError] = useState<string | null>(null);
   const href = buildListingPath(item);
   // Agency name left to the detail page — a card's location row has no room for it.
-  const postedBy = postedByLabel(item.postedBy);
+  const postedBy = item.fromPublicAd ? "Agent's public ad" : postedByLabel(item.postedBy);
 
   const [contactRevealed, setContactRevealed] = useState(item.contactRevealed);
   const [ownerPhone, setOwnerPhone] = useState(item.ownerPhone);
@@ -159,7 +161,8 @@ export function ListingCard({
     e.preventDefault();
     const signedIn = await hasSessionAction();
     if (!signedIn) {
-      requireLogin({ onSuccess: () => void onMessage(e) });
+      if (GUEST_ENQUIRIES) setEnquiryOpen(true);
+      else requireLogin({ onSuccess: () => void onMessage(e) });
       return;
     }
     pushDataLayerEvent("contact_owner", { listingId: item.id });
@@ -431,6 +434,18 @@ export function ListingCard({
           )}
         </div>
         {contactError && <p className="text-danger text-[12px] mt-1.5">{contactError}</p>}
+        {enquiryOpen && (
+          <GuestEnquiryDialog
+            listingId={item.id}
+            listingTitle={item.title}
+            askMoveIn={item.transactionType === "rent"}
+            onClose={() => setEnquiryOpen(false)}
+            onSignIn={() => {
+              setEnquiryOpen(false);
+              requireLogin({ onSuccess: () => router.push(`/messages/new/${item.id}`) });
+            }}
+          />
+        )}
       </div>
     </div>
   );

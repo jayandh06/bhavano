@@ -98,6 +98,12 @@ describe("guided questions", () => {
     expect(ids).toEqual(["rooms", "furnishing", "size", "floor", "facing", "price", "poster", "location", "photos", "copy"]);
   });
 
+  it("asks for the address, price, rooms and photos first in the US", () => {
+    const ids = requiredPostQuestions({ category: "apartment", transactionType: "rent", attributes: {}, marketId: "us", askSellerType: false }).map((q) => q.id);
+    expect(ids.slice(0, 4)).toEqual(["location", "price", "rooms", "photos"]);
+    expect(ids.at(-1)).toBe("copy");
+  });
+
   it("uses no fallback wording for any field required today", () => {
     for (const c of CASES) {
       const ids = requiredPostQuestions({ ...c, attributes: {}, askSellerType: false }).map((q) => q.id);

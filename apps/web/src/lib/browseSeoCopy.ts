@@ -191,7 +191,11 @@ function buildIntroParagraphs(input: BrowseSeoCopyInput): string[] {
   // The first paragraph is shown above the results, the rest just above the "Explore nearby"
   // links below them (BrowseSeoIntro), hence "filters above" / "links below" in the second.
   const paragraphs = [
-    `Browse ${listingTotal} ${listingTotal === 1 ? "listing" : "listings"} for ${heading.toLowerCase()} on Bhavano. Ads are posted directly by owners and agents — no login required to search.`,
+    `Browse ${listingTotal} ${listingTotal === 1 ? "listing" : "listings"} for ${heading.toLowerCase()} on Bhavano. ${
+      buildMarket().id === "us"
+        ? "Listings labeled as an agent's public ad were added by us; the others are posted here by owners and agents. No login required to search."
+        : "Ads are posted directly by owners and agents — no login required to search."
+    }`,
   ];
 
   // The All tab shows every category mixed together and has no filter row at all (see

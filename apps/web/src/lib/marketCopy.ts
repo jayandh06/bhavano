@@ -103,17 +103,17 @@ const COPY: Record<MarketId, MarketCopy> = {
   },
   us: {
     siteTitle: "Bhavano — Homes for Rent and Sale",
-    siteDescription: "Find homes for rent and for sale, listed by owners and agents. Browse without logging in.",
+    siteDescription: "Find homes for rent and for sale, from owners, agents and agents' public ads. Browse without logging in.",
     ogLocale: "en_US",
     htmlLang: "en-US",
     areaServed: "United States",
     ogTagline: "Homes for rent and sale",
-    headerTagline: "Homes for rent and sale, listed by owners and agents",
+    headerTagline: "Homes for rent and sale, no login to browse",
     homeHeading: "Rent, buy and list homes across the United States",
     anywhere: "the United States",
     homeIntro:
-      "Bhavano is a marketplace for renting, buying and selling homes, condos, townhouses, manufactured homes, multi-family buildings, land, rooms, storage and commercial space, listed by owners and agents. Sign in only when you want to post a listing, save a favorite, or message the owner — we use your account solely to power those features.",
-    homeIntroShort: "Rent, buy & sell — message owners directly.",
+      "Bhavano is a marketplace for renting, buying and selling homes, condos, townhouses, manufactured homes, multi-family buildings, land, rooms, storage and commercial space. Owners and agents post here, and we also add listings from agents' public ads, which are labeled. Browse and send an inquiry without an account; sign in when you want to publish a listing or keep your conversations in one place.",
+    homeIntroShort: "Rent, buy & sell homes — no login to browse.",
     footerBlurb:
       "Listings to rent or buy houses, apartments, condos, townhouses, manufactured homes, multi-family buildings, land, rooms for rent, storage and commercial spaces across the United States — no login needed to browse.",
     ownerBlurb:
