@@ -151,4 +151,5 @@ earlier ones (sponsored projects, builder leads, unpaid ad release settings). He
 
 Bulk imports are stored with `source = direct`, so the category section and the "Ads posted" column counted them as posted by users: 523 in India
 (12 Sep to 24 Oct) and all 1,157 in the US. They are now left out by owner, the rule of the Listings screen's "Hide bulk imports". Sales, spend
-and "Spend per ad posted" were not affected. **Not deployed yet.** An import that a business has claimed belongs to a real user and is counted.
+and "Spend per ad posted" were not affected. Deployed 2026-12-22 (`bff`, `sha-be442fc9`, PR 391), India then the US; the live
+counts are now 1,913 and 0. An import that a business has claimed belongs to a real user and is counted.
