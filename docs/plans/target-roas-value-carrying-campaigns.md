@@ -5,7 +5,7 @@
 ## Re-check, 2026-12-22
 
 Question asked: would Target ROAS 300% work on current sales? **No.** Figures are India Google Ads,
-purchases credited to an ad click (not total sales), all of them Boost purchase:
+purchases credited to an ad click (not total sales), all uploaded as "Boost purchase" (which includes the platform fee, below):
 
 | | Last 30 days | Last 14 days |
 |---|---|---|
@@ -34,8 +34,28 @@ Weekly Boost purchases, all campaigns (week starting Monday, by click date):
 | 14 Dec | ₹27,709 | 78 | ₹16,143 | 58% |
 
 **Where the trigger (below) stands:** account-wide, Boost purchase now clears 30 a month. No single
-campaign has done so for 4–6 weeks: the jump came in the weeks of 7 and 14 December (cause not
-checked). Metro-Rent Out has 70 purchases in 30 days and is the nearest candidate.
+campaign has done so for 4–6 weeks: the jump came in the weeks of 7 and 14 December (explained below).
+Metro-Rent Out has 70 purchases in 30 days and is the nearest candidate.
+
+**Why purchases jumped (checked 2026-12-22):** the platform fee started on 5 December (₹50; ₹99 from 19
+December), and `PURCHASE_CONVERSION_ACTION_IDS` uploads `listing_publish` to the same Ads action as
+Boost. So "Boost purchase" now means any paid ad. Paid rupee payments in the production database (all
+traffic, weeks in India time):
+
+| Week | Sales with Featured | Platform fee only | All paid ad sales |
+|---|---|---|---|
+| 9 Nov | 11 | 0 | 11 |
+| 16 Nov | 14 | 0 | 14 |
+| 23 Nov | 8 | 0 | 8 |
+| 30 Nov | 9 | 7 | 16 |
+| 7 Dec | 27 | 28 | 55 |
+| 14 Dec | 31 | 57 | 88 |
+
+Featured sales also rose. Featured 15 days has been selected by default on Preview since 5 December, and
+more ads were posted on more ad spend; how much each contributed was not measured.
+
+The volume counted toward the trigger is therefore mostly new: fee-only sales are a different thing
+from Featured, at a price set in admin. Judge Target ROAS on data from after the 19 December fee change.
 
 **Next step:** stay on Target CPA. The shared target was set to drop from ₹100 to ₹80 on 21
 December (`ads_target_cpa_80_cpc_30_2026_12_21.py`), so allow 2–3 weeks before another change. Then,
