@@ -200,6 +200,7 @@ in the one city.
 1. City: Chicago (suggested), Boston or Austin.
 2. Imported listings: close those no longer available (suggested), or leave them all.
 3. Ads: pause Sell and cap the Rent Out test at $150 (suggested), or pause everything.
+4. Listing fee of $5 per ad: planned, not switched on ([us-listing-fee-5-dollars.md](us-listing-fee-5-dollars.md)).
 
 ## Not verified
 
