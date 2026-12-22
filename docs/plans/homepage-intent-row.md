@@ -2,7 +2,13 @@
 
 Asked 2026-12-22: should the homepage ask visitors what they came for instead of showing listings straight away?
 
-**Status:** built 2026-12-22, not deployed yet.
+**Status:** live in India since 2026-12-22 about 15:38 IST (`web`, `admin`, `sha-d3a4385d`, PR 385). Checked live: row shown, H1 and
+canonical unchanged, `/buy`, `/rent-lease` and `/post` return 200, no console errors.
+
+India `bff` followed the same day about 15:45 IST (`sha-d3a4385d`), with the "Platform fee purchase" Ads conversion
+(server-side-google-ads-conversion-upload.md).
+
+**US not deployed**, by the owner's decision on 2026-12-22: its release would bring four database migrations and several other features.
 
 ## Decision
 
@@ -31,8 +37,8 @@ expect less from this row.
 
 - Each tap writes a synthetic page view, `/home-intent/buy|rent|post`, and the GTM event `home_intent_click`. Showing the row writes
   nothing. Admin's page trail reads it as "Homepage choice — tapped Rent".
-- `home_intent` is a new post entry source, so Admin's post funnel can be filtered by it. The BFF validates that list, so **bff, web
-  and admin deploy together, bff first**.
+- `home_intent` is a new post entry source, so Admin's post funnel can be filtered by it. Only that filter
+  needs the new bff, which validates the list.
 - Compare two weeks before and after deploy, non-ad sessions that landed on `/`: share reaching a second real page (exclude
   `/home-intent/*` rows from the count), and enquiries. If neither improves, remove the row.
 - No baseline has been taken yet; the data is already in `Visit` / page views, so it can be queried afterwards.
