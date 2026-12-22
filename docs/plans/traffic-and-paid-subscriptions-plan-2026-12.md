@@ -119,6 +119,6 @@ Revenue by purpose and by `Payment.source`; renewals; active subscriptions; cost
 source.
 
 ## 6. Noticed on the way
-- The site footer and meta copy still say **"Verified listings"** (`apps/web/src/lib/marketCopy.ts`), although "verified" was removed from
-  the ads. Changing it affects SEO copy, so decide before editing.
+- The site footer said **"Verified listings"** although "verified" had been removed from the ads. Reworded to "Owner and agent listings"
+  on 2026-12-22 (footer only; the meta description never had it).
 - Unfinished Feature checkouts look like a small leak: in 30 days only 5 users started one and never paid for anything.

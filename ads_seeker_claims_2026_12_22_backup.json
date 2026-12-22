@@ -1,0 +1,70 @@
+[
+ {
+  "table": "campaign_asset",
+  "campaign": "Metro-Seeker Intent",
+  "parent": "customers/4214066478/campaigns/24297610212",
+  "old_link": "customers/4214066478/campaignAssets/24297610212~414561480025~SITELINK",
+  "old_asset": "customers/4214066478/assets/414561480025",
+  "urls": [
+   "https://www.bhavano.com/contact"
+  ],
+  "text": "Contact Us",
+  "old_d1": "Talk to our property experts",
+  "d1": "Questions about your search?",
+  "d2": "Write to the Bhavano team",
+  "new_link": "customers/4214066478/campaignAssets/24297610212~450640021842~SITELINK",
+  "new_asset": "customers/4214066478/assets/450640021842",
+  "paused": false
+ },
+ {
+  "table": "ad_group_asset",
+  "campaign": "Metro-Seeker Intent",
+  "parent": "customers/4214066478/adGroups/201399936637",
+  "old_link": "customers/4214066478/adGroupAssets/201399936637~446335638797~SITELINK",
+  "old_asset": "customers/4214066478/assets/446335638797",
+  "urls": [
+   "https://www.bhavano.com/"
+  ],
+  "text": "Flats For Rent",
+  "old_d1": "Browse Verified Rental",
+  "d1": "Browse Homes For Rent",
+  "d2": "Apartments Across India",
+  "new_link": "customers/4214066478/adGroupAssets/201399936637~450568062415~SITELINK",
+  "new_asset": "customers/4214066478/assets/450568062415",
+  "paused": false
+ },
+ {
+  "table": "ad_group_asset",
+  "campaign": "Metro-Seeker Intent",
+  "parent": "customers/4214066478/adGroups/201399936637",
+  "old_link": "customers/4214066478/adGroupAssets/201399936637~446335641188~SITELINK",
+  "old_asset": "customers/4214066478/assets/446335641188",
+  "urls": [
+   "https://www.bhavano.com/"
+  ],
+  "text": "Apartments For Rent",
+  "old_d1": "Explore Verified Apartments & Flats",
+  "d1": "Explore Apartments & Flats",
+  "d2": "For Rent Across Major Cities",
+  "new_link": "customers/4214066478/adGroupAssets/201399936637~450568060999~SITELINK",
+  "new_asset": "customers/4214066478/assets/450568060999",
+  "paused": false
+ },
+ {
+  "table": "ad_group_asset",
+  "campaign": "Metro-Seeker Intent",
+  "parent": "customers/4214066478/adGroups/206491243652",
+  "old_link": "customers/4214066478/adGroupAssets/206491243652~442156882820~SITELINK",
+  "old_asset": "customers/4214066478/assets/442156882820",
+  "urls": [
+   "https://www.bhavano.com/"
+  ],
+  "text": "Rooms For Rent",
+  "old_d1": "Browse Verified Single And Shared",
+  "d1": "Browse Single And Shared Rooms",
+  "d2": "Rooms For Rent Across India",
+  "new_link": "customers/4214066478/adGroupAssets/206491243652~450469897928~SITELINK",
+  "new_asset": "customers/4214066478/assets/450469897928",
+  "paused": false
+ }
+]

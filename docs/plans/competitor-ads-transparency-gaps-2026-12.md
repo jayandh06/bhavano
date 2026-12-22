@@ -76,8 +76,15 @@ Paused links are listed in `ads_owner_sitelinks_2026_12_22_backup.json`. Check a
 - Ad group links are paused too, because Google prefers them over campaign links.
 - Old sitelink descriptions on owner campaigns also carried unbacked claims: "Clear title properties listed daily", "Talk to our property
   experts", "Reach genuine buyers & tenants". The fix removes them from owner campaigns.
-- Still there afterwards: seeker sitelinks "Talk to our property experts" and "Browse Verified Rental...", and the site footer's "Verified
-  listings".
+- The seeker sitelink and footer claims left after this fix are covered in the next section.
+
+## Unbacked claims on the seeker side (2026-12-22)
+
+- Site footer: "Verified listings ..." is now "Owner and agent listings ..." (`apps/web/src/lib/marketCopy.ts`, India only).
+- Metro-Seeker sitelinks with "Verified" (3, ad group level) or "property experts / free guidance" (Contact Us): replacements created with
+  `ads_seeker_claims_2026_12_22.py --apply`, in Google review. **Still to do:** `--status`, then `--finish` to pause the old links.
+- `/help`, `/trust` and the home page "checked before it goes live" wording is accurate (automated checks in `ModerationService`).
+- Not checked: "New listings daily" / "updated daily" in the seeker ads and sitelinks.
 
 ## Locality ads: checked 2026-12-22, not worth it yet
 
