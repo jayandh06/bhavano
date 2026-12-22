@@ -10,6 +10,9 @@ India `bff` followed the same day about 15:45 IST (`sha-d3a4385d`), with the "Pl
 
 **US not deployed**, by the owner's decision on 2026-12-22: its release would bring four database migrations and several other features.
 
+**The row is nevertheless live on the US web** since 2026-12-22: the later web-only deploy for PR 387 (`sha-7331403e`) carried it.
+The US `bff` and database were not upgraded. Whether to keep or remove it there is the owner's call.
+
 ## Decision
 
 Ask, but keep the listings on the page. A row in the homepage hero reads "What would you like to do?" with **Buy**, **Rent** and
