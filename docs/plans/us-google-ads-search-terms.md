@@ -146,3 +146,11 @@ to list, even when worded as questions.
 - **Not done:** taps on the first screen are still not recorded. Sign-in before preview is unchanged.
 - **Deployed to US 2026-12-22:** web `sha-7331403e` (PR 387), with the other web changes on master since 19 Dec, including the
   homepage Rent / Buy / Post row. Checked live at phone size: the line shows on `/us/post`, no console errors.
+
+## 2026-12-23: campaign paused, and stays paused (owner)
+
+- **Found (account change history, US Eastern):** US-Owners-Post was paused in the Google Ads website on 20 Dec at 10:01 pm. Spend had already dropped after the
+  click cap went from US$2.00 to US$1.00 on 11 Dec at 9:42 pm: $22.82 and 23 clicks from 12 to 20 Dec, about 90% of impressions lost to rank, none to budget.
+- **Total, 4 to 20 Dec:** $173.03, 115 clicks, 3 registrations, 0 posts. Account active, billing approved, no spending limit.
+- **Owner's decision, 23 Dec:** keep it paused. The "Free to post" line went live on 22 Dec, after the pause, so no ad visitor has seen it.
+- **Suggested before any restart, not agreed or built:** record taps on the first screen of `/us/post`.
