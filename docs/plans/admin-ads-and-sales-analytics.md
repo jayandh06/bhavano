@@ -1,9 +1,9 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phases 1 and 2 live in India and the US (2026-12-23); phase 3 built, not deployed
+## Status: all three phases live in India and the US (2026-12-23)
 
-Phase 1 went live on 2026-12-22 and both parts of phase 2 on 2026-12-23 (`sha-0ed6ab80`, `bff` and `admin`). After it, the live report on both
-servers had spend by device equal to total spend, and Google's conversions next to ours. The page has not been checked signed in on the live admin sites.
+Phase 1 went live on 2026-12-22, phases 2 and 3 on 2026-12-23 (last deploy: `sha-f692b451`, `bff` and `admin`). After it, the live report, the CSV and the
+month-end estimate worked on both servers and the CSV's sales and payments equalled the page's. The page has not been checked signed in on the live admin sites.
 
 **Needed from the owner for phase 3:** the `refund.processed` event switched on in the Razorpay webhook of both accounts. Without it, refunds are never
 recorded and net sales equal sales. Not confirmed for either account.
