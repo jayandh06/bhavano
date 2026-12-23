@@ -82,4 +82,5 @@ admin form saves. To undo: Admin, Settings, Plans, "Unpaid ads", untick automati
 - **First release:** 26 Dec from 15:40 IST at the earliest. No ad has been released by the job yet.
 - **Not covered:** the 71 ads already waiting (13 posted, 58 stopped at Preview), which need releasing by hand. With Preview ads left out, most unpaid ads
   still stay off the site.
+- **Released by hand 2026-12-23 about 14:55 IST:** the 11 ads saved on 19 Dec (5 posted, 6 at Preview), through admin Listings, at the owner's word.
 - **Baseline for the comparison:** 29% of ads saved by Google Ads visitors on 19 to 22 Dec were paid for. Compare around 2027-01-06.
