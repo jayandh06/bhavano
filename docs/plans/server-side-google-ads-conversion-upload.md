@@ -289,3 +289,7 @@ showed fee-only sales as Boost and Featured sales could not be told apart (`targ
   `packages/types`); `/health` 200, no errors in the first minutes. US bff not deployed. This was under 6 hours after the action
   was created (about 13:00 IST), and a failed upload is not retried: check that fee-only sales from 22 December appear under
   "Platform fee purchase".
+- **Checked 2026-12-23, about 08:35 IST: working.** The 4 fee-only sales paid after the deploy on 22 December (17:43 to 21:14 IST,
+  Rs 99 each) are the 4 conversions, Rs 396, under "Platform fee purchase". "Boost purchase" shows 10, Rs 2,288, for the same day:
+  the 3 Featured sales from ad clicks plus 7 fee-only sales paid before the deploy. So 22 December is a mixed day; compare the two
+  actions from 23 December. Three app sales with no gclid (Rs 498, 99, 99), all before the deploy, are in neither count.
