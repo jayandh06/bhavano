@@ -21,7 +21,7 @@ inquiry endpoint answers 404. Live check: 1,157 active listings, 155 hidden, 1,0
 4. **Sign-in at Publish** (`postPreviewNeedsLogin: false`). Preview opens signed out and survives a reload. The guided questions start with
    address, price, rooms and photos.
 5. **First-screen taps.** `/post/field?event=start_tap` and `start_exit`, shown in the admin page trail and as a table on Post funnel.
-   Added 2026-12-23 (branch `feat/first-screen-tapped-nothing`, not deployed): the page also splits everyone who saw the screen into tapped something,
+   Added 2026-12-23 (branch `feat/first-screen-tapped-nothing`, live in India and the US the same day, tag `sha-d3e6ca6b`): the page also splits everyone who saw the screen into tapped something,
    tapped nothing and stopped there, and went on with no tap recorded (`startSeen`). It counts from having seen the screen, so it includes phone users
    who switch app and never return, whom `start_exit` misses. Website only (the app sends no taps), since each site's release (`START_TAPS_SINCE`),
    leaving out the last 30 minutes. India on 23 Dec: 56 visits, 4 tapped, 2 tapped nothing, 50 went on with no tap. Those 50 are desktop visits with no

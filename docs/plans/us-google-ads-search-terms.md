@@ -157,4 +157,4 @@ to list, even when worded as questions.
   Checked 23 Dec: India has real taps. The US has none yet: its 11 visits to `/us/post` since the deploy never sent the "first screen seen" record a browser
   sends, so they look like bots.
 - **Limit:** leaving is sent only when the page itself closes or goes to another address, so phone users who switch app and never return are likely missed.
-  A count that includes them is built, not deployed ([us-fix-first.md](us-fix-first.md), item 5).
+  A count that includes them has been live since 2026-12-23 ([us-fix-first.md](us-fix-first.md), item 5).
