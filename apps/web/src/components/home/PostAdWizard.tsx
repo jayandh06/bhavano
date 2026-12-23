@@ -147,6 +147,8 @@ import { PostFeedbackForm } from "./PostFeedbackForm";
 import { GetAppCard } from "./GetAppCard";
 import { PerUnitTotalHint, PriceWordsHint } from "./PriceWithWords";
 import { LocationMapPicker } from "./LocationMapPicker";
+import { LocationSpotPicker } from "./LocationSpotPicker";
+import { resolveLocationMapVariant, type LocationMapVariant } from "@/lib/locationMapVariant";
 import { pinSettledDetail, recordPinMove, type PinTrack } from "@/lib/pinTrack";
 import { SelectField } from "./SelectField";
 import { Icon, isIconName } from "./Icon";
@@ -377,7 +379,19 @@ const STEP_SYNTHETIC_PATH: Record<Step, string | null> = {
   success: null,
 };
 
-function StepTracker({ step, entry, loggedIn, form }: { step: Step; entry: string; loggedIn: boolean; form: PostFormTrackLabel }) {
+function StepTracker({
+  step,
+  entry,
+  loggedIn,
+  form,
+  map,
+}: {
+  step: Step;
+  entry: string;
+  loggedIn: boolean;
+  form: PostFormTrackLabel;
+  map: LocationMapVariant | null;
+}) {
   useEffect(() => {
     window.scrollTo(0, 0);
     pushDataLayerEvent("post_step_view", { step, entry, loggedIn, form });
@@ -390,8 +404,9 @@ function StepTracker({ step, entry, loggedIn, form }: { step: Step; entry: strin
     void fetch(withBasePath("/api/analytics/pageview"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // `form` is which Details form the visitor was given (v1 or v2), so the admin funnel can compare the two.
-      body: JSON.stringify({ path: `${path}?from=${encodeURIComponent(entry)}&loggedIn=${loggedIn ? 1 : 0}&form=${form}` }),
+      // `form` is which Details form the visitor was given (v1 or v2), so the admin funnel can compare the two. `map` is the same for the
+      // location step (`locationMapVariant.ts`).
+      body: JSON.stringify({ path: `${path}?from=${encodeURIComponent(entry)}&loggedIn=${loggedIn ? 1 : 0}&form=${form}${map ? `&map=${map}` : ""}` }),
       keepalive: true,
     }).catch(() => {
       // Offline or navigated away mid-flight — same stance as SoftNavPageViews.
@@ -459,6 +474,8 @@ export function PostAdWizard({
   formOverride = null,
   formV2Percent = 0,
   formGuidedPercent = 0,
+  mapOverride = null,
+  mapMovePercent = 0,
   leadContactOn = false,
   slotNotice,
 }: {
@@ -468,6 +485,10 @@ export function PostAdWizard({
   formV2Percent?: number;
   /** Share of visitors (0 to 100) who get the guided questions instead of a form. */
   formGuidedPercent?: number;
+  /** `?map=move|pin` on the post page: forces a version of the location step, for testing. */
+  mapOverride?: LocationMapVariant | null;
+  /** Share of visitors (0 to 100) whose location step moves the map under a fixed pin. See `locationMapVariant.ts`. */
+  mapMovePercent?: number;
   /** Set by the post page when the signed-in seller already has every slot in use: shown on the first step so they learn it before filling in the form. */
   slotNotice?: ListingSlotCapErrorBody;
   cities: City[];
@@ -517,6 +538,12 @@ export function PostAdWizard({
   });
   /** Everything but the original form: the guided flow's "full form" is v2. */
   const newLook = formVariant !== "v1";
+  // Only used on the Details step, after a click, so the server's "pin" never shows. The original form keeps its own map.
+  const [locationMap] = useState<LocationMapVariant>(() =>
+    typeof window === "undefined"
+      ? "pin"
+      : resolveLocationMapVariant({ isAdmin, override: mapOverride, percent: mapMovePercent, viewerKey: getPostFormViewerKey() }),
+  );
   const [step, setStep] = useState<Step>("category");
   const [guided, setGuided] = useState<GuidedProgress>(NEW_GUIDED_PROGRESS);
   /** A "Change" link on Preview led to one guided question; finishing it goes straight back. */
@@ -2932,6 +2959,19 @@ export function PostAdWizard({
               </p>
             </>
           )}
+          {newLook && locationMap === "move" ? (
+            <LocationSpotPicker
+              requiredState={stateOf("location")}
+              chosenCity={cities.find((c) => c.id === defaultCityId)}
+              defaultCenter={market.id === "us" ? { lat: 39.8, lng: -98.6 } : { lat: 22.5, lng: 79 }}
+              initialPin={pin}
+              lookupPending={pinLookingUp || pinLookupFailed || !areaQuery.trim()}
+              closeIsEnough={market.id !== "us"}
+              onPinChange={onPinChange}
+              onPinMethod={onPinMethod}
+              onLookupFailed={onPinLookupFailed}
+            />
+          ) : (
           <LocationMapPicker
             variant={newLook ? "v2" : "v1"}
             requiredState={stateOf("location")}
@@ -2947,6 +2987,7 @@ export function PostAdWizard({
             searchNear={pin ?? cities.find((c) => c.id === defaultCityId)}
             closeIsEnough={market.id !== "us"}
           />
+          )}
           {pinLookupNote && (
             <p className="text-xs text-muted mt-1.5">{pinLookupNote}</p>
           )}
@@ -3300,7 +3341,7 @@ export function PostAdWizard({
 
   return (
     <div>
-      <StepTracker step={step} entry={entry} loggedIn={loggedIn} form={postFormTrackLabel(formVariant, isAdmin)} />
+      <StepTracker step={step} entry={entry} loggedIn={loggedIn} form={postFormTrackLabel(formVariant, isAdmin)} map={newLook && !isAdmin ? locationMap : null} />
       {draftRestored && step !== "success" && step !== "offer" && (
         // Deliberately loud: someone who tapped "Post ad" and landed mid-form, possibly in a
         // category they did not choose today, has to understand why before they publish into it.

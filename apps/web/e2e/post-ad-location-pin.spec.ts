@@ -1,96 +1,9 @@
-import type { Page } from "@playwright/test";
 import { test, expect } from "./support/fixtures";
+import { cutLookups, fakeGoogleMaps } from "./support/fakeMaps";
 import { seedPostAdDraft } from "./support/postAd";
 
-/** The map on the post-ad form (docs/plans/faster-location-pin-step.md, phase 1), against a small stand-in for Google Maps, as tests have no
- * Maps key. The address lookup is a server action: these tests cut it off, so they cover what a seller sees when it fails. */
-
-interface FakeMaps {
-  mapOptions: Record<string, unknown>;
-  markerShown: boolean;
-  marker: { lat: number; lng: number } | null;
-  bounds: { south: number; north: number; west: number; east: number } | null;
-  /** What Google's box does on Enter with nothing chosen: the text only, no place. */
-  enter: () => void;
-  tap: (lat: number, lng: number) => void;
-}
-declare global {
-  interface Window {
-    __fakeMaps: FakeMaps;
-  }
-}
-
-async function fakeGoogleMaps(page: Page) {
-  await page.addInitScript(() => {
-    const point = (p: { lat: number; lng: number }) => ({ lat: () => p.lat, lng: () => p.lng });
-    const state = { mapOptions: {}, markerShown: false, marker: null, bounds: null } as unknown as FakeMaps;
-    window.__fakeMaps = state;
-    class Map {
-      constructor(_el: HTMLElement, options: Record<string, unknown>) {
-        state.mapOptions = options;
-      }
-      addListener(event: string, handler: (e: unknown) => void) {
-        if (event === "click") state.tap = (lat, lng) => handler({ latLng: point({ lat, lng }) });
-      }
-      panTo() {}
-      setZoom() {}
-      setCenter() {}
-    }
-    class Marker {
-      constructor(options: { map: unknown }) {
-        state.markerShown = !!options.map;
-      }
-      setMap(map: unknown) {
-        state.markerShown = !!map;
-      }
-      setPosition(p: { lat: number; lng: number }) {
-        state.marker = p;
-      }
-      getPosition() {
-        return state.marker && point(state.marker);
-      }
-      addListener() {}
-    }
-    class Autocomplete {
-      setBounds(bounds: FakeMaps["bounds"]) {
-        state.bounds = bounds;
-      }
-      getBounds() {
-        return state.bounds;
-      }
-      getPlace() {
-        return { name: "typed text" };
-      }
-      addListener(_event: string, handler: () => void) {
-        state.enter = handler;
-      }
-    }
-    class AutocompleteService {
-      async getPlacePredictions({ input }: { input: string }) {
-        return { predictions: input.startsWith("MG") ? [{ place_id: "mg", description: "MG Road, Bengaluru, Karnataka" }] : [] };
-      }
-    }
-    class PlacesService {
-      getDetails(_request: unknown, done: (place: unknown) => void) {
-        done({ geometry: { location: point({ lat: 12.975, lng: 77.606 }) } });
-      }
-    }
-    (window as unknown as { google: unknown }).google = {
-      maps: { Map, Marker, places: { Autocomplete, AutocompleteService, PlacesService } },
-    };
-  });
-}
-
-/** Fails every server action (the address lookup) and counts them. */
-async function cutLookups(page: Page) {
-  const seen = { count: 0 };
-  await page.route("**/post**", (route) => {
-    if (!route.request().headers()["next-action"]) return route.fallback();
-    seen.count += 1;
-    return route.abort();
-  });
-  return seen;
-}
+/** The two location steps of the post-ad form (docs/plans/faster-location-pin-step.md), against a stand-in for Google Maps. The address
+ * lookup is a server action: these tests cut it off, so they cover what a seller sees when it fails. */
 
 for (const [name, viewport] of [
   ["desktop", { width: 1280, height: 900 }],
@@ -103,11 +16,11 @@ for (const [name, viewport] of [
       await fakeGoogleMaps(page);
       const lookups = await cutLookups(page);
       await seedPostAdDraft(page, { scenarioId: "apartment-rent-standard", blank: "details", resumeInThisTab: true, noPin: true });
-      await page.goto("/post?city=bengaluru&form=v2");
+      await page.goto("/post?city=bengaluru&form=v2&map=pin");
 
       const location = page.locator("#post-field-location");
       const search = location.getByPlaceholder(/Search the property/);
-      await expect.poll(() => page.evaluate(() => window.__fakeMaps.mapOptions.gestureHandling)).toBe("greedy");
+      await expect.poll(() => page.evaluate(() => window.__fakeMaps.maps[0]?.options.gestureHandling)).toBe("greedy");
       expect(await page.evaluate(() => window.__fakeMaps.markerShown)).toBe(false);
       await expect(location).toContainText("No pin yet.");
       await expect(location).toContainText("Close is good enough");
@@ -134,6 +47,69 @@ for (const [name, viewport] of [
       await retry.click();
       await expect.poll(() => lookups.count).toBeGreaterThan(before);
       await expect(retry).toBeVisible();
+    });
+
+    test("the map moves under a fixed pin", async ({ page }) => {
+      await fakeGoogleMaps(page);
+      const lookups = await cutLookups(page);
+      const pins: string[] = [];
+      page.on("request", (request) => {
+        const body = request.url().includes("/api/analytics/pageview") ? (request.postData() ?? "") : "";
+        if (body.includes("event=pin_set") || body.includes("map=")) pins.push(body);
+      });
+      await seedPostAdDraft(page, { scenarioId: "apartment-rent-standard", blank: "details", resumeInThisTab: true, noPin: true });
+      await page.goto("/post?city=bengaluru&form=v2&map=move");
+      const location = page.locator("#post-field-location");
+      const lastMap = () => page.evaluate(() => window.__fakeMaps.maps.at(-1));
+
+      // The current location asks first; "No" goes to the search.
+      await location.getByRole("button", { name: "Use my current location" }).click();
+      await location.getByRole("button", { name: "No, I’ll search" }).click();
+      await expect(location.getByRole("textbox")).toBeFocused();
+
+      // Search places the pin and asks about it, with no large map.
+      await location.getByRole("textbox").fill("MG Road");
+      await page.evaluate(() => window.__fakeMaps.enter());
+      await expect(location).toContainText("Is this the right spot?");
+      await expect(page.getByRole("dialog", { name: "Choose the spot on the map" })).toHaveCount(0);
+      await expect(location.getByRole("button", { name: "Try again" })).toBeVisible();
+
+      // Adjusting: Escape changes nothing, "Set location here" takes the middle of the map.
+      const dialog = page.getByRole("dialog", { name: "Choose the spot on the map" });
+      await location.getByRole("button", { name: "Adjust on the map" }).click();
+      await expect(dialog).toBeVisible();
+      if (name === "phone") expect(await dialog.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+      expect((await lastMap())!.options.gestureHandling).toBe("greedy");
+      expect((await lastMap())!.center).toEqual({ lat: 12.975, lng: 77.606 });
+      const before = lookups.count;
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      expect(lookups.count).toBe(before);
+
+      await location.getByRole("button", { name: "Adjust on the map" }).click();
+      await page.evaluate(() => {
+        window.__fakeMaps.maps.at(-1)!.center = { lat: 12.98, lng: 77.61 };
+      });
+      expect(lookups.count).toBe(before); // moving looks nothing up
+      await dialog.getByRole("button", { name: "Set location here" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect.poll(() => lookups.count).toBeGreaterThan(before);
+      expect(pins.some((body) => body.includes("event=pin_set&field=map"))).toBe(true);
+      expect(pins.some((body) => body.includes("/post/details") && body.includes("map=move"))).toBe(true);
+    });
+
+    test("with no city known, the map asks to zoom in before a spot can be set", async ({ page }) => {
+      await fakeGoogleMaps(page);
+      await cutLookups(page);
+      await seedPostAdDraft(page, { scenarioId: "apartment-rent-standard", blank: "details", resumeInThisTab: true, noPin: true });
+      await page.goto("/post?form=v2&map=move");
+      const location = page.locator("#post-field-location");
+      await location.getByRole("button", { name: "Choose the spot on the map" }).click();
+      const dialog = page.getByRole("dialog", { name: "Choose the spot on the map" });
+      const zoomIn = dialog.getByRole("button", { name: "Zoom in to the street" });
+      await expect(zoomIn).toBeVisible();
+      for (let i = 0; i < 3; i++) await zoomIn.click();
+      await expect(dialog.getByRole("button", { name: "Set location here" })).toBeVisible();
     });
   });
 }

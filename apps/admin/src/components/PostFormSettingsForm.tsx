@@ -25,6 +25,7 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
   const [v2, setV2] = useState(String(initial.v2Percent));
   const [guided, setGuided] = useState(String(initial.guidedPercent));
   const [appGuided, setAppGuided] = useState(String(initial.appGuidedPercent));
+  const [mapMove, setMapMove] = useState(String(initial.mapMovePercent ?? 0));
   const [saved, setSaved] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -32,13 +33,17 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
   const v2Percent = parsePercent(v2);
   const guidedPercent = parsePercent(guided);
   const appGuidedPercent = parsePercent(appGuided);
+  const mapMovePercent = parsePercent(mapMove);
   const next =
-    v2Percent === null || guidedPercent === null || appGuidedPercent === null ? null : { v2Percent, guidedPercent, appGuidedPercent };
+    v2Percent === null || guidedPercent === null || appGuidedPercent === null || mapMovePercent === null
+      ? null
+      : { v2Percent, guidedPercent, appGuidedPercent, mapMovePercent };
   const changed =
     next !== null &&
     (next.v2Percent !== saved.v2Percent ||
       next.guidedPercent !== saved.guidedPercent ||
-      next.appGuidedPercent !== saved.appGuidedPercent);
+      next.appGuidedPercent !== saved.appGuidedPercent ||
+      next.mapMovePercent !== (saved.mapMovePercent ?? 0));
   const shares = next && split(next);
 
   async function onSave() {
@@ -86,6 +91,14 @@ export function PostFormSettingsForm({ initial }: { initial: PostFormSettings })
         </a>{" "}
         with Country set to India and use <em>Form version</em>.
       </p>
+
+      <PercentCard
+        title="Location step: share of visitors who move the map, not the pin"
+        value={mapMove}
+        onChange={setMapMove}
+        live={saved.mapMovePercent ?? 0}
+        note="Website, guided questions and redesigned form. Everyone else taps or drags a pin. Compare them with Location step in the Post-ad funnel."
+      />
 
       <PercentCard
         title="Apps: share of installs that get the guided questions"

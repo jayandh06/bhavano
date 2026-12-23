@@ -20,4 +20,11 @@ export class UpdatePostFormSettingsDto {
   @Min(0)
   @Max(100)
   appGuidedPercent?: number;
+
+  /** Share of website visitors (0 to 100) whose location step moves the map under a fixed pin. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  mapMovePercent?: number;
 }

@@ -199,10 +199,10 @@ function postFunnelStepForPath(path: string): string | null {
   return null;
 }
 
-/** The `form=` value (`v1` or `v2`) on a `/post/...` step path, or null when it has none (recorded before the split). */
-function formFromPath(path: string): string | null {
+/** The `form=` or `map=` value on a `/post/...` step path, or null when it has none (recorded before the split). */
+function versionFromPath(path: string, name: 'form' | 'map'): string | null {
   try {
-    return new URL(path, 'https://x.invalid').searchParams.get('form');
+    return new URL(path, 'https://x.invalid').searchParams.get(name);
   } catch {
     return null;
   }
@@ -1791,7 +1791,7 @@ export class AdminService {
    * where sessions that left stopped. Built from the `/post/field` events the wizards write
    * (docs/plans/post-details-step-experience.md, Phase 0). `platform` and the date range work as in getPostFunnel. */
   async getPostDetailsBlockers(query: PostFunnelQueryDto): Promise<PostDetailsBlockersDto> {
-    const { from, to, platform, country, variant } = query;
+    const { from, to, platform, country, variant, map } = query;
     const range = from || to ? { createdAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lte: new Date(to) } : {}) } } : {};
     const [events, detailsViews, previewViews] = await Promise.all([
       this.prisma.pageView.findMany({
@@ -1817,11 +1817,12 @@ export class AdminService {
       const visits = await this.visitInfoBySessionId(ids);
       keep = (sessionId) => visitMatches(visits.get(sessionId), platform, country);
     }
-    if (variant) {
-      // A session's form is read from its Details step; sessions with no `form=` (recorded before the split) never match.
-      const formBySession = new Map(detailsViews.map((r) => [r.sessionId, formFromPath(r.path)]));
+    for (const [name, wanted] of [['form', variant], ['map', map]] as const) {
+      if (!wanted) continue;
+      // A session's version is read from its Details step; sessions with none (recorded before the split) never match.
+      const bySession = new Map(detailsViews.map((r) => [r.sessionId, versionFromPath(r.path, name)]));
       const keepOther = keep;
-      keep = (sessionId) => keepOther(sessionId) && formBySession.get(sessionId) === variant;
+      keep = (sessionId) => keepOther(sessionId) && bySession.get(sessionId) === wanted;
     }
 
     const previewSessionIds = new Set(previewViews.filter((r) => keep(r.sessionId)).map((r) => r.sessionId));
@@ -1850,7 +1851,7 @@ export class AdminService {
   }
 
   async getPostFunnel(query: PostFunnelQueryDto): Promise<PostFunnelDto> {
-    const { from, to, entry, platform, loggedIn, country, variant } = query;
+    const { from, to, entry, platform, loggedIn, country, variant, map } = query;
 
     const pageViews = await this.prisma.pageView.findMany({
       where: {
@@ -1876,6 +1877,8 @@ export class AdminService {
       loggedIn?: boolean;
       /** Which Details form the session was given (`v1` or `v2`), from the first step event that carries `form=`. */
       form?: string;
+      /** Which location step (`move` or `pin`), from the first step event that carries `map=`. */
+      map?: string;
     }
     const bySessionId = new Map<string, SessionInfo>();
     for (const pv of pageViews) {
@@ -1891,6 +1894,8 @@ export class AdminService {
         if (loggedInParam !== null && info.loggedIn === undefined) info.loggedIn = loggedInParam === '1';
         const formParam = params.get('form');
         if (formParam && info.form === undefined) info.form = formParam;
+        const mapParam = params.get('map');
+        if (mapParam && info.map === undefined) info.map = mapParam;
       } catch {
         // Malformed path — the step itself is still counted, just without entry/loggedIn info.
       }
@@ -1901,6 +1906,7 @@ export class AdminService {
       if (entry && info.entry !== entry) return false;
       if (loggedIn && info.loggedIn !== (loggedIn === 'yes')) return false;
       if (variant && info.form !== variant) return false;
+      if (map && info.map !== map) return false;
       if (visitBySessionId && !visitMatches(visitBySessionId.get(sessionId), platform, country)) return false;
       return true;
     };

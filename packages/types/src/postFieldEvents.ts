@@ -17,7 +17,7 @@ export const POST_FIELD_EVENTS = [
   "details_exit",
   /** A picked photo was refused before upload, on posting or editing. `field` is the reason (PhotoRejectReason). */
   "photo_rejected",
-  /** The map pin was set or moved. `field` is how: `search` (a suggestion), `tap` (the map), `drag` (the pin) or `gps`
+  /** The map pin was set or moved. `field` is how: `search` (a suggestion), `tap` (the map), `drag` (the pin), `map` (the map moved under the pin) or `gps`
    * ("Use my current location"). `ms` is the time since Details opened. Sent once per way per visit to the step. */
   "pin_set",
   /** Moved on from the location with a pin placed in this visit. `field` is how far the final pin is from the first one (a
@@ -42,7 +42,7 @@ export const POST_FIELD_EVENTS = [
 ] as const;
 
 /** How a pin was placed, for `pin_set`. */
-export const PIN_SET_METHODS = ["search", "tap", "drag", "gps"] as const;
+export const PIN_SET_METHODS = ["search", "tap", "drag", "gps", "map"] as const;
 export type PinSetMethod = (typeof PIN_SET_METHODS)[number];
 
 /** How far a pin ended up from where it first landed, for `pin_settled`: `maxMeters` is exclusive. */

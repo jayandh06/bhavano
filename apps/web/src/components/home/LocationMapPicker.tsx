@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { ReverseGeocodeResultDto } from "@bhavano/types";
 import type { PinSetMethod } from "@bhavano/types/postFieldEvents";
 import { loadGoogleMaps } from "@/lib/googleMaps";
-import { reverseGeocodeAction } from "@/app/actions/locations";
+import { attachPlaceSearch, boundsAround, currentPosition, liftSearchOnPhones, positionIfAllowed, type LatLng } from "@/lib/locationMap";
+import { usePinLookup } from "@/lib/usePinLookup";
 import { Icon } from "./Icon";
-import { getMarket, marketFromPath } from "@bhavano/types/market";
 import type { RequiredState } from "@/lib/requiredFieldState";
 
 // Matches lib/formStyles.ts — text-base on mobile so iOS does not zoom on focus.
@@ -19,39 +19,6 @@ const fieldClass =
  * City/Area *suggestion* up to the caller — never auto-locks those fields itself, since
  * Google's locality boundaries won't line up perfectly with Bhavano's own Area granularity.
  * See docs/plans/google-maps-location-picker.md. */
-/** Half the side, in degrees, of the box around the seller's city that search results are preferred from: about 40 km. */
-const SEARCH_BIAS_DEGREES = 0.36;
-/** A lookup that has not answered by now is treated as failed, so the seller gets "Try again" instead of an endless "Looking up…". */
-const LOOKUP_TIMEOUT_MS = 12_000;
-
-interface LatLng {
-  lat: number;
-  lng: number;
-}
-
-function boundsAround({ lat, lng }: LatLng): google.maps.LatLngBoundsLiteral {
-  return {
-    south: lat - SEARCH_BIAS_DEGREES,
-    north: lat + SEARCH_BIAS_DEGREES,
-    west: lng - SEARCH_BIAS_DEGREES,
-    east: lng + SEARCH_BIAS_DEGREES,
-  };
-}
-
-async function reverseGeocodeWithTimeout(lat: number, lng: number): Promise<ReverseGeocodeResultDto> {
-  let timer: number | undefined;
-  try {
-    return await Promise.race([
-      reverseGeocodeAction(lat, lng),
-      new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error("Location lookup timed out")), LOOKUP_TIMEOUT_MS);
-      }),
-    ]);
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
 export function LocationMapPicker({
   defaultCenter,
   initialPin,
@@ -88,78 +55,32 @@ export function LocationMapPicker({
 }) {
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const movePinRef = useRef<((lat: number, lng: number, method: PinSetMethod) => void) | null>(null);
-  const [resolving, setResolving] = useState(false);
-  /** The pin whose lookup failed, for "Try again". */
-  const [failedPin, setFailedPin] = useState<LatLng | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
   const [placed, setPlaced] = useState(!!initialPin);
   const placedRef = useRef(!!initialPin);
-  /** The latest lookup wins: an answer about an earlier pin, arriving late, is dropped. Leaving the page bumps it too. */
-  const lookupRef = useRef(0);
-  // The map's listeners are attached once, so they reach the current callbacks through this.
-  const callbacksRef = useRef({ onPinMethod, onPinChange, onLookupFailed });
+  const { lookUp, trackPin, resolving, failedPin } = usePinLookup({ onPinChange, onLookupFailed });
+  // The map's listeners are attached once, so they reach the current callback through this.
+  const onPinMethodRef = useRef(onPinMethod);
   useEffect(() => {
-    callbacksRef.current = { onPinMethod, onPinChange, onLookupFailed };
+    onPinMethodRef.current = onPinMethod;
   });
 
-  /** On a phone the keyboard covers the lower half of the screen, and with it the address suggestions under the box.
-   * Bring the box up to the top once the keyboard has opened. */
-  function liftSearchOnPhones() {
-    if (typeof window === "undefined" || window.innerWidth >= 640) return;
-    window.setTimeout(() => searchInputRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
-  }
-
-  /** Moves the pin to the device's position.
-   *
-   * enableHighAccuracy + maximumAge: 0 on purpose. The defaults permit a cached, IP-derived fix
-   * that can be kilometres out — which would be worse than the city centre it replaces, because
-   * the pin *looks* deliberate once it moves. */
-  function locate() {
-    if (!navigator.geolocation) {
-      setLocateError("Your browser can't share a location.");
-      return;
-    }
+  /** Moves the pin to the device's position. */
+  async function locate() {
     setLocating(true);
     setLocateError(null);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocating(false);
-        movePinRef.current?.(position.coords.latitude, position.coords.longitude, "gps");
-      },
-      (geoError) => {
-        setLocating(false);
-        setLocateError(
-          geoError.code === geoError.PERMISSION_DENIED
-            ? "Location permission denied. Search for the address or tap the map instead."
-            : "Couldn't get your location. Search for the address or tap the map instead.",
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
-    );
-  }
-
-  /** Finds the city and area of a pin and hands them to the form. */
-  async function lookUp(pin: LatLng) {
-    const lookup = ++lookupRef.current;
-    setFailedPin(null);
-    setResolving(true);
-    callbacksRef.current.onPinChange(pin, null);
     try {
-      const suggestion = await reverseGeocodeWithTimeout(pin.lat, pin.lng);
-      if (lookup !== lookupRef.current) return;
-      setResolving(false);
-      callbacksRef.current.onPinChange(pin, suggestion);
-    } catch {
-      if (lookup !== lookupRef.current) return;
-      setResolving(false);
-      setFailedPin(pin);
-      callbacksRef.current.onLookupFailed?.();
+      const { lat, lng } = await currentPosition();
+      movePinRef.current?.(lat, lng, "gps");
+    } catch (geoError) {
+      setLocateError((geoError as Error).message);
+    } finally {
+      setLocating(false);
     }
   }
 
@@ -182,7 +103,6 @@ export function LocationMapPicker({
           // A tap on a shop's own icon should place the pin, not open the shop's card.
           clickableIcons: false,
         });
-        mapRef.current = map;
         const marker = new google.maps.Marker({
           position: start,
           map: initialPin ? map : null,
@@ -195,7 +115,7 @@ export function LocationMapPicker({
           placedRef.current = true;
           setPlaced(true);
           setSearchError(null);
-          callbacksRef.current.onPinMethod?.(method);
+          onPinMethodRef.current?.(method);
           void lookUp(pin);
         };
 
@@ -206,27 +126,11 @@ export function LocationMapPicker({
           placePin({ lat, lng }, method);
         };
 
-        // Permission ALREADY granted: open the map where the seller is, but place nothing, since most are not at the property.
-        // Never ask on render: that fires a browser prompt the moment this step appears, which is easy to dismiss permanently
-        // and then hard to recover from. Users who have not granted it get the button instead.
+        // Open the map where the seller is, if they already share it, but place nothing: most are not at the property.
         if (!initialPin) {
-          void navigator.permissions
-            ?.query({ name: "geolocation" as PermissionName })
-            .then((status) => {
-              if (cancelled || status.state !== "granted") return;
-              navigator.geolocation.getCurrentPosition(
-                ({ coords }) => {
-                  if (!cancelled && !placedRef.current) map.setCenter({ lat: coords.latitude, lng: coords.longitude });
-                },
-                () => {
-                  // Only a better starting view; the city centre stays.
-                },
-                { timeout: 10_000, maximumAge: 60_000 },
-              );
-            })
-            .catch(() => {
-              // Permissions API unsupported (older Safari) — fall back to the button.
-            });
+          void positionIfAllowed().then((position) => {
+            if (position && !cancelled && !placedRef.current) map.setCenter(position);
+          });
         }
 
         marker.addListener("dragend", () => {
@@ -238,53 +142,13 @@ export function LocationMapPicker({
           if (e.latLng) placePin({ lat: e.latLng.lat(), lng: e.latLng.lng() }, "tap");
         });
 
-        const searchInput = searchInputRef.current;
-        if (searchInput) {
-          // Restricted to the market's country (India on bhavano.com, the US under /us), read from the URL
-          // path. The BFF's placeAutocomplete (mobile's search box) restricts the same way
-          // (locations.service.ts's `components=country:<market>`).
-          const country = getMarket(marketFromPath(window.location.pathname)).countryCode.toLowerCase();
-          const autocomplete = new google.maps.places.Autocomplete(searchInput, {
-            componentRestrictions: { country },
-            fields: ["geometry"],
-          });
-          autocompleteRef.current = autocomplete;
-          if (searchNear) autocomplete.setBounds(boundsAround(searchNear));
-
-          /** Enter without choosing from the list gives only the typed text: take the first suggestion for it. */
-          const pickFirst = async (input: string) => {
-            const lookupBefore = lookupRef.current;
-            try {
-              const { predictions } = await new google.maps.places.AutocompleteService().getPlacePredictions({
-                input,
-                componentRestrictions: { country },
-                locationBias: autocomplete.getBounds() ?? undefined,
-              });
-              const first = predictions[0];
-              const location = first
-                ? await new Promise<google.maps.LatLng | undefined>((resolve) =>
-                    new google.maps.places.PlacesService(map).getDetails({ placeId: first.place_id, fields: ["geometry"] }, (place) =>
-                      resolve(place?.geometry?.location),
-                    ),
-                  )
-                : undefined;
-              // The seller placed the pin some other way, or typed something else, while this was being found.
-              if (cancelled || lookupRef.current !== lookupBefore || searchInput.value !== input) return;
-              if (!first || !location) throw new Error("No place found");
-              searchInput.value = first.description;
-              movePinRef.current?.(location.lat(), location.lng(), "search");
-            } catch {
-              if (!cancelled && searchInput.value === input) {
-                setSearchError("Couldn't find that place. Choose one from the list, or tap the map.");
-              }
-            }
-          };
-
-          autocomplete.addListener("place_changed", () => {
-            setSearchError(null);
-            const location = autocomplete.getPlace()?.geometry?.location;
-            if (location) movePinRef.current?.(location.lat(), location.lng(), "search");
-            else if (searchInput.value.trim()) void pickFirst(searchInput.value);
+        if (searchInputRef.current) {
+          autocompleteRef.current = attachPlaceSearch(searchInputRef.current, {
+            near: searchNear,
+            track: trackPin,
+            onStart: () => setSearchError(null),
+            onPlace: ({ lat, lng }) => movePinRef.current?.(lat, lng, "search"),
+            onNotFound: () => setSearchError("Couldn't find that place. Choose one from the list, or tap the map."),
           });
         }
       })
@@ -294,8 +158,6 @@ export function LocationMapPicker({
 
     return () => {
       cancelled = true;
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- the counter, not a DOM node: bumping it drops a late answer.
-      lookupRef.current++;
     };
     // Only ever set up once — defaultCenter changing (e.g. a later city switch) shouldn't
     // re-create the whole map instance and lose whatever pin the user already placed.
@@ -349,12 +211,12 @@ export function LocationMapPicker({
             ref={searchInputRef}
             placeholder="Search the property's address or landmark…"
             autoComplete="off"
-            onFocus={liftSearchOnPhones}
+            onFocus={() => liftSearchOnPhones(searchInputRef.current)}
             className={`${fieldClass} sm:flex-1 scroll-mt-20`}
           />
           <button
             type="button"
-            onClick={locate}
+            onClick={() => void locate()}
             disabled={locating}
             className="shrink-0 bg-transparent border-[1.5px] border-green text-green rounded-[9px] px-3.5 py-2.5 text-[13px] font-bold cursor-pointer disabled:opacity-60"
           >
@@ -378,13 +240,13 @@ export function LocationMapPicker({
         ref={searchInputRef}
         placeholder="Search for an address or landmark…"
         autoComplete="off"
-        onFocus={liftSearchOnPhones}
+        onFocus={() => liftSearchOnPhones(searchInputRef.current)}
         className={`${fieldClass} scroll-mt-20`}
       />
       <div ref={mapDivRef} className="w-full h-[260px] rounded-[10px] mt-2 bg-surface-alt" />
       <button
         type="button"
-        onClick={locate}
+        onClick={() => void locate()}
         disabled={locating}
         className="mt-2 bg-transparent border-[1.5px] border-green text-green rounded-lg px-3 py-1.5 text-[12.5px] font-bold cursor-pointer disabled:opacity-60"
       >

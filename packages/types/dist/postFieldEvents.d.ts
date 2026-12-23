@@ -7,7 +7,7 @@
  * another arrival at a step. Only a target name and a category travel, never what the seller typed. */
 export declare const POST_FIELD_EVENTS: readonly ["first_touch", "preview_blocked", "chip_tapped", "details_exit", "photo_rejected", "pin_set", "pin_settled", "pin_lookup_failed", "question_done", "question_skipped", "question_back", "start_tap", "start_exit", "switched_to_form"];
 /** How a pin was placed, for `pin_set`. */
-export declare const PIN_SET_METHODS: readonly ["search", "tap", "drag", "gps"];
+export declare const PIN_SET_METHODS: readonly ["search", "tap", "drag", "gps", "map"];
 export type PinSetMethod = (typeof PIN_SET_METHODS)[number];
 /** How far a pin ended up from where it first landed, for `pin_settled`: `maxMeters` is exclusive. */
 export declare const PIN_SHIFT_BANDS: readonly [{
