@@ -77,14 +77,14 @@ export class GooglePlayReportingService {
     }
   }
 
-  /** Remembers a refund of a reported kind of sale and tries to send it at once. A repeated webhook changes nothing. */
-  async recordRefund(paymentId: string, refund: { id: string; amount: number; refundedAt: Date }): Promise<void> {
+  /** Remembers any refund, for net sales. One of a sale that carries Google's token is also sent to Google at once. A repeated webhook changes nothing. */
+  async recordRefund(payment: { id: string; googleBillingToken: string | null }, refund: { id: string; amount: number; refundedAt: Date }): Promise<void> {
     await this.prisma.paymentRefund.upsert({
       where: { id: refund.id },
-      create: { id: refund.id, paymentId, amount: refund.amount, refundedAt: refund.refundedAt },
+      create: { id: refund.id, paymentId: payment.id, amount: refund.amount, refundedAt: refund.refundedAt },
       update: {},
     });
-    await this.reportRefund(refund.id);
+    if (payment.googleBillingToken) await this.reportRefund(refund.id);
   }
 
   async reportRefund(refundId: string): Promise<boolean> {
@@ -140,7 +140,8 @@ export class GooglePlayReportingService {
         if (!(await this.reportSale(sale.id))) this.alertIfOverdue(`sale ${sale.id}`, sale.paidAt, now);
       }
       const refunds = await this.prisma.paymentRefund.findMany({
-        where: { googleReportedAt: null },
+        // Every refund is in this table; only these are Google's business.
+        where: { googleReportedAt: null, payment: { googleBillingToken: { not: null } } },
         select: { id: true, refundedAt: true },
         orderBy: { refundedAt: 'asc' },
         take: BATCH,

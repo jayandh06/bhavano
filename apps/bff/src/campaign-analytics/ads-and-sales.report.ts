@@ -16,6 +16,7 @@ import type {
   AdsAndSalesConversions,
   AdsAndSalesDevice,
   AdsAndSalesDto,
+  AdsAndSalesForecast,
   AdsAndSalesHours,
   AdsAndSalesListings,
   AdsAndSalesPoint,
@@ -31,6 +32,8 @@ import type { AdConversion, DailyAdSpend, DeviceAdSpend, HourlyAdSpend } from '.
 export const EARLIEST_DAY = '2026-07-01';
 /** How many campaigns, and how many categories, get their own colour in a stacked chart; the rest are "Other". */
 export const CHART_COLOURS = 5;
+/** Whole days a month needs before its average is worth projecting. */
+export const FORECAST_MIN_DAYS = 3;
 const NOT_FROM_CAMPAIGN = 'Not from a Google campaign';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -128,6 +131,14 @@ export interface DailySales {
   buyer: SalesBuyer;
 }
 
+export interface DailyRefunds {
+  /** The day the money was given back. */
+  day: string;
+  campaignId: string | null;
+  currency: string;
+  amount: number;
+}
+
 export interface DailyCount {
   day: string;
   campaignId: string | null;
@@ -142,6 +153,7 @@ export interface ReportData {
   /** Null when Google's figures could not be read. */
   spend: DailyAdSpend[] | null;
   sales: DailySales[];
+  refunds: DailyRefunds[];
   signups: DailyCount[];
   posts: DailyPosts[];
   /** These three are read for the period alone, not day by day. Each is null when Google's figures could not be read. */
@@ -172,6 +184,7 @@ function totalsOf(data: ReportData, from: string, to: string): AdsAndSalesTotals
     clicks: spend && sum(spend, (r) => r.clicks),
     sales: sum(sales, (r) => r.amount),
     payments: sum(sales, (r) => r.payments),
+    refunds: sum(within(data.refunds, from, to), (r) => r.amount),
     signups: fromCampaigns(data.signups),
     adsPosted: fromCampaigns(data.posts),
   };
@@ -201,15 +214,15 @@ export function chartCampaigns(spend: DailyAdSpend[], chosen: string[]): { id: s
   return shown.map((id) => ({ id, slot: top.includes(id) ? top.indexOf(id) : free.shift()! })).sort((a, b) => a.slot - b.slot);
 }
 
-export function buildReport(all: ReportData, options: ReportOptions): AdsAndSalesDto {
-  const { range, campaignIds, currency, nameFor } = options;
-  const { from, to, today, bucket } = range;
+/** The rows for the chosen campaigns in the market's currency, and what to call each campaign. */
+function narrow(all: ReportData, { campaignIds, currency, nameFor }: ReportOptions) {
   const chosen = new Set(campaignIds);
   const keep = (id: string | null) => chosen.size === 0 || (id !== null && chosen.has(id));
 
   const inView: ReportData = {
     spend: all.spend && all.spend.filter((r) => keep(r.campaignId)),
     sales: all.sales.filter((r) => r.currency === currency && keep(r.campaignId)),
+    refunds: all.refunds.filter((r) => r.currency === currency && keep(r.campaignId)),
     signups: all.signups.filter((r) => keep(r.campaignId)),
     posts: all.posts.filter((r) => keep(r.campaignId)),
     hourly: all.hourly && all.hourly.filter((r) => keep(r.campaignId)),
@@ -220,6 +233,19 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
   const names = new Map<string, string>();
   for (const row of all.spend ?? []) names.set(row.campaignId, row.campaignName);
   const nameOf = (id: string) => names.get(id) ?? nameFor(id) ?? id;
+  return { inView, nameOf, keep };
+}
+
+/** One row per day and campaign: the figures behind the page, for the CSV. */
+export function dailyRows(all: ReportData, options: ReportOptions): (AdsAndSalesCampaignRow & { day: string })[] {
+  const { inView, nameOf } = narrow(all, options);
+  return daysBetween(options.range.from, options.range.to).flatMap((day) => campaignRows(inView, day, day, nameOf).map((row) => ({ day, ...row })));
+}
+
+export function buildReport(all: ReportData, options: ReportOptions): AdsAndSalesDto {
+  const { range, campaignIds, currency } = options;
+  const { from, to, today, bucket } = range;
+  const { inView, nameOf, keep } = narrow(all, options);
 
   const spendByDay = inView.spend && groupByDay(inView.spend, (r) => r.spend);
   const salesByDay = groupByDay(inView.sales, (r) => r.amount);
@@ -247,6 +273,7 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
       impressions: spend && sum(spend, (r) => r.impressions),
       sales: totals.sales,
       payments: totals.payments,
+      refunds: totals.refunds,
       spendByCampaign: spend ? [...byCampaign, sum(spend.filter((r) => !coloured.some((c) => c.id === r.campaignId)), (r) => r.spend)] : [],
     };
   });
@@ -273,7 +300,7 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
   };
 
   const everyId = new Set<string>(campaignIds);
-  for (const rows of [all.spend ?? [], all.sales, all.signups, all.posts]) for (const row of rows) if (row.campaignId) everyId.add(row.campaignId);
+  for (const rows of [all.spend ?? [], all.sales, all.refunds, all.signups, all.posts]) for (const row of rows) if (row.campaignId) everyId.add(row.campaignId);
 
   return {
     from,
@@ -283,6 +310,7 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
     spendStatus: options.spendStatus,
     totals: totalsOf(inView, from, to),
     comparison,
+    forecast: forecastOf(inView, range),
     points,
     chartCampaigns: coloured.map(({ id, slot }) => ({ id, name: nameOf(id), slot })),
     weekdays,
@@ -301,6 +329,16 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
     campaignOptions: [...everyId].map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name)),
     otherCurrencies: otherCurrencies(within(all.sales, from, to).filter((r) => r.currency !== currency && keep(r.campaignId))),
   };
+}
+
+function forecastOf(data: ReportData, { to, today }: ReportRange): AdsAndSalesForecast | null {
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const days = Number(today.slice(8)) - 1;
+  if (to !== today || days < FORECAST_MIN_DAYS) return null;
+  const monthEnd = addDays(bucketStart(addDays(monthStart, 31), 'month'), -1);
+  const soFar = totalsOf(data, monthStart, addDays(today, -1));
+  const project = (total: number) => (total / days) * dayCount(monthStart, monthEnd);
+  return { monthEnd, days, spend: soFar.spend === null ? null : project(soFar.spend), sales: project(soFar.sales) };
 }
 
 /** Sales split one way, over the same buckets as everything else. */
@@ -445,7 +483,7 @@ function campaignRows(data: ReportData, from: string, to: string, nameOf: (id: s
     if (!row) {
       // Someone who was not brought by a campaign has no spend; a campaign without any has 0, unless Google did not answer.
       const known = id !== null && data.spend ? 0 : null;
-      row = { id, name: id === null ? NOT_FROM_CAMPAIGN : nameOf(id), spend: known, clicks: known, sales: 0, payments: 0, signups: 0, adsPosted: 0 };
+      row = { id, name: id === null ? NOT_FROM_CAMPAIGN : nameOf(id), spend: known, clicks: known, sales: 0, payments: 0, refunds: 0, signups: 0, adsPosted: 0 };
       rows.set(id, row);
     }
     return row;
@@ -460,6 +498,7 @@ function campaignRows(data: ReportData, from: string, to: string, nameOf: (id: s
     row.sales += r.amount;
     row.payments += r.payments;
   }
+  for (const r of within(data.refunds, from, to)) rowFor(r.campaignId).refunds += r.amount;
   for (const r of within(data.signups, from, to)) rowFor(r.campaignId).signups += r.count;
   for (const r of within(data.posts, from, to)) rowFor(r.campaignId).adsPosted += r.count;
   return [...rows.values()].sort((a, b) => (b.spend ?? -1) - (a.spend ?? -1) || b.sales - a.sales);

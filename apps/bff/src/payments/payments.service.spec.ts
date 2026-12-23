@@ -351,17 +351,16 @@ describe('PaymentsService.handleWebhook: sales reported to Google Play', () => {
     expect(without.googlePlay.reportSale).not.toHaveBeenCalled();
   });
 
-  it('records the refund of such a sale, and ignores any other', async () => {
-    const withToken = await send(refunded, { id: 'p1', status: 'paid', googleBillingToken: 'tok' });
+  it('records the refund of any sale, and ignores one of an unknown payment', async () => {
+    const payment = { id: 'p1', status: 'paid', googleBillingToken: null };
+    const withToken = await send(refunded, payment);
     expect(withToken.prisma.payment.findUnique).toHaveBeenCalledWith({ where: { razorpayPaymentId: 'rzp_1' } });
-    expect(withToken.googlePlay.recordRefund).toHaveBeenCalledWith('p1', {
+    expect(withToken.googlePlay.recordRefund).toHaveBeenCalledWith(payment, {
       id: 'rfnd_1',
       amount: 500,
       refundedAt: new Date(1_800_000_000_000),
     });
     expect(withToken.prisma.payment.update).not.toHaveBeenCalled();
-    for (const payment of [{ id: 'p2', googleBillingToken: null }, null]) {
-      expect((await send(refunded, payment)).googlePlay.recordRefund).not.toHaveBeenCalled();
-    }
+    expect((await send(refunded, null)).googlePlay.recordRefund).not.toHaveBeenCalled();
   });
 });

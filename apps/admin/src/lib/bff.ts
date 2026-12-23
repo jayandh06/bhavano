@@ -1256,6 +1256,17 @@ export function fetchAdsAndSales(accessToken: string, query: AdsAndSalesQuery): 
   return authedBffFetch(accessToken, `/admin/analytics/ads-and-sales?${params.toString()}`, { cache: "no-store" });
 }
 
+/** The CSV for these filters, as the BFF's raw response: the admin route passes the body and file name on. */
+export async function openAdsAndSalesExport(accessToken: string, query: AdsAndSalesQuery): Promise<Response> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);
+  const ip = await clientIp();
+  return fetch(`${BFF_URL}/admin/analytics/ads-and-sales/export?${params.toString()}`, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${accessToken}`, ...(ip ? { "X-Forwarded-For": ip } : undefined) },
+  });
+}
+
 export function fetchAppVersionSettings(accessToken: string): Promise<AppVersionSettingsDto> {
   return authedBffFetch(accessToken, "/admin/app-version-settings", { cache: "no-store" });
 }

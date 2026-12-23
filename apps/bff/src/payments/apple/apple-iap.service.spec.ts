@@ -12,6 +12,7 @@ function makeService() {
   const prisma = {
     applePurchaseIntent: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
     payment: { findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+    paymentRefund: { upsert: jest.fn() },
     listing: { findUnique: jest.fn() },
     contactRevealSetting: { findUnique: jest.fn().mockResolvedValue(null) },
     platformFeeSetting: { findUnique: jest.fn().mockResolvedValue(null) },
@@ -303,10 +304,16 @@ describe('AppleIapService.handleNotification', () => {
   });
 
   it('a refund marks the payment refunded and ends a subscription now', async () => {
-    const { service, prisma } = setup('REFUND', subTx());
-    prisma.payment.findUnique.mockResolvedValue({ id: 'pay1', userId: 'u1' });
+    const { service, prisma } = setup('REFUND', subTx({ transactionId: 'tx9', revocationDate: 1_800_000_000_000 }));
+    prisma.payment.findUnique.mockResolvedValue({ id: 'pay1', userId: 'u1', amount: 9900 });
 
     await service.handleNotification('signed');
+
+    expect(prisma.paymentRefund.upsert).toHaveBeenCalledWith({
+      where: { id: 'apple:tx9' },
+      create: { id: 'apple:tx9', paymentId: 'pay1', amount: 9900, refundedAt: new Date(1_800_000_000_000) },
+      update: {},
+    });
 
     expect(prisma.payment.update).toHaveBeenCalledWith({ where: { id: 'pay1' }, data: { status: 'refunded' } });
     const update = prisma.user.update.mock.calls[0][0];

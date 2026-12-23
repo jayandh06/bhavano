@@ -181,6 +181,24 @@ describe('telling Google about a sale', () => {
     });
   });
 
+  it('keeps every refund once, but tells Google only about its own sales', async () => {
+    usWithAndroid();
+    const { service, prisma, request } = setUp(sale());
+    await service.recordRefund({ id: 'pay1', googleBillingToken: null }, { id: 'rf1', amount: 200, refundedAt: paidAt });
+    expect(prisma.paymentRefund.upsert).toHaveBeenCalledWith({
+      where: { id: 'rf1' },
+      create: { id: 'rf1', paymentId: 'pay1', amount: 200, refundedAt: paidAt },
+      update: {},
+    });
+    expect(prisma.paymentRefund.findUnique).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+    await service.recordRefund({ id: 'pay1', googleBillingToken: 'tok' }, { id: 'rf2', amount: 200, refundedAt: paidAt });
+    expect(prisma.paymentRefund.findUnique).toHaveBeenCalledTimes(1);
+
+    await service.reportPending();
+    expect(prisma.paymentRefund.findMany.mock.calls[0][0].where).toEqual({ googleReportedAt: null, payment: { googleBillingToken: { not: null } } });
+  });
+
   it.each([
     [undefined, 'is not set'],
     ['not-a-key-secretvalue', 'is not a service account key file'],

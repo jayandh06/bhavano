@@ -8,6 +8,7 @@ import { FullPageLink } from "@/components/FullPageLink";
 import { SelectField } from "@/components/SelectField";
 import { SortableHeader } from "@/components/SortableHeader";
 import {
+  adsAndSalesQuery,
   axisLabel,
   change,
   dayLabel,
@@ -17,13 +18,12 @@ import {
   money as formatAmount,
   per,
   percent,
-  periodDays,
+  netSales,
   periodsFor,
   pointLabel,
   salesSplit,
   sortCampaigns,
   WEEKDAYS,
-  type Period,
   type SalesSplit,
   type TableColumn,
 } from "@/lib/adsAndSales";
@@ -70,6 +70,7 @@ const TABLE: { column: TableColumn; label: string }[] = [
   { column: "adsPosted", label: "Ads posted" },
   { column: "payments", label: "Payments" },
   { column: "sales", label: "Sales" },
+  { column: "refunds", label: "Refunds" },
   { column: "ratio", label: "Sales ÷ spend" },
 ];
 
@@ -79,21 +80,10 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
   const market = adminMarket();
   const money = (amount: number) => formatAmount(market, amount);
 
-  const periods = periodsFor(market);
-  const period: Period = periods.find((p) => p.value === str(sp.period))?.value ?? "this_month";
-  const { from, to } = periodDays(period, marketToday(), { from: str(sp.from), to: str(sp.to) });
-  const bucket = BUCKETS.find((b) => b.value === str(sp.bucket))?.value;
-  const compare = str(sp.compare) === "off" ? "off" : "previous";
-  const campaigns = (str(sp.campaigns) ?? "").split(",").filter((id) => /^\d{1,20}$/.test(id)).slice(0, 50);
-
-  const data = await fetchAdsAndSales(accessToken, {
-    from,
-    to,
-    bucket,
-    compare,
-    campaigns: campaigns.join(","),
-    yearStartMonth: period === "fytd" ? "4" : "1",
-  });
+  const { period, campaigns, query } = adsAndSalesQuery(market, sp, marketToday());
+  const { from, bucket, compare } = query;
+  const data = await fetchAdsAndSales(accessToken, query);
+  const csv = new URLSearchParams(Object.entries(sp).flatMap(([key]) => (str(sp[key]) ? [[key, str(sp[key])!]] : []))).toString();
 
   const { totals, points } = data;
   const heading = BUCKETS.find((b) => b.value === data.bucket)!;
@@ -117,12 +107,12 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
         </FullPageLink>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 6px" }}>Ads and sales</h1>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 20px", maxWidth: 900, lineHeight: 1.6 }}>
-          Google Ads spend and money received, {range(data.from, data.to)} ({marketZoneLabel()}). Spend is before tax. Sales are before refunds and
-          payment fees.
+          Google Ads spend and money received, {range(data.from, data.to)} ({marketZoneLabel()}). Spend is before tax and sales are before payment
+          fees. {totals.refunds > 0 ? "A refund counts on the day it was given back." : "No refunds in this period."}
         </p>
 
         <form method="get" autoComplete="off" style={formStyle}>
-          <PeriodField options={[...periods]} value={period} from={from ?? data.from} to={to} />
+          <PeriodField options={[...periodsFor(market)]} value={period} from={from ?? data.from} to={data.to} />
           <label style={labelStyle}>
             Show by
             <SelectField name="bucket" defaultValue={bucket ?? ""} style={{ ...inputStyle, width: 220 }}>
@@ -149,6 +139,10 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
           </Link>
           <CampaignsField options={data.campaignOptions.map((c) => ({ value: c.id, label: c.name }))} value={campaigns} />
           {str(sp.sort) && <input type="hidden" name="sort" value={sort} />}
+          {/* A plain link: the browser downloads the file, so Next must not try to open it as a page. */}
+          <a href={`${BASE}/export${csv ? `?${csv}` : ""}`} style={{ fontSize: 13, fontWeight: 700, color: "var(--green)", paddingBottom: 9 }}>
+            Download CSV
+          </a>
         </form>
 
         {!spendKnown && (
@@ -171,20 +165,24 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
             series={spendKnown ? [SPEND, SALES] : [SALES]}
             labelHeading={heading.heading}
             format={money}
-            extraNames={["Payments"]}
-            columns={points.map((p) => ({ ...column(p), values: spendKnown ? [p.spend, p.sales] : [p.sales], extra: [p.payments.toLocaleString(market.locale)] }))}
+            extraNames={totals.refunds > 0 ? ["Payments", "Refunds"] : ["Payments"]}
+            columns={points.map((p) => ({
+              ...column(p),
+              values: spendKnown ? [p.spend, p.sales] : [p.sales],
+              extra: [p.payments.toLocaleString(market.locale), ...(totals.refunds > 0 ? [money(p.refunds)] : [])],
+            }))}
           />
 
           {spendKnown && (
             <Chart
               title={`Sales as a share of spend, by ${data.bucket}`}
-              note={`Above 100%, sales were more than the ad spend. A ${data.bucket} with no spend is left out.`}
+              note={`Above 100%, sales were more than the ad spend, after any refunds. A ${data.bucket} with no spend is left out.`}
               kind="line"
               series={[{ name: "Sales ÷ spend", color: "var(--series-2)" }]}
               labelHeading={heading.heading}
               format={(v) => `${Math.round(v)}%`}
               reference={{ value: 100, label: "Break-even on ad spend" }}
-              columns={points.map((p) => ({ ...column(p), values: [p.spend ? (p.sales / p.spend) * 100 : null] }))}
+              columns={points.map((p) => ({ ...column(p), values: [p.spend ? (netSales(p) / p.spend) * 100 : null] }))}
             />
           )}
 
@@ -410,11 +408,20 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
 
 function Cards({ data, money, comparedWith }: { data: AdsAndSalesDto; money: (n: number) => string; comparedWith: string | null }) {
   const { totals, comparison } = data;
-  const margin = (t: AdsAndSalesTotals) => (t.spend === null ? null : t.sales - t.spend);
-  const ratio = (t: AdsAndSalesTotals) => per(t.sales, t.spend);
+  const { forecast } = data;
+  const margin = (t: AdsAndSalesTotals) => (t.spend === null ? null : netSales(t) - t.spend);
+  const ratio = (t: AdsAndSalesTotals) => per(netSales(t), t.spend);
+  // Refunds are rare, so their cards appear only when there is one to show.
+  const refunded = totals.refunds > 0 || (comparison?.previous.refunds ?? 0) > 0;
   const cards: { label: string; pick: (t: AdsAndSalesTotals) => number | null; format: (n: number) => string; hint?: string; plain?: boolean }[] = [
     { label: "Ad spend", pick: (t) => t.spend, format: money },
     { label: "Sales", pick: (t) => t.sales, format: money },
+    ...(refunded
+      ? [
+          { label: "Refunds", pick: (t: AdsAndSalesTotals) => t.refunds, format: money },
+          { label: "Net sales", pick: netSales, format: money, hint: "Sales minus refunds" },
+        ]
+      : []),
     { label: "Sales ÷ spend", pick: ratio, format: (n) => percent(n, 1), hint: "100% is break-even on ad spend", plain: true },
     { label: "Sales minus spend", pick: margin, format: money, plain: true },
     { label: "Payments", pick: (t) => t.payments, format: (n) => n.toLocaleString(adminMarket().locale) },
@@ -443,6 +450,18 @@ function Cards({ data, money, comparedWith }: { data: AdsAndSalesDto; money: (n:
           );
         })}
       </div>
+      {forecast && (
+        <p style={{ ...noticeStyle, margin: "10px 0 0" }}>
+          At this month&apos;s daily average so far, by {dayLabel(adminMarket(), forecast.monthEnd)} sales would reach about <strong>{money(Math.round(forecast.sales))}</strong>
+          {forecast.spend !== null && (
+            <>
+              {" "}
+              and ad spend about <strong>{money(Math.round(forecast.spend))}</strong>
+            </>
+          )}
+          . An estimate from {forecast.days} whole days, whatever period is chosen.
+        </p>
+      )}
       {comparison && (
         <p style={{ fontSize: 12, color: "var(--muted)", margin: "8px 0 0" }}>
           Changes compare {dayLabel(adminMarket(), comparison.from)} to {dayLabel(adminMarket(), comparison.to, true)} with the same number of days before,{" "}
@@ -482,8 +501,10 @@ function CampaignTable({
     count(r.adsPosted),
     count(r.payments),
     amount(r.sales),
-    percent(r.sales, r.spend),
+    ...(totals.refunds > 0 ? [amount(r.refunds)] : []),
+    percent(netSales(r), r.spend),
   ];
+  const columns = TABLE.filter((t) => t.column !== "refunds" || totals.refunds > 0);
   // The bottom line of the sign-up and ads columns adds the rows up; the cards count only people from ad clicks.
   const footer = { ...totals, signups: rows.reduce((s, r) => s + r.signups, 0), adsPosted: rows.reduce((s, r) => s + r.adsPosted, 0) };
   const header = (column: TableColumn, label: string) => (
@@ -501,7 +522,7 @@ function CampaignTable({
           <thead>
             <tr style={{ background: "var(--surface-alt)" }}>
               <th style={{ ...tdStyle, textAlign: "left" }}>{header("name", "Campaign")}</th>
-              {TABLE.map((t) => (
+              {columns.map((t) => (
                 <th key={t.column} style={numStyle}>
                   {header(t.column, t.label)}
                 </th>
@@ -511,7 +532,7 @@ function CampaignTable({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={TABLE.length + 1} style={{ padding: 24, textAlign: "center", color: "var(--muted)" }}>
+                <td colSpan={columns.length + 1} style={{ padding: 24, textAlign: "center", color: "var(--muted)" }}>
                   Nothing in this period.
                 </td>
               </tr>

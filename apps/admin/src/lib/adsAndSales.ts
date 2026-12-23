@@ -1,5 +1,7 @@
 import { formatMoney, type MarketConfig } from "@bhavano/types/market";
-import type { AdsAndSalesBucket, AdsAndSalesCampaignRow, AdsAndSalesDto, SalesBuyer, SalesPlatform, SalesSource, SalesType } from "@bhavano/types/adsAndSales";
+import type { AdsAndSalesBucket, AdsAndSalesCampaignRow, AdsAndSalesDto, AdsAndSalesTotals, SalesBuyer, SalesPlatform, SalesSource, SalesType } from "@bhavano/types/adsAndSales";
+import type { AdsAndSalesQuery } from "./bff";
+import { str, type SearchParams } from "./searchParams";
 
 /** Period, wording and arithmetic for the Ads and sales page. No React, so it can be tested. */
 
@@ -54,6 +56,22 @@ export function periodDays(period: Period, today: string, custom: { from?: strin
       return { from: isDay(custom.from) ? custom.from : addDays(today, -29), to: isDay(custom.to) ? custom.to : today };
   }
 }
+
+const BUCKETS: readonly AdsAndSalesBucket[] = ["day", "week", "month"];
+
+/** What the page's URL asks for, shared with the CSV download so both always show the same thing. */
+export function adsAndSalesQuery(market: MarketConfig, sp: SearchParams, today: string) {
+  const period: Period = periodsFor(market).find((p) => p.value === str(sp.period))?.value ?? "this_month";
+  const { from, to } = periodDays(period, today, { from: str(sp.from), to: str(sp.to) });
+  const bucket = BUCKETS.find((b) => b === str(sp.bucket));
+  const compare = str(sp.compare) === "off" ? ("off" as const) : ("previous" as const);
+  const campaigns = (str(sp.campaigns) ?? "").split(",").filter((id) => /^\d{1,20}$/.test(id)).slice(0, 50);
+  const query: AdsAndSalesQuery = { from, to, bucket, compare, campaigns: campaigns.join(","), yearStartMonth: period === "fytd" ? "4" : "1" };
+  return { period, campaigns, query };
+}
+
+/** What is left of sales after refunds: the figure to hold against ad spend. */
+export const netSales = (t: Pick<AdsAndSalesTotals, "sales" | "refunds">) => t.sales - t.refunds;
 
 /** Whole units, as everywhere else in the admin, except small amounts such as a cost per click, which would round to nothing. */
 export function money(market: MarketConfig, amount: number): string {
@@ -178,7 +196,8 @@ export const TABLE_COLUMNS = {
   adsPosted: (r: AdsAndSalesCampaignRow) => r.adsPosted,
   payments: (r: AdsAndSalesCampaignRow) => r.payments,
   sales: (r: AdsAndSalesCampaignRow) => r.sales,
-  ratio: (r: AdsAndSalesCampaignRow) => per(r.sales, r.spend),
+  refunds: (r: AdsAndSalesCampaignRow) => r.refunds,
+  ratio: (r: AdsAndSalesCampaignRow) => per(netSales(r), r.spend),
 } as const;
 
 export type TableColumn = keyof typeof TABLE_COLUMNS;

@@ -1543,9 +1543,9 @@ model Payment {
   @@index([appleOriginalTransactionId])
 }
 
-/** A refund of a sale that was reported to Google Play, to be reported too. */
+/** Every refund, for net sales. One of a sale that was reported to Google Play is reported there too (`googleReportedAt`). */
 model PaymentRefund {
-  /** Razorpay's refund id. */
+  /** Razorpay's refund id, or `apple:` and Apple's transaction id. */
   id                   String    @id
   paymentId            String
   payment              Payment   @relation(fields: [paymentId], references: [id])
