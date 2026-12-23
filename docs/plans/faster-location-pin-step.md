@@ -1,0 +1,135 @@
+# Faster location pin step when posting an ad
+
+Status: **phase 1 built 2026-12-23 (section 8), not deployed.** Phases 2 to 4 are proposals. Builds on
+[post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
+[post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
+[mandatory-pin-and-owner-location-edit.md](mandatory-pin-and-owner-location-edit.md). The pin stays required.
+
+## 1. What the data shows
+
+India live database, guided posting on the website, 12 to 23 December 2026. Times are from `question_done` and `pin_set`
+events and include any time the seller was idle.
+
+| Question | Sellers | Median | Slowest quarter over | Total time spent (each capped at 10 min) |
+| --- | --- | --- | --- | --- |
+| Photos | 432 | 65 s | 145 s | 885 min |
+| Title and description | 492 | 51 s | 95 s | 662 min |
+| **Location** | 562 | **32 s** | **65 s** | **652 min** |
+| Price | 599 | 13 s | 23 s | 241 min |
+
+Location is one of the three slow questions, not the slowest. It takes about 19% of the time spent on the questions.
+
+**The time goes on correcting the pin, not on finding the place.** "Corrected" means more than one way of placing the
+pin was used (for example search, then drag). Several drags in a row count once, so the true share is higher.
+
+| | Sellers | Median | After the first pin |
+| --- | --- | --- | --- |
+| Search, not corrected | 287 | 24 s | 6 s |
+| Search first, then corrected | 97 | 74 s | 43 s |
+| Current location, not corrected | 71 | 15 s | 6 s |
+| Current location first, then corrected | 57 | 63 s | 50 s |
+| Tapped the map first, then corrected | 31 | 93 s | 52 s |
+
+- A third of sellers (185 of 560) correct the pin, and they account for **59% of all the time spent on this question**.
+- **Current location is corrected 45% of the time**, search 25%. A likely reason is that the seller is not at the property.
+- Slowest: plots (median 63 s, 50% corrected). Apartments are quickest (25 s, 20%).
+- Android phones 38 s, desktop 30 s, iPhones 23 s.
+- 33 sellers left for good with location as their last question, and **24 of them had already set a pin**.
+
+## 2. Why it is slow (from the code)
+
+Website, `apps/web/src/components/home/LocationMapPicker.tsx`, unless noted.
+
+1. **On a phone, one finger does not move the map.** The picker set no `gestureHandling`, and Google's default on a page that
+   scrolls is two fingers. Confirmed on an emulated Pixel 7 with the real map: the page scrolled and "use two fingers" appeared.
+2. **The pin must be dragged under the finger**, on a 260 px map, so the finger hides the spot.
+3. **Search ignores the seller's city.** It is limited to the country only (website and app), so "MG Road" can offer other cities.
+4. **Pressing Enter without choosing a suggestion does nothing**, with no message.
+5. **A failed address lookup blocks the seller.** The website does not catch the error, so the area stays on "Looking up…", and
+   that state blocks the next step until the pin is moved again. The app does show an error.
+6. **A slow answer can overwrite a newer one** when the pin is moved twice quickly. The app guards against this; the website does not.
+7. **We never say how exact the pin must be.** Buyers see a point shifted by up to 150 m (`PUBLIC_PIN_JITTER_METERS`), so
+   placing it on the exact gate gains little. The full form even says "Pin your exact location".
+8. **If location permission was given before, the pin is dropped where the seller is now**, without asking.
+
+## 3. Plan
+
+### Phase 1: fix what gets in the way (website, small)
+
+- One-finger map movement (`gestureHandling: "greedy"`), and `clickableIcons: false` so tapping a shop does not open its card.
+- Prefer search results near the seller's city, without excluding others. Only when the city is really known: with none, the
+  form falls back to the first city in the list, which must not steer the search.
+- Enter picks the first suggestion, or says "Choose a place from the list".
+- Catch a failed lookup: "Couldn't look up that spot" with **Try again**. Ignore answers to an older pin.
+- New wording: **"Close is good enough. Buyers see the area, not your exact address."**
+- With permission already given, centre the map on the seller but do not place the pin.
+
+### Phase 2: move the map, not the pin (website, medium)
+
+- **Pin fixed in the middle, map slides under it**, as in cab and food delivery apps. Nothing is under the finger, and one way
+  of moving replaces tap and drag. Zoom buttons and arrow keys keep it usable without touch.
+- **On phones, "Adjust" opens a full-screen map** with one button, "Set location here". The page does not scroll behind it.
+- **After a search or current location, show the answer first:** the address in words, a small map, then
+  **Yes, that's the spot** and **Adjust**. Most sellers never need the large map.
+- Say what was found: "Whitefield, Bengaluru". If it is far from the city they chose, ask "Is the property in Hosur?"
+- **Current location asks first:** "Are you at the property now?" No goes to search.
+- The address is looked up when the map stops, after a short wait, to keep Google calls down.
+
+### Phase 3: a shortcut for plots and houses (medium)
+
+- **Paste a Google Maps link** in the search box. Owners of plots often have no address to search but may have been sent a
+  location. The server opens short links, for Google Maps hosts only, and returns the point.
+- Satellite view button for plots, where the street map is blank.
+
+### Phase 4: the apps
+
+City preference in search is a server change plus sending the city. The rest needs a store release. Do it after phase 2 proves itself.
+
+## 4. Considered and left out
+
+- **Making the pin optional, or area only:** the pin was made required because typed areas were misspelt or made up.
+- **Reusing the seller's last location:** only 10 of 580 recent ads were at a spot the same owner had used before.
+- **Reading location from photos:** photos come after this question, and many phones and apps remove it.
+- **Guessing the location from the internet address:** too coarse, and removed earlier on purpose.
+
+## 5. Measuring it
+
+The admin Post-ad funnel gets, with phase 1: time after the first pin, number of placements, distance between first and
+final pin (in bands, never coordinates), and failed lookups. Time to the first pin is the question's time less the time after it. The distance shows whether corrections fix a wrong place or only fine-tune.
+
+| Measure (website, India, guided) | Now | Goal |
+| --- | --- | --- |
+| Median time on location | 32 s | 20 s |
+| Slowest quarter over | 65 s | 40 s |
+| Sellers who correct the pin | 33% | 20% |
+| Left at location with a pin set | 24 in 11 days | under 10 |
+
+Goals are targets, not forecasts. Guardrail: the share of ads whose location is edited within 7 days must not rise.
+Release phase 1 to everyone. Test phase 2 on half of sellers for two weeks (about 50 a day reach this question).
+
+## 6. Risks
+
+- One-finger movement can catch a seller scrolling the page. Keep the small map short, with space beside it.
+- Less exact pins could affect distance to nearby places and, in the US, the school district. Keep the exact wording in the US.
+- Editing a listing and the profile use the same map: they get the phase 1 fixes, but keep their layout until phase 2 is settled.
+- No SEO effect: `/post` is blocked in `robots.txt` and its address does not change.
+
+## 7. Not checked
+
+- Any real phone (only an emulated one), and why the 24 sellers with a pin left.
+- The US and the apps: the figures above are for the India website only.
+
+## 8. Phase 1 as built (2026-12-23)
+
+Website and admin; no database or app change.
+
+- **Map** (`LocationMapPicker.tsx`): everything in phase 1 above. A lookup with no answer in 12 seconds counts as failed. A pin left
+  without an address (Back during a lookup, or a saved draft) is looked up again when the map opens.
+- **No marker before one is placed, everywhere.** The `hidePinUntilPlaced` option is gone, so the profile and editing a listing
+  without a pin no longer show one either. With location permission already given, those two no longer place it by themselves.
+- **"Close is good enough" is India only.** The US keeps "Pin your exact location", because the pin decides the school district.
+- **Events:** `pin_settled` (distance band, placements, time since the first pin) when the seller moves on, and `pin_lookup_failed`.
+  Admin Post-ad funnel shows both; Page visits words them.
+- **Checked:** unit tests; `apps/web/e2e/post-ad-location-pin.spec.ts` with a stand-in for Google; and the real Google map on an
+  emulated Pixel 7: one-finger drag moves the map, Enter on "mg road" picks MG Road, and city and area fill in.
+- **Not checked:** a real phone, the US site, the edit and profile pages in a browser, and the admin screens in a browser.

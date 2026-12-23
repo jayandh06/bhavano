@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.summarizePostFieldEvents = summarizePostFieldEvents;
+const postFieldEvents_1 = require("./postFieldEvents");
 function median(values) {
     if (values.length === 0)
         return null;
@@ -19,6 +20,11 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
     const exitMap = new Map();
     const pinSessions = new Set();
     const pinMethodMap = new Map();
+    const settledSessions = new Set();
+    const settledMoves = [];
+    const settledMs = [];
+    const shiftMap = new Map();
+    const lookupFailed = new Set();
     const questionMap = new Map();
     const startMap = new Map();
     const startLeft = new Map();
@@ -64,6 +70,18 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
             set.add(sessionId);
             pinMethodMap.set(method, set);
         }
+        else if (e.event === "pin_settled") {
+            settledSessions.add(sessionId);
+            if (e.left !== undefined && e.left !== null)
+                settledMoves.push(e.left);
+            if (e.ms !== null)
+                settledMs.push(e.ms);
+            if (e.field)
+                shiftMap.set(e.field, (shiftMap.get(e.field) ?? new Set()).add(sessionId));
+        }
+        else if (e.event === "pin_lookup_failed") {
+            lookupFailed.add(sessionId);
+        }
         else if (e.event in QUESTION_EVENTS && e.field) {
             const row = questionMap.get(e.field) ?? { done: new Set(), skipped: new Set(), changed: new Set(), switched: new Set(), ms: [] };
             row[QUESTION_EVENTS[e.event]].add(sessionId);
@@ -73,6 +91,7 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
         }
     }
     const firstTouch = median(firstTouchMs);
+    const settledAfter = median(settledMs);
     // A session that tapped on an earlier visit to the screen is not one that tapped nothing.
     const tapped = new Set([...startMap.values()].flatMap((sessions) => [...sessions]));
     const startExitMs = median([...startLeft.values()].filter((ms) => ms !== null));
@@ -92,6 +111,17 @@ function summarizePostFieldEvents(events, parse, previewSessionIds) {
         pinMethods: [...pinMethodMap.entries()]
             .map(([method, sessions]) => ({ method, sessions: sessions.size }))
             .sort((a, b) => b.sessions - a.sessions),
+        pinSettled: {
+            sessions: settledSessions.size,
+            medianMoves: median(settledMoves),
+            medianSecondsAfterFirst: settledAfter === null ? null : Math.round(settledAfter / 1000),
+            // Nearest first, as the bands are listed.
+            shifts: postFieldEvents_1.PIN_SHIFT_BANDS.flatMap(({ band }) => {
+                const sessions = shiftMap.get(band);
+                return sessions ? [{ band, sessions: sessions.size }] : [];
+            }),
+        },
+        sessionsPinLookupFailed: lookupFailed.size,
         blockers: [...blockerMap.values()]
             .map((r) => ({ field: r.field, category: r.category, sessions: r.sessions.size, taps: r.taps }))
             .sort((a, b) => b.sessions - a.sessions || b.taps - a.taps)

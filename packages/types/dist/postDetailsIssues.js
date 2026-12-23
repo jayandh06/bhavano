@@ -23,6 +23,8 @@ function postDetailsIssues(input) {
         other("location", "Drop a pin or search an address to set the location", true);
     else if (input.pinLookingUp)
         other("location", "Finding the location…", true);
+    else if (input.pinLookupFailed)
+        other("location", "We couldn't look up that spot. Tap Try again, or move the pin", true);
     else if (!input.hasCity)
         other("location", "Pick the nearest city", true);
     else if (input.areaText.trim().length === 0)

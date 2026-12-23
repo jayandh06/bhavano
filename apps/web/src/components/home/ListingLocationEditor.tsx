@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { City, ReverseGeocodeResultDto } from "@bhavano/types";
 import { labelClass } from "@/lib/formStyles";
+import { useMarket } from "@/lib/useMarket";
 import { LocationMapPicker } from "./LocationMapPicker";
 import { SelectField } from "./SelectField";
 
@@ -37,8 +38,10 @@ export function ListingLocationEditor({
   /** `null` = unchanged (or incomplete, see `moved`). */
   onChange: (change: ListingLocationChange | null, moved: boolean) => void;
 }) {
+  const market = useMarket();
   const [moved, setMoved] = useState(false);
   const [lookingUp, setLookingUp] = useState(false);
+  const [lookupFailed, setLookupFailed] = useState(false);
   const [resolved, setResolved] = useState<{ cityId?: string; cityName?: string; areaId?: string; areaName: string } | null>(null);
   const [alternatives, setAlternatives] = useState<string[]>([]);
   const [fallbackCityId, setFallbackCityId] = useState("");
@@ -68,6 +71,7 @@ export function ListingLocationEditor({
   function onPinChange(nextPin: { lat: number; lng: number }, suggestion: ReverseGeocodeResultDto | null) {
     setPin(nextPin);
     setMoved(true);
+    setLookupFailed(false);
     if (!suggestion) {
       // The pin has moved but its address is still being looked up.
       setLookingUp(true);
@@ -108,7 +112,13 @@ export function ListingLocationEditor({
           initialPin ?? cities.find((c) => c.id === cityId) ?? cities[0] ?? { lat: 20.5937, lng: 78.9629 }
         }
         initialPin={initialPin}
+        searchNear={pin ?? cities.find((c) => c.id === cityId)}
+        closeIsEnough={market.id !== "us"}
         onPinChange={onPinChange}
+        onLookupFailed={() => {
+          setLookingUp(false);
+          setLookupFailed(true);
+        }}
       />
       <div className="mt-3 flex gap-3">
         <div className="flex-1">
@@ -117,7 +127,7 @@ export function ListingLocationEditor({
         </div>
         <div className="flex-1">
           <div className="text-xs text-muted mb-1">Area</div>
-          <div className="text-sm text-text font-bold">{lookingUp ? "Looking up…" : shownArea}</div>
+          <div className="text-sm text-text font-bold">{lookingUp ? "Looking up…" : lookupFailed ? "Not found yet" : shownArea}</div>
         </div>
       </div>
       {alternatives.length > 0 && moved && (

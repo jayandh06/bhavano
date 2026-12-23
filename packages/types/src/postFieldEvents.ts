@@ -20,6 +20,11 @@ export const POST_FIELD_EVENTS = [
   /** The map pin was set or moved. `field` is how: `search` (a suggestion), `tap` (the map), `drag` (the pin) or `gps`
    * ("Use my current location"). `ms` is the time since Details opened. Sent once per way per visit to the step. */
   "pin_set",
+  /** Moved on from the location with a pin placed in this visit. `field` is how far the final pin is from the first one (a
+   * `PIN_SHIFT_BANDS` name, never a coordinate), `left` how many times it was placed or moved, `ms` the time since the first pin. */
+  "pin_settled",
+  /** The city and area of a pin could not be looked up; the seller was offered "Try again". */
+  "pin_lookup_failed",
   /** Guided questions (docs/plans/post-ad-guided-conversation.md). `field` is the question's id (`rooms`, `price`, `extra_amenities`),
    * never the answer. Finished one: `ms` is the time spent on it, `left` how many required questions remain. */
   "question_done",
@@ -39,6 +44,24 @@ export const POST_FIELD_EVENTS = [
 /** How a pin was placed, for `pin_set`. */
 export const PIN_SET_METHODS = ["search", "tap", "drag", "gps"] as const;
 export type PinSetMethod = (typeof PIN_SET_METHODS)[number];
+
+/** How far a pin ended up from where it first landed, for `pin_settled`: `maxMeters` is exclusive. */
+export const PIN_SHIFT_BANDS = [
+  { band: "none", maxMeters: 1, label: "Not moved" },
+  { band: "under_50m", maxMeters: 50, label: "Under 50 m" },
+  { band: "50_200m", maxMeters: 200, label: "50 to 200 m" },
+  { band: "200m_1km", maxMeters: 1000, label: "200 m to 1 km" },
+  { band: "1_5km", maxMeters: 5000, label: "1 to 5 km" },
+  { band: "over_5km", maxMeters: Infinity, label: "Over 5 km" },
+] as const;
+
+export function pinShiftBand(meters: number): string {
+  return (PIN_SHIFT_BANDS.find((b) => meters < b.maxMeters) ?? PIN_SHIFT_BANDS[PIN_SHIFT_BANDS.length - 1]).band;
+}
+
+export function pinShiftLabel(band: string | null): string {
+  return PIN_SHIFT_BANDS.find((b) => b.band === band)?.label ?? "Unknown";
+}
 
 export type PostFieldEvent = (typeof POST_FIELD_EVENTS)[number];
 

@@ -3,7 +3,7 @@ import type { PostEntrySource } from "@bhavano/types/postEntry";
 import { POST_ENTRY_SOURCES } from "@bhavano/types/postEntry";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fetchPostDetailsBlockers, fetchPostFunnel, type PostFunnelQuery } from "@/lib/bff";
-import { postFieldTargetLabel, startChoiceLabel } from "@bhavano/types/postFieldEvents";
+import { pinShiftLabel, postFieldTargetLabel, startChoiceLabel } from "@bhavano/types/postFieldEvents";
 import { str, type SearchParams } from "@/lib/searchParams";
 import { marketDaysAgo, marketDayEnd, marketDayStart, marketToday } from "@/lib/dateRangeDefaults";
 import { POST_ENTRY_LABELS } from "@/lib/pageTrail";
@@ -236,9 +236,20 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
                   details.pinMethods?.length ? ` (${details.pinMethods.map((m) => `${m.method} ${m.sessions}`).join(", ")})` : ""
                 }`}
               />
+              <Stat label="Pin lookup failed" value={(details.sessionsPinLookupFailed ?? 0).toLocaleString()} />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16 }}>
+              {(details.pinSettled?.sessions ?? 0) > 0 && (
+                <SimpleTable
+                  title={`How far the pin moved from where it first landed. Median: placed ${details.pinSettled.medianMoves ?? "—"} times, ${
+                    details.pinSettled.medianSecondsAfterFirst ?? "—"
+                  }s after the first pin`}
+                  headers={["Distance", "Sessions"]}
+                  rows={details.pinSettled.shifts.map((s) => [pinShiftLabel(s.band), s.sessions])}
+                  empty="No pins placed yet."
+                />
+              )}
               <SimpleTable
                 title="What blocked Preview"
                 headers={["Field", "Category", "Sessions", "Taps"]}

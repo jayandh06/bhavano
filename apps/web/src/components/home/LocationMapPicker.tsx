@@ -19,42 +19,93 @@ const fieldClass =
  * City/Area *suggestion* up to the caller — never auto-locks those fields itself, since
  * Google's locality boundaries won't line up perfectly with Bhavano's own Area granularity.
  * See docs/plans/google-maps-location-picker.md. */
+/** Half the side, in degrees, of the box around the seller's city that search results are preferred from: about 40 km. */
+const SEARCH_BIAS_DEGREES = 0.36;
+/** A lookup that has not answered by now is treated as failed, so the seller gets "Try again" instead of an endless "Looking up…". */
+const LOOKUP_TIMEOUT_MS = 12_000;
+
+interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+function boundsAround({ lat, lng }: LatLng): google.maps.LatLngBoundsLiteral {
+  return {
+    south: lat - SEARCH_BIAS_DEGREES,
+    north: lat + SEARCH_BIAS_DEGREES,
+    west: lng - SEARCH_BIAS_DEGREES,
+    east: lng + SEARCH_BIAS_DEGREES,
+  };
+}
+
+async function reverseGeocodeWithTimeout(lat: number, lng: number): Promise<ReverseGeocodeResultDto> {
+  let timer: number | undefined;
+  try {
+    return await Promise.race([
+      reverseGeocodeAction(lat, lng),
+      new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error("Location lookup timed out")), LOOKUP_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export function LocationMapPicker({
   defaultCenter,
   initialPin,
   onPinChange,
+  onLookupFailed,
+  lookupPending = false,
+  searchNear,
+  closeIsEnough = false,
   variant = "v1",
   requiredState,
   onPinMethod,
-  hidePinUntilPlaced = false,
 }: {
   /** Told how each pin move happened (search, tap, drag, gps), for the posting funnel's `pin_set` event. */
   onPinMethod?: (method: PinSetMethod) => void;
-  /** With no `initialPin`, draw no marker until the seller places one. A marker at the city centre looks like a pin that
-   * is already set, when nothing is (docs/plans/post-preview-confirmation-ux-plan.md, location). */
-  hidePinUntilPlaced?: boolean;
   /** `v2` is the redesigned Details form (docs/plans/post-ad-simpler-form.md, 4.8): search and "Use my current location" side by side,
    * search first, since most owners list from home and are not at the property. Behaviour is identical; only the layout and wording differ. */
   variant?: "v1" | "v2";
   /** How the map frame is drawn on the redesigned form: soft red until the pin is set, green once it is (see `requiredFieldState.ts`). */
   requiredState?: RequiredState;
-  defaultCenter: { lat: number; lng: number };
-  /** A pin already placed (a restored draft). The map opens on it and does not auto-locate. */
-  initialPin?: { lat: number; lng: number } | null;
-  onPinChange: (pin: { lat: number; lng: number }, suggestion: ReverseGeocodeResultDto | null) => void;
+  defaultCenter: LatLng;
+  /** A pin already placed (a restored draft). The map opens on it. Without one no marker is drawn until the seller places it: a marker at
+   * the city centre looks like a pin that is already set (docs/plans/post-preview-confirmation-ux-plan.md, location). */
+  initialPin?: LatLng | null;
+  /** Search results near here come first; others are still offered. Only for a city that is really known, never a fallback. */
+  searchNear?: LatLng | null;
+  /** Tell the seller a rough spot will do, because buyers are shown a shifted point (`PUBLIC_PIN_JITTER_METERS` on the server). Off in the
+   * US, where the pin also decides the school district. */
+  closeIsEnough?: boolean;
+  /** `initialPin` has no address yet (the seller left while it was being looked up, or the lookup failed): look it up on opening. */
+  lookupPending?: boolean;
+  /** The city and area of the latest pin could not be looked up. The picker itself shows the message and "Try again". */
+  onLookupFailed?: () => void;
+  onPinChange: (pin: LatLng, suggestion: ReverseGeocodeResultDto | null) => void;
 }) {
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const movePinRef = useRef<((lat: number, lng: number, method: PinSetMethod) => void) | null>(null);
   const [resolving, setResolving] = useState(false);
+  /** The pin whose lookup failed, for "Try again". */
+  const [failedPin, setFailedPin] = useState<LatLng | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
   const [placed, setPlaced] = useState(!!initialPin);
-  const onPinMethodRef = useRef(onPinMethod);
+  const placedRef = useRef(!!initialPin);
+  /** The latest lookup wins: an answer about an earlier pin, arriving late, is dropped. Leaving the page bumps it too. */
+  const lookupRef = useRef(0);
+  // The map's listeners are attached once, so they reach the current callbacks through this.
+  const callbacksRef = useRef({ onPinMethod, onPinChange, onLookupFailed });
   useEffect(() => {
-    onPinMethodRef.current = onPinMethod;
+    callbacksRef.current = { onPinMethod, onPinChange, onLookupFailed };
   });
 
   /** On a phone the keyboard covers the lower half of the screen, and with it the address suggestions under the box.
@@ -85,29 +136,36 @@ export function LocationMapPicker({
         setLocating(false);
         setLocateError(
           geoError.code === geoError.PERMISSION_DENIED
-            ? "Location permission denied — drag the pin instead."
-            : "Couldn't get your location — drag the pin instead.",
+            ? "Location permission denied. Search for the address or tap the map instead."
+            : "Couldn't get your location. Search for the address or tap the map instead.",
         );
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
     );
   }
 
+  /** Finds the city and area of a pin and hands them to the form. */
+  async function lookUp(pin: LatLng) {
+    const lookup = ++lookupRef.current;
+    setFailedPin(null);
+    setResolving(true);
+    callbacksRef.current.onPinChange(pin, null);
+    try {
+      const suggestion = await reverseGeocodeWithTimeout(pin.lat, pin.lng);
+      if (lookup !== lookupRef.current) return;
+      setResolving(false);
+      callbacksRef.current.onPinChange(pin, suggestion);
+    } catch {
+      if (lookup !== lookupRef.current) return;
+      setResolving(false);
+      setFailedPin(pin);
+      callbacksRef.current.onLookupFailed?.();
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
-
-    async function handlePinMove(lat: number, lng: number, method: PinSetMethod) {
-      setPlaced(true);
-      onPinMethodRef.current?.(method);
-      onPinChange({ lat, lng }, null);
-      setResolving(true);
-      try {
-        const suggestion = await reverseGeocodeAction(lat, lng);
-        if (!cancelled) onPinChange({ lat, lng }, suggestion);
-      } finally {
-        if (!cancelled) setResolving(false);
-      }
-    }
+    if (initialPin && lookupPending) void lookUp(initialPin);
 
     loadGoogleMaps()
       .then(() => {
@@ -119,33 +177,52 @@ export function LocationMapPicker({
           zoom: initialPin ? 17 : 14,
           streetViewControl: false,
           mapTypeControl: false,
+          // Without this Google asks for two fingers to move a map on a page that scrolls, which is every phone here.
+          gestureHandling: "greedy",
+          // A tap on a shop's own icon should place the pin, not open the shop's card.
+          clickableIcons: false,
         });
+        mapRef.current = map;
         const marker = new google.maps.Marker({
           position: start,
-          map: initialPin || !hidePinUntilPlaced ? map : null,
+          map: initialPin ? map : null,
           draggable: true,
         });
-        markerRef.current = marker;
 
-        // Shared by the map's own handlers and by the "use my location" button below, so both
-        // recentre, move the pin and reverse-geocode identically.
-        movePinRef.current = (lat: number, lng: number, method: PinSetMethod) => {
-          const position = new google.maps.LatLng(lat, lng);
-          marker.setPosition(position);
+        const placePin = (pin: LatLng, method: PinSetMethod) => {
+          marker.setPosition(pin);
           marker.setMap(map);
-          map.panTo(position);
-          map.setZoom(17);
-          handlePinMove(lat, lng, method);
+          placedRef.current = true;
+          setPlaced(true);
+          setSearchError(null);
+          callbacksRef.current.onPinMethod?.(method);
+          void lookUp(pin);
         };
 
-        // Auto-locate only when permission was ALREADY granted — asking on render fires a
-        // browser prompt the moment this step appears, which is easy to dismiss permanently and
-        // then hard to recover from. Users who have not granted it get the button instead.
+        // Shared by the search and the "use my location" button, which also bring the map to the pin.
+        movePinRef.current = (lat: number, lng: number, method: PinSetMethod) => {
+          map.panTo({ lat, lng });
+          map.setZoom(17);
+          placePin({ lat, lng }, method);
+        };
+
+        // Permission ALREADY granted: open the map where the seller is, but place nothing, since most are not at the property.
+        // Never ask on render: that fires a browser prompt the moment this step appears, which is easy to dismiss permanently
+        // and then hard to recover from. Users who have not granted it get the button instead.
         if (!initialPin) {
           void navigator.permissions
             ?.query({ name: "geolocation" as PermissionName })
             .then((status) => {
-              if (!cancelled && status.state === "granted") locate();
+              if (cancelled || status.state !== "granted") return;
+              navigator.geolocation.getCurrentPosition(
+                ({ coords }) => {
+                  if (!cancelled && !placedRef.current) map.setCenter({ lat: coords.latitude, lng: coords.longitude });
+                },
+                () => {
+                  // Only a better starting view; the city centre stays.
+                },
+                { timeout: 10_000, maximumAge: 60_000 },
+              );
             })
             .catch(() => {
               // Permissions API unsupported (older Safari) — fall back to the button.
@@ -154,44 +231,114 @@ export function LocationMapPicker({
 
         marker.addListener("dragend", () => {
           const pos = marker.getPosition();
-          if (pos) handlePinMove(pos.lat(), pos.lng(), "drag");
+          if (pos) placePin({ lat: pos.lat(), lng: pos.lng() }, "drag");
         });
 
         map.addListener("click", (e: google.maps.MapMouseEvent) => {
-          if (!e.latLng) return;
-          marker.setPosition(e.latLng);
-          marker.setMap(map);
-          handlePinMove(e.latLng.lat(), e.latLng.lng(), "tap");
+          if (e.latLng) placePin({ lat: e.latLng.lat(), lng: e.latLng.lng() }, "tap");
         });
 
-        if (searchInputRef.current) {
+        const searchInput = searchInputRef.current;
+        if (searchInput) {
           // Restricted to the market's country (India on bhavano.com, the US under /us), read from the URL
           // path. The BFF's placeAutocomplete (mobile's search box) restricts the same way
           // (locations.service.ts's `components=country:<market>`).
-          const autocomplete = new google.maps.places.Autocomplete(searchInputRef.current, {
-            componentRestrictions: { country: getMarket(marketFromPath(window.location.pathname)).countryCode.toLowerCase() },
+          const country = getMarket(marketFromPath(window.location.pathname)).countryCode.toLowerCase();
+          const autocomplete = new google.maps.places.Autocomplete(searchInput, {
+            componentRestrictions: { country },
+            fields: ["geometry"],
           });
+          autocompleteRef.current = autocomplete;
+          if (searchNear) autocomplete.setBounds(boundsAround(searchNear));
+
+          /** Enter without choosing from the list gives only the typed text: take the first suggestion for it. */
+          const pickFirst = async (input: string) => {
+            const lookupBefore = lookupRef.current;
+            try {
+              const { predictions } = await new google.maps.places.AutocompleteService().getPlacePredictions({
+                input,
+                componentRestrictions: { country },
+                locationBias: autocomplete.getBounds() ?? undefined,
+              });
+              const first = predictions[0];
+              const location = first
+                ? await new Promise<google.maps.LatLng | undefined>((resolve) =>
+                    new google.maps.places.PlacesService(map).getDetails({ placeId: first.place_id, fields: ["geometry"] }, (place) =>
+                      resolve(place?.geometry?.location),
+                    ),
+                  )
+                : undefined;
+              // The seller placed the pin some other way, or typed something else, while this was being found.
+              if (cancelled || lookupRef.current !== lookupBefore || searchInput.value !== input) return;
+              if (!first || !location) throw new Error("No place found");
+              searchInput.value = first.description;
+              movePinRef.current?.(location.lat(), location.lng(), "search");
+            } catch {
+              if (!cancelled && searchInput.value === input) {
+                setSearchError("Couldn't find that place. Choose one from the list, or tap the map.");
+              }
+            }
+          };
+
           autocomplete.addListener("place_changed", () => {
-            const place = autocomplete.getPlace();
-            const location = place.geometry?.location;
-            if (!location) return;
-            map.panTo(location);
-            map.setZoom(16);
-            marker.setPosition(location);
-            marker.setMap(map);
-            handlePinMove(location.lat(), location.lng(), "search");
+            setSearchError(null);
+            const location = autocomplete.getPlace()?.geometry?.location;
+            if (location) movePinRef.current?.(location.lat(), location.lng(), "search");
+            else if (searchInput.value.trim()) void pickFirst(searchInput.value);
           });
         }
       })
-      .catch(() => setError("Couldn't load the map — you can still pick a city/area below."));
+      .catch(() => {
+        if (!cancelled) setError("Couldn't load the map. Check your connection and reload the page.");
+      });
 
     return () => {
       cancelled = true;
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- the counter, not a DOM node: bumping it drops a late answer.
+      lookupRef.current++;
     };
     // Only ever set up once — defaultCenter changing (e.g. a later city switch) shouldn't
     // re-create the whole map instance and lose whatever pin the user already placed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const nearLat = searchNear?.lat;
+  const nearLng = searchNear?.lng;
+  useEffect(() => {
+    if (nearLat === undefined || nearLng === undefined) return;
+    autocompleteRef.current?.setBounds(boundsAround({ lat: nearLat, lng: nearLng }));
+  }, [nearLat, nearLng]);
+
+  const hint = closeIsEnough
+    ? `${placed ? "" : "No pin yet. Search above, or tap the map near the property. "}Close is good enough: buyers see the area, not your exact address.${
+        placed ? " To adjust, tap the map or drag the pin." : ""
+      }`
+    : placed
+      ? "Not in the right place? Search again, tap the map, or drag the pin."
+      : "No pin yet. Search for the address above, or tap the map.";
+
+  const messages = (
+    <>
+      {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
+      <div role="alert">
+        {failedPin && (
+          <p className="text-[13px] text-danger mt-1.5 m-0">
+            Couldn&rsquo;t look up that spot.{" "}
+            <button
+              type="button"
+              onClick={() => void lookUp(failedPin)}
+              className="min-h-[44px] sm:min-h-0 bg-transparent border-0 px-1 text-[13px] text-green font-bold underline cursor-pointer"
+            >
+              Try again
+            </button>
+          </p>
+        )}
+        {searchError && <p className="text-xs text-danger mt-1.5 m-0">{searchError}</p>}
+        {locateError && <p className="text-xs text-danger mt-1.5 m-0">{locateError}</p>}
+        {error && <p className="text-xs text-danger mt-1.5 m-0">{error}</p>}
+      </div>
+    </>
+  );
 
   if (variant === "v2") {
     return (
@@ -219,14 +366,8 @@ export function LocationMapPicker({
           data-req-self={requiredState}
           className="w-full h-[260px] rounded-[10px] mt-2 bg-surface-alt border-[1.5px] border-transparent"
         />
-        <p className="text-xs text-muted mt-1.5 m-0">
-          {hidePinUntilPlaced && !placed
-            ? "No pin yet. Search for the address above, or tap the map where the property is."
-            : "Not at the property? Search for its address, or tap the map to place the pin. You can drag it to fine-tune."}
-        </p>
-        {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
-        {locateError && <p className="text-xs text-danger mt-1.5 m-0">{locateError}</p>}
-        {error && <p className="text-xs text-danger mt-1.5 m-0">{error}</p>}
+        <p className="text-xs text-muted mt-1.5 m-0">{hint}</p>
+        {messages}
       </div>
     );
   }
@@ -249,12 +390,8 @@ export function LocationMapPicker({
       >
         {locating ? "Locating…" : <><Icon name="pin" /> Use my current location</>}
       </button>
-      <p className="text-xs text-muted mt-1.5 m-0">
-        This drops the pin where you are now — drag it if the property is somewhere else.
-      </p>
-      {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
-      {locateError && <p className="text-xs text-danger mt-1.5 m-0">{locateError}</p>}
-      {error && <p className="text-xs text-danger mt-1.5 m-0">{error}</p>}
+      <p className="text-xs text-muted mt-1.5 m-0">{hint}</p>
+      {messages}
     </div>
   );
 }

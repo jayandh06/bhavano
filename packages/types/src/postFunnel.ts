@@ -1,3 +1,5 @@
+import { PIN_SHIFT_BANDS } from "./postFieldEvents";
+
 /** One step of the `/post` posting-wizard funnel — see AdminService.getPostFunnel and
  * docs/plans/post-ad-funnel-step-tracking-and-entry-attribution.md. Ordered: each step's
  * `sessions` is a subset of the previous one's (a session reaching Details necessarily reached
@@ -76,6 +78,11 @@ export interface PostDetailsBlockersDto {
   /** Sessions that set the map pin, and how: search, tap, drag or gps (a session can use more than one). */
   sessionsPinSet: number;
   pinMethods: { method: string; sessions: number }[];
+  /** Sessions that finished the location after placing the pin (docs/plans/faster-location-pin-step.md): times placed or moved, seconds
+   * from the first pin to moving on, and how far the final pin was from the first (`PIN_SHIFT_BANDS`). */
+  pinSettled: { sessions: number; medianMoves: number | null; medianSecondsAfterFirst: number | null; shifts: { band: string; sessions: number }[] };
+  /** Sessions in which the pin's city and area could not be looked up at least once. */
+  sessionsPinLookupFailed: number;
   blockers: PostDetailsBlockerDto[];
   exits: PostDetailsExitDto[];
   /** Guided sessions only; empty for the two forms. In the order sellers met them (most finished first). */
@@ -103,7 +110,7 @@ export function summarizePostFieldEvents(
   previewSessionIds: ReadonlySet<string>,
 ): Pick<
   PostDetailsBlockersDto,
-  "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions" | "startChoices" | "startExits"
+  "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "pinSettled" | "sessionsPinLookupFailed" | "blockers" | "exits" | "questions" | "startChoices" | "startExits"
 > {
   const touched = new Set<string>();
   const blocked = new Set<string>();
@@ -112,6 +119,11 @@ export function summarizePostFieldEvents(
   const exitMap = new Map<string, { field: string | null; sessions: Set<string>; ms: number[]; left: number[] }>();
   const pinSessions = new Set<string>();
   const pinMethodMap = new Map<string, Set<string>>();
+  const settledSessions = new Set<string>();
+  const settledMoves: number[] = [];
+  const settledMs: number[] = [];
+  const shiftMap = new Map<string, Set<string>>();
+  const lookupFailed = new Set<string>();
   const questionMap = new Map<string, Record<"done" | "skipped" | "changed" | "switched", Set<string>> & { ms: number[] }>();
   const startMap = new Map<string, Set<string>>();
   const startLeft = new Map<string, number | null>();
@@ -148,6 +160,13 @@ export function summarizePostFieldEvents(
       const set = pinMethodMap.get(method) ?? new Set<string>();
       set.add(sessionId);
       pinMethodMap.set(method, set);
+    } else if (e.event === "pin_settled") {
+      settledSessions.add(sessionId);
+      if (e.left !== undefined && e.left !== null) settledMoves.push(e.left);
+      if (e.ms !== null) settledMs.push(e.ms);
+      if (e.field) shiftMap.set(e.field, (shiftMap.get(e.field) ?? new Set<string>()).add(sessionId));
+    } else if (e.event === "pin_lookup_failed") {
+      lookupFailed.add(sessionId);
     } else if (e.event in QUESTION_EVENTS && e.field) {
       const row = questionMap.get(e.field) ?? { done: new Set(), skipped: new Set(), changed: new Set(), switched: new Set(), ms: [] };
       row[QUESTION_EVENTS[e.event as keyof typeof QUESTION_EVENTS]].add(sessionId);
@@ -157,6 +176,7 @@ export function summarizePostFieldEvents(
   }
 
   const firstTouch = median(firstTouchMs);
+  const settledAfter = median(settledMs);
   // A session that tapped on an earlier visit to the screen is not one that tapped nothing.
   const tapped = new Set([...startMap.values()].flatMap((sessions) => [...sessions]));
   const startExitMs = median([...startLeft.values()].filter((ms): ms is number => ms !== null));
@@ -176,6 +196,17 @@ export function summarizePostFieldEvents(
     pinMethods: [...pinMethodMap.entries()]
       .map(([method, sessions]) => ({ method, sessions: sessions.size }))
       .sort((a, b) => b.sessions - a.sessions),
+    pinSettled: {
+      sessions: settledSessions.size,
+      medianMoves: median(settledMoves),
+      medianSecondsAfterFirst: settledAfter === null ? null : Math.round(settledAfter / 1000),
+      // Nearest first, as the bands are listed.
+      shifts: PIN_SHIFT_BANDS.flatMap(({ band }) => {
+        const sessions = shiftMap.get(band);
+        return sessions ? [{ band, sessions: sessions.size }] : [];
+      }),
+    },
+    sessionsPinLookupFailed: lookupFailed.size,
     blockers: [...blockerMap.values()]
       .map((r) => ({ field: r.field, category: r.category, sessions: r.sessions.size, taps: r.taps }))
       .sort((a, b) => b.sessions - a.sessions || b.taps - a.taps)

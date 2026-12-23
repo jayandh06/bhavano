@@ -141,7 +141,7 @@ test.describe("Details layout on phones and laptops (docs/plans/post-preview-con
 test.describe("the original form (v1) is unchanged", () => {
   test("has no required-field state anywhere", async ({ page }) => {
     await openBlankApartment(page, "v1");
-    await expect(page.getByText("Pin your exact location")).toBeVisible();
+    await expect(page.getByText("Pin the location")).toBeVisible();
     await expect(page.locator("[data-req], [data-req-self]")).toHaveCount(0);
   });
 });
