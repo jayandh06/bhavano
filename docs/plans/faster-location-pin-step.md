@@ -183,5 +183,7 @@ Website, both countries, every category: a farmhouse or a house in a new layout 
 - **Measuring:** a `pin_set` method, `link`. The link and the coordinates are never recorded in the funnel.
 - **Checked:** unit tests with the shapes of real shared links; browser tests, desktop and phone; on an emulated Pixel 7 with the real map, a real
   short link in a sentence set the pin in 2 to 3 seconds. Both kinds of short link and the name lookup were tried from the India server.
+- **Also fixed, older than this phase:** on phones the bottom bar (Back, Preview) hides while typing and came back the moment a button was
+  pressed, under the finger, so a tap on a button low on the screen, such as "Try again", could be lost. It now waits a quarter of a second.
 - **Not checked:** a real phone's paste, the US.
 - **To deploy:** bff first, then web and admin.
