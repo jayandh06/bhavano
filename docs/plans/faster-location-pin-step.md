@@ -1,6 +1,6 @@
 # Faster location pin step when posting an ad
 
-Status: **phase 1 built 2026-12-23 (section 8), not deployed.** Phases 2 to 4 are proposals. Builds on
+Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** Phases 2 to 4 are proposals. Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
 [mandatory-pin-and-owner-location-edit.md](mandatory-pin-and-owner-location-edit.md). The pin stays required.
@@ -132,4 +132,7 @@ Website and admin; no database or app change.
   Admin Post-ad funnel shows both; Page visits words them.
 - **Checked:** unit tests; `apps/web/e2e/post-ad-location-pin.spec.ts` with a stand-in for Google; and the real Google map on an
   emulated Pixel 7: one-finger drag moves the map, Enter on "mg road" picks MG Road, and city and area fill in.
-- **Not checked:** a real phone, the US site, the edit and profile pages in a browser, and the admin screens in a browser.
+- **Deployed 2026-12-23**, web, bff and admin, `sha-da96eace` (PR 403), India about 09:25 IST, then the US. No migration. Checked on both live
+  sites with an emulated Pixel 7: one-finger drag, Enter picking a nearby place ("mg road", "congress ave"), city and area filled in.
+- **Not checked:** a real phone, the edit and profile pages in a browser, and the admin screens in a browser.
+- **Next:** read the new numbers from about 2027-01-06, against section 5, before deciding on phase 2.
