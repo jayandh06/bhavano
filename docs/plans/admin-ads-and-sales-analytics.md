@@ -1,9 +1,9 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phases 1 and 2 built; the last part of phase 2 (2026-12-23) is not deployed yet
+## Status: phases 1 and 2 live in India and the US (2026-12-23); phase 3 not started
 
-Live in India and the US: phase 1 (2026-12-22) and sales by type, source, platform and buyer (sections 8, 9, 13; 2026-12-23). Built, not deployed:
-hour of day, click figures and Google's conversions (10 to 12). Phase 3 is not started.
+Phase 1 went live on 2026-12-22 and both parts of phase 2 on 2026-12-23 (last deploy: `sha-0ed6ab80`, `bff` and `admin`). After it, the live report on both
+servers had spend by device equal to total spend, and Google's conversions next to ours. The page has not been checked signed in on the live admin sites.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
 It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
