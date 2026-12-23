@@ -109,6 +109,10 @@
       "types": "./dist/adsAndSales.d.ts",
       "default": "./dist/adsAndSales.js"
     },
+    "./channels": {
+      "types": "./dist/channels.d.ts",
+      "default": "./dist/channels.js"
+    },
     "./campaignAnalytics": {
       "types": "./dist/campaignAnalytics.d.ts",
       "default": "./dist/campaignAnalytics.js"

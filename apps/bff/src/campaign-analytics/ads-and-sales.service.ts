@@ -52,7 +52,7 @@ interface PostRow extends CountRow {
 }
 
 /** The market's calendar day of a UTC timestamp column. */
-const marketDay = (column: Prisma.Sql) => Prisma.sql`to_char(${column} AT TIME ZONE 'UTC' AT TIME ZONE ${MARKET.timeZone}, 'YYYY-MM-DD')`;
+export const marketDay = (column: Prisma.Sql) => Prisma.sql`to_char(${column} AT TIME ZONE 'UTC' AT TIME ZONE ${MARKET.timeZone}, 'YYYY-MM-DD')`;
 
 /** `boostDays` on a posting fee means Featured was paid for in the same payment. */
 const SALES_TYPE = Prisma.sql`CASE
