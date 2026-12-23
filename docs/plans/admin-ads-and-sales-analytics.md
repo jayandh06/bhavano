@@ -3,7 +3,8 @@
 ## Status: all three phases live in India and the US (2026-12-23)
 
 Phase 1 went live on 2026-12-22, phases 2 and 3 on 2026-12-23 (last deploy: `sha-f692b451`, `bff` and `admin`). After it, the live report, the CSV and the
-month-end estimate worked on both servers and the CSV's sales and payments equalled the page's. The page has not been checked signed in on the live admin sites.
+month-end estimate worked on both servers and the CSV's sales and payments equalled the page's. Both live admin
+sites were then checked signed in: the page loads and its CSV matches its totals. A real refund has not been tested.
 
 **Razorpay:** both sites use one Razorpay account with a webhook each. `refund.processed` was switched on for both on 2026-12-23 (it was on neither), so refunds
 are recorded from that day. Each server also hears of the other's refunds and ignores them, because it does not know the payment.
