@@ -18,6 +18,7 @@ import { PageHeader } from "@/components/home/PageHeader";
 import { RequireLoginPrompt } from "@/components/home/RequireLoginPrompt";
 import { BoostButton } from "@/components/home/BoostButton";
 import { ListingInterestsPanel } from "@/components/home/ListingInterestsPanel";
+import { CallbackRequestsPanel } from "@/components/home/CallbackRequestsPanel";
 import { AutoOpenPurchaseModal } from "@/components/home/AutoOpenPurchaseModal";
 import { FeaturedUpsellDialog } from "@/components/home/FeaturedUpsellDialog";
 import {
@@ -309,6 +310,7 @@ function MyListingRow({
             {lastRenewedAt && ` · last on ${renewedAtFormatter(SERVER_MARKET.id).format(new Date(lastRenewedAt))}`}
           </div>
         )}
+        <CallbackRequestsPanel listingId={item.id} listingTitle={item.title} count={item.callbackRequestCount ?? 0} newCount={item.newCallbackRequestCount ?? 0} />
         <ListingInterestsPanel listingId={item.id} interestCount={item.interestCount ?? 0} />
       </div>
       {/* No `shrink-0` here on purpose — it disabled this group's own `flex-wrap`. Once the

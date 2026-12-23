@@ -683,6 +683,7 @@ model Listing {
   /// claim ownership (POST /listings/:id/claim). @unique: one claimable listing per contact.
   claimContactId       String?                  @unique
   guestEnquiries       GuestEnquiry[]
+  callbackRequests     CallbackRequest[]
   claimContact         OutreachContact?         @relation(fields: [claimContactId], references: [id])
   /// Null until a real claim succeeds — see ListingsService.claimListing. Distinguishes "never
   /// claimable" (claimContactId null) from "claimable but not yet claimed" (claimedAt null) from
@@ -2966,4 +2967,44 @@ model GuestEnquiry {
   @@index([email, createdAt])
   @@index([listingId])
   @@index([createdAt])
+}
+
+/// "Request a callback" on an ad, from a seeker with or without an account (India, docs/plans/callback-requests.md). The owner is told only
+/// once the number is confirmed. Rows are deleted by CallbackRequestsService.purgeOld.
+model CallbackRequest {
+  id               String    @id @default(cuid())
+  listingId        String
+  listing          Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  /// "pg", "rent" or "sell" (CallbackKind), as it was when asked.
+  kind             String
+  name             String
+  /// National number, as User.phone.
+  phone            String
+  visitDate        DateTime? @db.Date
+  visitSlot        String?
+  moveInDate       DateTime? @db.Date
+  sharingType      String?
+  buyTimeline      String?
+  /// Null until the seeker's number is confirmed; nothing reaches the owner before that.
+  confirmedAt      DateTime?
+  /// When the owner first saw the request in My listings.
+  ownerOpenedAt    DateTime?
+  /// When the owner first tapped Call or WhatsApp.
+  ownerContactedAt DateTime?
+  /// The one next-day reminder to the owner.
+  remindedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([listingId, confirmedAt])
+  @@index([phone, createdAt])
+  @@index([createdAt])
+}
+
+/// Singleton (id "default"): which kinds of ad show "Request a callback" (Admin -> Settings -> Callback requests).
+model CallbackRequestSetting {
+  id        String   @id
+  pg        Boolean  @default(false)
+  rent      Boolean  @default(false)
+  sell      Boolean  @default(false)
+  updatedAt DateTime @updatedAt
 }

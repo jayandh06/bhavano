@@ -28,6 +28,8 @@ const KIND_INFO = {
     new_message: { category: "activity", label: "New chat message", description: "Someone sent the owner a message." },
     liked: { category: "activity", label: "Ad saved as favourite", description: "Someone saved the owner's ad." },
     listing_interest: { category: "activity", label: "Interested view", description: "A logged-in seeker showed interest in the ad." },
+    callback_request: { category: "activity", label: "Callback request", description: "A seeker asked the owner to call them back." },
+    callback_reminder: { category: "activity", label: "Callback reminder", description: "The owner had not opened a callback request by the next day." },
     contact_revealed: { category: "activity", label: "Number viewed", description: "A seeker viewed the owner's contact number." },
     daily_activity_digest: { category: "activity", label: "Daily activity summary", description: "The last 24 hours of views, favourites and messages on an owner's Featured ads." },
     saved_search_match: { category: "search_alert", label: "Saved search match", description: "A new ad matches the seeker's saved search." },

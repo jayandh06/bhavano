@@ -7,6 +7,7 @@ import type { LoginSettingsDto, MoveToMobileAudienceDto, MoveToMobileSendResultD
 import type { OwnerAlertSettingsDto } from "@bhavano/types/ownerAlerts";
 import type { FeaturedUpsellSettingsDto } from "@bhavano/types/featuredUpsell";
 import type { SeekerContactSettingsDto } from "@bhavano/types/seekerContact";
+import type { CallbackRequestAdminDto, CallbackRequestSettingsDto } from "@bhavano/types/callbackRequest";
 import type { PageVisitAdOptionsDto } from "@bhavano/types/pageVisitAdOptions";
 import "server-only";
 import { headers } from "next/headers";
@@ -1071,6 +1072,14 @@ export function fetchSeekerContactSettings(accessToken: string): Promise<SeekerC
 
 export function updateSeekerContactSettings(accessToken: string, input: SeekerContactSettingsDto): Promise<SeekerContactSettingsDto> {
   return authedBffFetch(accessToken, "/admin/seeker-contact-settings", { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export function fetchCallbackRequestAdmin(accessToken: string): Promise<CallbackRequestAdminDto> {
+  return authedBffFetch(accessToken, "/admin/callback-request-settings", { cache: "no-store" });
+}
+
+export function updateCallbackRequestSettings(accessToken: string, input: CallbackRequestSettingsDto): Promise<CallbackRequestSettingsDto> {
+  return authedBffFetch(accessToken, "/admin/callback-request-settings", { method: "PATCH", body: JSON.stringify(input) });
 }
 
 export function fetchFeaturedUpsellSettings(accessToken: string): Promise<FeaturedUpsellSettingsDto> {

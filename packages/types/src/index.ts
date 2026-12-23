@@ -414,6 +414,10 @@ export interface ListingDetailDto extends ListingCardDto {
   claimSource?: ClaimSource | null;
   /** Count of identified interested buyers — only populated for the owner on `listMine`. */
   interestCount?: number;
+  /** Confirmed callback requests on this ad (`getMine` only). See callbackRequest.ts. */
+  callbackRequestCount?: number;
+  /** Of those, how many the owner has not opened yet. */
+  newCallbackRequestCount?: number;
   /** Admin-assisted listings only, and only for an admin viewer. */
   assisted?: AssistedListingInfoDto;
 }

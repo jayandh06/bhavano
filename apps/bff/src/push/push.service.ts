@@ -215,6 +215,24 @@ export class PushService {
     });
   }
 
+  /** Owner push for a callback request: the number is in it, so the owner can call from the notification. `reminder` is the one next-day repeat. */
+  async notifyCallbackRequest(
+    recipientId: string,
+    params: { listingId: string; listingTitle: string; name: string; phone: string; detail: string; reminder: boolean },
+  ): Promise<boolean> {
+    return this.sendToUser(recipientId, {
+      title: params.reminder ? `${params.name} is still waiting for your call` : `📞 ${params.name} asked you to call`,
+      body: [`Call ${params.phone}`, params.detail, params.listingTitle].filter(Boolean).join(' · '),
+      channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
+      priority: 'high',
+      interruptionLevel: 'active',
+      collapseId: `callback:${params.listingId}:${params.phone}`,
+      tag: `callback:${params.listingId}:${params.phone}`,
+      threadId: params.listingId,
+      data: { kind: 'callback_request', path: '/my-listings', listingId: params.listingId },
+    });
+  }
+
   /** Owner push when someone unlocks their contact details. Anonymous on purpose: the app does not tell the owner who looked (the seeker spent a reveal
    * to call, not to be called back). Returns whether a send was attempted, like the other owner pushes. */
   async notifyContactRevealed(recipientId: string, params: { listingId: string; listingTitle: string }): Promise<boolean> {

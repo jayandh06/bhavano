@@ -14,7 +14,7 @@ export const OWNER_ALERT_CHANNEL_LABELS: Record<OwnerAlertChannel, string> = {
 };
 
 /** What happened that the owner is being told about. */
-export type OwnerAlertKind = "message" | "interest" | "reveal";
+export type OwnerAlertKind = "message" | "interest" | "reveal" | "callback";
 
 export interface OwnerAlertPreferenceDto {
   /** Ranked, first = tried first. Always a permutation of all four channels. */

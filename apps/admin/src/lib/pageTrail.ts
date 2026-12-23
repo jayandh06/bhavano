@@ -156,6 +156,14 @@ function splitPath(path: string): { pathname: string; params: URLSearchParams } 
     : { pathname: path.slice(0, at), params: new URLSearchParams(path.slice(at + 1)) };
 }
 
+const CALLBACK_EVENT_LABELS: Record<string, string> = {
+  tapped: "Tapped Request a callback",
+  code_sent: "Callback request: code sent to their number",
+  sent: "Callback request sent to the owner",
+  contact_login: "Tapped View contact while logged out",
+  message_login: "Tapped Message while logged out",
+};
+
 export function trailEntry(path: string): { text: string; isError: boolean } {
   const { pathname, params: query } = splitPath(path);
   if (pathname === AD_LIVE_PATH) {
@@ -188,6 +196,11 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
     } catch {
       return { text: path, isError: false };
     }
+  }
+  if (path.startsWith("/callback-request?")) {
+    const kind = { pg: " (PG ad)", rent: " (rent ad)", sell: " (sale ad)" }[query.get("kind") ?? ""] ?? "";
+    const event = query.get("event") ?? "unknown";
+    return { text: `${CALLBACK_EVENT_LABELS[event] ?? `Callback request: ${event}`}${kind}`, isError: false };
   }
   if (path.startsWith("/login-nudge")) {
     try {
@@ -474,6 +487,7 @@ export function publicUrl(path: string, marketId: MarketId = "in"): string {
 
 
 const EVENT_MARKER_PREFIXES = [
+  "/callback-request?",
   "/login-nudge",
   "/post/exit-reason",
   "/post/finish-prompt",

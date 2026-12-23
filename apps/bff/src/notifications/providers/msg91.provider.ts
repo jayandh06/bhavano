@@ -1,3 +1,4 @@
+import type { OwnerAlertKind } from '@bhavano/types/ownerAlerts';
 import {
   Injectable,
   InternalServerErrorException,
@@ -883,9 +884,13 @@ export class Msg91Provider {
    * approved, because MSG91 validates the count of values, never their meaning. */
   async sendOwnerAlert(
     phone: string,
-    kind: 'message' | 'interest' | 'reveal',
-    vars: { title: string; name?: string; buttonSuffix: string },
+    kind: OwnerAlertKind,
+    vars: { title: string; name?: string; phone?: string | null; detail?: string; buttonSuffix: string },
   ): Promise<{ sent: boolean; messageId: string | null }> {
+    // Until the callback template is approved, the interest one carries it: the same two values, and My listings has the number.
+    if (kind === 'callback' && !this.config.get<string>('MSG91_WHATSAPP_OWNER_CALLBACK_TEMPLATE_NAME')) {
+      return this.sendOwnerAlert(phone, 'interest', { title: vars.title, name: vars.name, buttonSuffix: vars.buttonSuffix });
+    }
     const envKind = kind.toUpperCase();
     const authKey = this.config.get<string>('MSG91_AUTH_KEY');
     const integratedNumber = this.config.get<string>('MSG91_WHATSAPP_INTEGRATED_NUMBER');
@@ -901,6 +906,11 @@ export class Msg91Provider {
       kind === 'reveal'
         ? { body_1: { type: 'text', value: vars.title } }
         : { body_1: { type: 'text', value: vars.name?.trim() || 'Someone' }, body_2: { type: 'text', value: vars.title } };
+    if (kind === 'callback') {
+      // WhatsApp refuses an empty value, so the answers always say something.
+      components.body_3 = { type: 'text', value: vars.phone ?? 'see My listings' };
+      components.body_4 = { type: 'text', value: vars.detail || 'No visit date given' };
+    }
     components.button_1 = { subtype: 'url', type: 'text', value: vars.buttonSuffix };
 
     const url = 'https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/';
@@ -952,11 +962,14 @@ export class Msg91Provider {
    * person's name and `VAR2` the ad title (a reveal template has only VAR1, the ad title). Skips (returns false) while the id is unset. */
   async sendOwnerAlertSms(
     phone: string,
-    kind: 'message' | 'interest' | 'reveal',
+    kind: OwnerAlertKind,
     vars: { title: string; name?: string },
   ): Promise<boolean> {
     const authKey = this.config.get<string>('MSG91_AUTH_KEY');
-    const templateId = this.config.get<string>(`MSG91_OWNER_${kind.toUpperCase()}_SMS_TEMPLATE_ID`);
+    const templateId =
+      this.config.get<string>(`MSG91_OWNER_${kind.toUpperCase()}_SMS_TEMPLATE_ID`) ||
+      // As for WhatsApp: the approved interest text until callbacks have their own.
+      (kind === 'callback' ? this.config.get<string>('MSG91_OWNER_INTEREST_SMS_TEMPLATE_ID') : undefined);
     if (!authKey || !templateId) return false;
 
     const url = 'https://control.msg91.com/api/v5/flow/';

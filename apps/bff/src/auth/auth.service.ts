@@ -265,6 +265,11 @@ export class AuthService {
    * would otherwise upsert-by-phone and risk operating on a different user's account. */
   /** Validates an OTP without consuming it — used by the merge-confirm path, which needs the
    * same proof a second time after the user approves. */
+  /** Checks a code and uses it up, without signing anyone in: proves that a number left on a callback request belongs to the person who left it. */
+  async consumeOtp(phone: string, code: string): Promise<void> {
+    await this.otpService.verifyChallenge(phone, code);
+  }
+
   async assertOtpValid(phone: string, code: string): Promise<void> {
     await this.otpService.verifyChallenge(phone, code, { consume: false });
   }
