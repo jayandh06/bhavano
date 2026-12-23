@@ -11,7 +11,7 @@ with an Android release that carries the offers, but Featured nudges, reminders 
 **Originally required before merging (status 2026-12-08):**
 - Google accepts the server's key. On 2026-12-03 `externalTransactions` and `voidedpurchases` both still answered `401 insufficient permissions`;
   selling now would miss the 24-hour reporting duty.
-- `refund.processed` is added to the US Razorpay webhook (owner).
+- `refund.processed` is added to the US Razorpay webhook (owner). **Done 2026-12-23.**
 - Accountant confirms the reported amounts; the US privacy policy says sales are reported to Google (it does not yet).
 - A licence-tester purchase works and is reported. There is no US test deployment and the US server holds live Razorpay keys, so agree how first.
 
