@@ -13,14 +13,17 @@ import type {
   AdsAndSalesBucket,
   AdsAndSalesCampaignRow,
   AdsAndSalesComparison,
+  AdsAndSalesConversions,
+  AdsAndSalesDevice,
   AdsAndSalesDto,
+  AdsAndSalesHours,
   AdsAndSalesListings,
   AdsAndSalesPoint,
   AdsAndSalesTotals,
   AdsAndSalesWeekday,
 } from '@bhavano/types/adsAndSales';
 import type { ListingCategory } from '@bhavano/types';
-import type { DailyAdSpend } from '../ads/google-ads-spend.provider';
+import type { AdConversion, DailyAdSpend, DeviceAdSpend, HourlyAdSpend } from '../ads/google-ads-spend.provider';
 
 /** Turns day-by-campaign rows into everything the Ads and sales page shows. Pure: no database, no clock, no Google. */
 
@@ -113,6 +116,8 @@ export function resolveRange(
 /** `campaignId` is null for people who did not come from a Google campaign. Amounts are in whole currency units. */
 export interface DailySales {
   day: string;
+  /** 0 to 23, in the market's time zone. */
+  hour: number;
   campaignId: string | null;
   currency: string;
   amount: number;
@@ -139,6 +144,10 @@ export interface ReportData {
   sales: DailySales[];
   signups: DailyCount[];
   posts: DailyPosts[];
+  /** These three are read for the period alone, not day by day. Each is null when Google's figures could not be read. */
+  hourly: HourlyAdSpend[] | null;
+  devices: DeviceAdSpend[] | null;
+  conversions: AdConversion[] | null;
 }
 
 export interface ReportOptions {
@@ -203,6 +212,9 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
     sales: all.sales.filter((r) => r.currency === currency && keep(r.campaignId)),
     signups: all.signups.filter((r) => keep(r.campaignId)),
     posts: all.posts.filter((r) => keep(r.campaignId)),
+    hourly: all.hourly && all.hourly.filter((r) => keep(r.campaignId)),
+    devices: all.devices && all.devices.filter((r) => keep(r.campaignId)),
+    conversions: all.conversions && all.conversions.filter((r) => keep(r.campaignId)),
   };
 
   const names = new Map<string, string>();
@@ -231,6 +243,8 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
       end,
       partial: today >= start && today <= end,
       spend: totals.spend,
+      clicks: totals.clicks,
+      impressions: spend && sum(spend, (r) => r.impressions),
       sales: totals.sales,
       payments: totals.payments,
       spendByCampaign: spend ? [...byCampaign, sum(spend.filter((r) => !coloured.some((c) => c.id === r.campaignId)), (r) => r.spend)] : [],
@@ -281,6 +295,9 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
       platform: breakdown(inView.sales, SALES_PLATFORMS, (r) => r.platform, range, points),
       buyer: breakdown(inView.sales, SALES_BUYERS, (r) => r.buyer, range, points),
     },
+    hours: hoursOfDay(inView, weekdayDates),
+    devices: inView.devices && byDevice(inView.devices),
+    conversions: inView.conversions && conversionsNextToOurs(inView.conversions, inView, from, to),
     campaignOptions: [...everyId].map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name)),
     otherCurrencies: otherCurrencies(within(all.sales, from, to).filter((r) => r.currency !== currency && keep(r.campaignId))),
   };
@@ -301,6 +318,81 @@ function breakdown<K extends string>(sales: DailySales[], order: readonly K[], k
       compared: compare && { current: amount(own, compare.from, compare.to), previous: amount(own, compare.previousFrom, compare.previousTo) },
     })),
     byPoint: points.map(({ start, end }) => groups.map(({ own }) => amount(own, start, end))),
+  };
+}
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+/** Averages by hour, over the days the weekday averages use. `hourly` covers those days: the service asks Google to leave today out, and
+ * days before the first ad have no spend to add. */
+function hoursOfDay(data: ReportData, weekdayDates: string[][]): AdsAndSalesHours {
+  const days = sum(weekdayDates, (dates) => dates.length);
+  const average = (total: number, n: number) => (n ? total / n : 0);
+  const grid = () => weekdayDates.map(() => HOURS.map(() => 0));
+  const spend = data.hourly && grid();
+  for (const r of data.hourly ?? []) spend![r.weekday - 1][r.hour] += r.spend;
+  const sales = grid();
+  const payments = HOURS.map(() => 0);
+  const counted = new Set(weekdayDates.flat());
+  for (const r of data.sales) {
+    if (!counted.has(r.day)) continue;
+    sales[weekdayOf(r.day) - 1][r.hour] += r.amount;
+    payments[r.hour] += r.payments;
+  }
+  const perDay = (cells: number[][]) => cells.map((row, i) => row.map((total) => average(total, weekdayDates[i].length)));
+  return {
+    byHour: HOURS.map((hour) => ({
+      hour,
+      avgSpend: spend && average(sum(spend, (row) => row[hour]), days),
+      avgSales: average(sum(sales, (row) => row[hour]), days),
+      payments: payments[hour],
+    })),
+    spend: spend && perDay(spend),
+    sales: perDay(sales),
+  };
+}
+
+function byDevice(rows: DeviceAdSpend[]): AdsAndSalesDevice[] {
+  const out = new Map<string, AdsAndSalesDevice>();
+  for (const r of rows) {
+    const entry = out.get(r.device) ?? { device: r.device, spend: 0, clicks: 0, impressions: 0 };
+    entry.spend += r.spend;
+    entry.clicks += r.clicks;
+    entry.impressions += r.impressions;
+    out.set(r.device, entry);
+  }
+  return [...out.values()].sort((a, b) => b.spend - a.spend || b.impressions - a.impressions);
+}
+
+/** Google names what it copies from an Analytics property "<property> (web) <event>". The same sign-up is then there twice. */
+const FROM_ANALYTICS = /\((web|ios|android)\) /i;
+
+function conversionsNextToOurs(conversions: AdConversion[], data: ReportData, from: string, to: string): AdsAndSalesConversions {
+  const rows = new Map<string, AdsAndSalesConversions['rows'][number]>();
+  for (const r of conversions) {
+    const row = rows.get(r.actionId) ?? { id: r.actionId, name: r.name, all: 0, primary: 0, value: 0, imported: FROM_ANALYTICS.test(r.name) };
+    row.all += r.all;
+    row.primary += r.primary;
+    row.value += r.value;
+    rows.set(r.actionId, row);
+  }
+  const google = (category: string) => conversions.filter((r) => r.category === category && !FROM_ANALYTICS.test(r.name));
+  const purchases = google('PURCHASE');
+  const totals = totalsOf(data, from, to);
+  const sales = within(data.sales, from, to).filter((r) => r.campaignId !== null);
+  return {
+    compared: [
+      { kind: 'signup', google: sum(google('SIGNUP'), (r) => r.all), ours: totals.signups, googleValue: null, oursValue: null },
+      { kind: 'post', google: sum(google('SUBMIT_LEAD_FORM'), (r) => r.all), ours: totals.adsPosted, googleValue: null, oursValue: null },
+      {
+        kind: 'purchase',
+        google: sum(purchases, (r) => r.all),
+        ours: sum(sales, (r) => r.payments),
+        googleValue: sum(purchases, (r) => r.value),
+        oursValue: sum(sales, (r) => r.amount),
+      },
+    ],
+    rows: [...rows.values()].sort((a, b) => Number(a.imported) - Number(b.imported) || b.all - a.all || a.name.localeCompare(b.name)),
   };
 }
 

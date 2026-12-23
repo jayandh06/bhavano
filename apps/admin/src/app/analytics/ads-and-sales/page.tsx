@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { AdsAndSalesBucket, AdsAndSalesCampaignRow, AdsAndSalesDto, AdsAndSalesTotals } from "@bhavano/types/adsAndSales";
 import { CampaignsField, PeriodField } from "@/components/AdsAndSalesFilters";
 import { Chart, type ChartSeries } from "@/components/charts/Charts";
+import { HeatMap } from "@/components/charts/HeatMap";
 import { FullPageLink } from "@/components/FullPageLink";
 import { SelectField } from "@/components/SelectField";
 import { SortableHeader } from "@/components/SortableHeader";
@@ -10,6 +11,9 @@ import {
   axisLabel,
   change,
   dayLabel,
+  deviceName,
+  finePercent,
+  hourLabel,
   money as formatAmount,
   per,
   percent,
@@ -50,6 +54,13 @@ const SPLITS: { split: SalesSplit; title: string; heading: string; note: string 
   { split: "platform", title: "Where they paid", heading: "By where they paid", note: "Website payments are not marked as such, and nor were those from old Android versions." },
   { split: "buyer", title: "New and repeat buyers", heading: "By new and repeat buyers", note: "A first payment is the person's first ever, not just in this period." },
 ];
+
+const NO_ANSWER = "Google Ads did not answer. Reload the page to try again.";
+
+/** Every sixth hour is named under a heat map, which is all a phone has room for. */
+const HOUR_COLUMNS = Array.from({ length: 24 }, (_, h) => ({ label: `${hourLabel(h)} to ${hourLabel((h + 1) % 24)}`, axis: h % 6 === 0 ? hourLabel(h) : "" }));
+
+const CONVERSION_KINDS = { signup: "Sign-ups", post: "Ads posted", purchase: "Payments" } as const;
 
 const TABLE: { column: TableColumn; label: string }[] = [
   { column: "spend", label: "Ad spend" },
@@ -238,7 +249,7 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
 
           <CampaignTable rows={sortCampaigns(data.campaigns, sort)} totals={totals} sp={sp} data={data} money={money} locale={market.locale} />
 
-          <h2 style={{ fontSize: 18, fontWeight: 700, margin: "12px 0 0" }}>What makes up sales</h2>
+          <h2 style={sectionStyle}>What makes up sales</h2>
           <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}>
             {SPLITS.map(({ split, title, note }) => {
               const { rows, byPoint } = salesSplit(data, split);
@@ -258,8 +269,97 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
           </div>
           <SalesTable data={data} money={money} locale={market.locale} />
 
-          <h2 style={{ fontSize: 18, fontWeight: 700, margin: "12px 0 0" }}>Listings by category</h2>
-          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "-10px 0 0", maxWidth: 900, lineHeight: 1.6 }}>
+          {spendKnown && (
+            <>
+              <h2 style={sectionStyle}>Clicks</h2>
+              <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}>
+                <Chart
+                  title={`Clicks by ${data.bucket}`}
+                  kind="grouped"
+                  series={[{ name: "Clicks", color: "var(--series-1)" }]}
+                  labelHeading={heading.heading}
+                  format={(n) => amountOf(n, market.locale)}
+                  extraNames={["Times shown"]}
+                  columns={points.map((p) => ({ ...column(p), values: [p.clicks], extra: [p.impressions === null ? "–" : amountOf(p.impressions, market.locale)] }))}
+                />
+                <Chart
+                  title={`Click rate by ${data.bucket}`}
+                  note="Clicks as a share of the times an ad was shown."
+                  kind="line"
+                  series={[{ name: "Click rate", color: "var(--series-1)" }]}
+                  labelHeading={heading.heading}
+                  format={(v) => `${v.toFixed(1)}%`}
+                  columns={points.map((p) => ({ ...column(p), values: [p.clicks !== null && p.impressions ? (p.clicks / p.impressions) * 100 : null] }))}
+                />
+                <Chart
+                  title={`Cost per click by ${data.bucket}`}
+                  kind="line"
+                  series={[{ name: "Cost per click", color: "var(--series-1)" }]}
+                  labelHeading={heading.heading}
+                  format={money}
+                  columns={points.map((p) => ({ ...column(p), values: [per(p.spend, p.clicks)] }))}
+                />
+              </div>
+              <Table
+                title="Devices"
+                note="The device the ad was clicked on. Sales are not split this way, because the device is not saved with a payment."
+                headings={["Device", "Ad spend", "Share", "Clicks", "Times shown", "Click rate", "Cost per click"]}
+                empty={data.devices ? "Nothing in this period." : NO_ANSWER}
+                rows={(data.devices ?? []).map((d) => ({
+                  key: d.device,
+                  cells: [
+                    deviceName(d.device),
+                    money(d.spend),
+                    percent(d.spend, totals.spend),
+                    amountOf(d.clicks, market.locale),
+                    amountOf(d.impressions, market.locale),
+                    finePercent(d.clicks, d.impressions),
+                    d.clicks ? money(d.spend / d.clicks) : "–",
+                  ],
+                }))}
+              />
+            </>
+          )}
+
+          <h2 style={sectionStyle}>Time of day</h2>
+          <p style={sectionNoteStyle}>
+            Averages by hour ({marketZoneLabel()}), from the first day ads ran, with today left out. Spend is at the hour of the click and sales at the
+            hour of payment, which can be later.
+          </p>
+          <Chart
+            title="Average by hour of the day"
+            kind="grouped"
+            series={data.hours.spend ? [SPEND, SALES] : [SALES]}
+            labelHeading="Hour"
+            format={money}
+            extraNames={["Payments in the period"]}
+            columns={data.hours.byHour.map((h) => ({
+              key: String(h.hour),
+              axis: hourLabel(h.hour),
+              label: `${hourLabel(h.hour)} to ${hourLabel((h.hour + 1) % 24)}`,
+              values: data.hours.spend ? [h.avgSpend, h.avgSales] : [h.avgSales],
+              extra: [amountOf(h.payments, market.locale)],
+            }))}
+          />
+          <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}>
+            {data.hours.spend && (
+              <HeatMap title="Ad spend by weekday and hour" rowNames={WEEKDAYS} columns={HOUR_COLUMNS} values={data.hours.spend} format={money} color="var(--series-1)" />
+            )}
+            <HeatMap
+              title="Sales by weekday and hour"
+              note="With few payments, one large sale can make an hour look busy."
+              rowNames={WEEKDAYS}
+              columns={HOUR_COLUMNS}
+              values={data.hours.sales}
+              format={money}
+              color="var(--series-2)"
+            />
+          </div>
+
+          {spendKnown && <Conversions data={data} money={money} locale={market.locale} />}
+
+          <h2 style={sectionStyle}>Listings by category</h2>
+          <p style={sectionNoteStyle}>
             Ads users posted themselves, on the day they were posted, paid for or not. Imported ads are left out.
             {campaigns.length > 0 && " Only those by people whose first ad click was a chosen campaign."}
           </p>
@@ -453,6 +553,96 @@ function CampaignTable({
   );
 }
 
+/** What Google recorded next to what this site counted, then every action behind it. */
+function Conversions({ data, money, locale }: { data: AdsAndSalesDto; money: (n: number) => string; locale: string }) {
+  const { conversions } = data;
+  const count = (n: number) => amountOf(n, locale);
+  return (
+    <>
+      <h2 style={sectionStyle}>What Google Ads recorded</h2>
+      <p style={sectionNoteStyle}>
+        All conversions, including ones not used for bidding, on the day they happened. The two sides never match exactly: Google leaves out people it
+        could not link to an ad, and may credit a different ad click, while this page always uses the first.
+      </p>
+      <Table
+        title="Google's count next to ours"
+        note="Ours counts people whose first ad click was a Google campaign."
+        headings={["", "Google", "Ours", "Google ÷ ours", "Google's amount", "Our amount"]}
+        empty={conversions ? "Nothing in this period." : NO_ANSWER}
+        rows={(conversions?.compared ?? []).map((c) => ({
+          key: c.kind,
+          cells: [
+            CONVERSION_KINDS[c.kind],
+            count(c.google),
+            count(c.ours),
+            percent(c.google, c.ours),
+            c.googleValue === null ? "–" : money(c.googleValue),
+            c.oursValue === null ? "–" : money(c.oursValue),
+          ],
+        }))}
+      />
+      <Table
+        title="Every conversion action"
+        note="Names are as set in Google Ads; “_removed” ones have been retired. Those marked as copied come from Google Analytics and can repeat the others, so they are left out of the comparison above."
+        headings={["Action", "All conversions", "Used for bidding", "Amount"]}
+        empty={conversions ? "Nothing in this period." : NO_ANSWER}
+        rows={(conversions?.rows ?? []).map((c) => ({
+          key: c.id,
+          cells: [
+            <>
+              {c.name}
+              {c.imported && <span style={{ color: "var(--muted)", fontWeight: 400 }}> (copied from Analytics)</span>}
+            </>,
+            count(c.all),
+            count(c.primary),
+            c.value ? money(c.value) : "–",
+          ],
+        }))}
+      />
+    </>
+  );
+}
+
+function Table({ title, note, headings, rows, empty }: { title: string; note: string; headings: string[]; rows: { key: string; cells: ReactNode[] }[]; empty: string }) {
+  return (
+    <section style={{ border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)", minWidth: 0 }}>
+      <h3 style={{ fontSize: 14, fontWeight: 700, margin: 0, padding: "14px 16px 4px" }}>{title}</h3>
+      <p style={{ fontSize: 12, color: "var(--muted)", margin: 0, padding: "0 16px 10px", maxWidth: 900, lineHeight: 1.5 }}>{note}</p>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+          <thead>
+            <tr style={{ background: "var(--surface-alt)" }}>
+              {headings.map((h, i) => (
+                <th key={h} style={i ? numStyle : { ...tdStyle, textAlign: "left" }}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={headings.length} style={{ padding: 24, textAlign: "center", color: "var(--muted)" }}>
+                  {empty}
+                </td>
+              </tr>
+            )}
+            {rows.map((r) => (
+              <tr key={r.key} style={{ borderTop: "1px solid var(--border)" }}>
+                {r.cells.map((value, i) => (
+                  <td key={headings[i]} style={i ? numStyle : { ...tdStyle, fontWeight: 600 }}>
+                    {value}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 /** Total sales four ways. Each group of rows adds up to the same total. */
 function SalesTable({ data, money, locale }: { data: AdsAndSalesDto; money: (n: number) => string; locale: string }) {
   const { totals, comparison } = data;
@@ -615,6 +805,8 @@ function CategoryTable({ data, locale }: { data: AdsAndSalesDto; locale: string 
   );
 }
 
+const sectionStyle: React.CSSProperties = { fontSize: 18, fontWeight: 700, margin: "12px 0 0" };
+const sectionNoteStyle: React.CSSProperties = { fontSize: 12.5, color: "var(--muted)", margin: "-10px 0 0", maxWidth: 900, lineHeight: 1.6 };
 const formStyle: React.CSSProperties = {
   display: "flex",
   flexWrap: "wrap",

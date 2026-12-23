@@ -10,7 +10,7 @@ import { BULK_IMPORT_OWNER_PHONE } from '../listings/bulk-import-owner';
 import { MARKET } from '../market/market-config';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AdsAndSalesQueryDto } from './ads-and-sales.dto';
-import { buildReport, resolveRange, type DailyCount, type DailySales, type ReportData } from './ads-and-sales.report';
+import { addDays, buildReport, resolveRange, type DailyCount, type DailySales, type ReportData } from './ads-and-sales.report';
 import { isMetaId } from './campaign-analytics.service';
 
 interface CountRow {
@@ -22,6 +22,7 @@ interface CountRow {
 interface SalesRow extends CountRow {
   currency: string;
   amount: bigint | number;
+  hour: number;
   type: SalesType;
   source: SalesSource;
   platform: SalesPlatform;
@@ -69,11 +70,12 @@ export function salesSql(from: Date, to: Date): Prisma.Sql {
   return Prisma.sql`
     SELECT ${marketDay(Prisma.sql`p."paidAt"`)} AS "day", u."acquisitionCampaignId" AS "campaignId", p."currency",
            ${SALES_TYPE} AS "type", ${SALES_SOURCE} AS "source", ${SALES_PLATFORM} AS "platform", ${SALES_BUYER} AS "buyer",
+           extract(hour FROM p."paidAt" AT TIME ZONE 'UTC' AT TIME ZONE ${MARKET.timeZone})::int AS "hour",
            sum(p."amount") AS "amount", count(*) AS "count"
     FROM "Payment" p
     JOIN "User" u ON u."id" = p."userId"
     WHERE p."status" = 'paid' AND p."amount" > 0 AND p."paidAt" >= ${from} AND p."paidAt" <= ${to}
-    GROUP BY 1, 2, 3, 4, 5, 6, 7`;
+    GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`;
 }
 
 /** Accounts someone actually logged in to, as in Campaign analytics: imported owners awaiting a claim are not sign-ups. */
@@ -110,7 +112,7 @@ export class AdsAndSalesService {
     private readonly adsSpend: GoogleAdsSpendProvider,
   ) {}
 
-  private readDatabase(fromDay: string, toDay: string): Promise<Omit<ReportData, 'spend'>> {
+  private readDatabase(fromDay: string, toDay: string): Promise<Pick<ReportData, 'sales' | 'signups' | 'posts'>> {
     return this.cache.get(`${fromDay}|${toDay}`, async () => {
       const from = new Date(zonedDayStart(fromDay, MARKET.timeZone));
       const to = new Date(zonedDayEnd(toDay, MARKET.timeZone));
@@ -123,6 +125,7 @@ export class AdsAndSalesService {
         sales: sales.map(
           (r): DailySales => ({
             day: r.day,
+            hour: r.hour,
             campaignId: googleCampaign(r.campaignId),
             currency: r.currency,
             amount: Number(r.amount) / 100,
@@ -142,12 +145,17 @@ export class AdsAndSalesService {
   async report(query: AdsAndSalesQueryDto, now: Date = new Date()): Promise<AdsAndSalesDto> {
     const range = resolveRange(query, dayInZone(now, MARKET.timeZone));
     const configured = this.adsSpend.isConfigured();
-    const [database, spend] = await Promise.all([
+    // Averages by hour leave today out, as every average does.
+    const lastWholeDay = range.to === range.today ? addDays(range.to, -1) : range.to;
+    const [database, spend, hourly, devices, conversions] = await Promise.all([
       this.readDatabase(range.readFrom, range.to),
       configured ? this.adsSpend.dailySpend(range.readFrom, range.to) : null,
+      !configured ? null : lastWholeDay < range.from ? [] : this.adsSpend.hourlySpend(range.from, lastWholeDay),
+      configured ? this.adsSpend.deviceSpend(range.from, range.to) : null,
+      configured ? this.adsSpend.conversions(range.from, range.to) : null,
     ]);
     return buildReport(
-      { ...database, spend },
+      { ...database, spend, hourly, devices, conversions },
       {
         range,
         campaignIds: query.campaigns?.split(',') ?? [],

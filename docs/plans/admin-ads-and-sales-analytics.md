@@ -1,9 +1,9 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phase 1 live since 2026-12-22, first part of phase 2 since 2026-12-23
+## Status: phases 1 and 2 built; the last part of phase 2 (2026-12-23) is not deployed yet
 
-Phase 1 is live in India and the US, and so are sales by type, source, platform and buyer from phase 2 (sections 8, 9, 13); hour of day,
-click figures and Google's conversions (10 to 12) are not started. Phase 3 is not started.
+Live in India and the US: phase 1 (2026-12-22) and sales by type, source, platform and buyer (sections 8, 9, 13; 2026-12-23). Built, not deployed:
+hour of day, click figures and Google's conversions (10 to 12). Phase 3 is not started.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
 It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
@@ -179,3 +179,20 @@ these, and `salesBy` in the DTO carries them. No migration, no new setting. Each
   payments were repeat.
 - **Deployed 2026-12-23:** `bff` and `admin`, `sha-0043eb42` (PR 398), India then the US. On both live sites every split adds up to total sales (India
   73,006 from 324 payments, US $5 from 1); all time takes 1.5 and 0.8 seconds. Not checked: the page in a browser signed in to the live admin sites.
+
+## Built: phase 2, second part (2026-12-23)
+
+Sections 10 to 12: "Clicks", "Time of day" and "What Google Ads recorded". No migration, no new setting.
+
+- **Google requests:** three more per period (hour, device, conversions), each per campaign so the filter works, cached for 10 minutes like the daily one.
+  Each fails on its own: the rest of the page still shows.
+- **Clicks:** clicks, click rate and cost per click over time, and a table by device. Sales by device are not possible: a payment does not record one.
+- **Time of day:** a chart of the 24 hours was added to the two planned heat maps, because sales are too few to read by weekday and hour (324 payments
+  over 168 cells). Averages use the same days as the weekday averages. Spend is at the hour of the click, sales at the hour of payment.
+- **Google's conversions** are read by the day they **happened** (`all_conversions_by_conversion_date`), as our own counts are; Google's default is the day of
+  the click. Sign-ups, ads posted and payments are matched by Google's category (`SIGNUP`, `SUBMIT_LEAD_FORM`, `PURCHASE`). Actions Google copies from
+  Analytics, named "<property> (web) <event>", repeat the others and are left out of that comparison, but listed.
+- **Checked:** spend by device and by hour each equal the daily total for the live India account (62,856.78 for 1 to 21 December); sales by hour equal
+  a direct count on made-up sales, and the live query still totals 73,006 from 324 payments; the queries work on the US account; the page in a browser, light and dark,
+  desktop and phone, and for today only.
+- **What it showed (India, all time):** Google recorded 296 payments worth 65,228, against 303 worth 68,405 here from people whose first click was a campaign.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getMarket } from "@bhavano/types/market";
 import type { AdsAndSalesCampaignRow } from "@bhavano/types/adsAndSales";
-import { axisTicks, change, money, percent, periodDays, periodsFor, pointLabel, sortCampaigns } from "./adsAndSales";
+import { axisTicks, change, deviceName, finePercent, hourLabel, money, percent, periodDays, periodsFor, pointLabel, sortCampaigns } from "./adsAndSales";
 
 const IN = getMarket("in");
 const US = getMarket("us");
@@ -25,6 +25,12 @@ describe("periodDays", () => {
 });
 
 describe("wording", () => {
+  it("names hours and devices", () => {
+    expect([0, 9, 12, 23].map(hourLabel)).toEqual(["12 am", "9 am", "12 pm", "11 pm"]);
+    expect([deviceName("MOBILE"), deviceName("SOMETHING_NEW")]).toEqual(["Phone", "Other"]);
+    expect([finePercent(1, 30), finePercent(1, 0)]).toEqual(["3.3%", "–"]);
+  });
+
   it("keeps small amounts readable and rounds the rest", () => {
     expect(money(IN, 12.345)).toBe("₹12.35");
     expect(money(US, 0.4)).toBe("$0.40");
