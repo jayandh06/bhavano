@@ -139,6 +139,17 @@ const AD_GROUP_INTENTS: Record<string, AdLandingIntentKey> = {
   "201736871659": "rent_home", // Other-Metro-Rent Out, post rental property for free
   "202274622940": "rent_home", // Metro-Rent Out, best place to list apartment for rent
   "201226790829": "rent_home", // Metro-Generic, post free ad for rent
+  // Owner groups split by intent (ads_owner_intent_groups_2026_12_23.py)
+  "206861993470": "rent_home", // Metro-Rent Out, Ad Group 2.7 - Post Property For Rent
+  "204040170178": "rent_home", // Metro-Rent Out, Ad Group 2.8 - Rent Out My Property
+  "202385847825": "rent_home", // Metro-Rent Out, Ad Group 2.9 - Find Tenants
+  "203345964455": "rent_home", // Metro-Rent Out, Ad Group 2.10 - Post Property For Rent Bangalore
+  "203726589115": "rent_home", // Other-Metro-Rent Out, Ad Group 2.7 - Post Property For Rent
+  "203726589355": "rent_home", // Other-Metro-Rent Out, Ad Group 2.8 - Rent Out My Property
+  "203463452776": "sell_property", // Metro-Sell, Ad Group 1.6 - List Property For Sale
+  "203103266396": "sell_property", // Other-Metro-Sell, Ad Group 1.6 - List Property For Sale
+  "203463453736": "sell_apartment", // Metro-Sell, Ad Group 1.7 - Sell Flat Bangalore
+  "200251911102": "rent_home", // Metro-Generic Post Ad Intent, Ad group 2 - Post Property For Rent
 };
 
 /** The US account's ad groups (all "Rent Out" or "Sell"), so the US card says what the clicker searched for. */

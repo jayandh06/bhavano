@@ -77,6 +77,16 @@ export const AD_GROUP_NAMES: Record<string, string> = {
   '198875640645': 'Ad Group 2.4 — Rent Out Commercial', // Other-Metro-Rent Out Property (Owners)
   '198875640605': 'Ad Group 2.5 - Rent out Furniture', // Other-Metro-Rent Out Property (Owners) (paused)
   '201736871659': 'Star - post rental property for free', // Other-Metro-Rent Out Property (Owners)
+  '206861993470': 'Ad Group 2.7 - Post Property For Rent', // Metro-Rent Out Property (Owners)
+  '204040170178': 'Ad Group 2.8 - Rent Out My Property', // Metro-Rent Out Property (Owners)
+  '202385847825': 'Ad Group 2.9 - Find Tenants', // Metro-Rent Out Property (Owners)
+  '203345964455': 'Ad Group 2.10 - Post Property For Rent Bangalore', // Metro-Rent Out Property (Owners)
+  '203726589115': 'Ad Group 2.7 - Post Property For Rent', // Other-Metro-Rent Out Property (Owners)
+  '203726589355': 'Ad Group 2.8 - Rent Out My Property', // Other-Metro-Rent Out Property (Owners)
+  '203463452776': 'Ad Group 1.6 - List Property For Sale', // Metro-Sell Property (Owners/Agents)
+  '203103266396': 'Ad Group 1.6 - List Property For Sale', // Other-Metro-Sell Property (Owners/Agents)
+  '203463453736': 'Ad Group 1.7 - Sell Flat Bangalore', // Metro-Sell Property (Owners/Agents)
+  '200251911102': 'Ad group 2 - Post Property For Rent', // Metro-Generic Post Ad Intent
   '196803710130': 'Ad Group — Ahmedabad Buy Seekers', // Other-Metro-Seeker Intent (paused)
   '196803709170': 'Ad Group — Ahmedabad Rent Seekers', // Other-Metro-Seeker Intent
   '196803714610': 'Ad Group — Coimbatore Buy Seekers', // Other-Metro-Seeker Intent (paused)

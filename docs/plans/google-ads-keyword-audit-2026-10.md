@@ -456,3 +456,32 @@ relevance was below average on 23% (Metro) and 35% (Other-Metro) of impressions;
 - All 6 were in review when written. `--status` shows approval; `--rollback` pauses them.
 - **Judge about 2027-01-06:** ad relevance on the keywords, impression share lost to rank, cost per posted ad. The target CPA and click cap
   cut of 2026-12-21 also affects the last two.
+
+### Owner ad groups split by intent, 2026-12-23
+
+The owner asked to do the split now instead of waiting for the 6 January check, and for every category. Script: `ads_owner_intent_groups_2026_12_23.py`.
+Basis: 60 days of keyword data (24 Oct to 22 Dec). Only keywords below average on ad relevance, and close relatives, move; well-rated keywords
+stay where their history is. A move is a copy in the new group (same text and match type) plus a pause of the original.
+
+| Campaign | New ad group | Id | Keywords |
+|---|---|---|---|
+| Metro-Rent Out | 2.7 Post Property For Rent | 206861993470 | 10 |
+| Metro-Rent Out | 2.8 Rent Out My Property (takes "renting my property" out of Commercial, "put my house on rent" out of Villa) | 204040170178 | 12 |
+| Metro-Rent Out | 2.9 Find Tenants | 202385847825 | 6 |
+| Metro-Rent Out | 2.10 Post Property For Rent Bangalore | 203345964455 | 4 |
+| Other-Metro-Rent Out | 2.7 Post Property For Rent | 203726589115 | 8 |
+| Other-Metro-Rent Out | 2.8 Rent Out My Property | 203726589355 | 11 |
+| Metro-Sell | 1.6 List Property For Sale | 203463452776 | 7 |
+| Other-Metro-Sell | 1.6 List Property For Sale | 203103266396 | 3 |
+| Metro-Sell | 1.7 Sell Flat Bangalore | 203463453736 | 4 |
+| Metro-Generic | Ad group 2, Post Property For Rent | 200251911102 | 4 |
+
+- **One extra ad, no split** (too few weak impressions for a group of their own): Sell 1.1, 1.2 and 1.4 in both city groups, PG 2.2 in both, Lease 3.1.
+- **Left alone:** Sell Villa and Sell Commercial (nothing below average), Lease 3.2 (12 weak impressions in 60 days), Coworking (one weak keyword, its
+  phrase was added on 2026-12-22), Other-Metro-Generic (nothing below average), T3A (live since 19 Dec, almost no ratings yet), seeker campaigns.
+- **Site:** the ids are in `adLandingCard.ts` (landing card) and `campaign-names.ts` (admin names). Web must be deployed before `--switch`.
+- **Side effects:** moved keywords start without history in the new group, so volume and cost can swing for one to two weeks. The ads of 2026-12-22 and
+  2026-12-23 in the old groups can no longer be judged on the moved keywords.
+- Bids, budgets and the shared target CPA are unchanged. `--rollback` pauses the new groups and extra ads and re-enables the originals.
+- **Judge about 2027-01-06:** ad relevance and Quality Score of the moved keywords, impression share lost to rank, cost per posted ad against 24 Oct to 22 Dec.
+- **Status when written:** groups created paused; ads in Google review; keywords not switched yet.
