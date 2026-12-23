@@ -43,7 +43,7 @@ function appleBoostTierFor(category) {
 function appleBoostProductId(tier, boostDays) {
     return id(`boost.${tier}.${boostDays}d`);
 }
-/** The platform fee to publish one ad, in the same two tiers as boosts. Its price is the one set in App Store Connect, not the admin's:
+/** The platform fee to publish one ad, in the same two tiers as boosts. It charges the price kept at Apple, which saving the fee in admin updates (docs/plans/iphone-prices-follow-admin.md):
  * the admin fee only decides whether a category owes it. */
 function appleListingFeeProductId(tier) {
     return id(`listingfee.${tier}`);

@@ -23,7 +23,7 @@ export declare const APPLE_BOOST_DAYS: readonly BoostDurationDays[];
  * interiors are paused). */
 export declare function appleBoostTierFor(category: ListingCategory): AppleBoostTier | null;
 export declare function appleBoostProductId(tier: AppleBoostTier, boostDays: BoostDurationDays): string;
-/** The platform fee to publish one ad, in the same two tiers as boosts. Its price is the one set in App Store Connect, not the admin's:
+/** The platform fee to publish one ad, in the same two tiers as boosts. It charges the price kept at Apple, which saving the fee in admin updates (docs/plans/iphone-prices-follow-admin.md):
  * the admin fee only decides whether a category owes it. */
 export declare function appleListingFeeProductId(tier: AppleBoostTier): string;
 /** The platform fee and Featured in one purchase, because Apple sells one product per payment. Priced in App Store Connect like the others;

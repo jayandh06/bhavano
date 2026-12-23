@@ -34,6 +34,10 @@ services:
       # Sign in with Apple — see AppleProvider.expectedAudience. Defaults to the app's own bundle
       # id (com.finfolia.bhavano) if unset, so this only needs setting if that ever changes.
       APPLE_BUNDLE_ID: ${APPLE_BUNDLE_ID}
+      # App Store Connect key the admin uses to set iPhone prices (docs/plans/iphone-prices-follow-admin.md). Unset: prices are left to App Store Connect.
+      APP_STORE_CONNECT_KEY_ID: ${APP_STORE_CONNECT_KEY_ID:-}
+      APP_STORE_CONNECT_ISSUER_ID: ${APP_STORE_CONNECT_ISSUER_ID:-}
+      APP_STORE_CONNECT_PRIVATE_KEY_BASE64: ${APP_STORE_CONNECT_PRIVATE_KEY_BASE64:-}
       # Apple sends every purchase notice to one address. Those for purchases made in another market are passed on here
       # (docs/plans/us-ios-payments.md). Empty passes nothing on. Never set on the server that receives them.
       APPLE_NOTIFICATIONS_FORWARD_URL: ${APPLE_NOTIFICATIONS_FORWARD_URL:-}

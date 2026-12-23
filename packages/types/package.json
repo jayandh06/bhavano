@@ -341,6 +341,10 @@
       "types": "./dist/mapsLink.d.ts",
       "default": "./dist/mapsLink.js"
     },
+    "./applePrices": {
+      "types": "./dist/applePrices.d.ts",
+      "default": "./dist/applePrices.js"
+    },
     "./pinTrack": {
       "types": "./dist/pinTrack.d.ts",
       "default": "./dist/pinTrack.js"
