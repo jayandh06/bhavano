@@ -85,6 +85,13 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
   const data = await fetchAdsAndSales(accessToken, query);
   const csv = new URLSearchParams(Object.entries(sp).flatMap(([key]) => (str(sp[key]) ? [[key, str(sp[key])!]] : []))).toString();
 
+  // The same days and grouping. The period always goes along, or Channels would open on the dates last used there.
+  const channels = new URLSearchParams({ period });
+  for (const key of period === "custom" ? ["from", "to", "bucket", "compare"] : ["bucket", "compare"]) {
+    const value = str(sp[key]);
+    if (value) channels.set(key, value);
+  }
+
   const { totals, points } = data;
   const heading = BUCKETS.find((b) => b.value === data.bucket)!;
   const column = (p: AdsAndSalesDto["points"][number]) => ({
@@ -108,7 +115,10 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 6px" }}>Ads and sales</h1>
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 20px", maxWidth: 900, lineHeight: 1.6 }}>
           Google Ads spend and money received, {range(data.from, data.to)} ({marketZoneLabel()}). Spend is before tax and sales are before payment
-          fees. {totals.refunds > 0 ? "A refund counts on the day it was given back." : "No refunds in this period."}
+          fees. {totals.refunds > 0 ? "A refund counts on the day it was given back." : "No refunds in this period."}{" "}
+          <Link href={`/analytics/channels?${channels}`} prefetch={false} style={{ fontWeight: 700, color: "var(--green)" }}>
+            Compare Google Ads with free search and other channels →
+          </Link>
         </p>
 
         <form method="get" autoComplete="off" style={formStyle}>
