@@ -1,6 +1,7 @@
 # Request a callback (PG, Rent and Sell ads, India website)
 
-**Status, 2026-12-23:** built, not deployed. Off for every kind of ad until an admin turns it on. Why it was built:
+**Status, 2026-12-23:** deployed to India (`sha-cd48fe84`: API, web and admin, with the migration). Off for every kind of ad until an admin turns it on.
+Not deployed to the US, where it would do nothing. Why it was built:
 [pg-owner-low-enquiries-2026-12.md](pg-owner-low-enquiries-2026-12.md).
 
 ## The problem
@@ -65,7 +66,6 @@ filled in on screen (their rules are unit-tested).
 
 ## To do
 
-1. Deploy (India: types, API, web and admin, with the migration).
-2. Submit `owner_alert_callback` in MSG91, then set `MSG91_WHATSAPP_OWNER_CALLBACK_TEMPLATE_NAME`.
-3. Owner's decision: turn on PG, Rent and Sell in admin.
-4. Two weeks after that, compare requests and owner responses per kind of ad.
+1. Submit `owner_alert_callback` in MSG91, then set `MSG91_WHATSAPP_OWNER_CALLBACK_TEMPLATE_NAME`.
+2. Owner's decision: turn on PG, Rent and Sell in admin, after one real request on a test ad (real code, real owner alert).
+3. Two weeks after that, compare requests and owner responses per kind of ad.
