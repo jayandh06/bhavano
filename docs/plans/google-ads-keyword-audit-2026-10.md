@@ -386,6 +386,8 @@ Rs 13.4k of Rs 50k scored spend, and Rs 12.6k of that is on keywords no headline
 `ads_exact_phrase_headlines.py` adds one ad to each of 11 ad groups (display path `kw-exact`) with those phrases as headlines. Applied 2026-12-21 (11 ads, enabled) at the owner's request;
 `--rollback` pauses them. City phrases are left out (one group serves several cities). Skipped: Generic Ad group 1 (already 3 ads)
 and Sell 1.2 (small spend). Judge after about 14 days on ad relevance, CPC and cost per posted ad. The target CPA / click cap change of the same day can confound this.
+**Paused again the same evening:** all 11 were paused through the API at 22:26 on 2026-12-21, about 80 minutes after they were created (change history). The reason was not recorded,
+so they never gave a result to judge.
 Noted, not changed: some live ads say "Reach thousands of active renters" and "Trusted by property owners", which may not be backed by the product.
 
 ### Payments against spend, 2026-12-19
@@ -437,3 +439,20 @@ replaced by the next run.
 4 (Generic ad groups) by swap. Read back: no enabled ad has "zero fee", "zero platform fee" or a "free" display path, and every ad group still has
 an approved ad. 44 replacements in all; 10 were in review when written (6 edited for their path, 4 new), with no policy topics. The scheduled run on
 2026-12-23 10:15 should only find their approval status.
+
+### Rent Out ad relevance, 2026-12-23
+
+Asked for by the owner after a check of 16 to 22 Dec: both Rent Out campaigns lose 71 to 74% of impressions to ad rank and about 0 to 1% to budget. Ad
+relevance was below average on 23% (Metro) and 35% (Other-Metro) of impressions; expected CTR and landing page were mostly above average.
+
+- The ads of 2026-12-22 already cover the largest weak keywords ("rent my property", "property post for rent", "property listing for rent"). They had
+  run for less than a day, so the ratings above mostly describe the older ads.
+- **Change:** `ads_rent_out_relevance_2026_12_23.py` created one extra ad in each of 6 ad groups (2.1 House/Apartment, 2.3 Villa/Independent House, 2.4
+  Commercial, in both campaigns), display path `rent/list-online`. Headlines cover the weak phrases still missing, such as "Post Apartment For Rent",
+  "Put My House On Rent" and "Rent Out Commercial Property", and one line per ad shows the searcher's city. No fee, "free" or "best" claims.
+- Not changed: existing ads, keywords, bids, budgets. 2.2 PG and 2.6 Coworking were left alone (little traffic, updated on 2026-12-22).
+- **Known limit:** "renting my property" and "I want to rent my property" sit in the Commercial group but many searches on them are general
+  ("rent your property"). The new Commercial ads carry general lines too. If these keywords stay below average, consider moving them to 2.1.
+- All 6 were in review when written. `--status` shows approval; `--rollback` pauses them.
+- **Judge about 2027-01-06:** ad relevance on the keywords, impression share lost to rank, cost per posted ad. The target CPA and click cap
+  cut of 2026-12-21 also affects the last two.
