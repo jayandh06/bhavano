@@ -3,7 +3,7 @@
 Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is live in both
 since 2026-12-23: every website seller there gets it (section 9).**
 **Phase 3 is live in both since 2026-12-23 (section 10).**
-**Phase 4 (the apps) is built, not released (section 11).** Builds on
+**Phase 4 (the apps) is merged and its server part is live; the apps are not released (section 11).** Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
 [mandatory-pin-and-owner-location-edit.md](mandatory-pin-and-owner-location-edit.md). The pin stays required.
@@ -212,5 +212,8 @@ request, not after phase 2 had proved itself. No database change, no share setti
   form): search, Search key, short link, refused link, coordinates, moving the map, satellite, failed lookup, current location, reopened draft.
 - **Not checked, because a browser cannot:** the real maps, moving them by finger, the keyboard, real current location, Android Back. **Try it on a real
   Android phone and an iPhone before releasing.**
-- **To release:** deploy bff, then the apps. There is no native change since 1.7.0 and none here, so either a store release (raise the version first) or an
+- **Server deployed 2026-12-23**, bff only, `sha-39bbceb7` (PR 415), India about 12:51 IST, then the US. No migration. Checked on the live India server: "mg road" lists
+  Pune's first when Pune's point is sent, and without a point the results are not steered.
+- **Test builds started 2026-12-23** with the `preview` profile (live servers) from `52c34f53`, the merged code: Android run 51273055402, iPhone EAS build `3f79fd7f`.
+- **To release:** the apps, once tried on phones. There is no native change since 1.7.0 and none here, so either a store release (raise the version first) or an
   over-the-air update to 1.7.0 can carry it. Both would also carry the other app changes merged since 1.7.0, such as viewing the app as a user.
