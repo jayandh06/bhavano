@@ -2,7 +2,7 @@
 
 Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is live in both
 since 2026-12-23: every website seller there gets it (section 9).**
-**Phase 3 is built, not deployed (section 10).** Phase 4 is a proposal. Builds on
+**Phase 3 is live in both since 2026-12-23 (section 10).** Phase 4 is a proposal. Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
 [mandatory-pin-and-owner-location-edit.md](mandatory-pin-and-owner-location-edit.md). The pin stays required.
@@ -185,5 +185,8 @@ Website, both countries, every category: a farmhouse or a house in a new layout 
   short link in a sentence set the pin in 2 to 3 seconds. Both kinds of short link and the name lookup were tried from the India server.
 - **Also fixed, older than this phase:** on phones the bottom bar (Back, Preview) hides while typing and came back the moment a button was
   pressed, under the finger, so a tap on a button low on the screen, such as "Try again", could be lost. It now waits a quarter of a second.
-- **Not checked:** a real phone's paste, the US.
-- **To deploy:** bff first, then web and admin.
+- **Deployed 2026-12-23** to everyone, bff, web and admin, `sha-c2c4dbac` (PR 410), India about 12:02 IST, then the US. No migration. Checked on both live
+  sites with an emulated Pixel 7: a real short link pasted with words around it set the pin in 2 to 3 seconds, and the satellite view opened.
+- **Not checked:** pasting on a real phone.
+- **Phases 1 to 3 went live the same day**, so the numbers from about 2027-01-06 show all three together. The `link` way of `pin_set` shows how
+  many sellers paste one.
