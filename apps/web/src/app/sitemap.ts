@@ -15,7 +15,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Not launched (the US): nothing to list, so a stray fetch of /us/sitemap.xml does not advertise noindexed pages.
   if (!market.indexable) return [];
   const isIndia = market.id === "in";
-  const [listings, cities] = await Promise.all([fetchListingsSitemap(), fetchCities(undefined, true).catch(() => [])]);
+  const [allListings, cities] = await Promise.all([fetchListingsSitemap(), fetchCities(undefined, true).catch(() => [])]);
+  // US listings nobody can contact are left out of browsing, so they are not offered to search engines either, and do not count
+  // towards the browse pages below, which would be empty without them (docs/plans/us-fix-first.md). Never set in India.
+  const listings = allListings.filter((listing) => !listing.hiddenFromBrowse);
   // The cities the ads target (`isPopular`) go first and rank above the rest. Google ignores
   // `priority`, Bing reads it; see docs/plans/focus-on-ad-target-cities.md.
   const topCityNames = new Set(cities.filter((city) => city.isPopular).map((city) => city.name));
