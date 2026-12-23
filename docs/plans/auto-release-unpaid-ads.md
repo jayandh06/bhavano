@@ -60,7 +60,7 @@ released, so turning it on never puts the ads already waiting live in one go. Th
 ## Not done, not verified
 
 - US not deployed: it has not run the migration, and the jobs would do nothing there.
-- Not yet switched on. The admin screen has not been checked signed in.
+- The admin screen has not been checked signed in.
 - Not tried against real ads. Unit tests cover the settings limits, the nudge schedule and the release rules.
 - The Awaiting payment tab does not yet show when an ad will go live.
 - Nothing yet shows the seller the go-live date on the Preview or My listings screens, only in the nudges.
@@ -70,3 +70,16 @@ released, so turning it on never puts the ads already waiting live in one go. Th
 Paid fee and Featured purchases per ad posted, against the fortnight before; the share of released ads that were paid before the
 deadline; enquiries per ad for auto-released ads against paid ones; seller complaints. If fee payments fall by more than the
 enquiries and later Featured sales recover, turn it off in the same screen.
+
+## Switched on in India (2026-12-23)
+
+**On since 2026-12-23 14:49 IST**, at the owner's word, ahead of the review planned for 2027-01-04: 72 hours, ads saved at Preview left out, nudges at
+3, 24 and 72 hours as before. Written straight to the settings row (there was none, so the defaults were in use), with the same values the
+admin form saves. To undo: Admin, Settings, Plans, "Unpaid ads", untick automatic release.
+
+- **Why now:** staff releases stopped after 21 Dec, and "Post ad success" in Google Ads fell with them
+  ([figures](fee-and-featured-payment-dropoff-2026-12.md)).
+- **First release:** 26 Dec from 15:40 IST at the earliest. No ad has been released by the job yet.
+- **Not covered:** the 71 ads already waiting (13 posted, 58 stopped at Preview), which need releasing by hand. With Preview ads left out, most unpaid ads
+  still stay off the site.
+- **Baseline for the comparison:** 29% of ads saved by Google Ads visitors on 19 to 22 Dec were paid for. Compare around 2027-01-06.
