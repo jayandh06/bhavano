@@ -491,5 +491,5 @@ Owner keywords rated below average: 6,689 impressions in 30 days, of which 4,586
 rating had not caught up). Most of the rest cannot be a headline (over 30 characters, a city name, or a "best" claim).
 `ads_relevance_gap_headlines_2026_12_23.py` edited one older ad in place in three groups (Metro Generic "Ad group 1", Metro Sell
 House/Property, T3A Rent Out Commercial): 5 headlines added, 5 that matched no keyword removed; old lines are in the backup file
-(`--rollback`). **Still to do:** Metro Rent Out House/Apartment (6 phrases) was skipped because all its ads were in review; run `--apply`
-again once they are approved. Judge ad relevance about 2027-01-05.
+(`--rollback`). Metro Rent Out House/Apartment was skipped (its ads were in review) and needs no follow-up: the split by intent (above)
+moves those keywords to new ad groups, so do not run `--apply` again. Judge ad relevance about 2027-01-05.
