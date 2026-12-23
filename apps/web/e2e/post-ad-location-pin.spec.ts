@@ -111,5 +111,37 @@ for (const [name, viewport] of [
       for (let i = 0; i < 3; i++) await zoomIn.click();
       await expect(dialog.getByRole("button", { name: "Set location here" })).toBeVisible();
     });
+
+    test("a pasted Google Maps link sets the pin, and the satellite view stays on", async ({ page }) => {
+      await fakeGoogleMaps(page);
+      await cutLookups(page);
+      const events: string[] = [];
+      page.on("request", (request) => {
+        if (request.url().includes("/api/analytics/pageview")) events.push(request.postData() ?? "");
+      });
+      await seedPostAdDraft(page, { scenarioId: "apartment-rent-standard", blank: "details", resumeInThisTab: true, noPin: true });
+      await page.goto("/post?city=bengaluru&form=v2&map=move");
+      const location = page.locator("#post-field-location");
+      const box = location.getByRole("textbox");
+      await expect(location.getByRole("button", { name: "Choose the spot on the map" })).toBeEnabled();
+
+      // A short link has to be opened by the server, which is cut off here.
+      await box.fill("https://maps.app.goo.gl/AbC123");
+      await expect(location).toContainText("Couldn't open that link");
+
+      await box.fill("The plot: https://www.google.com/maps/place/Plot/@12.9,77.6,17z/data=!4m2!8m2!3d12.95!4d77.65?entry=tts");
+      await expect(location).toContainText("Is this the right spot?");
+      await expect(box).toHaveValue("");
+      expect(await page.evaluate(() => window.__fakeMaps.maps.at(-1)!.center)).toEqual({ lat: 12.95, lng: 77.65 });
+      await expect.poll(() => events.some((body) => body.includes("event=pin_set&field=link"))).toBe(true);
+      expect(events.some((body) => body.includes("12.95"))).toBe(false);
+
+      await location.getByRole("button", { name: "Adjust on the map" }).click();
+      const dialog = page.getByRole("dialog", { name: "Choose the spot on the map" });
+      await dialog.getByRole("button", { name: "Satellite" }).click();
+      expect(await page.evaluate(() => window.__fakeMaps.maps.at(-1)!.type)).toBe("hybrid");
+      await dialog.getByRole("button", { name: "Set location here" }).click();
+      expect(await page.evaluate(() => window.__fakeMaps.maps[0].type)).toBe("hybrid"); // the small map too
+    });
   });
 }

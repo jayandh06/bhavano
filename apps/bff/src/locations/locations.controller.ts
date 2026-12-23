@@ -3,6 +3,7 @@ import type { Area, City, PlaceAutocompletePrediction, PlaceGeocodeResultDto, Re
 import { LocationsService } from './locations.service';
 import { ReverseGeocodeDto } from './dto/reverse-geocode.dto';
 import { PlaceDetailsDto } from './dto/place-details.dto';
+import { MapsLinkDto } from './dto/maps-link.dto';
 
 @Controller('locations')
 export class LocationsController {
@@ -61,6 +62,12 @@ export class LocationsController {
     const result = await this.locationsService.resolvePlaceId(dto.placeId);
     if (!result) throw new BadRequestException("Couldn't resolve that place");
     return result;
+  }
+
+  /** `{ point }` for a pasted Google Maps link, null when it has none. See LocationsService.resolveMapsLink. */
+  @Post('maps-link')
+  async mapsLink(@Body() dto: MapsLinkDto): Promise<{ point: { lat: number; lng: number } | null }> {
+    return { point: await this.locationsService.resolveMapsLink(dto.url) };
   }
 
   /** Proxies the Google Static Maps API — see LocationsService.getStaticMapImage's own doc

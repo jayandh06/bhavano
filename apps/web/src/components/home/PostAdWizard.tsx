@@ -2268,13 +2268,17 @@ export function PostAdWizard({
   }
   /** A text box on Details has focus, so on a phone the keyboard is probably open. */
   const [typingInDetails, setTypingInDetails] = useState(false);
+  const typingEndRef = useRef<number | undefined>(undefined);
   function isTextEntry(target: EventTarget | null): boolean {
     if (target instanceof HTMLTextAreaElement) return true;
     if (!(target instanceof HTMLInputElement)) return false;
     return !["checkbox", "radio", "file", "button", "submit", "range", "color"].includes(target.type);
   }
   function onDetailsBlur(event: { target: EventTarget | null }) {
-    if (isTextEntry(event.target)) setTypingInDetails(false);
+    if (!isTextEntry(event.target)) return;
+    // Not at once: tapping a button low on the screen ends the typing, and the bar would come back under the finger and take the tap.
+    window.clearTimeout(typingEndRef.current);
+    typingEndRef.current = window.setTimeout(() => setTypingInDetails(false), 250);
   }
   // Closing the keyboard on Android (back gesture, the keyboard's hide key) leaves the text box focused, so no blur
   // comes and the bottom bar stayed hidden with Preview in it: a seller on 8 Dec 2026 finished the form and never found
@@ -2316,7 +2320,10 @@ export function PostAdWizard({
   /** Taps count as touching a field too: chips, toggles, the map and buttons do not take keyboard focus on every phone (Safari
    * never focuses a tapped button), so with focus alone the last field touched stayed on the first text box. */
   function onDetailsFocus(event: { target: EventTarget | null; type?: string }) {
-    if (event.type === "focus" && isTextEntry(event.target)) setTypingInDetails(true);
+    if (event.type === "focus" && isTextEntry(event.target)) {
+      window.clearTimeout(typingEndRef.current);
+      setTypingInDetails(true);
+    }
     const holder = (event.target as HTMLElement).closest<HTMLElement>('[id^="post-field-"]');
     const target = holder ? holder.id.slice("post-field-".length) : null;
     // Guided: the question on screen instead (set by onQuestion), so `details_exit` says which one people leave at.

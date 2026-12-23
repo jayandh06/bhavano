@@ -1,3 +1,4 @@
+import { parseMapsUrl, placeNameFromMapsUrl, pointFromMapsUrl } from '@bhavano/types/mapsLink';
 import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
@@ -137,6 +138,15 @@ interface GooglePlaceDetailsResponse {
   result?: { geometry?: { location?: { lat: number; lng: number } } };
   error_message?: string;
 }
+
+interface GoogleFindPlaceResponse {
+  status: string;
+  candidates?: { geometry?: { location?: { lat: number; lng: number } } }[];
+}
+
+/** A shared link redirects once, sometimes twice. */
+const MAPS_LINK_MAX_HOPS = 4;
+const MAPS_LINK_TIMEOUT_MS = 5000;
 
 function toDto(city: City): CityDto {
   return {
@@ -633,6 +643,54 @@ export class LocationsService {
 
     const reverse = await this.reverseGeocodeGoogle(location.lat, location.lng);
     return { ...reverse, lat: location.lat, lng: location.lng };
+  }
+
+  /** The point a pasted Google Maps link is about, or null when it cannot be told. Short links are opened here because a browser may not
+   * read where they lead. Only Google Maps addresses are ever requested: redirects are followed by hand and each one is checked, so a link
+   * cannot send this server anywhere else. A link that only names a place is looked up by that name. */
+  async resolveMapsLink(link: string): Promise<{ lat: number; lng: number } | null> {
+    let url = parseMapsUrl(link);
+    for (let hop = 0; url && hop < MAPS_LINK_MAX_HOPS; hop++) {
+      const found = pointFromMapsUrl(url);
+      if (found) return found;
+      const name = placeNameFromMapsUrl(url);
+      if (name) return this.findPlaceByText(name);
+      let location: string | null;
+      try {
+        const res = await fetch(url.toString(), { redirect: 'manual', signal: AbortSignal.timeout(MAPS_LINK_TIMEOUT_MS) });
+        await res.body?.cancel();
+        location = res.headers.get('location');
+      } catch (error) {
+        this.logger.warn(`Opening a Google Maps link failed: ${(error as Error).message}`);
+        throw new ServiceUnavailableException('Failed to open that link');
+      }
+      url = location && URL.canParse(location, url.toString()) ? parseMapsUrl(new URL(location, url.toString()).toString()) : null;
+    }
+    return null;
+  }
+
+  private async findPlaceByText(text: string): Promise<{ lat: number; lng: number } | null> {
+    const apiKey = this.config.get<string>('GOOGLE_MAPS_SERVER_KEY');
+    if (!apiKey) {
+      throw new ServiceUnavailableException('Location lookup is not configured on this server yet');
+    }
+    const url = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(text)}&inputtype=textquery&fields=geometry&language=en&key=${apiKey}`;
+    const res = await fetch(url);
+    const responseText = await res.text();
+    const data = res.ok ? (JSON.parse(responseText) as GoogleFindPlaceResponse) : null;
+    const location = data?.candidates?.[0]?.geometry?.location;
+    logThirdPartyCall({
+      logger: this.callLogger,
+      provider: 'google-maps',
+      method: 'findPlaceFromText',
+      url: maskUrlParam(url, 'key'),
+      request: { text },
+      status: res.status,
+      responseText,
+      ok: data?.status === 'OK' || data?.status === 'ZERO_RESULTS',
+    });
+    if (!res.ok) throw new ServiceUnavailableException('Failed to look up that place');
+    return location ? { lat: location.lat, lng: location.lng } : null;
   }
 
   /**

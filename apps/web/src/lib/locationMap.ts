@@ -1,6 +1,8 @@
 import type { ReverseGeocodeResultDto } from "@bhavano/types";
 import { getMarket, marketFromPath } from "@bhavano/types/market";
-import { reverseGeocodeAction } from "@/app/actions/locations";
+import { findMapsLink, parseCoordinates, parseMapsUrl, pointFromMapsUrl } from "@bhavano/types/mapsLink";
+import type { PinSetMethod } from "@bhavano/types/postFieldEvents";
+import { resolveMapsLinkAction, reverseGeocodeAction } from "@/app/actions/locations";
 
 /** What the two location steps share: LocationMapPicker (a pin on a map) and LocationSpotPicker (the map moves under a fixed pin). */
 
@@ -84,13 +86,17 @@ export async function positionIfAllowed(): Promise<LatLng | null> {
 
 /** Google's address suggestions on a search box, within the market's country (India on bhavano.com, the US under /us, read from the URL path;
  * the BFF's placeAutocomplete, the app's search, restricts the same way). Enter without choosing gives only the typed text, so the first
- * suggestion for it is taken. `stillWanted` says whether the seller has done something else while that was being found. */
+ * suggestion for it is taken. A pasted Google Maps link, or coordinates, is used at once: owners of plots often have no address to search,
+ * but have been sent a location. `stillWanted` says whether the seller has done something else while that was being found. */
 export function attachPlaceSearch(
   input: HTMLInputElement,
   options: {
     near?: LatLng | null;
-    onPlace: (place: LatLng) => void;
-    onNotFound: () => void;
+    onPlace: (place: LatLng, method: Extract<PinSetMethod, "search" | "link">) => void;
+    /** The message is for the seller. */
+    onNotFound: (message: string) => void;
+    /** A pasted link is being opened (about a second), or no longer is. */
+    onOpeningLink: (opening: boolean) => void;
     onStart: () => void;
     /** Called when a search starts; the function it returns says whether its result is still wanted. */
     track: () => () => boolean;
@@ -120,20 +126,73 @@ export function attachPlaceSearch(
         : undefined;
       if (!stillWanted()) return;
       if (!first || !location) {
-        options.onNotFound();
+        options.onNotFound("Couldn't find that place. Choose one from the list, or use the map.");
         return;
       }
       input.value = first.description;
-      options.onPlace({ lat: location.lat(), lng: location.lng() });
+      options.onPlace({ lat: location.lat(), lng: location.lng() }, "search");
     } catch {
-      if (stillWanted()) options.onNotFound();
+      if (stillWanted()) options.onNotFound("Couldn't find that place. Choose one from the list, or use the map.");
     }
   }
 
+  /** True when the box holds a link or coordinates, which are then being used. */
+  function takeLink(): boolean {
+    const text = input.value;
+    const coordinates = parseCoordinates(text);
+    const link = coordinates ? null : findMapsLink(text);
+    if (!coordinates && !link) return false;
+    if (text === openingText) return true;
+    options.onStart();
+    const url = link ? parseMapsUrl(link) : null;
+    const known = coordinates ?? (url && pointFromMapsUrl(url));
+    if (known) {
+      input.value = "";
+      options.onPlace(known, "link");
+    } else if (link) {
+      void openLink(link, text);
+    }
+    return true;
+  }
+
+  let openingText: string | null = null;
+  async function openLink(link: string, text: string) {
+    openingText = text;
+    const isCurrent = options.track();
+    const stillWanted = () => isCurrent() && input.value === text;
+    options.onOpeningLink(true);
+    try {
+      const found = await resolveMapsLinkAction(link);
+      if (!stillWanted()) return;
+      if (found) {
+        input.value = "";
+        options.onPlace(found, "link");
+      } else {
+        options.onNotFound("Couldn't find one place in that link. Share the place itself from Google Maps, or search for the address.");
+      }
+    } catch {
+      if (stillWanted()) options.onNotFound("Couldn't open that link. Paste it again, or search for the address.");
+    } finally {
+      // A later link may have taken over.
+      if (openingText === text) {
+        openingText = null;
+        options.onOpeningLink(false);
+      }
+    }
+  }
+
+  // "input", not "paste": a phone keyboard's clipboard suggestion only sends the first. The short wait lets a typed address finish.
+  let linkTimer: number | undefined;
+  input.addEventListener("input", () => {
+    window.clearTimeout(linkTimer);
+    linkTimer = window.setTimeout(takeLink, 250);
+  });
+
   autocomplete.addListener("place_changed", () => {
+    if (takeLink()) return;
     options.onStart();
     const location = autocomplete.getPlace()?.geometry?.location;
-    if (location) options.onPlace({ lat: location.lat(), lng: location.lng() });
+    if (location) options.onPlace({ lat: location.lat(), lng: location.lng() }, "search");
     else if (input.value.trim()) void pickFirst(input.value);
   });
   return autocomplete;

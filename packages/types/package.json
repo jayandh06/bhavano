@@ -337,6 +337,10 @@
       "types": "./dist/listingTitleSuggestion.d.ts",
       "default": "./dist/listingTitleSuggestion.js"
     },
+    "./mapsLink": {
+      "types": "./dist/mapsLink.d.ts",
+      "default": "./dist/mapsLink.js"
+    },
     "./postFieldEvents": {
       "types": "./dist/postFieldEvents.d.ts",
       "default": "./dist/postFieldEvents.js"

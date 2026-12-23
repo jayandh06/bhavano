@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 /** A small stand-in for Google Maps, as tests have no Maps key. `loadGoogleMaps` uses `window.google.maps` when it is already there. */
 export interface FakeMaps {
   /** Every map made, in order. */
-  maps: { options: Record<string, unknown>; center: { lat: number; lng: number }; zoom: number }[];
+  maps: { options: Record<string, unknown>; center: { lat: number; lng: number }; zoom: number; type?: string }[];
   markerShown: boolean;
   bounds: { south: number; north: number; west: number; east: number } | null;
   /** What Google's box does on Enter with nothing chosen: the text only, no place. */
@@ -45,6 +45,9 @@ export async function fakeGoogleMaps(page: Page) {
       }
       getZoom() {
         return this.own.zoom;
+      }
+      setMapTypeId(type: string) {
+        this.own.type = type;
       }
       setZoom(zoom: number) {
         this.own.zoom = zoom;

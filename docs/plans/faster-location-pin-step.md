@@ -2,7 +2,7 @@
 
 Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is live in both
 since 2026-12-23: every website seller there gets it (section 9).**
-Phases 3 and 4 are proposals. Builds on
+**Phase 3 is built, not deployed (section 10).** Phase 4 is a proposal. Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
 [mandatory-pin-and-owner-location-edit.md](mandatory-pin-and-owner-location-edit.md). The pin stays required.
@@ -166,3 +166,24 @@ Website, guided questions and redesigned form only. The original form, editing a
 - **Set to 100% on 2026-12-23** (owner's decision), India about 10:15 IST and the US about 10:18, instead of the half-and-half test in section 5. With
   no sellers left on the old map there is nothing to compare side by side: read the results against section 1, knowing that phase 1 went live
   the same morning, so the two cannot be told apart. Setting the share back to 0 in the admin returns the old map within about a minute.
+
+## 10. Phase 3 as built (2026-12-23)
+
+Website, both countries, every category: a farmhouse or a house in a new layout has the same problem as a plot. No database change, no share setting.
+
+- **Paste a Google Maps link** in the search box, with or without words around it, or coordinates ("12.971600, 77.594600"). It is used at once,
+  without Enter. The line "Have a Google Maps link? Paste it in the search box." shows until a pin is set. The paste also works on the old map
+  (editing a listing, the profile), without that line.
+- **How the point is read** (`packages/types/src/mapsLink.ts`): the place's own point first; the middle of the sender's screen only when no place is
+  named. Directions links are refused, since nothing says which of their points is the property. A link that only names a place is looked up by
+  name (Google Find Place, one paid call).
+- **Short links** (`maps.app.goo.gl`, `goo.gl/maps`) are opened by the server, `POST /locations/maps-link`. It requests Google Maps addresses only,
+  follows redirects by hand and checks each one, so a pasted link cannot send the server to another site.
+- **Satellite** button on the large map, with road and place names. The choice carries to the small map and to the next opening.
+- **Measuring:** a `pin_set` method, `link`. The link and the coordinates are never recorded in the funnel.
+- **Checked:** unit tests with the shapes of real shared links; browser tests, desktop and phone; on an emulated Pixel 7 with the real map, a real
+  short link in a sentence set the pin in 2 to 3 seconds. Both kinds of short link and the name lookup were tried from the India server.
+- **Also fixed, older than this phase:** on phones the bottom bar (Back, Preview) hides while typing and came back the moment a button was
+  pressed, under the finger, so a tap on a button low on the screen, such as "Try again", could be lost. It now waits a quarter of a second.
+- **Not checked:** a real phone's paste, the US.
+- **To deploy:** bff first, then web and admin.

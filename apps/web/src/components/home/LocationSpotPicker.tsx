@@ -56,8 +56,11 @@ export function LocationSpotPicker({
   const [otherCity, setOtherCity] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [askAtProperty, setAskAtProperty] = useState(false);
+  const [openingLink, setOpeningLink] = useState(false);
   const [locating, setLocating] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
+  /** Kept from the large map to the small one, and for the next time it is opened. */
+  const [satellite, setSatellite] = useState(false);
 
   const { lookUp, trackPin, resolving, failedPin } = usePinLookup({
     onLookupFailed,
@@ -95,8 +98,9 @@ export function LocationSpotPicker({
           near: initialPin ?? chosenCity,
           track: trackPin,
           onStart: () => setMessage(null),
-          onPlace: (place) => chooseRef.current(place, "search"),
-          onNotFound: () => setMessage("Couldn't find that place. Choose one from the list, or choose the spot on the map."),
+          onPlace: (place, method) => chooseRef.current(place, method),
+          onNotFound: setMessage,
+          onOpeningLink: setOpeningLink,
         });
         setMapsReady(true);
       })
@@ -157,6 +161,10 @@ export function LocationSpotPicker({
         </button>
       </div>
 
+      <p role="status" className="m-0 text-[13px] text-text-soft empty:hidden">
+        {openingLink ? "Opening the link…" : pin ? null : "Have a Google Maps link? Paste it in the search box."}
+      </p>
+
       {askAtProperty && (
         <div role="group" aria-label="Are you at the property now?" className="rounded-[10px] bg-surface-alt p-3">
           <p className="m-0 mb-2 text-[14px] font-bold text-text">Are you at the property now?</p>
@@ -190,7 +198,7 @@ export function LocationSpotPicker({
 
       {pin ? (
         <div data-location-spot className="rounded-[10px] border border-border bg-surface overflow-hidden">
-          {mapsReady && <SpotMap pin={pin} onAdjust={() => setAdjusting(true)} />}
+          {mapsReady && <SpotMap pin={pin} satellite={satellite} onAdjust={() => setAdjusting(true)} />}
           <div className="p-3 flex flex-col gap-2">
             <div role="status">
               <p className="m-0 text-[14px] font-bold text-text">{resolving ? "Looking up this spot…" : "Is this the right spot?"}</p>
@@ -229,6 +237,8 @@ export function LocationSpotPicker({
           start={pin ?? chosenCity ?? defaultCenter}
           startZoom={pin ? 17 : chosenCity ? 14 : 5}
           startAtSeller={!pin}
+          satellite={satellite}
+          onSatellite={setSatellite}
           onClose={() => setAdjusting(false)}
           onSet={(spot) => {
             setAdjusting(false);
@@ -240,8 +250,11 @@ export function LocationSpotPicker({
   );
 }
 
+/** Satellite with road and place names, for plots, where the street map is often blank. */
+const mapType = (satellite: boolean) => (satellite ? "hybrid" : "roadmap");
+
 /** The chosen spot, to look at only. Tapping it opens the large map. */
-function SpotMap({ pin, onAdjust }: { pin: LatLng; onAdjust: () => void }) {
+function SpotMap({ pin, satellite, onAdjust }: { pin: LatLng; satellite: boolean; onAdjust: () => void }) {
   const divRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<{ map: google.maps.Map; marker: google.maps.Marker } | null>(null);
   useEffect(() => {
@@ -250,6 +263,7 @@ function SpotMap({ pin, onAdjust }: { pin: LatLng; onAdjust: () => void }) {
       const map = new google.maps.Map(divRef.current, {
         center: pin,
         zoom: 16,
+        mapTypeId: mapType(satellite),
         disableDefaultUI: true,
         gestureHandling: "none",
         keyboardShortcuts: false,
@@ -260,7 +274,8 @@ function SpotMap({ pin, onAdjust }: { pin: LatLng; onAdjust: () => void }) {
     }
     mapRef.current.map.setCenter(pin);
     mapRef.current.marker.setPosition(pin);
-  }, [pin]);
+    mapRef.current.map.setMapTypeId(mapType(satellite));
+  }, [pin, satellite]);
   return (
     <div className="relative">
       <div ref={divRef} aria-hidden="true" className="w-full h-[170px] bg-surface-alt" />
@@ -281,6 +296,8 @@ function MoveMapDialog({
   start,
   startZoom,
   startAtSeller,
+  satellite,
+  onSatellite,
   onSet,
   onClose,
 }: {
@@ -288,6 +305,8 @@ function MoveMapDialog({
   startZoom: number;
   /** Open where the seller is, if they already share their location. */
   startAtSeller: boolean;
+  satellite: boolean;
+  onSatellite: (satellite: boolean) => void;
   onSet: (spot: LatLng) => void;
   onClose: () => void;
 }) {
@@ -307,6 +326,7 @@ function MoveMapDialog({
     const map = new google.maps.Map(divRef.current, {
       center: start,
       zoom: startZoom,
+      mapTypeId: mapType(satellite),
       disableDefaultUI: true,
       zoomControl: true,
       gestureHandling: "greedy",
@@ -343,6 +363,10 @@ function MoveMapDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    mapRef.current?.setMapTypeId(mapType(satellite));
+  }, [satellite]);
+
   function setHere() {
     const map = mapRef.current;
     const center = map?.getCenter();
@@ -373,6 +397,14 @@ function MoveMapDialog({
         </div>
         <div className="relative flex-1 min-h-0">
           <div ref={divRef} className="absolute inset-0 bg-surface-alt" />
+          <button
+            type="button"
+           
+            onClick={() => onSatellite(!satellite)}
+            className="absolute left-3 top-3 min-h-[44px] rounded-[9px] border border-border bg-surface px-3.5 text-[13px] font-bold text-text shadow-md cursor-pointer"
+          >
+            {satellite ? "Street map" : "Satellite"}
+          </button>
           {/* The tip of the pin, not its middle, is on the centre of the map. */}
           <svg
             aria-hidden="true"

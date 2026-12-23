@@ -1,7 +1,7 @@
 "use server";
 
 import type { Area, City, ReverseGeocodeResultDto } from "@bhavano/types";
-import { fetchAreas, fetchCities, reverseGeocodeGoogle } from "@/lib/bff";
+import { fetchAreas, fetchCities, resolveMapsLink, reverseGeocodeGoogle } from "@/lib/bff";
 
 export async function searchCitiesAction(q: string): Promise<City[]> {
   return fetchCities(q);
@@ -48,4 +48,9 @@ export async function listAllAreasAction(cityId: string): Promise<Area[]> {
  * wizard pre-fills City/Area with, never an auto-locked value. */
 export async function reverseGeocodeAction(lat: number, lng: number): Promise<ReverseGeocodeResultDto> {
   return reverseGeocodeGoogle(lat, lng);
+}
+
+/** A Google Maps link pasted in the location search box: the point it is about, or null. Throws when the server could not open it. */
+export async function resolveMapsLinkAction(url: string): Promise<{ lat: number; lng: number } | null> {
+  return (await resolveMapsLink(url)).point;
 }
