@@ -38,6 +38,11 @@ export declare const PIN_SHIFT_BANDS: readonly [{
 export declare function pinShiftBand(meters: number): string;
 export declare function pinShiftLabel(band: string | null): string;
 export type PostFieldEvent = (typeof POST_FIELD_EVENTS)[number];
+/** When the website first recorded `start_tap`, per market. Earlier visits have no taps, which is not the same as tapping nothing. */
+export declare const START_TAPS_SINCE: {
+    readonly in: "2026-12-23T02:19:00Z";
+    readonly us: "2026-12-22T12:50:00Z";
+};
 export declare const POST_FIELD_PATH_PREFIX = "/post/field";
 export declare function postFieldEventPath(event: PostFieldEvent, detail?: {
     field?: string | null;

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.POST_FIELD_PATH_PREFIX = exports.PIN_SHIFT_BANDS = exports.PIN_SET_METHODS = exports.POST_FIELD_EVENTS = void 0;
+exports.POST_FIELD_PATH_PREFIX = exports.START_TAPS_SINCE = exports.PIN_SHIFT_BANDS = exports.PIN_SET_METHODS = exports.POST_FIELD_EVENTS = void 0;
 exports.pinShiftBand = pinShiftBand;
 exports.pinShiftLabel = pinShiftLabel;
 exports.postFieldEventPath = postFieldEventPath;
@@ -66,6 +66,8 @@ function pinShiftBand(meters) {
 function pinShiftLabel(band) {
     return exports.PIN_SHIFT_BANDS.find((b) => b.band === band)?.label ?? "Unknown";
 }
+/** When the website first recorded `start_tap`, per market. Earlier visits have no taps, which is not the same as tapping nothing. */
+exports.START_TAPS_SINCE = { in: "2026-12-23T02:19:00Z", us: "2026-12-22T12:50:00Z" };
 exports.POST_FIELD_PATH_PREFIX = "/post/field";
 const SAFE = /^[A-Za-z0-9:_.-]{1,60}$/;
 function postFieldEventPath(event, detail = {}) {

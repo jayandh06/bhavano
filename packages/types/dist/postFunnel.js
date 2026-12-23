@@ -1,7 +1,21 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.countStartSeen = countStartSeen;
 exports.summarizePostFieldEvents = summarizePostFieldEvents;
 const postFieldEvents_1 = require("./postFieldEvents");
+function countStartSeen(seen, tapped, wentOn) {
+    const result = { sessions: 0, tapped: 0, wentOnWithoutTap: 0, nothingTapped: 0 };
+    for (const id of new Set(seen)) {
+        result.sessions += 1;
+        if (tapped.has(id))
+            result.tapped += 1;
+        else if (wentOn.has(id))
+            result.wentOnWithoutTap += 1;
+        else
+            result.nothingTapped += 1;
+    }
+    return result;
+}
 function median(values) {
     if (values.length === 0)
         return null;
