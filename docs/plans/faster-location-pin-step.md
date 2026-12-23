@@ -1,7 +1,7 @@
 # Faster location pin step when posting an ad
 
 Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is live in both
-since 2026-12-23 with its share at 0, so no seller sees it yet (section 9).**
+since 2026-12-23: every website seller in India gets it, none in the US yet (section 9).**
 Phases 3 and 4 are proposals. Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
@@ -163,5 +163,6 @@ Website, guided questions and redesigned form only. The original form, editing a
 - **Deployed 2026-12-23**, bff (with the migration), web and admin, `sha-ad9e4b7b` (PR 406), India then the US, share 0 on both. Checked on both live
   sites with an emulated Pixel 7: `?map=move` finds a place, moves the map and sets the new spot; without it the old map still shows.
 - **Not checked:** a real phone, the current-location path with real GPS, the admin screens in a browser.
-- **To start the test:** set the share to 50 in the admin (each country has its own). Phase 1 went live
-  the same day, so compare the two shares with each other, not with the numbers in section 1.
+- **India set to 100% on 2026-12-23** (owner's decision), about 10:15 IST, instead of the half-and-half test in section 5. The US stays at 0. With
+  no sellers left on the old map there is nothing to compare side by side: read the results against section 1, knowing that phase 1 went live
+  the same morning, so the two cannot be told apart. Setting the share back to 0 in the admin returns the old map within about a minute.
