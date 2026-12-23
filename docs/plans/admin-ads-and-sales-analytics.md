@@ -1,7 +1,9 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phase 1 live in India and the US since 2026-12-22. Phase 2: sales by type, source, platform and buyer are
-built (2026-12-23), not deployed yet; hour of day, click figures and Google's conversions are not started. Phase 3 is not started.
+## Status: phase 1 live since 2026-12-22, first part of phase 2 built 2026-12-23
+
+Phase 1 is live in India and the US. Of phase 2, sales by type, source, platform and buyer (sections 8, 9, 13) are built but not deployed; hour of day,
+click figures and Google's conversions (10 to 12) are not started. Phase 3 is not started.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
 It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
@@ -152,7 +154,8 @@ earlier ones (sponsored projects, builder leads, unpaid ad release settings). He
 
 Bulk imports are stored with `source = direct`, so the category section and the "Ads posted" column counted them as posted by users: 523 in India
 (12 Sep to 24 Oct) and all 1,157 in the US. They are now left out by owner, the rule of the Listings screen's "Hide bulk imports". Sales, spend
-and "Spend per ad posted" were not affected. **Not deployed yet.** An import that a business has claimed belongs to a real user and is counted.
+and "Spend per ad posted" were not affected. Deployed 2026-12-22 (`bff`, `sha-be442fc9`, PR 391), India then the US; the live
+counts are now 1,913 and 0. An import that a business has claimed belongs to a real user and is counted.
 
 ## Built: phase 2, first part (2026-12-23)
 
