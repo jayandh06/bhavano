@@ -1,6 +1,7 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phase 1 live in India and the US since 2026-12-22. Phases 2 and 3 are not started.
+## Status: phase 1 live in India and the US since 2026-12-22. Phase 2: sales by type, source, platform and buyer are
+built (2026-12-23), not deployed yet; hour of day, click figures and Google's conversions are not started. Phase 3 is not started.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
 It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
@@ -152,3 +153,24 @@ earlier ones (sponsored projects, builder leads, unpaid ad release settings). He
 Bulk imports are stored with `source = direct`, so the category section and the "Ads posted" column counted them as posted by users: 523 in India
 (12 Sep to 24 Oct) and all 1,157 in the US. They are now left out by owner, the rule of the Listings screen's "Hide bulk imports". Sales, spend
 and "Spend per ad posted" were not affected. **Not deployed yet.** An import that a business has claimed belongs to a real user and is counted.
+
+## Built: phase 2, first part (2026-12-23)
+
+Sections 8, 9 and 13: "What makes up sales" on the page, four stacked charts and one table of the same sales split four ways. `salesSql` now also groups by
+these, and `salesBy` in the DTO carries them. No migration, no new setting. Each split adds up to total sales.
+
+| Split | Groups | Rule |
+|---|---|---|
+| What was bought | Posting fee with Featured; Featured on its own; Posting fee only; Plans; Contact credits and alerts | A `listing_publish` payment with `boostDays` includes Featured. One payment is not divided between the two. |
+| Where buyers came from | Google Ads; Facebook and Instagram ads; App stores; Search and other sites; Direct or not known | The buyer's first landing, saved at sign-up. Ad clicks are judged as in Campaign analytics. |
+| Where they paid | Website, or an old Android version; Android app; iPhone app | Apple payments are iPhone, other app payments Android. |
+| New and repeat buyers | First payment; Repeat payment | First ever, in any currency, not first in the period. |
+
+- **Website payments cannot be told apart from old Android versions:** neither records `Payment.platform`. The website's checkout would have to send
+  `x-client: web`, which also changes what is reported to Google Ads, so it was left out of this change.
+- "Google Ads" here can be slightly more than the campaign table's rows: a buyer with an ad click but no saved campaign id counts here, while the table
+  puts them under "Not from a Google campaign" (1 payment so far).
+- **Checked:** the exact query, read-only, on both live databases: every split gives 73,006 from 324 payments in India and $5 from 1 in the US, in 5 ms.
+  The page in a browser with made-up sales in every group: light, dark, desktop, phone, campaign filter, comparison, empty period.
+- **What it showed (India, all time):** Google Ads 94% of sales; the posting fee with Featured 46%, Featured on its own 43%, the fee alone 10%; 12 of 324
+  payments were repeat.

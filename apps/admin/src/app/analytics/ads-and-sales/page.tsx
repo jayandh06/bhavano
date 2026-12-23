@@ -16,9 +16,11 @@ import {
   periodDays,
   periodsFor,
   pointLabel,
+  salesSplit,
   sortCampaigns,
   WEEKDAYS,
   type Period,
+  type SalesSplit,
   type TableColumn,
 } from "@/lib/adsAndSales";
 import { fetchAdsAndSales } from "@/lib/bff";
@@ -40,6 +42,13 @@ const BUCKETS: { value: AdsAndSalesBucket; label: string; heading: string }[] = 
   { value: "day", label: "Day", heading: "Day" },
   { value: "week", label: "Week (Monday to Sunday)", heading: "Week" },
   { value: "month", label: "Month", heading: "Month" },
+];
+
+const SPLITS: { split: SalesSplit; title: string; heading: string; note: string }[] = [
+  { split: "type", title: "What was bought", heading: "By what was bought", note: "A posting fee and Featured paid together are one payment, so they are shown together." },
+  { split: "source", title: "Where buyers came from", heading: "By where the buyer came from", note: "How the person first reached Bhavano, however long ago." },
+  { split: "platform", title: "Where they paid", heading: "By where they paid", note: "Website payments are not marked as such, and nor were those from old Android versions." },
+  { split: "buyer", title: "New and repeat buyers", heading: "By new and repeat buyers", note: "A first payment is the person's first ever, not just in this period." },
 ];
 
 const TABLE: { column: TableColumn; label: string }[] = [
@@ -228,6 +237,26 @@ export default async function AdsAndSalesPage({ searchParams }: { searchParams: 
           )}
 
           <CampaignTable rows={sortCampaigns(data.campaigns, sort)} totals={totals} sp={sp} data={data} money={money} locale={market.locale} />
+
+          <h2 style={{ fontSize: 18, fontWeight: 700, margin: "12px 0 0" }}>What makes up sales</h2>
+          <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}>
+            {SPLITS.map(({ split, title, note }) => {
+              const { rows, byPoint } = salesSplit(data, split);
+              return (
+                <Chart
+                  key={split}
+                  title={`${title}, by ${data.bucket}`}
+                  note={note}
+                  kind="stacked"
+                  series={rows.map(({ name, color }) => ({ name, color }))}
+                  labelHeading={heading.heading}
+                  format={money}
+                  columns={points.map((p, i) => ({ ...column(p), values: byPoint[i] }))}
+                />
+              );
+            })}
+          </div>
+          <SalesTable data={data} money={money} locale={market.locale} />
 
           <h2 style={{ fontSize: 18, fontWeight: 700, margin: "12px 0 0" }}>Listings by category</h2>
           <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "-10px 0 0", maxWidth: 900, lineHeight: 1.6 }}>
@@ -418,6 +447,80 @@ function CampaignTable({
               </tr>
             </tfoot>
           )}
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** Total sales four ways. Each group of rows adds up to the same total. */
+function SalesTable({ data, money, locale }: { data: AdsAndSalesDto; money: (n: number) => string; locale: string }) {
+  const { totals, comparison } = data;
+  const headings = ["Sales", "Share", "Payments", "Average payment", ...(comparison ? ["Before", "Change"] : [])];
+  const line = (r: { sales: number; payments: number; compared: { current: number; previous: number } | null }) => [
+    money(r.sales),
+    percent(r.sales, totals.sales),
+    r.payments.toLocaleString(locale),
+    r.payments ? money(r.sales / r.payments) : "–",
+    ...(r.compared ? [money(r.compared.previous), change(r.compared.current, r.compared.previous) ?? "–"] : []),
+  ];
+  const total = line({ ...totals, compared: comparison && { current: comparison.current.sales, previous: comparison.previous.sales } });
+  const cells = (values: string[]) =>
+    values.map((value, i) => (
+      <td key={headings[i]} style={numStyle}>
+        {value}
+      </td>
+    ));
+  return (
+    <section style={{ border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)", minWidth: 0 }}>
+      <h3 style={{ fontSize: 14, fontWeight: 700, margin: 0, padding: "14px 16px 4px" }}>Sales in detail</h3>
+      <p style={{ fontSize: 12, color: "var(--muted)", margin: 0, padding: "0 16px 10px" }}>
+        The same sales, split four ways.
+        {comparison && " Before is the same number of days before the period; the change leaves today out."}
+      </p>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+          <thead>
+            <tr style={{ background: "var(--surface-alt)" }}>
+              <th style={{ ...tdStyle, textAlign: "left" }}>Group</th>
+              {headings.map((h) => (
+                <th key={h} style={numStyle}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {SPLITS.map(({ split, heading }) => {
+            const { rows } = salesSplit(data, split);
+            return (
+              <tbody key={split}>
+                <tr style={{ borderTop: "1px solid var(--border)" }}>
+                  <th colSpan={headings.length + 1} scope="rowgroup" style={{ ...tdStyle, textAlign: "left", color: "var(--muted)", paddingBottom: 2 }}>
+                    {heading}
+                  </th>
+                </tr>
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={headings.length + 1} style={{ ...tdStyle, color: "var(--muted)" }}>
+                      No sales in this period.
+                    </td>
+                  </tr>
+                )}
+                {rows.map((r) => (
+                  <tr key={r.key}>
+                    <td style={{ ...tdStyle, fontWeight: 600 }}>{r.name}</td>
+                    {cells(line(r))}
+                  </tr>
+                ))}
+              </tbody>
+            );
+          })}
+          <tfoot>
+            <tr style={{ background: "var(--surface-alt)", fontWeight: 700 }}>
+              <td style={tdStyle}>Total</td>
+              {cells(total)}
+            </tr>
+          </tfoot>
         </table>
       </div>
     </section>

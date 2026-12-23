@@ -1,5 +1,5 @@
 import { formatMoney, type MarketConfig } from "@bhavano/types/market";
-import type { AdsAndSalesBucket, AdsAndSalesCampaignRow } from "@bhavano/types/adsAndSales";
+import type { AdsAndSalesBucket, AdsAndSalesCampaignRow, AdsAndSalesDto, SalesBuyer, SalesPlatform, SalesSource, SalesType } from "@bhavano/types/adsAndSales";
 
 /** Period, wording and arithmetic for the Ads and sales page. No React, so it can be tested. */
 
@@ -99,6 +99,47 @@ export function pointLabel(market: MarketConfig, bucket: AdsAndSalesBucket, p: {
         ? dayLabel(market, p.start, true)
         : `${dayLabel(market, p.start)} to ${dayLabel(market, p.end, true)}`;
   return p.partial ? `${name} (so far)` : name;
+}
+
+/** Name and colour of every group sales are split into. Colours are fixed to the group, so a filter never repaints one. */
+export const SALES_GROUPS: {
+  type: Record<SalesType, { name: string; color: string }>;
+  source: Record<SalesSource, { name: string; color: string }>;
+  platform: Record<SalesPlatform, { name: string; color: string }>;
+  buyer: Record<SalesBuyer, { name: string; color: string }>;
+} = {
+  type: {
+    fee_and_featured: { name: "Posting fee with Featured", color: "var(--series-3)" },
+    featured: { name: "Featured on its own", color: "var(--series-4)" },
+    fee: { name: "Posting fee only", color: "var(--series-5)" },
+    plan: { name: "Plans", color: "var(--series-6)" },
+    extras: { name: "Contact credits and alerts", color: "var(--series-7)" },
+  },
+  source: {
+    google_ads: { name: "Google Ads", color: "var(--series-3)" },
+    meta_ads: { name: "Facebook and Instagram ads", color: "var(--series-4)" },
+    app_store: { name: "App stores", color: "var(--series-5)" },
+    other_link: { name: "Search and other sites", color: "var(--series-6)" },
+    direct: { name: "Direct or not known", color: "var(--series-7)" },
+  },
+  platform: {
+    web_or_unknown: { name: "Website, or an old Android version", color: "var(--series-3)" },
+    android: { name: "Android app", color: "var(--series-4)" },
+    ios: { name: "iPhone app", color: "var(--series-5)" },
+  },
+  buyer: {
+    new: { name: "First payment", color: "var(--series-3)" },
+    repeat: { name: "Repeat payment", color: "var(--series-4)" },
+  },
+};
+
+export type SalesSplit = keyof typeof SALES_GROUPS;
+
+/** One way of splitting sales, with its names and colours. */
+export function salesSplit(data: AdsAndSalesDto, split: SalesSplit) {
+  const groups: Record<string, { name: string; color: string }> = SALES_GROUPS[split];
+  const { rows, byPoint } = data.salesBy[split];
+  return { rows: rows.map((r) => ({ ...r, ...groups[r.key] })), byPoint };
 }
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

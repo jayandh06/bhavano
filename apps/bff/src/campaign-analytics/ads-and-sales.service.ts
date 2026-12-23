@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ListingCategory } from '@bhavano/types';
-import type { AdsAndSalesDto } from '@bhavano/types/adsAndSales';
+import type { AdsAndSalesDto, SalesBuyer, SalesPlatform, SalesSource, SalesType } from '@bhavano/types/adsAndSales';
 import { dayInZone, zonedDayEnd, zonedDayStart } from '@bhavano/types/zonedTime';
 import { SharedQueryCache } from '../admin/shared-query-cache';
 import { CAMPAIGN_NAMES } from '../ads/campaign-names';
@@ -22,6 +22,10 @@ interface CountRow {
 interface SalesRow extends CountRow {
   currency: string;
   amount: bigint | number;
+  type: SalesType;
+  source: SalesSource;
+  platform: SalesPlatform;
+  buyer: SalesBuyer;
 }
 
 interface PostRow extends CountRow {
@@ -31,15 +35,45 @@ interface PostRow extends CountRow {
 /** The market's calendar day of a UTC timestamp column. */
 const marketDay = (column: Prisma.Sql) => Prisma.sql`to_char(${column} AT TIME ZONE 'UTC' AT TIME ZONE ${MARKET.timeZone}, 'YYYY-MM-DD')`;
 
+/** `boostDays` on a posting fee means Featured was paid for in the same payment. */
+const SALES_TYPE = Prisma.sql`CASE
+      WHEN p."purpose" = 'listing_publish' AND p."boostDays" IS NOT NULL THEN 'fee_and_featured'
+      WHEN p."purpose" = 'listing_publish' THEN 'fee'
+      WHEN p."purpose" = 'listing_boost' THEN 'featured'
+      WHEN p."purpose" IN ('buyer_premium', 'agent_pro', 'seller_slot_pack') THEN 'plan'
+      ELSE 'extras' END`;
+
+/** The buyer's first landing. An ad click is judged as in Campaign analytics; a campaign id of 15 digits or more is Meta's (`isMetaId`).
+ * `bhavano_web` is the app link on our own website. */
+const SALES_SOURCE = Prisma.sql`CASE
+      WHEN u."acquisitionMedium" = 'paid_social' OR u."acquisitionCampaignId" ~ '^[0-9]{15,}$' THEN 'meta_ads'
+      WHEN u."acquisitionGclid" IS NOT NULL OR u."acquisitionCampaignId" IS NOT NULL OR u."acquisitionMedium" = 'cpc' THEN 'google_ads'
+      WHEN u."acquisitionSource" IN ('google-play', 'bhavano_web') THEN 'app_store'
+      WHEN COALESCE(u."acquisitionSource", 'direct') <> 'direct' THEN 'other_link'
+      ELSE 'direct' END`;
+
+/** Apple takes the money only on an iPhone, where nothing else is allowed to, so any other app sale is Android. */
+const SALES_PLATFORM = Prisma.sql`CASE
+      WHEN p."provider" = 'apple' THEN 'ios'
+      WHEN p."platform" = 'app' THEN 'android'
+      ELSE 'web_or_unknown' END`;
+
+const SALES_BUYER = Prisma.sql`CASE WHEN EXISTS (
+        SELECT 1 FROM "Payment" e
+        WHERE e."userId" = p."userId" AND e."status" IN ('paid', 'refunded') AND e."amount" > 0
+          AND (e."paidAt" < p."paidAt" OR (e."paidAt" = p."paidAt" AND e."id" < p."id"))
+      ) THEN 'repeat' ELSE 'new' END`;
+
 /** Money received, on the day it was paid, by the campaign of the buyer's first ad click. Free and referral orders (amount 0) are not sales. */
 export function salesSql(from: Date, to: Date): Prisma.Sql {
   return Prisma.sql`
     SELECT ${marketDay(Prisma.sql`p."paidAt"`)} AS "day", u."acquisitionCampaignId" AS "campaignId", p."currency",
+           ${SALES_TYPE} AS "type", ${SALES_SOURCE} AS "source", ${SALES_PLATFORM} AS "platform", ${SALES_BUYER} AS "buyer",
            sum(p."amount") AS "amount", count(*) AS "count"
     FROM "Payment" p
     JOIN "User" u ON u."id" = p."userId"
     WHERE p."status" = 'paid' AND p."amount" > 0 AND p."paidAt" >= ${from} AND p."paidAt" <= ${to}
-    GROUP BY 1, 2, 3`;
+    GROUP BY 1, 2, 3, 4, 5, 6, 7`;
 }
 
 /** Accounts someone actually logged in to, as in Campaign analytics: imported owners awaiting a claim are not sign-ups. */
@@ -87,7 +121,17 @@ export class AdsAndSalesService {
       ]);
       return {
         sales: sales.map(
-          (r): DailySales => ({ day: r.day, campaignId: googleCampaign(r.campaignId), currency: r.currency, amount: Number(r.amount) / 100, payments: Number(r.count) }),
+          (r): DailySales => ({
+            day: r.day,
+            campaignId: googleCampaign(r.campaignId),
+            currency: r.currency,
+            amount: Number(r.amount) / 100,
+            payments: Number(r.count),
+            type: r.type,
+            source: r.source,
+            platform: r.platform,
+            buyer: r.buyer,
+          }),
         ),
         signups: signups.map(toCount),
         posts: posts.map((r) => ({ ...toCount(r), category: r.category })),
