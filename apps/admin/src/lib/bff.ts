@@ -1354,6 +1354,23 @@ export function fetchPlatformFeeSettings(accessToken: string): Promise<import("@
   return authedBffFetch(accessToken, "/admin/platform-fee", { cache: "no-store" });
 }
 
+/** iPhone prices at Apple against the given fees, or the saved ones. */
+export function fetchApplePrices(
+  accessToken: string,
+  fees?: { property: number; other: number },
+): Promise<import("@bhavano/types/applePrices").ApplePrices> {
+  const query = fees ? `?property=${fees.property}&other=${fees.other}` : "";
+  return authedBffFetch(accessToken, `/admin/apple-prices${query}`, { cache: "no-store" });
+}
+
+/** Sends the saved fee to Apple, for every product that differs or for one. */
+export function updateApplePrices(
+  accessToken: string,
+  productId?: string,
+): Promise<import("@bhavano/types/applePrices").ApplePrices> {
+  return authedBffFetch(accessToken, "/admin/apple-prices", { method: "POST", body: JSON.stringify(productId ? { productId } : {}) });
+}
+
 export function updatePlatformFeeSettings(
   accessToken: string,
   input: import("@bhavano/types/platformFeePricing").PlatformFeeSettings,

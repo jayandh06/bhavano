@@ -29,6 +29,10 @@ services:
       GOOGLE_IOS_CLIENT_ID: ${GOOGLE_IOS_CLIENT_ID:-}
       GOOGLE_ANDROID_CLIENT_ID: ${GOOGLE_ANDROID_CLIENT_ID:-}
       APPLE_BUNDLE_ID: ${APPLE_BUNDLE_ID:-}
+      # App Store Connect key the admin uses to set iPhone prices (docs/plans/iphone-prices-follow-admin.md). Unset: prices are left to App Store Connect.
+      APP_STORE_CONNECT_KEY_ID: ${APP_STORE_CONNECT_KEY_ID:-}
+      APP_STORE_CONNECT_ISSUER_ID: ${APP_STORE_CONNECT_ISSUER_ID:-}
+      APP_STORE_CONNECT_PRIVATE_KEY_BASE64: ${APP_STORE_CONNECT_PRIVATE_KEY_BASE64:-}
       ADMIN_PHONES: ${ADMIN_PHONES:-}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       SMTP_HOST: ${SMTP_HOST:-}
