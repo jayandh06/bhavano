@@ -73,6 +73,19 @@ export interface PostDetailsBlockersDto {
         method: string;
         sessions: number;
     }[];
+    /** Sessions that finished the location after placing the pin (docs/plans/faster-location-pin-step.md): times placed or moved, seconds
+     * from the first pin to moving on, and how far the final pin was from the first (`PIN_SHIFT_BANDS`). */
+    pinSettled: {
+        sessions: number;
+        medianMoves: number | null;
+        medianSecondsAfterFirst: number | null;
+        shifts: {
+            band: string;
+            sessions: number;
+        }[];
+    };
+    /** Sessions in which the pin's city and area could not be looked up at least once. */
+    sessionsPinLookupFailed: number;
     blockers: PostDetailsBlockerDto[];
     exits: PostDetailsExitDto[];
     /** Guided sessions only; empty for the two forms. In the order sellers met them (most finished first). */
@@ -97,4 +110,4 @@ export declare function summarizePostFieldEvents(events: {
     category: string | null;
     ms: number | null;
     left?: number | null;
-} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions" | "startChoices" | "startExits">;
+} | null, previewSessionIds: ReadonlySet<string>): Pick<PostDetailsBlockersDto, "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "pinSettled" | "sessionsPinLookupFailed" | "blockers" | "exits" | "questions" | "startChoices" | "startExits">;

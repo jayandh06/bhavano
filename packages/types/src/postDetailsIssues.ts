@@ -21,6 +21,8 @@ export interface DetailsIssue {
 export interface DetailsIssueInput {
   hasPin: boolean;
   pinLookingUp: boolean;
+  /** The pin is set but its city and area could not be looked up (website; the app keeps `pinLookingUp`). */
+  pinLookupFailed?: boolean;
   hasCity: boolean;
   areaText: string;
   /** The area is an existing one (picked or matched), so its length is not ours to limit. */
@@ -66,6 +68,7 @@ export function postDetailsIssues(input: DetailsIssueInput): DetailsIssue[] {
   // City and area come from the pin, never typed (docs/plans/mandatory-pin-and-owner-location-edit.md).
   if (!input.hasPin) other("location", "Drop a pin or search an address to set the location", true);
   else if (input.pinLookingUp) other("location", "Finding the location…", true);
+  else if (input.pinLookupFailed) other("location", "We couldn't look up that spot. Tap Try again, or move the pin", true);
   else if (!input.hasCity) other("location", "Pick the nearest city", true);
   else if (input.areaText.trim().length === 0)
     other("location", "We couldn't read an area for that spot. Move the pin a little or search the address", true);

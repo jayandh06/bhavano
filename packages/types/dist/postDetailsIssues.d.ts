@@ -18,6 +18,8 @@ export interface DetailsIssue {
 export interface DetailsIssueInput {
     hasPin: boolean;
     pinLookingUp: boolean;
+    /** The pin is set but its city and area could not be looked up (website; the app keeps `pinLookingUp`). */
+    pinLookupFailed?: boolean;
     hasCity: boolean;
     areaText: string;
     /** The area is an existing one (picked or matched), so its length is not ours to limit. */

@@ -174,6 +174,36 @@ describe('summarizePostFieldEvents', () => {
     expect(summary.pinMethods).toEqual([]);
   });
 
+  it('counts how far pins moved and failed lookups, once per session', () => {
+    const summary = summarizePostFieldEvents(
+      [
+        ev('a', 'pin_settled', { field: '50_200m', ms: 40000, left: 4 }),
+        ev('b', 'pin_settled', { field: 'none', ms: 6000, left: 1 }),
+        ev('c', 'pin_settled', { field: 'none', ms: 8000, left: 1 }),
+        ev('d', 'pin_lookup_failed'),
+        ev('d', 'pin_lookup_failed'),
+      ],
+      parsePostFieldEventPath,
+      new Set(),
+    );
+    expect(summary.pinSettled).toEqual({
+      sessions: 3,
+      medianMoves: 1,
+      medianSecondsAfterFirst: 8,
+      shifts: [
+        { band: 'none', sessions: 2 },
+        { band: '50_200m', sessions: 1 },
+      ],
+    });
+    expect(summary.sessionsPinLookupFailed).toBe(1);
+  });
+
+  it('asks for a retry when the pin could not be looked up, ahead of the missing city', () => {
+    const issues = postDetailsIssues(input({ pinLookupFailed: true, hasCity: false, areaText: '' }));
+    expect(issues[0]).toMatchObject({ target: 'location', missing: true });
+    expect(issues[0].text).toContain('Try again');
+  });
+
   it('counts first-screen choices once per session, and exits by whether anything was tapped', () => {
     const summary = summarizePostFieldEvents(
       [

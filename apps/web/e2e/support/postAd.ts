@@ -43,9 +43,11 @@ export async function seedPostAdDraft(
     /** `copy` leaves the title and description empty; `details` leaves everything except the category, the pin and the city empty (price,
      * attributes, title, description), for a test that fills the form in stage by stage. */
     blank?: "copy" | "details";
+    /** Leave the location unset, for a test of the map (with a stand-in for Google Maps). */
+    noPin?: boolean;
   } = {},
 ) {
-  const { scenarioId = "storage-rent-standard", cityName = "Bengaluru", title = DRAFT_TITLE, resumeInThisTab = false, blank } = options;
+  const { scenarioId = "storage-rent-standard", cityName = "Bengaluru", title = DRAFT_TITLE, resumeInThisTab = false, blank, noPin = false } = options;
   const cities = (await (await fetch(`${BFF_URL}/locations/cities`)).json()) as CityRow[];
   const city = cities.find((c) => c.name === cityName);
   if (!city) throw new Error(`City ${cityName} is not in the seed data`);
@@ -64,9 +66,9 @@ export async function seedPostAdDraft(
     title: blank ? "" : title,
     cityId: city.id,
     city,
-    areaQuery: "Indiranagar",
+    areaQuery: noPin ? "" : "Indiranagar",
     areaId: null,
-    pin: { lat: city.lat, lng: city.lng },
+    pin: noPin ? null : { lat: city.lat, lng: city.lng },
     description: blank ? "" : copy.description,
     attributes: blank === "details" ? {} : scenarioAttributes(scenario.category, scenario.transactionType, scenario.variant, price),
     selectedBoostPlan: null,

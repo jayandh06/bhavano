@@ -5,10 +5,38 @@
  * Path: `/post/field?event=<name>&field=<target>&category=<category>[&ms=<n>][&left=<n>]`. Deliberately not under
  * `/post/details` or `/post/category`: the funnel counts sessions by path prefix, and an event must not read as
  * another arrival at a step. Only a target name and a category travel, never what the seller typed. */
-export declare const POST_FIELD_EVENTS: readonly ["first_touch", "preview_blocked", "chip_tapped", "details_exit", "photo_rejected", "pin_set", "question_done", "question_skipped", "question_back", "start_tap", "start_exit", "switched_to_form"];
+export declare const POST_FIELD_EVENTS: readonly ["first_touch", "preview_blocked", "chip_tapped", "details_exit", "photo_rejected", "pin_set", "pin_settled", "pin_lookup_failed", "question_done", "question_skipped", "question_back", "start_tap", "start_exit", "switched_to_form"];
 /** How a pin was placed, for `pin_set`. */
 export declare const PIN_SET_METHODS: readonly ["search", "tap", "drag", "gps"];
 export type PinSetMethod = (typeof PIN_SET_METHODS)[number];
+/** How far a pin ended up from where it first landed, for `pin_settled`: `maxMeters` is exclusive. */
+export declare const PIN_SHIFT_BANDS: readonly [{
+    readonly band: "none";
+    readonly maxMeters: 1;
+    readonly label: "Not moved";
+}, {
+    readonly band: "under_50m";
+    readonly maxMeters: 50;
+    readonly label: "Under 50 m";
+}, {
+    readonly band: "50_200m";
+    readonly maxMeters: 200;
+    readonly label: "50 to 200 m";
+}, {
+    readonly band: "200m_1km";
+    readonly maxMeters: 1000;
+    readonly label: "200 m to 1 km";
+}, {
+    readonly band: "1_5km";
+    readonly maxMeters: 5000;
+    readonly label: "1 to 5 km";
+}, {
+    readonly band: "over_5km";
+    readonly maxMeters: number;
+    readonly label: "Over 5 km";
+}];
+export declare function pinShiftBand(meters: number): string;
+export declare function pinShiftLabel(band: string | null): string;
 export type PostFieldEvent = (typeof POST_FIELD_EVENTS)[number];
 export declare const POST_FIELD_PATH_PREFIX = "/post/field";
 export declare function postFieldEventPath(event: PostFieldEvent, detail?: {

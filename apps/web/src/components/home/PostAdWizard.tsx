@@ -147,6 +147,7 @@ import { PostFeedbackForm } from "./PostFeedbackForm";
 import { GetAppCard } from "./GetAppCard";
 import { PerUnitTotalHint, PriceWordsHint } from "./PriceWithWords";
 import { LocationMapPicker } from "./LocationMapPicker";
+import { pinSettledDetail, recordPinMove, type PinTrack } from "@/lib/pinTrack";
 import { SelectField } from "./SelectField";
 import { Icon, isIconName } from "./Icon";
 import { AlertChannelPicker, type AlertChannelChoice } from "./AlertChannelPicker";
@@ -659,6 +660,8 @@ export function PostAdWizard({
   // comes from the pin, never typed).
   const [pinNoCity, setPinNoCity] = useState(false);
   const [pinLookingUp, setPinLookingUp] = useState(false);
+  /** The latest pin has no city and area because the lookup failed; the map offers "Try again". */
+  const [pinLookupFailed, setPinLookupFailed] = useState(false);
   // Public, no-login-required settings (fetchBoostPricingAction/fetchInstantAlertsPricingAction,
   // both already used elsewhere for exactly this reason) — read as soon as the wizard mounts, not
   // gated on being logged in, since the Preview-step selector below has to work before onSubmit's
@@ -1050,6 +1053,8 @@ export function PostAdWizard({
     featuredChoiceMadeRef.current = false;
     setSelectedBoostPlan(null);
     setPinLookupNote(null);
+    setPinLookingUp(false);
+    setPinLookupFailed(false);
     setError(null);
     setPhotoNotice(null);
     setDraftRestored(false);
@@ -1966,6 +1971,10 @@ export function PostAdWizard({
   ) {
     setPin(nextPin);
     setPinLookingUp(!suggestion);
+    setPinLookupFailed(false);
+    // Only a pin the seller just placed: a restored pin looked up again, or a retry, is not a move.
+    if (pinPlacedRef.current) pinTrackRef.current = recordPinMove(pinTrackRef.current, nextPin, Date.now());
+    pinPlacedRef.current = false;
     if (!suggestion) return;
     setPinNoCity(!suggestion.cityId);
     // Outside every city we list: make the seller choose, rather than keeping a stale default.
@@ -2054,6 +2063,7 @@ export function PostAdWizard({
   const issues = postDetailsIssues({
     hasPin: !!pin,
     pinLookingUp,
+    pinLookupFailed,
     hasCity: !!cityId,
     areaText: areaQuery,
     areaIsExisting: !!areaId,
@@ -2182,6 +2192,9 @@ export function PostAdWizard({
   issuesLeftRef.current = issues.length;
   /** Ways of placing the pin already reported in this visit to Details, so a seller dragging it ten times sends one event. */
   const pinMethodsSentRef = useRef(new Set<string>());
+  /** The pin moves since the location was last settled, for the `pin_settled` event. */
+  const pinTrackRef = useRef<PinTrack | null>(null);
+  const pinPlacedRef = useRef(false);
   const categoryRef = useRef<string | null>(null);
   categoryRef.current = category;
   useEffect(() => {
@@ -2191,6 +2204,7 @@ export function PostAdWizard({
     lastTouchedRef.current = null;
     leftViaPreviewRef.current = false;
     pinMethodsSentRef.current = new Set();
+    pinTrackRef.current = null;
     const sendExit = () => {
       if (leftViaPreviewRef.current) return;
       leftViaPreviewRef.current = true;
@@ -2252,9 +2266,25 @@ export function PostAdWizard({
 
   function onPinMethod(method: PinSetMethod) {
     lastTouchedRef.current = "location";
+    pinPlacedRef.current = true;
     if (pinMethodsSentRef.current.has(method)) return;
     pinMethodsSentRef.current.add(method);
     reportPostFieldEvent("pin_set", { field: method, category: categoryRef.current, ms: Date.now() - detailsStartRef.current });
+  }
+  /** The seller has moved on from the location: how far the pin travelled from where it first landed, in how many moves. */
+  function reportPinSettled() {
+    if (!pinTrackRef.current) return;
+    reportPostFieldEvent("pin_settled", { ...pinSettledDetail(pinTrackRef.current, Date.now()), category: categoryRef.current });
+    pinTrackRef.current = null;
+  }
+  function onPinLookupFailed() {
+    setPinLookingUp(false);
+    setPinLookupFailed(true);
+    // The last area belongs to an earlier pin. Empty, a saved draft looks the pin up again when it is reopened.
+    setAreaQuery("");
+    setAreaId(null);
+    setAreaAlternatives([]);
+    reportPostFieldEvent("pin_lookup_failed", { category: categoryRef.current });
   }
   /** Taps count as touching a field too: chips, toggles, the map and buttons do not take keyboard focus on every phone (Safari
    * never focuses a tapped button), so with focus alone the last field touched stayed on the first text box. */
@@ -2291,6 +2321,7 @@ export function PostAdWizard({
   /** Preview with things left does not do nothing: it takes the seller to the first problem. */
   function onPreviewTap() {
     if (issues.length === 0) {
+      reportPinSettled();
       leftViaPreviewRef.current = true;
       void onPreview();
       return;
@@ -2893,7 +2924,7 @@ export function PostAdWizard({
         <div id="post-field-location" className={`max-w-[720px] ${ringFor("location")}`}>
           {!bare && (
             <>
-              <RequiredLabel text={newLook ? "Where is the property?" : "Pin your exact location"} />
+              <RequiredLabel text={newLook ? "Where is the property?" : market.id === "us" ? "Pin your exact location" : "Pin the location"} />
               <p className="text-xs text-muted mt-0 mb-2">
                 {newLook
                   ? "Search for its address, or use your current location if you are there now. City and area are set from the pin, and buyers see the map on your ad."
@@ -2911,7 +2942,10 @@ export function PostAdWizard({
             initialPin={pin}
             onPinChange={onPinChange}
             onPinMethod={onPinMethod}
-            hidePinUntilPlaced
+            onLookupFailed={onPinLookupFailed}
+            lookupPending={pinLookingUp || pinLookupFailed || !areaQuery.trim()}
+            searchNear={pin ?? cities.find((c) => c.id === defaultCityId)}
+            closeIsEnough={market.id !== "us"}
           />
           {pinLookupNote && (
             <p className="text-xs text-muted mt-1.5">{pinLookupNote}</p>
@@ -2925,13 +2959,13 @@ export function PostAdWizard({
               <div className="flex-1">
                 <div className="text-xs text-muted mb-1">City</div>
                 <div className="text-sm text-text font-bold">
-                  {pinNoCity ? "Choose the nearest city below" : cities.find((c) => c.id === cityId)?.name ?? "…"}
+                  {pinLookingUp ? "Looking up…" : pinLookupFailed ? "Not found yet" : pinNoCity ? "Choose the nearest city below" : cities.find((c) => c.id === cityId)?.name ?? "…"}
                 </div>
               </div>
               <div className="flex-1">
                 <div className="text-xs text-muted mb-1">Area / locality</div>
                 <div className="text-sm text-text font-bold">
-                  {pinLookingUp ? "Looking up…" : areaQuery.trim() || "Move the pin a little"}
+                  {pinLookingUp ? "Looking up…" : pinLookupFailed ? "Not found yet" : areaQuery.trim() || "Move the pin a little"}
                 </div>
               </div>
             </div>
@@ -3514,7 +3548,10 @@ export function PostAdWizard({
             onQuestion={(id) => {
               lastTouchedRef.current = id;
             }}
-            onEvent={(event, detail) => reportPostFieldEvent(event, { ...detail, category })}
+            onEvent={(event, detail) => {
+              if (event === "question_done" && detail?.field === "location") reportPinSettled();
+              reportPostFieldEvent(event, { ...detail, category });
+            }}
             onChangeSubject={() => setStep("category")}
             onUseFullForm={() => {
               reportPostFieldEvent("switched_to_form", { field: guided.current, category, left: issues.length });

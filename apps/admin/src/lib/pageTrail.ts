@@ -1,5 +1,5 @@
 import { readablePageViewQuery, type PublishedBy } from "@bhavano/types/pageViewQuery";
-import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX, postFieldTargetLabel, startChoiceLabel } from "@bhavano/types/postFieldEvents";
+import { parsePostFieldEventPath, pinShiftLabel, POST_FIELD_PATH_PREFIX, postFieldTargetLabel, startChoiceLabel } from "@bhavano/types/postFieldEvents";
 import { marketPath, type MarketId } from "@bhavano/types/market";
 
 /** Which on-site link sent a visitor to `/post` — decodes the `?from=` query param every
@@ -257,6 +257,14 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
         isError: false,
       };
     }
+    if (e.event === "pin_settled") {
+      const moves = e.left ?? 1;
+      return {
+        text: `Details \u2014 finished the location, pin placed ${moves} ${moves === 1 ? "time" : "times"} (${pinShiftLabel(e.field).toLowerCase()})`,
+        isError: false,
+      };
+    }
+    if (e.event === "pin_lookup_failed") return { text: "Details \u2014 the pin's address could not be looked up", isError: true };
     if (e.event === "start_tap" || e.event === "start_exit") {
       const seconds = e.ms !== null ? ` (after ${Math.round(e.ms / 1000)}s)` : "";
       const choice = startChoiceLabel(e.field);
