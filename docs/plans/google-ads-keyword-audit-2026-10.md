@@ -484,7 +484,8 @@ stay where their history is. A move is a copy in the new group (same text and ma
   2026-12-23 in the old groups can no longer be judged on the moved keywords.
 - Bids, budgets and the shared target CPA are unchanged. `--rollback` pauses the new groups and extra ads and re-enables the originals.
 - **Judge about 2027-01-06:** ad relevance and Quality Score of the moved keywords, impression share lost to rank, cost per posted ad against 24 Oct to 22 Dec.
-- **Status when written:** groups created paused; ads in Google review; keywords not switched yet.
+- **Live since 2026-12-23 13:05 IST:** web and bff deployed to India (`sha-a90cfa66`; the US was not deployed, the ids are India-only); all ten landing cards checked on the live
+  site; all 19 ads approved; `--switch` enabled the ten groups and paused the 69 originals. No results yet.
 
 ### Ad relevance gap headlines, applied 2026-12-23
 Owner keywords rated below average: 6,689 impressions in 30 days, of which 4,586 already had a matching headline (added 2026-12-21 and 22; the
