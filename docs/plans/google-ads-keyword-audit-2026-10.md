@@ -485,7 +485,13 @@ stay where their history is. A move is a copy in the new group (same text and ma
 - Bids, budgets and the shared target CPA are unchanged. `--rollback` pauses the new groups and extra ads and re-enables the originals.
 - **Judge about 2027-01-06:** ad relevance and Quality Score of the moved keywords, impression share lost to rank, cost per posted ad against 24 Oct to 22 Dec.
 - **Live since 2026-12-23 13:05 IST:** web and bff deployed to India (`sha-a90cfa66`; the US was not deployed, the ids are India-only); all ten landing cards checked on the live
-  site; all 19 ads approved; `--switch` enabled the ten groups and paused the 69 originals. No results yet.
+  site; all 19 ads approved; `--switch` enabled the ten groups and paused the 69 originals.
+- **First four hours, read 16:58 IST:** 20 impressions and 1 click across the ten groups, against about 380 a day for the same keywords on 16 to 22 Dec.
+  Metro Rent Out was slowest: 2 impressions in four groups, against about 138 a day. All groups were eligible; the cause is not known.
+- **Metro Rent Out originals back on since 2026-12-23 16:59 IST**, at the owner's word: the 32 original keywords were re-enabled and the four new Metro
+  groups (2.7 to 2.10) left enabled, so the same keywords now run twice in that campaign and Google picks one per search. The other 37 originals
+  stay paused. Applied through the API; the script has no mode for one campaign. `--switch` would pause these 32 again and `--rollback` still
+  undoes everything. Judge ad relevance for these four groups only on what they themselves served.
 
 ### Ad relevance gap headlines, applied 2026-12-23
 Owner keywords rated below average: 6,689 impressions in 30 days, of which 4,586 already had a matching headline (added 2026-12-21 and 22; the
