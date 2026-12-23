@@ -21,11 +21,24 @@ const ATTEMPTS: readonly (readonly [longEdge: number, quality: number])[] = [
   [1600, 0.75],
 ];
 
-export type PreparedPhoto = { ok: true; file: File } | { ok: false; reason: PhotoRejectReason; message: string };
+export type PreparedPhoto = { ok: true; file: File } | { ok: false; reason: PhotoRejectReason; cause?: string; message: string };
+type RefusedPhoto = Extract<PreparedPhoto, { ok: false }>;
 
-function refuse(reason: PhotoRejectReason, name: string): PreparedPhoto {
-  return { ok: false, reason, message: photoRejectMessage(reason, `"${name}"`) };
+function refuse(reason: PhotoRejectReason, name: string, cause?: string): PreparedPhoto {
+  return { ok: false, reason, cause, message: photoRejectMessage(reason, `"${name}"`) };
 }
+
+/** What the `photo_rejected` event records: the reason, and for an unreadable photo what went wrong. */
+export function photoRejectField({ reason, cause }: RefusedPhoto): string {
+  return cause ? `${reason}:${cause}` : reason;
+}
+
+/** Whether to offer the Files app: only Android's photo picker hands over files the browser cannot read. */
+export function offersFilesFallback(refused: RefusedPhoto): boolean {
+  return refused.reason === "unreadable" && /Android/i.test(navigator.userAgent);
+}
+
+const errorName = (error: unknown) => (error instanceof Error || error instanceof DOMException ? error.name : "unknown");
 
 async function decode(file: File): Promise<ImageBitmap | null> {
   try {
@@ -70,27 +83,42 @@ async function toJpeg(bitmap: ImageBitmap, file: File): Promise<File | null> {
  * BMP, HEIC in Safari) is converted to JPEG whatever its size. EXIF orientation is applied while decoding, and a re-encoded
  * file carries no EXIF at all (location included). A GIF within the limit is left alone.
  *
- * Throws only when the file itself can no longer be read.
+ * The whole file is read first, so a phone that will not hand it over is found out here rather than at upload, and the result no longer
+ * depends on the phone's copy. Never throws: every failure is a refusal with its cause.
  */
 export async function preparePhoto(picked: File): Promise<PreparedPhoto> {
-  const head = new Uint8Array(await picked.slice(0, PHOTO_SNIFF_BYTES).arrayBuffer());
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await picked.arrayBuffer();
+  } catch (error) {
+    return refuse("unreadable", picked.name, `read_${errorName(error)}`);
+  }
+  if (bytes.byteLength === 0) return refuse("unreadable", picked.name, "empty");
+  try {
+    return await prepareBytes(bytes, picked);
+  } catch (error) {
+    return refuse("unreadable", picked.name, `convert_${errorName(error)}`);
+  }
+}
+
+async function prepareBytes(bytes: ArrayBuffer, picked: File): Promise<PreparedPhoto> {
+  const head = new Uint8Array(bytes, 0, Math.min(PHOTO_SNIFF_BYTES, bytes.byteLength));
   const format = sniffPhotoFormat(head);
   if (format === "svg") return refuse("svg", picked.name);
 
   const mimeType = listingPhotoMimeType(format);
   // The same bytes under their real type, so a mislabelled photo is stored as what it is.
-  const original =
-    mimeType && picked.type !== mimeType ? new File([picked], picked.name, { type: mimeType, lastModified: picked.lastModified }) : picked;
+  const original = new File([bytes], picked.name, { type: mimeType ?? picked.type, lastModified: picked.lastModified });
   const fits = original.size <= MAX_PHOTO_BYTES;
   if (mimeType && (original.size <= SHRINK_ABOVE_BYTES || (format === "gif" && fits))) return { ok: true, file: original };
 
   const bitmap = await decode(original);
   if (!bitmap) {
     // A format the server takes may still be fine there (and a damaged one gets the server's own message).
-    if (mimeType) return fits ? { ok: true, file: original } : refuse("unreadable", picked.name);
+    if (mimeType) return fits ? { ok: true, file: original } : refuse("unreadable", picked.name, "undecodable");
     const claimed = format ?? photoFormatFromName(picked.name);
     // Bytes we don't recognise under a photo's name are a broken file, not an unsupported one.
-    return refuse(listingPhotoMimeType(claimed) ? "unreadable" : photoRejectReason(claimed), picked.name);
+    return listingPhotoMimeType(claimed) ? refuse("unreadable", picked.name, "not_image") : refuse(photoRejectReason(claimed), picked.name);
   }
   try {
     const jpeg = await toJpeg(bitmap, original);

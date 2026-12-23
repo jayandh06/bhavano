@@ -15,8 +15,8 @@ import {
   TOPICS_WITH_PAYMENT_ID,
   type ContactTopic,
 } from "@bhavano/types/support";
-import { photoRejectMessage } from "@bhavano/types/photoFormats";
-import { preparePhoto } from "@/lib/shrinkPhoto";
+import { offersFilesFallback, preparePhoto } from "@/lib/shrinkPhoto";
+import { PhotoFilesFallback } from "./PhotoFilesFallback";
 import { submitSupportTicketAction } from "@/app/actions/support";
 import { pushDataLayerEvent } from "@/lib/gtm";
 import { useMarket } from "@/lib/useMarket";
@@ -61,6 +61,7 @@ export function ContactForm({
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [preparing, setPreparing] = useState(false);
+  const [offerFiles, setOfferFiles] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ticketId, setTicketId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -86,18 +87,13 @@ export function ContactForm({
         refused.push(`You can attach at most ${MAX_ATTACHMENTS} images.`);
         break;
       }
-      let file: File;
-      try {
-        const prepared = await preparePhoto(original);
-        if (!prepared.ok) {
-          refused.push(prepared.message);
-          continue;
-        }
-        file = prepared.file;
-      } catch {
-        refused.push(photoRejectMessage("unreadable", `"${original.name}"`));
+      const prepared = await preparePhoto(original);
+      if (!prepared.ok) {
+        refused.push(prepared.message);
+        if (offersFilesFallback(prepared)) setOfferFiles(true);
         continue;
       }
+      const file = prepared.file;
       if (file.size > MAX_ATTACHMENT_BYTES) {
         refused.push(`"${file.name}" is larger than 5 MB.`);
         continue;
@@ -295,6 +291,7 @@ export function ContactForm({
             className="block w-full text-sm text-text-soft"
             onChange={(e) => void onFilesPicked(e.target.files)}
           />
+          {offerFiles && !preparing && files.length < MAX_ATTACHMENTS && <PhotoFilesFallback onFiles={(picked) => void onFilesPicked(picked)} />}
           {files.length > 0 && (
             <ul className="list-none m-0 mt-2 p-0 flex flex-col gap-1">
               {files.map((file, i) => (

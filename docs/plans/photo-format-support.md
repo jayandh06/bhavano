@@ -131,6 +131,45 @@ background step with a pixel limit, behind the byte check.
 **A now, then B**, with the server staying a strict gate that reads the real bytes and explains itself. Keep R2 and the
 variant pipeline as they are.
 
+## "Unreadable" photos on Android browsers (2026-12-23; fix built, not deployed, not tried on a phone)
+
+**Size (India, 14 days to 23 Dec, read-only query):** 14 of 523 Android browser visits that reached Details had a photo refused as
+`unreadable` (2.7%); none on iPhone or desktop. 6 of the 14 created no ad in that visit. The refusals came one at a time, seconds
+apart, and most visits had several.
+
+**What the event hides:** `unreadable` is recorded both when the browser cannot read the file at all (`preparePhoto` throws) and when
+it reads bytes that are not a usable photo (empty, not an image, or over 4 MB and not decodable). No cause is recorded, so which one
+these visits hit is **not known**.
+
+**Likely cause (not reproduced on a phone):** every type in `PHOTO_ACCEPT` starts with `image/`, so Chrome on Android 13+ opens
+Android's own photo picker (`SelectFileDialog.isSupportedPhotoPickerTypes` and `preferAndroidMediaPicker`, checked in Chromium main).
+Other projects report that files from that picker sometimes cannot be read, notably cloud-only photos or ones whose reported size
+is wrong. Chromium fails a read whose size differs from the reported one (`FileReaderLoader`, `kReadSizesIncorrect`, giving
+`NotReadableError`). Reports: RyRy79261/noble-notations PR 64, g4stein/pocketlab PR 37, crbug 41452449 (search summary only).
+Picking the same photo again would then fail the same way, which is what our message advises.
+
+**Checked in desktop Chromium:** valid 12, 50 and 200 MP JPEGs (5, 12 and 24 MB) all pass `preparePhoto`, so large photos are not
+refused by our own logic. Empty, all-zero and non-image `.jpg` files give `unreadable`. Phone memory limits were not tested.
+
+**What was built:**
+
+1. After an `unreadable` refusal on Android, a "Choose from Files instead" button (`PhotoFilesFallback.tsx`) on the posting form, the
+   edit screen and the contact form. Its `accept` (`PHOTO_ACCEPT_FILES`) adds a made-up non-image type, so Chrome skips Android's photo
+   picker and opens the Files app (`SelectFileDialog.showExternalPicker`); Chrome may ask for camera permission first. The usual picker
+   stays the first choice, since about 97% of Android visits have no such refusal.
+2. The message says the photo may not be fully downloaded, instead of "try picking it again".
+3. `preparePhoto` reads the whole file first and never throws. A small photo used to be only sniffed there, so the edit screen and the
+   contact form could find it unreadable only at upload.
+4. `photo_rejected` carries the cause: `unreadable:read_<error>`, `unreadable:empty`, `unreadable:not_image`, `unreadable:undecodable`
+   or `unreadable:convert_<error>`. Older events say only `unreadable`, so count with a prefix match. New events `photo_files_opened`
+   and `photo_files_used` (`worked` or `failed`) cover the button on posting and editing; the contact form records nothing.
+
+**Tests:** `shrinkPhoto.test.ts`, `pageTrail.test.ts` and `e2e/post-ad-photo-files-fallback.spec.ts`, which makes the read fail, as no
+desktop browser does it by itself.
+
+**Still to check on an Android 13+ phone:** that the button opens the Files app, and that a photo that exists only in Google Photos can
+be picked there. Deploy admin with web, or its page trail shows the new events as raw paths. The Android and iPhone apps are unchanged.
+
 ## Phase 1 as built
 
 - Shared rules: `packages/types/src/photoFormats.ts` (accepted types, byte check, messages).

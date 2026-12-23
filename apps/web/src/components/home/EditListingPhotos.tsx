@@ -5,10 +5,10 @@ import { useState } from "react";
 import { addOwnPhotoAction, deleteOwnPhotoAction, rotateOwnPhotoAction, setOwnCoverPhotoAction } from "@/app/actions/listings";
 import { labelClass } from "@/lib/formStyles";
 import { MAX_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
-import { photoRejectMessage } from "@bhavano/types/photoFormats";
 import { PHOTO_ACCEPT, PHOTO_SIZE_LABEL } from "@/lib/uploadLimits";
 import { reportPostFieldEvent } from "@/lib/postFieldTrail";
-import { preparePhoto, type PreparedPhoto } from "@/lib/shrinkPhoto";
+import { offersFilesFallback, photoRejectField, preparePhoto } from "@/lib/shrinkPhoto";
+import { PhotoFilesFallback } from "./PhotoFilesFallback";
 import { UploadZone } from "./UploadZone";
 
 /** PhotoProcessingService polls for pending jobs every 3s — this just adds a little margin so a
@@ -52,6 +52,7 @@ export function EditListingPhotos({
   // meantime except placeholder tiles.
   const [pendingNewPhotosCount, setPendingNewPhotosCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [offerFiles, setOfferFiles] = useState(false);
 
   function onPreviewRotate(photoNo: number) {
     setPreviewTurns((prev) => ({ ...prev, [photoNo]: ((prev[photoNo] ?? 0) + 1) % 4 }));
@@ -94,7 +95,7 @@ export function EditListingPhotos({
   // addOwnPhotoAction only ever takes one file per request (unlike creation's batch upload), so
   // several dropped/selected at once upload sequentially here — mirrors how the wizard's own
   // batch of photos actually goes up one request at a time at Publish, just triggered earlier.
-  async function onFilesSelected(files: FileList | null) {
+  async function onFilesSelected(files: FileList | null, viaFiles = false) {
     if (!files || files.length === 0) return;
     setError(null);
 
@@ -110,18 +111,16 @@ export function EditListingPhotos({
 
     setUploading(true);
     let succeeded = 0;
+    let usable = 0;
     for (const picked of candidates) {
-      let prepared: PreparedPhoto;
-      try {
-        prepared = await preparePhoto(picked);
-      } catch {
-        prepared = { ok: false, reason: "unreadable", message: photoRejectMessage("unreadable", `"${picked.name}"`) };
-      }
+      const prepared = await preparePhoto(picked);
       if (!prepared.ok) {
         note(prepared.message);
-        reportPostFieldEvent("photo_rejected", { field: prepared.reason });
+        reportPostFieldEvent("photo_rejected", { field: photoRejectField(prepared) });
+        if (offersFilesFallback(prepared)) setOfferFiles(true);
         continue;
       }
+      usable++;
       const formData = new FormData();
       formData.set("file", prepared.file);
       const result = await addOwnPhotoAction(listingId, formData);
@@ -133,6 +132,7 @@ export function EditListingPhotos({
       succeeded++;
     }
     setUploading(false);
+    if (viaFiles && candidates.length > 0) reportPostFieldEvent("photo_files_used", { field: usable > 0 ? "worked" : "failed" });
 
     if (succeeded > 0) {
       // Don't render anything from a response's listing directly — the newest photos' variant
@@ -293,6 +293,12 @@ export function EditListingPhotos({
       )}
 
       {error && <p className="text-[13px] text-danger mt-2 whitespace-pre-line">{error}</p>}
+      {offerFiles && roomLeft > 0 && (
+        <PhotoFilesFallback
+          onOpen={() => reportPostFieldEvent("photo_files_opened")}
+          onFiles={(files) => void onFilesSelected(files, true)}
+        />
+      )}
     </div>
   );
 }

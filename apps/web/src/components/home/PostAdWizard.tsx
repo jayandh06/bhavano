@@ -51,7 +51,6 @@ import { getPriceQualifierOptions, PRICE_ON_REQUEST_CATEGORIES, showsAnnualRate 
 import type { VideoEntitlement } from "@bhavano/types/videoLimits";
 import { MAX_VIDEO_BYTES } from "@bhavano/types/videoLimits";
 import { MAX_PHOTOS, MIN_PHOTOS, PHOTO_LIMITS } from "@bhavano/types/photoLimits";
-import { photoRejectMessage } from "@bhavano/types/photoFormats";
 import { POST_FOR_ME_PATH } from "@bhavano/types/support";
 import { audienceFor } from "@bhavano/types/audience";
 import { reportPostAction } from "@/lib/postActionTrail";
@@ -128,7 +127,7 @@ import {
   VIDEO_SIZE_LABEL,
   videoTooLargeMessage,
 } from "@/lib/uploadLimits";
-import { preparePhoto } from "@/lib/shrinkPhoto";
+import { offersFilesFallback, photoRejectField, preparePhoto } from "@/lib/shrinkPhoto";
 import {
   clearPostAdDraft,
   draftBelongsToThisTab,
@@ -153,6 +152,7 @@ import { pinSettledDetail, recordPinMove, type PinTrack } from "@bhavano/types/p
 import { SelectField } from "./SelectField";
 import { Icon, isIconName } from "./Icon";
 import { AlertChannelPicker, type AlertChannelChoice } from "./AlertChannelPicker";
+import { PhotoFilesFallback } from "./PhotoFilesFallback";
 import { UploadZone } from "./UploadZone";
 import { useMarket } from "@/lib/useMarket";
 import { underBasePath, withBasePath } from "@/lib/basePath";
@@ -658,6 +658,8 @@ export function PostAdWizard({
   // so a photo-limit note left there read as a problem with the ad being posted, and nothing
   // cleared it after the seller removed photos to get back under the limit. This one is shown only
   // beside the photo picker, and cleared by anything that changes the photos.
+  /** A photo could not be opened on Android, so the Files app is offered beside the usual picker. */
+  const [offerFiles, setOfferFiles] = useState(false);
   const [photoNotice, setPhotoNotice] = useState<{ kind: "limit" | "file"; text: string } | null>(null);
   const [pending, setPending] = useState(false);
   // Drives the submit button's status text during the upload sequence — see
@@ -1655,7 +1657,7 @@ export function PostAdWizard({
     }
   }
 
-  async function onPhotosSelected(files: FileList | null) {
+  async function onPhotosSelected(files: FileList | null, viaFiles = false) {
     if (!files || files.length === 0) return;
     setError(null);
     setPhotoNotice(null);
@@ -1676,23 +1678,18 @@ export function PostAdWizard({
     const refused: string[] = [];
     for (const [n, picked] of candidates.entries()) {
       setPhotoPrep({ done: n, total: candidates.length });
-      // A photo small enough to skip shrinking is still the picker's File, which only points at
-      // the phone's copy; that copy can vanish before Post ad (29 Sept, Delhi: "Photo 1 can no
-      // longer be read" a minute after the preview). Holding the bytes from the start avoids that.
-      try {
-        const prepared = await preparePhoto(picked);
-        if (!prepared.ok) {
-          refused.push(prepared.message);
-          reportPostFieldEvent("photo_rejected", { field: prepared.reason, category });
-          continue;
-        }
-        const file = await inMemoryCopy(prepared.file);
-        accepted.push({ file, previewUrl: URL.createObjectURL(file) });
-      } catch {
-        refused.push(photoRejectMessage("unreadable", `"${picked.name}"`));
-        reportPostFieldEvent("photo_rejected", { field: "unreadable", category });
+      // The prepared file holds its own bytes: the phone's copy can vanish before Post ad (29 Sept, Delhi: "Photo 1 can no
+      // longer be read" a minute after the preview).
+      const prepared = await preparePhoto(picked);
+      if (!prepared.ok) {
+        refused.push(prepared.message);
+        reportPostFieldEvent("photo_rejected", { field: photoRejectField(prepared), category });
+        if (offersFilesFallback(prepared)) setOfferFiles(true);
+        continue;
       }
+      accepted.push({ file: prepared.file, previewUrl: URL.createObjectURL(prepared.file) });
     }
+    if (viaFiles && candidates.length > 0) reportPostFieldEvent("photo_files_used", { field: accepted.length > 0 ? "worked" : "failed", category });
     // Every refused photo is named, not just the last one.
     if (refused.length > 0) setPhotoNotice({ kind: "file", text: refused.join("\n") });
     setPreparingPhotos(false);
@@ -1847,6 +1844,12 @@ export function PostAdWizard({
           * photo is removed it is stale, so it is hidden as well as cleared. */}
         {photoNotice && (photoNotice.kind === "file" || photos.length >= MAX_PHOTOS) && (
           <p className="text-danger text-[13px] mt-2 whitespace-pre-line">{photoNotice.text}</p>
+        )}
+        {offerFiles && photos.length < MAX_PHOTOS && (
+          <PhotoFilesFallback
+            onOpen={() => reportPostFieldEvent("photo_files_opened", { category })}
+            onFiles={(files) => void onPhotosSelected(files, true)}
+          />
         )}
         {fieldMessage("photos")}
         {error && (
