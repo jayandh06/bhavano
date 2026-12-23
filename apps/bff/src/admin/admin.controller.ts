@@ -111,6 +111,9 @@ import { UpdateOwnerAlertSettingsDto } from './dto/update-owner-alert-settings.d
 import { UpdateFeaturedUpsellSettingsDto } from './dto/update-featured-upsell-settings.dto';
 import { UpdateSeekerContactSettingsDto } from './dto/update-seeker-contact-settings.dto';
 import type { SeekerContactSettingsDto } from '@bhavano/types/seekerContact';
+import type { CallbackRequestAdminDto, CallbackRequestSettingsDto } from '@bhavano/types/callbackRequest';
+import { CallbackRequestsService } from '../callback-requests/callback-requests.service';
+import { UpdateCallbackRequestSettingsDto } from '../callback-requests/dto';
 import type { PageVisitAdOptionsDto } from '@bhavano/types/pageVisitAdOptions';
 import type { FeaturedUpsellSettingsDto } from '@bhavano/types/featuredUpsell';
 import type { OwnerAlertSettingsDto } from '@bhavano/types/ownerAlerts';
@@ -169,6 +172,7 @@ export class AdminController {
     private readonly referralsAdmin: ReferralsAdminService,
     private readonly payments: PaymentsService,
     private readonly impersonation: ImpersonationService,
+    private readonly callbackRequests: CallbackRequestsService,
     private readonly pendingCheckoutReminder: PendingCheckoutReminderJob,
     private readonly unpaidAdReleaseSettings: UnpaidAdReleaseSettingsService,
   ) {}
@@ -679,6 +683,16 @@ export class AdminController {
   @Patch('featured-upsell-settings')
   updateFeaturedUpsellSettings(@Body() dto: UpdateFeaturedUpsellSettingsDto): Promise<FeaturedUpsellSettingsDto> {
     return this.adminService.updateFeaturedUpsellSettings(dto);
+  }
+
+  @Get('callback-request-settings')
+  getCallbackRequestSettings(): Promise<CallbackRequestAdminDto> {
+    return this.callbackRequests.adminView();
+  }
+
+  @Patch('callback-request-settings')
+  updateCallbackRequestSettings(@Body() dto: UpdateCallbackRequestSettingsDto): Promise<CallbackRequestSettingsDto> {
+    return this.callbackRequests.setSettings(dto);
   }
 
   @Get('seeker-contact-settings')

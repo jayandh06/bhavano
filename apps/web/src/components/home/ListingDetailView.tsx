@@ -28,7 +28,8 @@ import { ListingReportButton } from "./ListingReportButton";
 import { ListingPrice } from "./PriceWithWords";
 import { ViewTracker } from "./ViewTracker";
 import { ListingLoginNudge } from "./ListingLoginNudge";
-import { fetchLoginNudgeSettings } from "@/lib/bff";
+import { fetchCallbackRequestSettings, fetchLoginNudgeSettings } from "@/lib/bff";
+import { callbackKindFor } from "@bhavano/types/callbackRequest";
 import { Icon, isIconName } from "./Icon";
 import { SERVER_MARKET } from "@/lib/serverMarket";
 import { SCHOOL_VIEW_NOTE } from "@bhavano/types/assignedSchools";
@@ -123,6 +124,13 @@ export async function ListingDetailView({
   const viewerCity = await resolveDefaultCity(allCities);
   // Best-effort: a failed settings read costs the login ask on this view, never the listing.
   const loginNudge = !accessToken && !listing.isOwner ? await fetchLoginNudgeSettings().catch(() => null) : null;
+
+  // Only where somebody can answer: not the owner's own view, a closed ad or an unclaimed import.
+  const callbackType = callbackKindFor(listing.category, listing.transactionType);
+  const callbackKind =
+    callbackType && SERVER_MARKET.phoneAlerts && !listing.isOwner && !listing.ownerUnverified && listing.status === "active" && (await fetchCallbackRequestSettings())[callbackType]
+      ? callbackType
+      : null;
 
   // The owner's own page only, and only while the ad is not Featured; a failed read just means no card.
   const featuredUpsell = listing.isOwner && !listing.isBoosted ? await fetchFeaturedUpsellSettings() : null;
@@ -357,6 +365,7 @@ export async function ListingDetailView({
                 contactUnavailable={listing.contactUnavailable}
                 fromPublicAd={listing.fromPublicAd}
                 askMoveIn={listing.transactionType === "rent"}
+                callbackKind={callbackKind}
                 similarHref={`/${citySlug(listing.cityName)}`}
                 isLoggedIn={!!accessToken}
                 initialContactRevealed={listing.contactRevealed}

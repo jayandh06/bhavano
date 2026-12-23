@@ -1,0 +1,5 @@
+{{name}} asked you to call them about your ad "{{title}}" on Bhavano.
+
+Their confirmed number: {{phone}}
+
+{{detail}}

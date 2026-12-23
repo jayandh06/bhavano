@@ -1,3 +1,4 @@
+import { CallbackRequestsModule } from '../callback-requests/callback-requests.module';
 import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
@@ -34,6 +35,7 @@ import { SellerJobsModule } from '../seller-jobs/seller-jobs.module';
     ReferralsModule,
     PaymentsModule,
     SellerJobsModule,
+    CallbackRequestsModule,
   ],
   controllers: [AdminController],
   providers: [AdminService, BoostNudgeJob, BoostFollowupJob, FeaturedExpiryReminderJob, PostFeedbackRequestJob],

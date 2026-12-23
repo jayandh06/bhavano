@@ -6,6 +6,7 @@ import type { LoginSettingsDto, MoveToMobileSendResultDto } from "@bhavano/types
 import type { OwnerAlertSettingsDto } from "@bhavano/types/ownerAlerts";
 import type { FeaturedUpsellSettingsDto } from "@bhavano/types/featuredUpsell";
 import type { SeekerContactSettingsDto } from "@bhavano/types/seekerContact";
+import type { CallbackRequestSettingsDto } from "@bhavano/types/callbackRequest";
 import type { BoostPriceSettings } from "@bhavano/types/boostPricing";
 import type { AppVersionSettingsDto } from "@bhavano/types/appVersion";
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
@@ -74,6 +75,7 @@ import {
   updateLoginSettings,
   updateFeaturedUpsellSettings,
   updateSeekerContactSettings,
+  updateCallbackRequestSettings,
   updateOwnerAlertSettings,
   updateReminderSettings,
   updateSavedSearchSettings,
@@ -354,6 +356,17 @@ export async function updateSeekerContactSettingsAction(input: SeekerContactSett
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to update seeker contact settings" };
+  }
+}
+
+export async function updateCallbackRequestSettingsAction(input: CallbackRequestSettingsDto): Promise<ActionResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    await updateCallbackRequestSettings(accessToken, input);
+    revalidatePath("/settings/callback-requests");
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to update callback request settings" };
   }
 }
 

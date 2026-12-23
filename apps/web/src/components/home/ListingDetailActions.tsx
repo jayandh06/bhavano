@@ -14,6 +14,9 @@ import { ownerEnquiryText, whatsAppChatUrl } from "@bhavano/types/whatsapp";
 import { toggleGuestSave, useGuestSaves } from "@/lib/guestSaves";
 import { Icon } from "./Icon";
 import { GUEST_ENQUIRIES, GuestEnquiryDialog } from "./LazyGuestEnquiryDialog";
+import { CallbackRequestDialog } from "./LazyCallbackRequestDialog";
+import { reportCallback } from "@/lib/callbackTrail";
+import type { CallbackKind } from "@bhavano/types/callbackRequest";
 import { spell } from "@/lib/marketCopy";
 import { buildMarket } from "@/lib/marketRobots";
 
@@ -28,6 +31,7 @@ export function ListingDetailActions({
   contactUnavailable,
   fromPublicAd,
   askMoveIn,
+  callbackKind,
   similarHref,
   isLoggedIn,
   initialContactRevealed,
@@ -60,6 +64,8 @@ export function ListingDetailActions({
   fromPublicAd?: boolean;
   /** A rental, so an enquiry without an account asks for the move-in date. */
   askMoveIn: boolean;
+  /** India: this ad offers "Request a callback" (Admin -> Settings -> Callback requests), and which questions it asks. Null hides it. */
+  callbackKind: CallbackKind | null;
   /** Where to send a visitor when nobody can be contacted about this one: the city's page. */
   similarHref: string;
   /** Logged-in non-owners get a short disclosure that viewing notifies the advertiser. */
@@ -92,6 +98,8 @@ export function ListingDetailActions({
   const [revealError, setRevealError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [callbackOpen, setCallbackOpen] = useState(false);
+  const [callbackSent, setCallbackSent] = useState(false);
   const whatsAppHref = ownerPhone ? whatsAppChatUrl(ownerPhone, ownerEnquiryText(listingTitle)) : null;
   const canViewContact = !contactUnavailable;
 
@@ -110,7 +118,10 @@ export function ListingDetailActions({
     const signedIn = await hasSessionAction();
     if (!signedIn) {
       if (GUEST_ENQUIRIES) setEnquiryOpen(true);
-      else requireLogin({ onSuccess: () => void onMessage() });
+      else {
+        reportCallback("message_login", callbackKind);
+        requireLogin({ onSuccess: () => void onMessage() });
+      }
       return;
     }
     pushDataLayerEvent("contact_owner", { listingId });
@@ -124,6 +135,7 @@ export function ListingDetailActions({
     setRevealPending(false);
 
     if (result.requiresLogin) {
+      reportCallback("contact_login", callbackKind);
       requireLogin({ onSuccess: () => void onViewContact() });
       return;
     }
@@ -154,7 +166,15 @@ export function ListingDetailActions({
     pushDataLayerEvent("contact_reveal", { listingId });
   }
 
+  function onCallback() {
+    reportCallback("tapped", callbackKind);
+    pushDataLayerEvent("callback_request_open", { listingId, kind: callbackKind });
+    setCallbackOpen(true);
+  }
+
   const canMessage = !isOwner && !ownerUnverified;
+  // Once they hold the owner's number, calling is quicker than waiting for a call.
+  const showCallback = callbackKind !== null && !isOwner && !contactRevealed;
   const showContactButton = !isOwner && canViewContact && !contactRevealed;
   const revealLabel = revealPending || unlocking ? "Unlocking…" : "View contact";
   const revealTitle =
@@ -173,12 +193,29 @@ export function ListingDetailActions({
     <div>
       {/* Contact first and full width: it is the action the page exists for. Message and
         * Favourite share the second row (docs/plans/responsive-layout-space-use.md, phase 3). */}
+      {/* First where it is offered: it needs no account, and most visitors have none (docs/plans/callback-requests.md). */}
+      {showCallback && (
+        <>
+          <button
+            onClick={onCallback}
+            disabled={callbackSent}
+            className="w-full flex items-center justify-center gap-2 bg-green text-on-green border-0 rounded-lg py-3 text-[15px] font-bold cursor-pointer disabled:opacity-60 disabled:cursor-default"
+          >
+            <Icon name="phone" /> {callbackSent ? "Callback requested" : "Request a callback"}
+          </button>
+          <p className="m-0 mt-1 mb-2 text-center text-[12px] text-muted">
+            {callbackSent ? "The owner has your number." : "Free, no account needed. The owner calls you."}
+          </p>
+        </>
+      )}
       {showContactButton && (
         <button
           onClick={onViewContact}
           disabled={revealPending || unlocking}
           title={revealTitle}
-          className="w-full flex items-center justify-center gap-2 bg-green text-on-green border-0 rounded-lg py-3 text-[15px] font-bold cursor-pointer disabled:opacity-60 mb-2"
+          className={`w-full flex items-center justify-center gap-2 border-0 rounded-lg py-3 text-[15px] font-bold cursor-pointer disabled:opacity-60 mb-2 ${
+            showCallback ? "bg-green/10 text-green" : "bg-green text-on-green"
+          }`}
         >
           <Icon name="phone" /> {revealLabel}
         </button>
@@ -224,6 +261,16 @@ export function ListingDetailActions({
         <Link href={similarHref} className="mt-2 inline-block text-[13px] font-bold text-green">
           See listings you can ask about
         </Link>
+      )}
+
+      {callbackOpen && callbackKind && (
+        <CallbackRequestDialog
+          listingId={listingId}
+          listingTitle={listingTitle}
+          kind={callbackKind}
+          onClose={() => setCallbackOpen(false)}
+          onSent={() => setCallbackSent(true)}
+        />
       )}
 
       {enquiryOpen && (
@@ -286,7 +333,17 @@ export function ListingDetailActions({
             <span className="font-lora text-[18px] font-bold text-green">{barPrice}</span>
             {barPriceQualifier && <span className="ml-1 text-[12px] font-semibold text-muted">{barPriceQualifier}</span>}
           </div>
-          {canMessage && (
+          {/* Three buttons do not fit a phone beside the price: the callback takes Message's place here, and Message stays in the panel. */}
+          {showCallback && (
+            <button
+              onClick={onCallback}
+              disabled={callbackSent}
+              className="flex items-center gap-1.5 bg-green text-on-green border-0 rounded-lg px-3.5 py-2.5 text-[14px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+            >
+              <Icon name="phone" /> {callbackSent ? "Requested" : "Callback"}
+            </button>
+          )}
+          {canMessage && !showCallback && (
             <button
               onClick={onMessage}
               className="flex items-center gap-1.5 bg-green/10 text-green border-0 rounded-lg px-3.5 py-2.5 text-[14px] font-bold cursor-pointer whitespace-nowrap"
@@ -299,9 +356,11 @@ export function ListingDetailActions({
               onClick={onViewContact}
               disabled={revealPending || unlocking}
               title={revealTitle}
-              className="flex items-center gap-1.5 bg-green text-on-green border-0 rounded-lg px-3.5 py-2.5 text-[14px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60"
+              className={`flex items-center gap-1.5 border-0 rounded-lg px-3.5 py-2.5 text-[14px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+                showCallback ? "bg-green/10 text-green" : "bg-green text-on-green"
+              }`}
             >
-              <Icon name="phone" /> {revealPending || unlocking ? "Unlocking…" : "Contact"}
+              {!showCallback && <Icon name="phone" />} {revealPending || unlocking ? "Unlocking…" : "Contact"}
             </button>
           )}
           {!isOwner && contactRevealed && ownerPhone && (

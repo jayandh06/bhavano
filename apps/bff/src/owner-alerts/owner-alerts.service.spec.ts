@@ -154,3 +154,20 @@ describe('OwnerAlertsService preference', () => {
     await expect(t.service.getPreference('o1')).resolves.toEqual(expect.objectContaining({ offChannels: ['whatsapp'] }));
   });
 });
+
+describe('OwnerAlertsService callback requests', () => {
+  const callback: OwnerAlert = { kind: 'callback', listingId: 'l1', listingTitle: 'Flat', name: 'Riya', phone: '9876500000', detail: 'Wants to visit', featured: true };
+
+  it('goes to WhatsApp even when the owner has the app, with the number and the answers', async () => {
+    const t = setup({ device: true, phone: '9876543210', whatsapp: true });
+    await expect(t.service.alert('o1', callback)).resolves.toEqual({ channel: 'whatsapp', messageId: null });
+    expect(t.msg91.sendOwnerAlert).toHaveBeenCalledWith('9876543210', 'callback', {
+      title: 'Flat', name: 'Riya', phone: '9876500000', detail: 'Wants to visit', buttonSuffix: 'my-listings',
+    });
+  });
+
+  it('respects a channel the owner switched off', async () => {
+    const t = setup({ off: ['whatsapp', 'sms'], phone: '9876543210', email: 'a@b.com', whatsapp: true });
+    await expect(t.service.alert('o1', callback)).resolves.toEqual({ channel: 'email', messageId: null });
+  });
+});

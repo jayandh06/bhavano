@@ -103,6 +103,12 @@ describe("trailEntry", () => {
     expect(trailEntry("/post/fee-only-nudge?event=back&trigger=back").text).toBe("Fee-only offer \u2014 went back to edit");
   });
 
+  it("decodes the callback request steps and logged-out contact taps", () => {
+    expect(trailEntry("/callback-request?event=tapped&kind=pg")).toEqual({ text: "Tapped Request a callback (PG ad)", isError: false });
+    expect(trailEntry("/callback-request?event=sent&kind=sell").text).toBe("Callback request sent to the owner (sale ad)");
+    expect(trailEntry("/callback-request?event=contact_login").text).toBe("Tapped View contact while logged out");
+  });
+
   it("decodes the login-nudge card's shown/logged-in/dismissed events", () => {
     expect(trailEntry("/login-nudge?event=shown&surface=web_prompt")).toEqual({
       text: "Login nudge shown (card)",

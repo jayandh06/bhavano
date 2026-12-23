@@ -418,7 +418,7 @@ const BOOST_PROMO_NOTIFICATION_KIND = 'boost_promo';
 const PROMO_COOLDOWN_DAYS = 14;
 
 /** The `ListingNotificationLog.kind` values written by OwnerAlertsService's dispatcher: the owner's chosen channel is shown next to these. */
-const OWNER_ALERT_LOG_KINDS = new Set(['new_message', 'listing_interest', 'contact_revealed']);
+const OWNER_ALERT_LOG_KINDS = new Set(['new_message', 'listing_interest', 'contact_revealed', 'callback_request', 'callback_reminder']);
 
 /** `ListingNotificationLog.channel` for a message delivered inside the app (an announcement thread). */
 const IN_APP_CHANNEL = 'in_app';

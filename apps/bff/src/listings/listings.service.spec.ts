@@ -36,6 +36,7 @@ function makeService() {
     listing: { update: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn(), findFirst: jest.fn() },
     listingRenewal: { create: jest.fn() },
     listingEditLog: { create: jest.fn(), findMany: jest.fn(), count: jest.fn() },
+    callbackRequest: { groupBy: jest.fn().mockResolvedValue([]) },
     listingInterest: { findUnique: jest.fn(), upsert: jest.fn(), findMany: jest.fn(), count: jest.fn(), groupBy: jest.fn() },
     listingNotificationLog: { create: jest.fn() },
     listingView: {
@@ -747,6 +748,7 @@ describe('ListingsService.listEngagement', () => {
     leadOpens?: { user: { id: string; name: string | null; phone: string | null; email: string | null }; contactViewedAt: Date; lastSeenAt: Date }[];
   }) {
     const prisma = {
+      callbackRequest: { groupBy: jest.fn().mockResolvedValue([]) },
       listingInterest: {
         findMany: jest.fn().mockResolvedValue(opts.leadOpens ?? []),
         count: jest.fn().mockResolvedValue((opts.leadOpens ?? []).length),

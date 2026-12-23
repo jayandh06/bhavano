@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fetchSeekerContactSettings } from "@/lib/bff";
+import { fetchCallbackRequestSettings, fetchSeekerContactSettings } from "@/lib/bff";
 import { LEGAL_ENTITY, entityAddressLines, entityOperatorSentence } from "@bhavano/types/legalEntity";
 import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayout";
 import { UsPrivacy } from "@/components/legal/UsPrivacy";
@@ -19,7 +19,8 @@ export default async function PrivacyPage() {
   if (buildMarket().id === "us") return <UsPrivacy />;
   const addressLines = entityAddressLines();
   // The paragraph about owners seeing a verified number is shown only while it is true (Admin -> Settings -> Seeker contact).
-  const seekerContact = await fetchSeekerContactSettings();
+  const [seekerContact, callbackSettings] = await Promise.all([fetchSeekerContactSettings(), fetchCallbackRequestSettings()]);
+  const callbacks = Object.values(callbackSettings).some(Boolean);
   // The Meta wording shows only where the site's own pixel is switched on (NEXT_PUBLIC_META_PIXEL_ID). Tag Manager no longer loads a
   // Meta Pixel: its Meta tags were removed when Meta ads stopped (docs/plans/gtm-container-trim.md). If Meta comes back through Tag
   // Manager instead, this condition has to include it again.
@@ -156,6 +157,13 @@ export default async function PrivacyPage() {
               {seekerContact.consentMode === "opt_in"
                 ? "We do this only if you have agreed, and you can change your mind at any time in your profile."
                 : "You can turn this off at any time in your profile (Who can call you); we then stop showing your number to owners straight away."}
+            </li>
+          )}
+          {callbacks && (
+            <li>
+              <strong>An owner you ask to call you:</strong> when you request a callback on an ad and confirm your number, we give your
+              name, mobile number and the answers you chose to fill in (such as a visit day) to the owner of that ad, so they can
+              contact you. You do not need an account. We delete these requests after 180 days.
             </li>
           )}
           <li>

@@ -2781,6 +2781,16 @@ export class ListingsService {
           });
     const interestByListing = new Map(interestCounts.map((r) => [r.listingId, r._count._all]));
 
+    const callbackCounts =
+      listings.length === 0
+        ? []
+        : await this.prisma.callbackRequest.groupBy({
+            by: ['listingId'],
+            where: { listingId: { in: listings.map((l) => l.id) }, confirmedAt: { not: null } },
+            _count: { _all: true, ownerOpenedAt: true },
+          });
+    const callbacksByListing = new Map(callbackCounts.map((r) => [r.listingId, r._count]));
+
     // Only ads that are on the site can be matched to a requirement: closed, pending or hidden ones are not.
     const matchCounts = await countFittingRequirements(
       this.prisma,
@@ -2793,6 +2803,11 @@ export class ListingsService {
     return listings.map((listing) => {
       const dto = this.toDetailDto(listing, undefined, true, true);
       dto.interestCount = interestByListing.get(listing.id) ?? 0;
+      const callbacks = callbacksByListing.get(listing.id);
+      if (callbacks) {
+        dto.callbackRequestCount = callbacks._all;
+        dto.newCallbackRequestCount = callbacks._all - callbacks.ownerOpenedAt;
+      }
       const matches = matchCounts.get(listing.id);
       if (matches) dto.matchingRequirementCount = matches;
       return dto;

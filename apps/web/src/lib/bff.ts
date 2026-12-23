@@ -1,3 +1,9 @@
+import {
+  DEFAULT_CALLBACK_REQUEST_SETTINGS,
+  type CallbackRequestCreatedDto,
+  type CallbackRequestDto,
+  type CallbackRequestSettingsDto,
+} from "@bhavano/types/callbackRequest";
 import type { OwnerAlertChannel, OwnerAlertPreferenceDto } from "@bhavano/types/ownerAlerts";
 import type { LoginMethodsDto } from "@bhavano/types/loginSettings";
 import { DEFAULT_FEATURED_UPSELL_SETTINGS, type FeaturedUpsellSettingsDto } from "@bhavano/types/featuredUpsell";
@@ -479,6 +485,33 @@ export async function fetchSeekerContactSettings(): Promise<SeekerContactSetting
   } catch {
     return DEFAULT_SEEKER_CONTACT_SETTINGS;
   }
+}
+
+/** Which kinds of ad show "Request a callback". A failed read hides the button. */
+export async function fetchCallbackRequestSettings(): Promise<CallbackRequestSettingsDto> {
+  try {
+    return await bffFetch<CallbackRequestSettingsDto>("/callback-requests/settings", { next: { revalidate: 60 } });
+  } catch {
+    return DEFAULT_CALLBACK_REQUEST_SETTINGS;
+  }
+}
+
+/** Asks for a callback: sends a code to the number, unless the signed-in person has already verified it. */
+export function createCallbackRequest(input: Record<string, unknown>, accessToken?: string): Promise<CallbackRequestCreatedDto> {
+  const init = { method: "POST", body: JSON.stringify(input) };
+  return accessToken ? authedBffFetch(accessToken, "/callback-requests", init) : bffFetch("/callback-requests", init);
+}
+
+export function confirmCallbackRequest(id: string, code: string): Promise<{ confirmed: true }> {
+  return bffFetch(`/callback-requests/${encodeURIComponent(id)}/confirm`, { method: "POST", body: JSON.stringify({ code }) });
+}
+
+export function fetchCallbackRequests(accessToken: string, listingId: string): Promise<CallbackRequestDto[]> {
+  return authedBffFetch(accessToken, `/callback-requests/listing/${encodeURIComponent(listingId)}`, { cache: "no-store" });
+}
+
+export function markCallbackContacted(accessToken: string, id: string): Promise<void> {
+  return authedBffFetch(accessToken, `/callback-requests/${encodeURIComponent(id)}/contacted`, { method: "POST" });
 }
 
 /** Read on every logged-out listing view, so cached briefly; an admin change lands within a minute. */

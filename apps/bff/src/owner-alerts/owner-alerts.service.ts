@@ -21,10 +21,12 @@ export interface OwnerAlert {
   listingTitle: string;
   /** The other person's first name; absent for a reveal (the owner is not told who looked). */
   name?: string;
-  /** The interested person's number, when the owner may see it (see ListingsService.leadPhoneForOwner). Email only: the WhatsApp and SMS templates are
-   * approved with name only. */
+  /** The interested person's number, when the owner may see it (see ListingsService.leadPhoneForOwner). Email, and the callback WhatsApp template: the other
+   * WhatsApp and SMS templates are approved with name only. */
   phone?: string | null;
   conversationId?: string;
+  /** A callback request's optional answers in one line (visit day, move-in). */
+  detail?: string;
   /** The ad has Instant Alerts running (every boost includes it). WhatsApp and SMS cost per message, so they are used for Featured ads only; push and email are free for all. */
   featured: boolean;
 }
@@ -114,6 +116,8 @@ export class OwnerAlertsService {
     const vars = { title: a.listingTitle, name: a.name };
     switch (channel) {
       case 'push':
+        // A callback request is pushed by its own service and goes on to the next channel as well, so the push does not end the walk.
+        if (a.kind === 'callback') return false;
         // A message and an interest are pushed by their own code paths, always and before this runs, so "push" is satisfied exactly when the owner has a
         // device. Only the reveal has no push of its own, so it is sent here.
         if (a.kind === 'reveal') {
@@ -123,14 +127,18 @@ export class OwnerAlertsService {
       case 'whatsapp': {
         if (!user.phone || !paidChannelOpen('whatsapp', a.featured, freeAds)) return false;
         const suffix = a.kind === 'message' && a.conversationId ? a.conversationId : 'my-listings';
-        const { sent, messageId } = await this.msg91.sendOwnerAlert(user.phone, a.kind, { ...vars, buttonSuffix: suffix });
+        const { sent, messageId } = await this.msg91.sendOwnerAlert(user.phone, a.kind, {
+          ...vars,
+          ...(a.kind === 'callback' ? { phone: a.phone, detail: a.detail } : {}),
+          buttonSuffix: suffix,
+        });
         // The id, when the provider gave one, so the caller can log it for delivery/read tracking.
         return sent ? (messageId ?? true) : false;
       }
       case 'sms':
         return user.phone && paidChannelOpen('sms', a.featured, freeAds) ? this.msg91.sendOwnerAlertSms(user.phone, a.kind, vars) : false;
       case 'email':
-        return this.notifications.sendOwnerAlertEmail(user, a.kind, { ...vars, phone: a.phone }, a.conversationId);
+        return this.notifications.sendOwnerAlertEmail(user, a.kind, { ...vars, phone: a.phone, ...(a.detail ? { detail: a.detail } : {}) }, a.conversationId);
     }
   }
 }

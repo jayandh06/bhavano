@@ -1,3 +1,4 @@
+import type { OwnerAlertKind } from '@bhavano/types/ownerAlerts';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ListingDetailDto } from '@bhavano/types';
@@ -122,12 +123,12 @@ export class NotificationsService {
    * for the rest. Returns whether the mail went out. */
   async sendOwnerAlertEmail(
     user: NotifiableUser,
-    kind: 'message' | 'interest' | 'reveal',
-    vars: { title: string; name?: string; phone?: string | null },
+    kind: OwnerAlertKind,
+    vars: { title: string; name?: string; phone?: string | null; detail?: string },
     conversationId?: string,
   ): Promise<boolean> {
     if (!user.email) return false;
-    const template = { message: 'email/new-message', interest: 'email/listing-interest', reveal: 'email/contact-revealed' }[kind];
+    const template = { message: 'email/new-message', interest: 'email/listing-interest', reveal: 'email/contact-revealed', callback: 'email/callback-request' }[kind];
     const linkPath = kind === 'message' && conversationId ? `/messages/${conversationId}` : '/my-listings';
     const { subject, text, html } = this.renderPurchaseEmail(
       template,
@@ -135,6 +136,9 @@ export class NotificationsService {
         title: vars.title,
         senderName: vars.name ?? 'Someone',
         interestedName: vars.name ?? 'Someone',
+        name: vars.name ?? 'Someone',
+        phone: vars.phone ?? '',
+        detail: vars.detail ?? '',
         nextStep: interestNextStep(vars.phone),
       },
       linkPath,

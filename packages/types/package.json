@@ -41,6 +41,10 @@
       "types": "./dist/websiteUrl.d.ts",
       "default": "./dist/websiteUrl.js"
     },
+    "./callbackRequest": {
+      "types": "./dist/callbackRequest.d.ts",
+      "default": "./dist/callbackRequest.js"
+    },
     "./seekerContact": {
       "types": "./dist/seekerContact.d.ts",
       "default": "./dist/seekerContact.js"
