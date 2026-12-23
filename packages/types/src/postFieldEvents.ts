@@ -65,6 +65,9 @@ export function pinShiftLabel(band: string | null): string {
 
 export type PostFieldEvent = (typeof POST_FIELD_EVENTS)[number];
 
+/** When the website first recorded `start_tap`, per market. Earlier visits have no taps, which is not the same as tapping nothing. */
+export const START_TAPS_SINCE = { in: "2026-12-23T02:19:00Z", us: "2026-12-22T12:50:00Z" } as const;
+
 export const POST_FIELD_PATH_PREFIX = "/post/field";
 
 const SAFE = /^[A-Za-z0-9:_.-]{1,60}$/;

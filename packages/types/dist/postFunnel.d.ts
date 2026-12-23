@@ -97,7 +97,20 @@ export interface PostDetailsBlockersDto {
         afterTapping: number;
         medianSeconds: number | null;
     };
+    /** Website visits that saw the first screen since taps were first recorded, or null for the app, which does not record them. */
+    startSeen: PostStartSeenDto | null;
 }
+/** Counted from having seen the screen, so it includes people whose leaving was never sent (a phone user who switched app and did not
+ * return). The three outcomes add up to `sessions`. */
+export interface PostStartSeenDto {
+    sessions: number;
+    tapped: number;
+    /** Reached Details with no tap recorded: an ad blocker, a lost request or an automated browser. */
+    wentOnWithoutTap: number;
+    /** No tap, and never reached Details. */
+    nothingTapped: number;
+}
+export declare function countStartSeen(seen: Iterable<string>, tapped: ReadonlySet<string>, wentOn: ReadonlySet<string>): PostStartSeenDto;
 /** Turns raw `/post/field` events into the blockers and exits tables. `events` are the PageView rows (session id +
  * path); malformed paths are ignored. A session counts as having *exited* only if it sent `details_exit` and never
  * reached Preview (`previewSessionIds`). */

@@ -99,8 +99,8 @@ import { csvLine, marketDateTime, PAGE_VISIT_CSV_HEADER, PAGE_VISIT_EXPORT_CAP, 
 
 type VisitWithUser = Prisma.VisitGetPayload<{ include: { user: { select: { name: true; phone: true; email: true; deletedAt: true } } } }>;
 import { PostFunnelQueryDto } from './dto/post-funnel-query.dto';
-import { summarizePostFieldEvents, type PostDetailsBlockersDto, type PostFunnelDto } from '@bhavano/types/postFunnel';
-import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX } from '@bhavano/types/postFieldEvents';
+import { countStartSeen, summarizePostFieldEvents, type PostDetailsBlockersDto, type PostFunnelDto } from '@bhavano/types/postFunnel';
+import { START_TAPS_SINCE, parsePostFieldEventPath, POST_FIELD_PATH_PREFIX } from '@bhavano/types/postFieldEvents';
 import { NotificationLogQueryDto } from './dto/notification-log-query.dto';
 import { isDuplicateMarker, notificationKindInfo, type NotificationLogEntryDto, type NotificationOverviewDto } from '@bhavano/types/notificationLog';
 import { buildNotificationOverview } from './notification-overview';
@@ -1793,7 +1793,12 @@ export class AdminService {
   async getPostDetailsBlockers(query: PostFunnelQueryDto): Promise<PostDetailsBlockersDto> {
     const { from, to, platform, country, variant, map } = query;
     const range = from || to ? { createdAt: { ...(from ? { gte: new Date(from) } : {}), ...(to ? { lte: new Date(to) } : {}) } } : {};
-    const [events, detailsViews, previewViews] = await Promise.all([
+    // First-screen views: only since taps were recorded, and not the last half hour, when someone may still be choosing.
+    const tapsSince = new Date(START_TAPS_SINCE[MARKET.id]);
+    const settledBy = new Date(Date.now() - 30 * 60_000);
+    const seenFrom = from && new Date(from) > tapsSince ? new Date(from) : tapsSince;
+    const seenTo = to && new Date(to) < settledBy ? new Date(to) : settledBy;
+    const [events, detailsViews, previewViews, firstScreenViews] = await Promise.all([
       this.prisma.pageView.findMany({
         where: { path: { startsWith: POST_FIELD_PATH_PREFIX }, ...range },
         select: { sessionId: true, path: true },
@@ -1809,6 +1814,14 @@ export class AdminService {
         select: { sessionId: true },
         distinct: ['sessionId'],
       }),
+      // The app shows this screen too but sends no taps, so it is left out here and below.
+      platform === 'app'
+        ? Promise.resolve([] as { sessionId: string; path: string }[])
+        : this.prisma.pageView.findMany({
+            where: { path: { startsWith: '/post/category' }, createdAt: { gte: seenFrom, lte: seenTo } },
+            select: { sessionId: true, path: true },
+            distinct: ['sessionId'],
+          }),
     ]);
 
     let keep: (sessionId: string) => boolean = () => true;
@@ -1831,7 +1844,19 @@ export class AdminService {
       parsePostFieldEventPath,
       previewSessionIds,
     );
+
+    const firstScreenVisits = await this.visitInfoBySessionId(firstScreenViews.map((r) => r.sessionId));
+    // The version comes from this screen's own path: someone who left here never reached Details.
+    const seen = firstScreenViews.filter(
+      (r) =>
+        visitMatches(firstScreenVisits.get(r.sessionId), 'web', country) &&
+        (!variant || versionFromPath(r.path, 'form') === variant) &&
+        (!map || versionFromPath(r.path, 'map') === map),
+    );
+    const tapped = new Set(events.filter((e) => parsePostFieldEventPath(e.path)?.event === 'start_tap').map((e) => e.sessionId));
+    const wentOn = new Set([...detailsViews, ...previewViews].map((r) => r.sessionId));
     return {
+      startSeen: platform === 'app' ? null : countStartSeen(seen.map((r) => r.sessionId), tapped, wentOn),
       sessionsAtDetails: detailsViews.filter((r) => keep(r.sessionId)).length,
       sessionsAtPreview: previewSessionIds.size,
       ...summary,

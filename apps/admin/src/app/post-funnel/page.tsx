@@ -289,8 +289,28 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
                 empty="No exits recorded yet."
               />
             </div>
-            {details.startChoices && (details.startChoices.length > 0 || details.startExits.nothingTapped > 0) && (
+            {details.startChoices && (details.startChoices.length > 0 || details.startExits.nothingTapped > 0 || (details.startSeen?.sessions ?? 0) > 0) && (
               <div style={{ marginTop: 16 }}>
+                {details.startSeen && details.startSeen.sessions > 0 && (
+                  <>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 8 }}>
+                      <Stat label="Saw the first screen" value={details.startSeen.sessions.toLocaleString()} />
+                      <Stat label="Tapped something" value={details.startSeen.tapped.toLocaleString()} />
+                      <Stat
+                        label="Tapped nothing and stopped there"
+                        value={`${details.startSeen.nothingTapped.toLocaleString()} (${Math.round(
+                          (details.startSeen.nothingTapped / Math.max(1, details.startSeen.nothingTapped + details.startSeen.tapped)) * 100,
+                        )}%)`}
+                      />
+                      <Stat label="Went on, no tap recorded" value={details.startSeen.wentOnWithoutTap.toLocaleString()} />
+                    </div>
+                    <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 14px" }}>
+                      Website visits only, since taps were first recorded, leaving out the last 30 minutes. Includes people who switched app and
+                      never came back, which the table below cannot see. A visit that went on with no tap is often an automated
+                      browser, so the percentage leaves those out.
+                    </p>
+                  </>
+                )}
                 <SimpleTable
                   title={`First screen: what was tapped. Left the site from it: ${details.startExits.nothingTapped} tapped nothing, ${details.startExits.afterTapping} after tapping${
                     details.startExits.medianSeconds === null ? "" : ` (median ${details.startExits.medianSeconds}s)`

@@ -143,6 +143,18 @@ to list, even when worded as questions.
 - **Change:** the first screen of the US posting page shows "Free to post. No commission." and says sign-in comes before preview and
   publish. It appears only while every posting fee in Admin is zero, and is loaded client-side, so it is not in the server HTML.
   URL, title and headings are unchanged.
-- **Not done:** taps on the first screen are still not recorded. Sign-in before preview is unchanged.
+- **Not done in this change:** first-screen taps and sign-in before preview. Both followed the same day ([us-fix-first.md](us-fix-first.md)).
 - **Deployed to US 2026-12-22:** web `sha-7331403e` (PR 387), with the other web changes on master since 19 Dec, including the
   homepage Rent / Buy / Post row. Checked live at phone size: the line shows on `/us/post`, no console errors.
+
+## 2026-12-23: campaign paused, and stays paused (owner)
+
+- **Found (account change history, US Eastern):** US-Owners-Post was paused in the Google Ads website on 20 Dec at 10:01 pm. Spend had already dropped after the
+  click cap went from US$2.00 to US$1.00 on 11 Dec at 9:42 pm: $22.82 and 23 clicks from 12 to 20 Dec, about 90% of impressions lost to rank, none to budget.
+- **Total, 4 to 20 Dec:** $173.03, 115 clicks, 3 registrations, 0 posts. Account active, billing approved, no spending limit.
+- **Owner's decision, 23 Dec:** keep it paused. The "Free to post" line went live on 22 Dec, after the pause, so no ad visitor has seen it.
+- **First-screen taps are already recorded** ([us-fix-first.md](us-fix-first.md), item 5): US since 22 Dec, India since 23 Dec, shown on Admin's Post funnel page.
+  Checked 23 Dec: India has real taps. The US has none yet: its 11 visits to `/us/post` since the deploy never sent the "first screen seen" record a browser
+  sends, so they look like bots.
+- **Limit:** leaving is sent only when the page itself closes or goes to another address, so phone users who switch app and never return are likely missed.
+  A count that includes them is built, not deployed ([us-fix-first.md](us-fix-first.md), item 5).

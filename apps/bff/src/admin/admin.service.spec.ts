@@ -1275,6 +1275,60 @@ describe('AdminService.getPostDetailsBlockers', () => {
     const v1 = await makeWithViews(details, previews).service.getPostDetailsBlockers({ variant: 'v1' });
     expect([v1.sessionsAtDetails, v1.sessionsAtPreview]).toEqual([1, 1]);
   });
+
+  describe('first screen', () => {
+    const NOW = new Date('2026-12-28T12:00:00Z');
+    beforeEach(() => jest.useFakeTimers({ now: NOW }));
+    afterEach(() => jest.useRealTimers());
+
+    function makeFirstScreen() {
+      const view = (sessionId: string, form = 'v2') => ({ sessionId, path: `/post/category?from=direct&loggedIn=0&form=${form}` });
+      const rows: Record<string, { sessionId: string; path: string }[]> = {
+        '/post/category': [view('tapped'), view('left'), view('left-guided', 'guided'), view('no-tap-on'), view('app')],
+        '/post/details': [{ sessionId: 'no-tap-on', path: '/post/details?form=v2' }],
+        '/post/preview': [],
+        '/post/field': [
+          { sessionId: 'tapped', path: '/post/field?event=start_tap&field=intent%3Arent&ms=10' },
+          { sessionId: 'left', path: '/post/field?event=start_exit&ms=10' },
+        ],
+      };
+      const findMany = jest.fn().mockImplementation(({ where }: { where: { path: { startsWith: string } } }) =>
+        Promise.resolve(rows[where.path.startsWith] ?? []),
+      );
+      const { service } = makeService({
+        pageView: { findMany },
+        visit: { findMany: jest.fn().mockResolvedValue([{ sessionId: 'app', deviceType: 'mobile_app', ipCountry: 'India' }]) },
+      });
+      const seenWhere = () =>
+        (findMany.mock.calls as [{ where: { path: { startsWith: string }; createdAt: { gte: Date; lte: Date } } }][])
+          .map(([arg]) => arg.where)
+          .find((w) => w.path.startsWith === '/post/category');
+      return { service, seenWhere };
+    }
+
+    it('splits website visits by tapped, went on, and tapped nothing, leaving out the app', async () => {
+      const { service } = makeFirstScreen();
+      const { startSeen } = await service.getPostDetailsBlockers({});
+      expect(startSeen).toEqual({ sessions: 4, tapped: 1, wentOnWithoutTap: 1, nothingTapped: 2 });
+    });
+
+    it('reads the form version from the first screen itself', async () => {
+      const { startSeen } = await makeFirstScreen().service.getPostDetailsBlockers({ variant: 'guided' });
+      expect(startSeen).toEqual({ sessions: 1, tapped: 0, wentOnWithoutTap: 0, nothingTapped: 1 });
+    });
+
+    it('starts when taps were first recorded and stops half an hour ago', async () => {
+      const { service, seenWhere } = makeFirstScreen();
+      await service.getPostDetailsBlockers({ from: '2026-12-01T00:00:00Z', to: '2026-12-31T00:00:00Z' });
+      expect(seenWhere()?.createdAt).toEqual({ gte: new Date('2026-12-23T02:19:00Z'), lte: new Date('2026-12-28T11:30:00Z') });
+    });
+
+    it('gives no count for the app, which records no taps', async () => {
+      const { service, seenWhere } = makeFirstScreen();
+      expect((await service.getPostDetailsBlockers({ platform: 'app' })).startSeen).toBeNull();
+      expect(seenWhere()).toBeUndefined();
+    });
+  });
 });
 
 describe('AdminService.getListingNotificationHistory', () => {

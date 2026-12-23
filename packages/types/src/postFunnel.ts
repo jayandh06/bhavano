@@ -90,6 +90,30 @@ export interface PostDetailsBlockersDto {
   /** The first screen: what was tapped, and sessions that left the site from it having tapped nothing / something. */
   startChoices: PostStartChoiceDto[];
   startExits: { nothingTapped: number; afterTapping: number; medianSeconds: number | null };
+  /** Website visits that saw the first screen since taps were first recorded, or null for the app, which does not record them. */
+  startSeen: PostStartSeenDto | null;
+}
+
+/** Counted from having seen the screen, so it includes people whose leaving was never sent (a phone user who switched app and did not
+ * return). The three outcomes add up to `sessions`. */
+export interface PostStartSeenDto {
+  sessions: number;
+  tapped: number;
+  /** Reached Details with no tap recorded: an ad blocker, a lost request or an automated browser. */
+  wentOnWithoutTap: number;
+  /** No tap, and never reached Details. */
+  nothingTapped: number;
+}
+
+export function countStartSeen(seen: Iterable<string>, tapped: ReadonlySet<string>, wentOn: ReadonlySet<string>): PostStartSeenDto {
+  const result: PostStartSeenDto = { sessions: 0, tapped: 0, wentOnWithoutTap: 0, nothingTapped: 0 };
+  for (const id of new Set(seen)) {
+    result.sessions += 1;
+    if (tapped.has(id)) result.tapped += 1;
+    else if (wentOn.has(id)) result.wentOnWithoutTap += 1;
+    else result.nothingTapped += 1;
+  }
+  return result;
 }
 
 function median(values: number[]): number | null {
