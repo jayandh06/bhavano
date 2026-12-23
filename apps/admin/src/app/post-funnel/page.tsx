@@ -34,6 +34,13 @@ const VARIANT_OPTIONS: { value: PostFunnelQuery["variant"] | "any"; label: strin
   { value: "guided", label: "Guided questions" },
 ];
 
+// The two location steps (docs/plans/faster-location-pin-step.md, phase 2), split by percentage on the website.
+const MAP_OPTIONS: { value: PostFunnelQuery["map"] | "any"; label: string }[] = [
+  { value: "any", label: "Either" },
+  { value: "move", label: "Map moves" },
+  { value: "pin", label: "Pin moves" },
+];
+
 const LOGGED_IN_OPTIONS: { value: PostFunnelQuery["loggedIn"] | "any"; label: string }[] = [
   { value: "any", label: "Logged in or not" },
   { value: "yes", label: "Logged in at that step" },
@@ -62,6 +69,8 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
   const country = rawCountry && rawCountry !== "any" ? (rawCountry as PostFunnelQuery["country"]) : undefined;
   const rawVariant = str(sp.variant);
   const variant = rawVariant && rawVariant !== "any" ? (rawVariant as PostFunnelQuery["variant"]) : undefined;
+  const rawMap = str(sp.map);
+  const map = rawMap && rawMap !== "any" ? (rawMap as PostFunnelQuery["map"]) : undefined;
 
   const [result, details] = await Promise.all([
     fetchPostFunnel(accessToken, {
@@ -72,9 +81,10 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
       loggedIn,
       country,
       variant,
+      map,
     }),
     // The field-level view of Details. Only the date range, platform, country and form version apply to it.
-    fetchPostDetailsBlockers(accessToken, { from: marketDayStart(from), to: marketDayEnd(to), platform, country, variant }).catch(() => null),
+    fetchPostDetailsBlockers(accessToken, { from: marketDayStart(from), to: marketDayEnd(to), platform, country, variant, map }).catch(() => null),
   ]);
 
   const topOfFunnel = result.steps[0]?.sessions ?? 0;
@@ -141,6 +151,16 @@ export default async function PostFunnelPage({ searchParams }: { searchParams: P
             <Field label="Form version">
               <SelectField name="variant" defaultValue={variant ?? "any"} style={selectStyle}>
                 {VARIANT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </SelectField>
+            </Field>
+
+            <Field label="Location step">
+              <SelectField name="map" defaultValue={map ?? "any"} style={selectStyle}>
+                {MAP_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>

@@ -4,6 +4,7 @@ import { fetchAreas, fetchPlanPricing, fetchPostFormSettings, fetchProfile, fetc
 import { listingSlotCapBody } from "@bhavano/types/listingSlots";
 import { isListingCategory, isTransactionType } from "@/lib/browseRoute";
 import { resolvePostEntry } from "@bhavano/types/postEntry";
+import { parseLocationMapVariant } from "@/lib/locationMapVariant";
 import { normalizeRolloutPercent, parsePostFormVariant } from "@/lib/postFormVariant";
 import { resolveDefaultCity } from "@/lib/defaultCity";
 import { resolvePageCityContext } from "@/lib/pageCityContext";
@@ -128,6 +129,8 @@ export default async function PostAdPage({
             formOverride={formOverride}
             formV2Percent={formV2Percent}
             formGuidedPercent={formGuidedPercent}
+            mapOverride={parseLocationMapVariant(sp.map)}
+            mapMovePercent={normalizeRolloutPercent(formSettings.mapMovePercent)}
             slotNotice={slotNotice}
             leadContactOn={(await fetchSeekerContactSettings()).enabled}
           />

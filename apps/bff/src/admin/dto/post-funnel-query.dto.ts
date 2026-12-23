@@ -18,6 +18,11 @@ export type PostFunnelCountry = (typeof COUNTRY_VALUES)[number];
 const VARIANT_VALUES = ['v1', 'v2', 'guided'] as const;
 export type PostFunnelVariant = (typeof VARIANT_VALUES)[number];
 
+/** Which location step the visitor was given: the map moving under a fixed pin (`move`) or a pin on the map (`pin`), as written into the step
+ * events as `map=`. Sessions on the original form, in the apps or from before 2026-12-23 have neither. */
+const MAP_VALUES = ['move', 'pin'] as const;
+export type PostFunnelMap = (typeof MAP_VALUES)[number];
+
 /** `from`/`to` arrive as full ISO strings with an offset already applied by the admin page, same
  * convention as ListPageVisitsDto. */
 export class PostFunnelQueryDto {
@@ -54,4 +59,9 @@ export class PostFunnelQueryDto {
   @IsOptional()
   @IsIn(VARIANT_VALUES)
   variant?: PostFunnelVariant;
+
+  /** Which location step the session saw. Omit for both. */
+  @IsOptional()
+  @IsIn(MAP_VALUES)
+  map?: PostFunnelMap;
 }

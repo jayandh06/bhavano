@@ -881,6 +881,8 @@ export interface PostFunnelQuery {
   country?: "india" | "other";
   /** Which Details form the session saw: the original (`v1`) or the redesign (`v2`). Sessions from before it was recorded match neither. */
   variant?: "v1" | "v2" | "guided";
+  /** Which location step the session saw: the map moves (`move`) or the pin does (`pin`). */
+  map?: "move" | "pin";
 }
 
 export function fetchPostFunnel(accessToken: string, query: PostFunnelQuery = {}): Promise<PostFunnelDto> {
@@ -1295,6 +1297,8 @@ export interface PostFormSettings {
   guidedPercent: number;
   /** Share of Android and iPhone installs that get the guided questions. */
   appGuidedPercent: number;
+  /** Share of website visitors whose location step moves the map under a fixed pin. */
+  mapMovePercent: number;
 }
 
 export function fetchPostFormSettings(accessToken: string): Promise<PostFormSettings> {

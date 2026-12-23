@@ -1,6 +1,7 @@
 # Faster location pin step when posting an ad
 
-Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** Phases 2 to 4 are proposals. Builds on
+Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is built, not deployed, and off until its share is raised (section 9).**
+Phases 3 and 4 are proposals. Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
 [mandatory-pin-and-owner-location-edit.md](mandatory-pin-and-owner-location-edit.md). The pin stays required.
@@ -136,3 +137,28 @@ Website and admin; no database or app change.
   sites with an emulated Pixel 7: one-finger drag, Enter picking a nearby place ("mg road", "congress ave"), city and area filled in.
 - **Not checked:** a real phone, the edit and profile pages in a browser, and the admin screens in a browser.
 - **Next:** read the new numbers from about 2027-01-06, against section 5, before deciding on phase 2.
+
+## 9. Phase 2 as built (2026-12-23)
+
+Website, guided questions and redesigned form only. The original form, editing a listing, the profile and the apps keep the old map.
+
+- **The step** (`LocationSpotPicker.tsx`): search or the current location places the pin, then a small map, the address in words, "Is this the
+  right spot?" and **Adjust on the map**. Adjust opens a large map, the whole screen on a phone, that slides under a pin fixed in its middle,
+  with one button, **Set location here**. A tap brings that spot under the pin. Below street zoom the button is "Zoom in to the street", so a
+  whole town cannot be set by mistake.
+- **"Use my current location" asks "Are you at the property now?" first.** No goes to the search box.
+- **A pin in another city than the one being browsed is questioned** ("This is in Chennai, not Bengaluru. Is the property there?"). It uses the
+  city the server files the pin under, so Hosur, inside Bengaluru's catchment, is not questioned.
+- **Two differences from the plan.** There is no "Yes, that's the spot" button on the card: the guided flow's own Next button already says that,
+  and the redesigned form needs no confirmation. The address is looked up on "Set location here", not each time the map stops: each lookup
+  can save a new area on the server.
+- **Share:** `PostFormSetting.mapMovePercent` (migration `20261223120000_post_form_map_move_percent`, default 0), on the admin's post form
+  settings page. Its bucket is independent of the form version's (`locationMapVariant.ts`). Admins always get the new step; `?map=move` or
+  `?map=pin` forces one.
+- **Comparing:** step events carry `map=move` or `map=pin`; the Post-ad funnel has a Location step filter. A new `pin_set` method, `map`,
+  counts spots set on the large map. Admin sessions carry neither.
+- **Checked:** type checks and unit tests; `post-ad-location-pin.spec.ts` for both steps, desktop and phone; and the real Google map on an
+  emulated Pixel 7: moving the map did no lookups and did not scroll the page, and the address changed on "Set location here".
+- **Not checked:** a real phone, the US, the current-location path with real GPS, the admin screens in a browser.
+- **To start the test:** deploy bff (with its migration) first, then web and admin, then set the share to 50 in the admin. Phase 1 went live
+  the same day, so compare the two shares with each other, not with the numbers in section 1.

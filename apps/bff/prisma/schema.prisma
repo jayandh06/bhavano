@@ -2776,6 +2776,8 @@ model PostFormSetting {
   guidedPercent Int  @default(0)
   /// The same for the Android and iPhone apps, which have only the guided flow and their own form to choose from (docs/plans/mobile-guided-posting.md).
   appGuidedPercent Int @default(0)
+  /// Share of website visitors (0 to 100) whose location step moves the map under a fixed pin (docs/plans/faster-location-pin-step.md, phase 2).
+  mapMovePercent Int @default(0)
   updatedAt DateTime @updatedAt
 }
 

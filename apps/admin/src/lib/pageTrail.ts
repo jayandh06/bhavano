@@ -251,7 +251,7 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
       return { text: `Photo refused (${e.field ?? "unknown"})`, isError: true };
     }
     if (e.event === "pin_set") {
-      const how = { search: "from search", tap: "by tapping the map", drag: "by dragging the pin", gps: "from current location" }[e.field ?? ""];
+      const how = { search: "from search", tap: "by tapping the map", drag: "by dragging the pin", gps: "from current location", map: "by moving the map" }[e.field ?? ""];
       return {
         text: `Details \u2014 set the map pin${how ? ` ${how}` : ""}${e.ms !== null ? ` (after ${Math.round(e.ms / 1000)}s)` : ""}`,
         isError: false,

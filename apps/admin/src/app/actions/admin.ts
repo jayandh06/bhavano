@@ -445,7 +445,7 @@ export async function updateAppVersionSettingsAction(input: AppVersionSettingsDt
   }
 }
 
-export async function updatePostFormSettingsAction(input: { v2Percent: number; guidedPercent: number; appGuidedPercent: number }): Promise<ActionResult> {
+export async function updatePostFormSettingsAction(input: { v2Percent: number; guidedPercent: number; appGuidedPercent: number; mapMovePercent: number }): Promise<ActionResult> {
   const { accessToken } = await requireAdmin();
   try {
     await updatePostFormSettings(accessToken, input);
