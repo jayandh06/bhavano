@@ -153,3 +153,28 @@ still pre-selected, as the owner asked.
   Razorpay window was not opened. Web only; the mobile app is unchanged.
 - **Measure for two weeks after deploy:** pressed Pay, paid, and rupees per saved ad against the ₹99 column above. The risk is fewer Featured
   sales: if rupees per saved ad fall, take the button off.
+
+## Where ad visitors drop out of posting (read 2026-12-23, analysis only)
+
+Read-only, India production `Visit`, `PageView`, `Listing`, `Payment`, and Google Ads. Visits from the nine India owner campaigns, 13 to 22 Dec
+(guided form throughout), browser-confirmed only.
+
+| Step | Visits | Kept from the step before |
+|---|---|---|
+| Landed | 1,704 | |
+| Opened the form | 662 | 39% |
+| Reached the questions | 630 | 95% |
+| Answered at least one | 593 | 94% |
+| Reached Preview | 355 | 60% |
+| Ad saved | 321 | 90% |
+| Ad live | 261 | 81% |
+
+- **Inside the questions**, the screen people left from (recorded exits, no Preview): photos 51, size 35, location 28, rooms 20, price 15.
+  Photos take a median 68 seconds and 112 visits put them off; title and description 51 seconds; location 32.
+- **Sign-in is not the leak:** 20 of 311 visits asked to sign in did not reach Preview.
+- **Saved ads stopped going live.** Of ads saved by these visitors, 33% were paid for on 13 to 18 Dec and 29% on 19 to 22 Dec, so the ₹99 fee
+  shows no clear effect. Before, staff put the unpaid ones live by hand; the last release was on 21 Dec at 07:35 IST, and automatic
+  release is off. 71 seller ads from 19 Dec on are waiting, 58 of them never past Preview.
+- **Google sees it too.** "Post ad success", which the owner campaigns bid on, was 30 to 48 a day on 13 to 18 Dec, and 9 and 13 on 21 and 22 Dec.
+  Fewer conversions at the same spend make the ₹80 target harder to meet, so the campaigns can be expected to bid less. That effect is not proven: the
+  target and click cap were also cut on 21 Dec, and keywords moved groups on 23 Dec.
