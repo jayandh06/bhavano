@@ -5,8 +5,8 @@
 Phase 1 went live on 2026-12-22, phases 2 and 3 on 2026-12-23 (last deploy: `sha-f692b451`, `bff` and `admin`). After it, the live report, the CSV and the
 month-end estimate worked on both servers and the CSV's sales and payments equalled the page's. The page has not been checked signed in on the live admin sites.
 
-**Needed from the owner for phase 3:** the `refund.processed` event switched on in the Razorpay webhook of both accounts. Without it, refunds are never
-recorded and net sales equal sales. Not confirmed for either account.
+**Razorpay:** both sites use one Razorpay account with a webhook each. `refund.processed` was switched on for both on 2026-12-23 (it was on neither), so refunds
+are recorded from that day. Each server also hears of the other's refunds and ignores them, because it does not know the payment.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
 It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
