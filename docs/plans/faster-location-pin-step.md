@@ -215,5 +215,6 @@ request, not after phase 2 had proved itself. No database change, no share setti
 - **Server deployed 2026-12-23**, bff only, `sha-39bbceb7` (PR 415), India about 12:51 IST, then the US. No migration. Checked on the live India server: "mg road" lists
   Pune's first when Pune's point is sent, and without a point the results are not steered.
 - **Test builds started 2026-12-23** with the `preview` profile (live servers) from `52c34f53`, the merged code: Android run 51273055402, iPhone EAS build `3f79fd7f`.
-- **To release:** the apps, once tried on phones. There is no native change since 1.7.0 and none here, so either a store release (raise the version first) or an
-  over-the-air update to 1.7.0 can carry it. Both would also carry the other app changes merged since 1.7.0, such as viewing the app as a user.
+- **Tried on phones 2026-12-23:** the owner tested both builds, Android and iPhone, and reported that they work.
+- **Release:** version 1.8.0, a store release, since an over-the-air update skips store review. It also carries the other app changes merged since 1.7.0,
+  such as viewing the app as a user. The owner raises the minimum version once both stores show 1.8.0.
