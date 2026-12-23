@@ -26,8 +26,12 @@ inquiry endpoint answers 404. Live check: 1,157 active listings, 155 hidden, 1,0
 
 - With no owner-posted US listing yet, item 3 is not visible on any live listing until the first owner posts.
 - An inquiry is an email only. It is not in the owner's Messages, and the owner is told so.
-- **sitemap.xml is unchanged**, so it still lists the hidden listings' addresses (155 on 22 Dec) and any browse page left with no visible listings.
-  Taking them out needs the owner's confirmation.
+- **sitemap.xml** leaves out the hidden listings (155), and the browse pages that only they filled, since 2026-12-23, at the owner's request. The listings'
+  own pages still open and carry no `noindex`. They return to the sitemap by themselves once a contact is added.
+  Live 2026-12-23 (`sha-241f361f`, US web only): 1,554 addresses to 1,355, being the 155 listings and 44 area or category pages. Those 44 had turned
+  `noindex` when the listings were hidden on 22 December, because too few listings were left on them; this was not noticed at the time.
+- The hiding falls mostly on rentals: 118 of 252 imported rentals (47%) against 37 of 905 for sale (4%), read 2026-12-23. The import had no agent phone or
+  email for them.
 - Fixed 2026-12-22: Preview no longer arrives with Featured ($20) selected in the US ([us-listing-fee-5-dollars.md](us-listing-fee-5-dollars.md)).
 - The mobile app still asks for sign-in at Preview and for Message; it gets the new question order with its next build.
 - Not tested: Google sign-in followed by the ad going live (needs real sign-in and photo storage), and real email delivery.
