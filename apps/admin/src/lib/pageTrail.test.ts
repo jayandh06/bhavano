@@ -406,3 +406,15 @@ describe("trailPageName", () => {
     expect(trailPageName("/login-nudge?event=shown&surface=one_tap")).toBeNull();
   });
 });
+
+describe("refused photos", () => {
+  it("says why a photo was unreadable, and still reads events from before causes were recorded", () => {
+    const text = (path: string) => trailEntry(`/post/field?event=${path}`).text;
+    expect(text("photo_rejected&field=unreadable")).toBe("Photo refused (unreadable)");
+    expect(text("photo_rejected&field=unreadable%3Aread_NotReadableError")).toBe(
+      "Photo refused (unreadable: the browser could not read the file, NotReadableError)",
+    );
+    expect(text("photo_files_used&field=worked")).toContain("worked");
+    expect(trailEntry("/post/field?event=photo_files_used&field=failed").isError).toBe(true);
+  });
+});

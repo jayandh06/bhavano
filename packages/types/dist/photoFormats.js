@@ -98,7 +98,7 @@ function photoRejectMessage(reason, what = "This photo") {
         case "too_large":
             return `${what} is too large. Crop it, or take a screenshot of it, and add that.`;
         case "unreadable":
-            return `${what} couldn't be opened. Try picking it again, or take a screenshot of it.`;
+            return `${what} couldn't be opened. It may not be fully downloaded to your device. Open it in your gallery first, or take a screenshot of it.`;
         case "damaged":
             return `${what} looks damaged or incomplete. Please choose it again, or pick a different photo.`;
         default:

@@ -15,8 +15,13 @@ export const POST_FIELD_EVENTS = [
   /** Left the step by any route other than Preview. `field` is the last thing touched (focused or tapped), `ms` how long
    * they stayed, `left` how many problems were still left. */
   "details_exit",
-  /** A picked photo was refused before upload, on posting or editing. `field` is the reason (PhotoRejectReason). */
+  /** A picked photo was refused before upload, on posting or editing. `field` is the reason (PhotoRejectReason); an unreadable
+   * one from the website also says why since 2026-12-23: `unreadable:read_NotReadableError`, `unreadable:empty`, `unreadable:not_image`. */
   "photo_rejected",
+  /** Tapped "Choose from Files instead", offered on Android after an unreadable photo. */
+  "photo_files_opened",
+  /** Picked photos through it. `field` is `worked` when at least one was usable, else `failed`. */
+  "photo_files_used",
   /** The map pin was set or moved. `field` is how: `search` (a suggestion), `tap` (the map), `drag` (the pin), `map` (the map moved under the pin), `link` (a pasted
    * Google Maps link or coordinates) or `gps`
    * ("Use my current location"). `ms` is the time since Details opened. Sent once per way per visit to the step. */

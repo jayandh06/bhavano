@@ -138,6 +138,16 @@ const PUBLISHED_BY_LABELS: Record<PublishedBy, string> = {
   auto: "Ad went live \u2014 automatically, after waiting unpaid",
 };
 
+/** Why a photo was unreadable, in words: "read_NotReadableError" becomes "the browser could not read the file, NotReadableError". */
+function photoRefusalCause(cause: string): string {
+  if (cause === "empty") return "the file was empty";
+  if (cause === "not_image") return "the file was not an image";
+  if (cause === "undecodable") return "too big to send and could not be opened";
+  if (cause.startsWith("read_")) return `the browser could not read the file, ${cause.slice("read_".length)}`;
+  if (cause.startsWith("convert_")) return `resizing failed, ${cause.slice("convert_".length)}`;
+  return cause;
+}
+
 /** The path without its query, and the query's params. Null params when the path can't be parsed. */
 function splitPath(path: string): { pathname: string; params: URLSearchParams } {
   const at = path.indexOf("?");
@@ -248,7 +258,13 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
     if (!e) return { text: path, isError: false };
     const where = e.field ? postFieldTargetLabel(e.field) : "the form";
     if (e.event === "photo_rejected") {
-      return { text: `Photo refused (${e.field ?? "unknown"})`, isError: true };
+      const [reason, cause] = (e.field ?? "unknown").split(":");
+      return { text: `Photo refused (${reason}${cause ? `: ${photoRefusalCause(cause)}` : ""})`, isError: true };
+    }
+    if (e.event === "photo_files_opened") return { text: "Photos \u2014 tapped Choose from Files instead", isError: false };
+    if (e.event === "photo_files_used") {
+      const failed = e.field === "failed";
+      return { text: `Photos \u2014 picked from Files, ${failed ? "still not usable" : "worked"}`, isError: failed };
     }
     if (e.event === "pin_set") {
       const how = { search: "from search", tap: "by tapping the map", drag: "by dragging the pin", gps: "from current location", map: "by moving the map", link: "from a pasted Maps link" }[e.field ?? ""];
