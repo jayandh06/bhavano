@@ -63,6 +63,18 @@ export function bucketStart(day: string, bucket: AdsAndSalesBucket): string {
   return bucket === 'week' ? addDays(day, 1 - weekdayOf(day)) : `${day.slice(0, 7)}-01`;
 }
 
+/** The days, weeks or months of a period, each cut to the period. */
+export function bucketSpans({ from, to, bucket }: Pick<ReportRange, 'from' | 'to' | 'bucket'>): { start: string; end: string }[] {
+  const spans = new Map<string, { start: string; end: string }>();
+  for (const day of daysBetween(from, to)) {
+    const key = bucketStart(day, bucket);
+    const span = spans.get(key);
+    if (span) span.end = day;
+    else spans.set(key, { start: day, end: day });
+  }
+  return [...spans.values()];
+}
+
 export function defaultBucket(days: number): AdsAndSalesBucket {
   return days <= 45 ? 'day' : days <= 120 ? 'week' : 'month';
 }
@@ -253,14 +265,7 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
   const coloured = all.spend ? chartCampaigns(within(all.spend, from, to), campaignIds) : [];
 
   const days = daysBetween(from, to);
-  const spans = new Map<string, { start: string; end: string }>();
-  for (const day of days) {
-    const key = bucketStart(day, bucket);
-    const span = spans.get(key);
-    if (span) span.end = day;
-    else spans.set(key, { start: day, end: day });
-  }
-  const points: AdsAndSalesPoint[] = [...spans.values()].map(({ start, end }) => {
+  const points: AdsAndSalesPoint[] = bucketSpans(range).map(({ start, end }) => {
     const totals = totalsOf(inView, start, end);
     const spend = inView.spend && within(inView.spend, start, end);
     const byCampaign = spend ? coloured.map(({ id }) => sum(spend.filter((r) => r.campaignId === id), (r) => r.spend)) : [];

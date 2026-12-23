@@ -1,10 +1,12 @@
 import { Controller, Get, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import type { CampaignAnalyticsDto } from '@bhavano/types/campaignAnalytics';
+import type { ChannelsDto } from '@bhavano/types/channels';
 import type { AdsAndSalesDto } from '@bhavano/types/adsAndSales';
 import { AdminGuard } from '../auth/guards/auth.guard';
 import { AdsAndSalesQueryDto } from './ads-and-sales.dto';
 import { AdsAndSalesService } from './ads-and-sales.service';
 import { CampaignAnalyticsQueryDto } from './campaign-analytics.dto';
+import { ChannelsService } from './channels.service';
 import { CampaignAnalyticsService } from './campaign-analytics.service';
 
 /** Admin only: visits by campaign / ad group / ad / source / landing page, and what they did next. */
@@ -14,11 +16,18 @@ export class CampaignAnalyticsController {
   constructor(
     private readonly analytics: CampaignAnalyticsService,
     private readonly adsAndSales: AdsAndSalesService,
+    private readonly channelsReport: ChannelsService,
   ) {}
 
   @Get('campaigns')
   campaigns(@Query() query: CampaignAnalyticsQueryDto): Promise<CampaignAnalyticsDto> {
     return this.analytics.report(query);
+  }
+
+  /** Visits, sign-ups, listings, payments and sales by channel (Google Ads, search, app, ...) over time. */
+  @Get('channels')
+  channels(@Query() query: AdsAndSalesQueryDto): Promise<ChannelsDto> {
+    return this.channelsReport.report(query);
   }
 
   /** Google Ads spend and sales over time: by day, week or month, by weekday, by campaign and for the year. */

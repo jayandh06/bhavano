@@ -1,3 +1,4 @@
+import type { ChannelsDto } from "@bhavano/types/channels";
 import type { AdsAndSalesBucket, AdsAndSalesDto } from "@bhavano/types/adsAndSales";
 import type { UnpaidAdReleaseInput, UnpaidAdReleaseSettings } from "@bhavano/types/unpaidAdRelease";
 import type { BulkPublishCheckDto, BulkPublishInput } from "@bhavano/types/bulkPublish";
@@ -1256,6 +1257,13 @@ export function fetchAdsAndSales(accessToken: string, query: AdsAndSalesQuery): 
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);
   return authedBffFetch(accessToken, `/admin/analytics/ads-and-sales?${params.toString()}`, { cache: "no-store" });
+}
+
+/** Visits, sign-ups, listings, payments and sales by channel over time. */
+export function fetchChannels(accessToken: string, query: AdsAndSalesQuery): Promise<ChannelsDto> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);
+  return authedBffFetch(accessToken, `/admin/analytics/channels?${params.toString()}`, { cache: "no-store" });
 }
 
 /** The CSV for these filters, as the BFF's raw response: the admin route passes the body and file name on. */
