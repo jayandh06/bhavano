@@ -67,6 +67,22 @@ psql "$(docker exec bhavano-us-bff-1 printenv DATABASE_URL)" -v ON_ERROR_STOP=1 
 also `consentState = opted_out` (every send path skips it) with `cityId`/`areaId` null (city campaigns and claim
 reminders need them); tags `realtor_us_import`, `do_not_contact`; `businessCategory = us_listing_agent`.
 
+### Company contacts for hidden rentals (2026-12-23)
+
+118 rentals were hidden because the source gave no agent phone or email. They came mostly through landlord tools (You Got
+Listings 41, Avail 22, TurboTenant 20, Zumper 14), not agents' MLS feeds. 41 of them name a company or agent, in the
+description or the data. With the user's OK, **31 were linked** to the business phone/email on the company's own website:
+Encore Living 11, APT Locator 10, Landstar Realty Group 5, Ziprent 2, PMI San Francisco 1, Earnest Homes 1, Forbes Real
+Estate 1. Contact details are in the database only (this repo is public).
+
+- Same rules as above (`opted_out`, `do_not_contact`, null city/area: never message them), plus tag `company_website`,
+  the source page in `sourceRef`, and id prefix `rco`.
+- Result: visible rentals 134 -> 165, hidden 118 -> 87. US sitemap 1,355 -> 1,395 addresses (31 listings, 9 browse pages).
+- Left hidden: 77 with no identifiable company (private landlords' personal numbers were not looked up), 8 with no usable
+  official contact, and 2 (PPG, Nadlan) whose companies' current rental pages do not seem to list the home.
+- Not verified: only 901 Powell St (PMI) was confirmed as still advertised. The legal names in the Encore Living and APT
+  Locator ads (Blue Stream Real Estate, Goldmount Investments LLC) were not found on those companies' websites.
+
 ## Caveats
 
 - Imported listings expire after 30 days like any post (first batch: 2027-01-09).
@@ -134,4 +150,5 @@ the agent's text that differs by more than 15%), then changed 7 (edit-log ids pr
 All imported listings are owned by the Bulk Import user; deactivate them by owner id (needs the user's OK).
 
 Agent contacts: `UPDATE "Listing" SET "claimContactId" = NULL WHERE "claimContactId" LIKE 'rus%';` then
-`DELETE FROM "OutreachContact" WHERE id LIKE 'rus%';` (needs the user's OK).
+`DELETE FROM "OutreachContact" WHERE id LIKE 'rus%';` (needs the user's OK). For the 31 company contacts, use the same two
+statements with `'rco%'`; those rentals become hidden again.
