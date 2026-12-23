@@ -1,8 +1,8 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phase 1 live since 2026-12-22, first part of phase 2 built 2026-12-23
+## Status: phase 1 live since 2026-12-22, first part of phase 2 since 2026-12-23
 
-Phase 1 is live in India and the US. Of phase 2, sales by type, source, platform and buyer (sections 8, 9, 13) are built but not deployed; hour of day,
+Phase 1 is live in India and the US, and so are sales by type, source, platform and buyer from phase 2 (sections 8, 9, 13); hour of day,
 click figures and Google's conversions (10 to 12) are not started. Phase 3 is not started.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
@@ -177,3 +177,5 @@ these, and `salesBy` in the DTO carries them. No migration, no new setting. Each
   The page in a browser with made-up sales in every group: light, dark, desktop, phone, campaign filter, comparison, empty period.
 - **What it showed (India, all time):** Google Ads 94% of sales; the posting fee with Featured 46%, Featured on its own 43%, the fee alone 10%; 12 of 324
   payments were repeat.
+- **Deployed 2026-12-23:** `bff` and `admin`, `sha-0043eb42` (PR 398), India then the US. On both live sites every split adds up to total sales (India
+  73,006 from 324 payments, US $5 from 1); all time takes 1.5 and 0.8 seconds. Not checked: the page in a browser signed in to the live admin sites.
