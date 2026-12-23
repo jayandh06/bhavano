@@ -142,6 +142,20 @@ export function salesSplit(data: AdsAndSalesDto, split: SalesSplit) {
   return { rows: rows.map((r) => ({ ...r, ...groups[r.key] })), byPoint };
 }
 
+/** "9 am". */
+export function hourLabel(hour: number): string {
+  return `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
+}
+
+const DEVICE_NAMES: Record<string, string> = { MOBILE: "Phone", DESKTOP: "Computer", TABLET: "Tablet", CONNECTED_TV: "TV" };
+
+export const deviceName = (device: string) => DEVICE_NAMES[device] ?? "Other";
+
+/** One decimal, for shares that are only a few percent. */
+export function finePercent(part: number, whole: number | null): string {
+  return whole ? `${((part / whole) * 100).toFixed(1)}%` : "–";
+}
+
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Round axis steps (1, 2, 2.5 or 5 times a power of ten) from 0 to at or above `max`. */

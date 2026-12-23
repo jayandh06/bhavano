@@ -42,14 +42,60 @@ export interface DailyAdSpend {
   campaignName: string;
   spend: number;
   clicks: number;
+  impressions: number;
+}
+
+/** One campaign in one hour of one weekday, added up over the range. */
+export interface HourlyAdSpend {
+  campaignId: string;
+  /** 1 is Monday, 7 is Sunday. */
+  weekday: number;
+  hour: number;
+  spend: number;
+}
+
+export interface DeviceAdSpend {
+  campaignId: string;
+  device: string;
+  spend: number;
+  clicks: number;
+  impressions: number;
+}
+
+export interface AdConversion {
+  campaignId: string;
+  actionId: string;
+  name: string;
+  /** Google's category, e.g. SIGNUP or PURCHASE. */
+  category: string;
+  /** Every conversion, including the ones not used for bidding. */
+  all: number;
+  /** The ones used for bidding. */
+  primary: number;
+  value: number;
 }
 
 interface ApiRow {
   campaign?: { id?: string; name?: string };
   adGroup?: { id?: string; name?: string };
   adGroupAd?: { ad?: { id?: string } };
-  segments?: { date?: string };
-  metrics?: { costMicros?: string; impressions?: string; clicks?: string };
+  segments?: {
+    date?: string;
+    dayOfWeek?: string;
+    hour?: number;
+    device?: string;
+    conversionAction?: string;
+    conversionActionName?: string;
+    conversionActionCategory?: string;
+  };
+  metrics?: {
+    costMicros?: string;
+    impressions?: string;
+    clicks?: string;
+    allConversionsByConversionDate?: number;
+    allConversionsValueByConversionDate?: number;
+    conversionsByConversionDate?: number;
+  };
 }
 
 const FIELDS: Record<AdSpendLevel, { from: string; select: string }> = {
@@ -74,22 +120,74 @@ export function buildSpendQuery(level: AdSpendLevel, q: AdSpendQuery): string {
   );
 }
 
-/** Every campaign on every day of the range, for charts. The account's whole history is under a thousand rows. */
-export function buildDailySpendQuery(fromDay: string, toDay: string): string {
+/** What each chart asks for, always per campaign so the page can narrow to some of them. The account's whole history is under a
+ * thousand rows by day and under two thousand by hour. Conversions are by the day they happened, as our own counts are; Google's
+ * default is the day of the click. */
+const CAMPAIGN_REPORTS = {
+  daily: 'campaign.name, segments.date, metrics.cost_micros, metrics.clicks, metrics.impressions',
+  hourly: 'segments.day_of_week, segments.hour, metrics.cost_micros',
+  devices: 'segments.device, metrics.cost_micros, metrics.clicks, metrics.impressions',
+  conversions:
+    'segments.conversion_action, segments.conversion_action_name, segments.conversion_action_category, metrics.all_conversions_by_conversion_date, ' +
+    'metrics.all_conversions_value_by_conversion_date, metrics.conversions_by_conversion_date',
+} as const;
+
+export function buildCampaignReportQuery(report: keyof typeof CAMPAIGN_REPORTS, fromDay: string, toDay: string): string {
   if (!DAY.test(fromDay) || !DAY.test(toDay)) throw new Error('Invalid day');
-  return (
-    'SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.clicks, metrics.impressions FROM campaign ' +
-    `WHERE segments.date BETWEEN '${fromDay}' AND '${toDay}'`
-  );
+  return `SELECT campaign.id, ${CAMPAIGN_REPORTS[report]} FROM campaign WHERE segments.date BETWEEN '${fromDay}' AND '${toDay}'`;
+}
+
+const WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+const spent = (row: ApiRow) => Number(row.metrics?.costMicros ?? 0) / 1e6;
+
+export function toHourlySpend(rows: ApiRow[]): HourlyAdSpend[] {
+  return rows.flatMap((row) => {
+    const campaignId = row.campaign?.id;
+    const weekday = WEEKDAYS.indexOf(row.segments?.dayOfWeek ?? '') + 1;
+    const spend = spent(row);
+    // Google leaves a zero out of its answer, so no hour means midnight.
+    return campaignId && weekday && spend ? [{ campaignId, weekday, hour: row.segments?.hour ?? 0, spend }] : [];
+  });
+}
+
+export function toDeviceSpend(rows: ApiRow[]): DeviceAdSpend[] {
+  return rows.flatMap((row) => {
+    const campaignId = row.campaign?.id;
+    const spend = spent(row);
+    const impressions = Number(row.metrics?.impressions ?? 0);
+    if (!campaignId || (!spend && !impressions)) return [];
+    return [{ campaignId, device: row.segments?.device ?? 'OTHER', spend, clicks: Number(row.metrics?.clicks ?? 0), impressions }];
+  });
+}
+
+export function toConversions(rows: ApiRow[]): AdConversion[] {
+  return rows.flatMap((row) => {
+    const campaignId = row.campaign?.id;
+    const actionId = row.segments?.conversionAction?.split('/').pop();
+    const all = row.metrics?.allConversionsByConversionDate ?? 0;
+    if (!campaignId || !actionId || !all) return [];
+    return [
+      {
+        campaignId,
+        actionId,
+        name: row.segments?.conversionActionName ?? actionId,
+        category: row.segments?.conversionActionCategory ?? '',
+        all,
+        primary: row.metrics?.conversionsByConversionDate ?? 0,
+        value: row.metrics?.allConversionsValueByConversionDate ?? 0,
+      },
+    ];
+  });
 }
 
 export function toDailySpend(rows: ApiRow[]): DailyAdSpend[] {
   return rows.flatMap((row) => {
     const campaignId = row.campaign?.id;
     const day = row.segments?.date;
-    const spend = Number(row.metrics?.costMicros ?? 0) / 1e6;
-    if (!campaignId || !day || (!spend && !Number(row.metrics?.impressions ?? 0))) return [];
-    return [{ day, campaignId, campaignName: row.campaign?.name ?? campaignId, spend, clicks: Number(row.metrics?.clicks ?? 0) }];
+    const spend = spent(row);
+    const impressions = Number(row.metrics?.impressions ?? 0);
+    if (!campaignId || !day || (!spend && !impressions)) return [];
+    return [{ day, campaignId, campaignName: row.campaign?.name ?? campaignId, spend, clicks: Number(row.metrics?.clicks ?? 0), impressions }];
   });
 }
 
@@ -149,9 +247,25 @@ export class GoogleAdsSpendProvider {
     return this.cached(JSON.stringify([query.fromDay, query.toDay, query.level, query.campaignId, query.adGroupId]), () => this.load(query));
   }
 
-  /** Spend and clicks per campaign per day. Null when Google could not be reached or refused. */
+  /** Each is null when Google could not be reached or refused. */
   async dailySpend(fromDay: string, toDay: string): Promise<DailyAdSpend[] | null> {
-    return this.cached(JSON.stringify(['daily', fromDay, toDay]), async () => toDailySpend(await this.search(buildDailySpendQuery(fromDay, toDay))));
+    return this.campaignReport('daily', fromDay, toDay, toDailySpend);
+  }
+
+  async hourlySpend(fromDay: string, toDay: string): Promise<HourlyAdSpend[] | null> {
+    return this.campaignReport('hourly', fromDay, toDay, toHourlySpend);
+  }
+
+  async deviceSpend(fromDay: string, toDay: string): Promise<DeviceAdSpend[] | null> {
+    return this.campaignReport('devices', fromDay, toDay, toDeviceSpend);
+  }
+
+  async conversions(fromDay: string, toDay: string): Promise<AdConversion[] | null> {
+    return this.campaignReport('conversions', fromDay, toDay, toConversions);
+  }
+
+  private campaignReport<T>(report: keyof typeof CAMPAIGN_REPORTS, fromDay: string, toDay: string, read: (rows: ApiRow[]) => T[]): Promise<T[] | null> {
+    return this.cached(JSON.stringify([report, fromDay, toDay]), async () => read(await this.search(buildCampaignReportQuery(report, fromDay, toDay))));
   }
 
   private async cached<T>(key: string, load: () => Promise<T>): Promise<T | null> {

@@ -4,9 +4,10 @@ import { bucketStart, buildReport, chartCampaigns, resolveRange, weekdayOf, year
 import { AdsAndSalesService, postsSql, salesSql } from './ads-and-sales.service';
 
 const TODAY = '2026-12-22'; // a Tuesday
-const spendRow = (day: string, campaignId: string, spend: number, clicks = 1) => ({ day, campaignId, campaignName: `C${campaignId}`, spend, clicks });
+const spendRow = (day: string, campaignId: string, spend: number, clicks = 1) => ({ day, campaignId, campaignName: `C${campaignId}`, spend, clicks, impressions: clicks * 10 });
 const sale = (day: string, campaignId: string | null, amount: number, currency = 'INR', split: Partial<DailySales> = {}): DailySales => ({
   day,
+  hour: 12,
   campaignId,
   currency,
   amount,
@@ -17,7 +18,7 @@ const sale = (day: string, campaignId: string | null, amount: number, currency =
   buyer: 'new',
   ...split,
 });
-const NONE: ReportData = { spend: [], sales: [], signups: [], posts: [] };
+const NONE: ReportData = { spend: [], sales: [], signups: [], posts: [], hourly: [], devices: [], conversions: [] };
 
 const report = (data: Partial<ReportData>, q: Parameters<typeof resolveRange>[0] = {}, campaignIds: string[] = []) =>
   buildReport(
@@ -173,6 +174,52 @@ describe('sales split by type, source, platform and buyer', () => {
   });
 });
 
+describe('hours, devices and conversions', () => {
+  const tuesday = (hour: number, amount: number, day = '2026-12-15') => sale(day, '1', amount, 'INR', { hour });
+
+  it('averages each hour by how many such days there were, leaving today out', () => {
+    // 8 to 21 December: two of every weekday. Today is a Tuesday.
+    const hourly = [{ campaignId: '1', weekday: 2, hour: 9, spend: 40 }, { campaignId: '2', weekday: 5, hour: 9, spend: 100 }];
+    const { hours } = report({ spend: [spendRow('2026-12-08', '1', 1)], hourly, sales: [tuesday(9, 60), tuesday(9, 700, TODAY)] }, { from: '2026-12-08' });
+    expect(hours.spend![1][9]).toBe(20);
+    expect(hours.spend![4][9]).toBe(50);
+    expect(hours.sales[1][9]).toBe(30);
+    expect(hours.byHour[9]).toEqual({ hour: 9, avgSpend: 10, avgSales: 60 / 14, payments: 1 });
+  });
+
+  it('adds up devices, most spend first, and follows the campaign filter', () => {
+    const device = (campaignId: string, name: string, spend: number) => ({ campaignId, device: name, spend, clicks: 1, impressions: 20 });
+    const devices = [device('1', 'DESKTOP', 5), device('1', 'MOBILE', 4), device('2', 'MOBILE', 3)];
+    expect(report({ devices }).devices?.map((d) => [d.device, d.spend, d.clicks])).toEqual([['MOBILE', 7, 2], ['DESKTOP', 5, 1]]);
+    expect(report({ devices }, {}, ['2']).devices?.map((d) => d.device)).toEqual(['MOBILE']);
+  });
+
+  it("puts Google's count next to ours, without what it copied from Analytics", () => {
+    const action = (actionId: string, name: string, category: string, all: number, value = 0) => ({ campaignId: '1', actionId, name, category, all, primary: 0, value });
+    const conversions = [
+      action('1', 'New registration', 'SIGNUP', 8),
+      action('2', 'site (web) signup_complete', 'SIGNUP', 3),
+      action('3', 'Boost purchase', 'PURCHASE', 2, 500),
+    ];
+    const r = report(
+      { conversions, sales: [sale('2026-12-20', '1', 300), sale('2026-12-20', null, 50)], signups: [{ day: '2026-12-20', campaignId: '1', count: 9 }] },
+      { from: '2026-12-20' },
+    );
+    expect(r.conversions?.compared).toEqual([
+      { kind: 'signup', google: 8, ours: 9, googleValue: null, oursValue: null },
+      { kind: 'post', google: 0, ours: 0, googleValue: null, oursValue: null },
+      { kind: 'purchase', google: 2, ours: 1, googleValue: 500, oursValue: 300 },
+    ]);
+    expect(r.conversions?.rows.map((c) => [c.name, c.imported])).toEqual([['New registration', false], ['Boost purchase', false], ['site (web) signup_complete', true]]);
+  });
+
+  it('says each is unknown on its own, never zero', () => {
+    const r = report({ hourly: null, devices: null, conversions: null, sales: [tuesday(9, 60)] }, { from: '2026-12-08' });
+    expect([r.hours.spend, r.hours.byHour[9].avgSpend, r.devices, r.conversions]).toEqual([null, null, null, null]);
+    expect(r.hours.byHour[9].payments).toBe(1);
+  });
+});
+
 describe('listings by category', () => {
   const post = (day: string, category: ReportData['posts'][number]['category'], count: number, campaignId: string | null = null) => ({ day, category, count, campaignId });
 
@@ -227,13 +274,20 @@ describe('AdsAndSalesService', () => {
     const queryRaw = jest
       .fn()
       .mockResolvedValueOnce([
-        { day: '2026-12-20', campaignId: '24185962743', currency: 'INR', amount: 19900n, count: 1n, type: 'fee', source: 'google_ads', platform: 'web_or_unknown', buyer: 'new' },
-        { day: '2026-12-20', campaignId: '120210000000000001', currency: 'INR', amount: 5000n, count: 1n, type: 'fee', source: 'google_ads', platform: 'web_or_unknown', buyer: 'new' },
+        { day: '2026-12-20', campaignId: '24185962743', currency: 'INR', amount: 19900n, count: 1n, hour: 9, type: 'fee', source: 'google_ads', platform: 'web_or_unknown', buyer: 'new' },
+        { day: '2026-12-20', campaignId: '120210000000000001', currency: 'INR', amount: 5000n, count: 1n, hour: 9, type: 'fee', source: 'google_ads', platform: 'web_or_unknown', buyer: 'new' },
       ])
       .mockResolvedValue([]);
     const dailySpend = jest.fn().mockResolvedValue(daily);
-    const s = new AdsAndSalesService({ $queryRaw: queryRaw } as unknown as PrismaService, { isConfigured: () => configured, dailySpend } as unknown as GoogleAdsSpendProvider);
-    return { s, dailySpend };
+    const hourlySpend = jest.fn().mockResolvedValue(daily);
+    const s = new AdsAndSalesService({ $queryRaw: queryRaw } as unknown as PrismaService, {
+      isConfigured: () => configured,
+      dailySpend,
+      hourlySpend,
+      deviceSpend: async () => daily,
+      conversions: async () => daily,
+    } as unknown as GoogleAdsSpendProvider);
+    return { s, dailySpend, hourlySpend };
   };
   const NOW = new Date('2026-12-22T06:00:00Z');
 
@@ -249,6 +303,15 @@ describe('AdsAndSalesService', () => {
     const off = service(null, false);
     expect((await off.s.report({ from: '2026-12-20' }, NOW)).spendStatus).toBe('not_configured');
     expect(off.dailySpend).not.toHaveBeenCalled();
+  });
+
+  it('leaves today out of the hourly averages, and asks for nothing when the period is only today', async () => {
+    const month = service([]);
+    await month.s.report({ from: '2026-12-01' }, NOW);
+    expect(month.hourlySpend).toHaveBeenCalledWith('2026-12-01', '2026-12-21');
+    const today = service([]);
+    expect((await today.s.report({ from: '2026-12-22' }, NOW)).hours.byHour[9]).toEqual({ hour: 9, avgSpend: 0, avgSales: 0, payments: 0 });
+    expect(today.hourlySpend).not.toHaveBeenCalled();
   });
 
   it('leaves bulk imports out of the listings, but keeps owners without a phone', () => {

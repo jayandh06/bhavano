@@ -1,5 +1,14 @@
 import type { ConfigService } from '@nestjs/config';
-import { buildDailySpendQuery, buildSpendQuery, GoogleAdsSpendProvider, groupSpend, toDailySpend } from './google-ads-spend.provider';
+import {
+  buildCampaignReportQuery,
+  buildSpendQuery,
+  GoogleAdsSpendProvider,
+  groupSpend,
+  toConversions,
+  toDailySpend,
+  toDeviceSpend,
+  toHourlySpend,
+} from './google-ads-spend.provider';
 
 jest.mock('google-auth-library', () => ({
   OAuth2Client: jest.fn().mockImplementation(() => ({ setCredentials: jest.fn(), getAccessToken: jest.fn().mockResolvedValue({ token: 't' }) })),
@@ -38,14 +47,40 @@ describe('groupSpend', () => {
 
 describe('daily spend', () => {
   it('asks for campaigns by day and refuses anything that is not a day', () => {
-    expect(buildDailySpendQuery('2026-12-12', '2026-12-18')).toContain('segments.date');
-    expect(() => buildDailySpendQuery("2026' --", '2026-12-18')).toThrow('Invalid day');
+    expect(buildCampaignReportQuery('daily', '2026-12-12', '2026-12-18')).toContain('segments.date, metrics');
+    expect(() => buildCampaignReportQuery('daily', "2026' --", '2026-12-18')).toThrow('Invalid day');
   });
 
   it('keeps shown campaigns and drops days on which nothing ran', () => {
     const api = (date: string, costMicros: string, impressions: string) => ({ campaign: { id: '1', name: 'One' }, segments: { date }, metrics: { costMicros, impressions, clicks: '2' } });
     expect(toDailySpend([api('2026-12-12', '2500000', '9'), api('2026-12-13', '0', '0')])).toEqual([
-      { day: '2026-12-12', campaignId: '1', campaignName: 'One', spend: 2.5, clicks: 2 },
+      { day: '2026-12-12', campaignId: '1', campaignName: 'One', spend: 2.5, clicks: 2, impressions: 9 },
+    ]);
+  });
+});
+
+describe('spend by hour and device, and conversions', () => {
+  const campaign = { id: '1', name: 'One' };
+
+  it('reads a missing hour as midnight, because Google leaves zeros out', () => {
+    const metrics = { costMicros: '1000000' };
+    expect(toHourlySpend([{ campaign, segments: { dayOfWeek: 'SUNDAY' }, metrics }, { campaign, segments: { dayOfWeek: 'MONDAY', hour: 23 }, metrics }])).toEqual([
+      { campaignId: '1', weekday: 7, hour: 0, spend: 1 },
+      { campaignId: '1', weekday: 1, hour: 23, spend: 1 },
+    ]);
+  });
+
+  it('keeps a device that was shown an ad but not clicked', () => {
+    expect(toDeviceSpend([{ campaign, segments: { device: 'TABLET' }, metrics: { impressions: '4' } }, { campaign, segments: { device: 'OTHER' }, metrics: {} }])).toEqual([
+      { campaignId: '1', device: 'TABLET', spend: 0, clicks: 0, impressions: 4 },
+    ]);
+  });
+
+  it('asks for conversions by the day they happened, and keeps ones not used for bidding', () => {
+    expect(buildCampaignReportQuery('conversions', '2026-12-12', '2026-12-18')).toContain('metrics.all_conversions_by_conversion_date');
+    const segments = { conversionAction: 'customers/1/conversionActions/77', conversionActionName: 'New registration', conversionActionCategory: 'SIGNUP' };
+    expect(toConversions([{ campaign, segments, metrics: { allConversionsByConversionDate: 8 } }])).toEqual([
+      { campaignId: '1', actionId: '77', name: 'New registration', category: 'SIGNUP', all: 8, primary: 0, value: 0 },
     ]);
   });
 });

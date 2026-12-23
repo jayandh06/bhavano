@@ -23,6 +23,8 @@ export interface AdsAndSalesPoint {
   /** Contains today, which is still counting. */
   partial: boolean;
   spend: number | null;
+  clicks: number | null;
+  impressions: number | null;
   sales: number;
   payments: number;
   /** Spend by the campaigns in `chartCampaigns`, in that order, then every other campaign. Empty when spend is unknown. */
@@ -104,6 +106,30 @@ export interface AdsAndSalesBreakdown<K extends string> {
   byPoint: number[][];
 }
 
+/** By hour of the market's day, 0 to 23, over the same days as `weekdays`. Payments are by when they were paid, spend by when the ad was clicked. */
+export interface AdsAndSalesHours {
+  /** Averages per day; spend is null when it could not be read. */
+  byHour: { hour: number; avgSpend: number | null; avgSales: number; payments: number }[];
+  /** Monday to Sunday, each with 24 hours: the average of that hour on that weekday. */
+  spend: number[][] | null;
+  sales: number[][];
+}
+
+export interface AdsAndSalesDevice {
+  /** Google's name: MOBILE, DESKTOP, TABLET, CONNECTED_TV, OTHER. */
+  device: string;
+  spend: number;
+  clicks: number;
+  impressions: number;
+}
+
+export interface AdsAndSalesConversions {
+  /** The three things both sides count. `ours` are people whose first ad click was a Google campaign. Amounts are for purchases only. */
+  compared: { kind: "signup" | "post" | "purchase"; google: number; ours: number; googleValue: number | null; oursValue: number | null }[];
+  /** Every action. `all` is what `primary` (used for bidding) leaves out as well. `imported`: copied by Google from Analytics, so it repeats others. */
+  rows: { id: string; name: string; all: number; primary: number; value: number; imported: boolean }[];
+}
+
 export interface AdsAndSalesDto {
   from: string;
   to: string;
@@ -127,6 +153,11 @@ export interface AdsAndSalesDto {
     platform: AdsAndSalesBreakdown<SalesPlatform>;
     buyer: AdsAndSalesBreakdown<SalesBuyer>;
   };
+  hours: AdsAndSalesHours;
+  /** Most spend first. Null when it could not be read. */
+  devices: AdsAndSalesDevice[] | null;
+  /** By the day the conversion happened, not the day of the click. Null when it could not be read. */
+  conversions: AdsAndSalesConversions | null;
   /** Every campaign that can be chosen in the filter. */
   campaignOptions: { id: string; name: string }[];
   /** Sales in the period in a currency other than the market's, not included in any figure above. */
