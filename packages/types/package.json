@@ -341,6 +341,10 @@
       "types": "./dist/mapsLink.d.ts",
       "default": "./dist/mapsLink.js"
     },
+    "./pinTrack": {
+      "types": "./dist/pinTrack.d.ts",
+      "default": "./dist/pinTrack.js"
+    },
     "./postFieldEvents": {
       "types": "./dist/postFieldEvents.d.ts",
       "default": "./dist/postFieldEvents.js"

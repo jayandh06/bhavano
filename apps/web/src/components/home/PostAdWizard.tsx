@@ -149,7 +149,7 @@ import { PerUnitTotalHint, PriceWordsHint } from "./PriceWithWords";
 import { LocationMapPicker } from "./LocationMapPicker";
 import { LocationSpotPicker } from "./LocationSpotPicker";
 import { resolveLocationMapVariant, type LocationMapVariant } from "@/lib/locationMapVariant";
-import { pinSettledDetail, recordPinMove, type PinTrack } from "@/lib/pinTrack";
+import { pinSettledDetail, recordPinMove, type PinTrack } from "@bhavano/types/pinTrack";
 import { SelectField } from "./SelectField";
 import { Icon, isIconName } from "./Icon";
 import { AlertChannelPicker, type AlertChannelChoice } from "./AlertChannelPicker";

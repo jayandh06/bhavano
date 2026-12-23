@@ -21,7 +21,7 @@ export interface DetailsIssue {
 export interface DetailsIssueInput {
   hasPin: boolean;
   pinLookingUp: boolean;
-  /** The pin is set but its city and area could not be looked up (website; the app keeps `pinLookingUp`). */
+  /** The pin is set but its city and area could not be looked up. */
   pinLookupFailed?: boolean;
   hasCity: boolean;
   areaText: string;

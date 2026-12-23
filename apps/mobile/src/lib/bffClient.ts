@@ -344,9 +344,19 @@ export function reverseGeocodeGoogle(lat: number, lng: number): Promise<ReverseG
   });
 }
 
-/** Backs LocationMapPicker's address search box. */
-export function placeAutocomplete(query: string): Promise<PlaceAutocompletePrediction[]> {
-  return bffFetch<PlaceAutocompletePrediction[]>(`/locations/place-autocomplete?query=${encodeURIComponent(query)}`);
+/** Backs PlaceSearchBox. Places around `near` come first; a server from before it had this ignores the point. */
+export function placeAutocomplete(query: string, near?: { lat: number; lng: number } | null): Promise<PlaceAutocompletePrediction[]> {
+  const point = near ? `&lat=${near.lat.toFixed(2)}&lng=${near.lng.toFixed(2)}` : "";
+  return bffFetch<PlaceAutocompletePrediction[]>(`/locations/place-autocomplete?query=${encodeURIComponent(query)}${point}`);
+}
+
+/** The point a pasted Google Maps link is about, or null when it has none. The server opens the short ones. */
+export async function resolveMapsLink(url: string): Promise<{ lat: number; lng: number } | null> {
+  const { point } = await bffFetch<{ point: { lat: number; lng: number } | null }>("/locations/maps-link", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
+  return point;
 }
 
 export function resolvePlaceId(placeId: string): Promise<PlaceGeocodeResultDto> {

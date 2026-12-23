@@ -52,9 +52,16 @@ export class LocationsController {
   /** Backs the map picker's address search box — see LocationsService.placeAutocomplete's own
    * doc comment for why this proxies Google rather than the mobile app calling it directly. */
   @Get('place-autocomplete')
-  placeAutocomplete(@Query('query') query?: string): Promise<PlaceAutocompletePrediction[]> {
+  placeAutocomplete(
+    @Query('query') query?: string,
+    @Query('lat') lat?: string,
+    @Query('lng') lng?: string,
+  ): Promise<PlaceAutocompletePrediction[]> {
     if (!query || query.trim().length < 2) return Promise.resolve([]);
-    return this.locationsService.placeAutocomplete(query);
+    // Optional, and ignored when unreadable: apps from before it send no point, and the search still works without one.
+    const near = lat && lng ? { lat: Number(lat), lng: Number(lng) } : null;
+    const usable = near && Math.abs(near.lat) <= 90 && Math.abs(near.lng) <= 180;
+    return this.locationsService.placeAutocomplete(query, usable ? near : null);
   }
 
   @Post('place-details')
