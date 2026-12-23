@@ -292,3 +292,7 @@ showed fee-only sales as Boost and Featured sales could not be told apart (`targ
 - **Checked 2026-12-22, about 19:30 IST:** Ads shows one ₹99 conversion under "Platform fee purchase", so uploads to the new
   action are accepted. The live bff (`sha-be442fc9`) still carries the change and has logged no upload failure since its restart
   at about 17:20. Logs between the 15:45 deploy and that restart were not checked, so one failed upload then cannot be ruled out.
+- **Checked 2026-12-23, about 08:35 IST: working.** The 4 fee-only sales paid after the deploy on 22 December (17:43 to 21:14 IST,
+  Rs 99 each) are the 4 conversions, Rs 396, under "Platform fee purchase". "Boost purchase" shows 10, Rs 2,288, for the same day:
+  the 3 Featured sales from ad clicks plus 7 fee-only sales paid before the deploy. So 22 December is a mixed day; compare the two
+  actions from 23 December. Three app sales with no gclid (Rs 498, 99, 99), all before the deploy, are in neither count.
