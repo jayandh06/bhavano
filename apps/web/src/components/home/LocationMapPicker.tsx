@@ -59,6 +59,7 @@ export function LocationMapPicker({
   const movePinRef = useRef<((lat: number, lng: number, method: PinSetMethod) => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [openingLink, setOpeningLink] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
   const [placed, setPlaced] = useState(!!initialPin);
@@ -147,8 +148,9 @@ export function LocationMapPicker({
             near: searchNear,
             track: trackPin,
             onStart: () => setSearchError(null),
-            onPlace: ({ lat, lng }) => movePinRef.current?.(lat, lng, "search"),
-            onNotFound: () => setSearchError("Couldn't find that place. Choose one from the list, or tap the map."),
+            onPlace: ({ lat, lng }, method) => movePinRef.current?.(lat, lng, method),
+            onNotFound: setSearchError,
+            onOpeningLink: setOpeningLink,
           });
         }
       })
@@ -181,6 +183,7 @@ export function LocationMapPicker({
 
   const messages = (
     <>
+      {openingLink && <p className="text-xs text-muted mt-1.5 m-0">Opening the link…</p>}
       {resolving && <p className="text-xs text-muted mt-1.5 m-0">Looking up this location…</p>}
       <div role="alert">
         {failedPin && (

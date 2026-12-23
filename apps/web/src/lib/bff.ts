@@ -354,6 +354,11 @@ export function reverseGeocodeGoogle(lat: number, lng: number): Promise<ReverseG
   });
 }
 
+/** The point a pasted Google Maps link is about; null when it has none. */
+export function resolveMapsLink(url: string): Promise<{ point: { lat: number; lng: number } | null }> {
+  return bffFetch("/locations/maps-link", { method: "POST", body: JSON.stringify({ url }), cache: "no-store" });
+}
+
 /** The school district at a map point and its public schools (US posting forms; docs/plans/us-assigned-schools.md). */
 export function fetchSchoolsByLocation(lat: number, lng: number): Promise<SchoolListsDto> {
   return bffFetch<SchoolListsDto>(`/schools/by-location?lat=${lat}&lng=${lng}`, { cache: "no-store" });
