@@ -68,7 +68,7 @@ clear failure in the account.
 
 | Tier | Cities | Campaigns | Status |
 |---|---|---|---|
-| **T1** | Bengaluru, Hyderabad, Chennai, Mumbai, Pune, Delhi NCR (off 2026-12-19, back on 2026-12-20, section 6) | existing 4 Metro campaigns | keep |
+| **T1** | Bengaluru, Hyderabad, Chennai, Mumbai, Pune, Delhi NCR (off 2026-12-19, back on 2026-12-20, off again 2026-12-23, section 6) | existing 4 Metro campaigns | keep |
 | **T2** | Kolkata, Ahmedabad, Jaipur, Lucknow, Coimbatore | existing 3 Other-Metro campaigns | keep, no change |
 | **T3A** | Bhubaneswar, Mysuru, Vijayawada, Chandigarh (with Mohali, Panchkula), Panaji, Vadodara, Dehradun, Nashik, Visakhapatnam, Nagpur, Thiruvananthapuram, Ranchi | 2 new | launch first |
 | **T3B** | Surat, Indore, Kochi, Bhopal, Guwahati, Patna, Raipur, Rajkot, Madurai, Mangaluru, Kozhikode, Ludhiana, Amritsar, Kanpur | 2 new | only after T3A passes its day-28 gate |
@@ -194,6 +194,10 @@ portfolio) would give a separate off switch and budget control. Decide after T3A
   returned about ₹1,200 (₹8 per ₹100). The 26 December check covers 19 to 25 December, when NCR was off for about one day only, so it must
   split NCR from the other cities before applying the 0.70 rule. To stop it again, move the old backup file aside and run the script with
   `--apply`; that also cuts the two budgets.
+- **Stopped again 2026-12-23, 12:47 IST, at the owner's request**, with `--apply --keep-budgets`: the 28 locations (seven in each of the four Metro owner
+  campaigns) removed and read back; budgets unchanged (₹1,200 and ₹1,100). 5 to 22 Dec: NCR ₹9,959 spent, ₹997 back, 0 of 78 ads with Featured
+  ([figures](google-ads-returns-by-campaign-and-city-2026-12.md)). For the 26 December check, NCR was on from 20 December, 15:09 to 23 December, 12:47.
+  To bring it back: `--restore`, with `ads_stop_delhi_ncr_backup_2026_12_23.json` (on the owner's PC) beside the script.
 
 ## 7. Rollout
 

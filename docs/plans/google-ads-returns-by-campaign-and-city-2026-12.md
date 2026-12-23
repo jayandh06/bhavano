@@ -1,6 +1,6 @@
 # Google Ads: which India campaigns and cities lose money (2026-12-23)
 
-## Status: analysis only, nothing changed in Google Ads
+## Status: Delhi NCR owner ads stopped 2026-12-23, 12:47 IST (recommendation 1); nothing else changed
 
 Read-only, from the live database and the Google Ads API. 5 to 22 December 2026: the posting fee started on 5 December (Rs 50, Rs 99 from the 19th),
 so earlier returns are not comparable. Sales are before refunds, payment fees and tax, and belong to the campaign that first brought the buyer.
@@ -47,12 +47,13 @@ Spend is by where the person who clicked was; sales are for ads posted in that c
 
 - **Delhi NCR is the one clear loser:** 17% of the spend, 3% of the sales, and as weak in the two months before. Without it the owner campaigns
   would have returned about 72% instead of 61%.
-- **Not explained:** in Delhi 28 ads reached payment and 17 were paid. Eleven orders with Featured (Rs 179 to 749) were started or failed and none was paid.
-  Why was not checked.
+- In Delhi 28 ads reached payment and 17 were paid. Eleven orders with Featured (Rs 179 to 749) were started and none was paid. On 19 December the nine
+  owners who had done so by then were checked in Razorpay: they left without trying to pay, and nothing was declined.
+- NCR ads were off for about a day inside this period (19 to 20 December), see [the city plan](india-ads-city-tier-expansion.md), section 6.
 
 ## Recommendation
 
-1. **Stop owner ads in Delhi NCR**, by excluding it in the owner campaigns. About Rs 16,600 a month less spend for about Rs 1,700 less sales, and about
+1. **Stop owner ads in Delhi NCR**, by taking it out of the four Metro owner campaigns (done 2026-12-23). About Rs 16,600 a month less spend for about Rs 1,700 less sales, and about
    130 fewer ads posted a month there. Target CPA ignores bid adjustments by city, so a lower bid for Delhi alone would need its own campaign.
 2. **Keep the rest unchanged until about 6 January.** The target dropped to Rs 80 (click cap Rs 30) on 21 December and ad groups are being split.
 3. **Do not raise budgets:** the owner campaigns lose 56 to 86% of impressions to ad rank and about none to budget (T3A 14 to 19%).
