@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import type { CampaignAnalyticsDto } from '@bhavano/types/campaignAnalytics';
 import type { AdsAndSalesDto } from '@bhavano/types/adsAndSales';
 import { AdminGuard } from '../auth/guards/auth.guard';
@@ -25,5 +25,12 @@ export class CampaignAnalyticsController {
   @Get('ads-and-sales')
   spendAndSales(@Query() query: AdsAndSalesQueryDto): Promise<AdsAndSalesDto> {
     return this.adsAndSales.report(query);
+  }
+
+  /** The same figures as a CSV: one row per day and campaign. No personal details. */
+  @Get('ads-and-sales/export')
+  async exportSpendAndSales(@Query() query: AdsAndSalesQueryDto): Promise<StreamableFile> {
+    const { filename, content } = await this.adsAndSales.csv(query);
+    return new StreamableFile(Buffer.from(content, 'utf8'), { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${filename}"` });
   }
 }

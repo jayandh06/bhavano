@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getMarket } from "@bhavano/types/market";
 import type { AdsAndSalesCampaignRow } from "@bhavano/types/adsAndSales";
-import { axisTicks, change, deviceName, finePercent, hourLabel, money, percent, periodDays, periodsFor, pointLabel, sortCampaigns } from "./adsAndSales";
+import { adsAndSalesQuery, axisTicks, change, deviceName, finePercent, hourLabel, money, netSales, percent, periodDays, periodsFor, pointLabel, sortCampaigns } from "./adsAndSales";
 
 const IN = getMarket("in");
 const US = getMarket("us");
@@ -61,14 +61,27 @@ describe("axisTicks", () => {
   });
 });
 
+describe("adsAndSalesQuery", () => {
+  it("reads the URL once for the page and the download, dropping what is not valid", () => {
+    const { period, campaigns, query } = adsAndSalesQuery(US, { period: "fytd", campaigns: "12,x,34", bucket: "year", compare: "off" }, "2026-12-22");
+    expect([period, campaigns]).toEqual(["this_month", ["12", "34"]]);
+    expect(query).toEqual({ from: "2026-12-01", to: "2026-12-22", bucket: undefined, compare: "off", campaigns: "12,34", yearStartMonth: "1" });
+  });
+});
+
 describe("sortCampaigns", () => {
-  const row = (name: string, spend: number | null, sales: number): AdsAndSalesCampaignRow => ({ id: name, name, spend, clicks: 1, sales, payments: 1, signups: 0, adsPosted: 0 });
+  const row = (name: string, spend: number | null, sales: number): AdsAndSalesCampaignRow => ({ id: name, name, spend, clicks: 1, sales, payments: 1, refunds: 0, signups: 0, adsPosted: 0 });
   const rows = [row("a", 10, 1), row("none", null, 9), row("b", 20, 5)];
 
   it("puts rows without spend last in both directions", () => {
     expect(sortCampaigns(rows, "spend_desc").map((r) => r.name)).toEqual(["b", "a", "none"]);
     expect(sortCampaigns(rows, "spend_asc").map((r) => r.name)).toEqual(["a", "b", "none"]);
     expect(sortCampaigns(rows, "sales_desc")[0].name).toBe("none");
+  });
+
+  it("sets sales after refunds against spend", () => {
+    expect(netSales({ sales: 10, refunds: 4 })).toBe(6);
+    expect(sortCampaigns([row("a", 10, 9), { ...row("b", 10, 20), refunds: 15 }], "ratio_desc")[0].name).toBe("a");
   });
 
   it("falls back to spend for anything else in the URL", () => {

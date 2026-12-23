@@ -6,8 +6,11 @@ export type AdsAndSalesBucket = "day" | "week" | "month";
 export interface AdsAndSalesTotals {
     spend: number | null;
     clicks: number | null;
+    /** Before refunds. A refunded sale stays on the day it was paid. */
     sales: number;
     payments: number;
+    /** Money given back, on the day it was given back, which can be long after the sale. */
+    refunds: number;
     /** New accounts and ads posted by people whose first ad click was a Google campaign (one of the chosen ones, if any). */
     signups: number;
     adsPosted: number;
@@ -23,6 +26,7 @@ export interface AdsAndSalesPoint {
     impressions: number | null;
     sales: number;
     payments: number;
+    refunds: number;
     /** Spend by the campaigns in `chartCampaigns`, in that order, then every other campaign. Empty when spend is unknown. */
     spendByCampaign: number[];
 }
@@ -141,6 +145,16 @@ export interface AdsAndSalesConversions {
         imported: boolean;
     }[];
 }
+/** This month at its daily average so far: a sum, not a prediction. */
+export interface AdsAndSalesForecast {
+    /** The last day of the month. */
+    monthEnd: string;
+    /** Whole days averaged: from the 1st to yesterday. */
+    days: number;
+    spend: number | null;
+    /** Before refunds. */
+    sales: number;
+}
 export interface AdsAndSalesDto {
     from: string;
     to: string;
@@ -150,6 +164,8 @@ export interface AdsAndSalesDto {
     totals: AdsAndSalesTotals;
     /** Null when switched off, when the period is only today, or when there is no history before it. */
     comparison: AdsAndSalesComparison | null;
+    /** Null unless the period ends today, and for the first days of a month, when an average says little. */
+    forecast: AdsAndSalesForecast | null;
     points: AdsAndSalesPoint[];
     /** The campaigns with their own colour in the spend by campaign chart, and which colour (0 to 4) each has. */
     chartCampaigns: {

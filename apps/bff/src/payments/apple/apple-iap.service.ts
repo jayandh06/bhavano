@@ -370,6 +370,13 @@ export class AppleIapService {
   private async recordRefund(tx: JWSTransactionDecodedPayload, product: AppleProduct): Promise<void> {
     const payment = await this.prisma.payment.findUnique({ where: { appleTransactionId: tx.transactionId as string } });
     if (!payment) return;
+    // Recorded first: a payment marked refunded without its refund drops out of sales altogether. Apple can send the same one again.
+    const refundId = `apple:${tx.transactionId}`;
+    await this.prisma.paymentRefund.upsert({
+      where: { id: refundId },
+      create: { id: refundId, paymentId: payment.id, amount: payment.amount, refundedAt: new Date(tx.revocationDate ?? Date.now()) },
+      update: {},
+    });
     await this.prisma.payment.update({ where: { id: payment.id }, data: { status: 'refunded' } });
 
     if (product.kind === 'subscription') {

@@ -1,7 +1,7 @@
 import type { GoogleAdsSpendProvider } from '../ads/google-ads-spend.provider';
 import type { PrismaService } from '../prisma/prisma.service';
-import { bucketStart, buildReport, chartCampaigns, resolveRange, weekdayOf, yearStart, type DailySales, type ReportData } from './ads-and-sales.report';
-import { AdsAndSalesService, postsSql, salesSql } from './ads-and-sales.service';
+import { bucketStart, buildReport, chartCampaigns, dailyRows, resolveRange, weekdayOf, yearStart, type DailySales, type ReportData } from './ads-and-sales.report';
+import { AdsAndSalesService, postsSql, refundsSql, salesSql } from './ads-and-sales.service';
 
 const TODAY = '2026-12-22'; // a Tuesday
 const spendRow = (day: string, campaignId: string, spend: number, clicks = 1) => ({ day, campaignId, campaignName: `C${campaignId}`, spend, clicks, impressions: clicks * 10 });
@@ -18,13 +18,12 @@ const sale = (day: string, campaignId: string | null, amount: number, currency =
   buyer: 'new',
   ...split,
 });
-const NONE: ReportData = { spend: [], sales: [], signups: [], posts: [], hourly: [], devices: [], conversions: [] };
+const NONE: ReportData = { spend: [], sales: [], refunds: [], signups: [], posts: [], hourly: [], devices: [], conversions: [] };
 
-const report = (data: Partial<ReportData>, q: Parameters<typeof resolveRange>[0] = {}, campaignIds: string[] = []) =>
-  buildReport(
-    { ...NONE, ...data },
-    { range: resolveRange(q, TODAY), campaignIds, currency: 'INR', spendStatus: data.spend === null ? 'unavailable' : 'ok', nameFor: () => undefined },
-  );
+const optionsFor = (data: Partial<ReportData>, q: Parameters<typeof resolveRange>[0], campaignIds: string[], today = TODAY) =>
+  ({ range: resolveRange(q, today), campaignIds, currency: 'INR', spendStatus: data.spend === null ? 'unavailable' : 'ok', nameFor: () => undefined }) as const;
+const report = (data: Partial<ReportData>, q: Parameters<typeof resolveRange>[0] = {}, campaignIds: string[] = [], today = TODAY) =>
+  buildReport({ ...NONE, ...data }, optionsFor(data, q, campaignIds, today));
 
 describe('calendar', () => {
   it('starts weeks on Monday and months on the 1st', () => {
@@ -139,6 +138,46 @@ describe('buildReport', () => {
     const r = report({ spend }, { from: '2026-12-20', to: '2026-12-20' });
     expect(r.points[0].spendByCampaign).toEqual([70, 60, 50, 40, 30, 30]);
     expect(r.points[0].spend).toBe(280);
+  });
+});
+
+describe('refunds', () => {
+  const refund = (day: string, campaignId: string | null, amount: number, currency = 'INR') => ({ day, campaignId, currency, amount });
+
+  it('counts a refund on its own day and leaves the sale on the day it was paid', () => {
+    const data = { sales: [sale('2026-12-10', '1', 100)], refunds: [refund('2026-12-20', '1', 40), refund('2026-12-20', null, 5), refund('2026-12-20', '1', 9, 'USD')] };
+    const r = report(data, { from: '2026-12-01', bucket: 'week' });
+    expect([r.totals.sales, r.totals.refunds]).toEqual([100, 45]);
+    expect(r.points.map((p) => [p.start, p.sales, p.refunds]).filter(([, s, f]) => s || f)).toEqual([['2026-12-07', 100, 0], ['2026-12-14', 0, 45]]);
+    expect(r.campaigns.map((c) => [c.id, c.sales, c.refunds])).toEqual([['1', 100, 40], [null, 0, 5]]);
+    expect(report(data, { from: '2026-12-01' }, ['1']).totals.refunds).toBe(40);
+  });
+});
+
+describe('forecast', () => {
+  const data = { spend: [spendRow('2026-12-01', '1', 210), spendRow(TODAY, '1', 999), spendRow('2026-11-30', '1', 999)], sales: [sale('2026-12-20', null, 42)] };
+
+  it('projects the month from its whole days, whatever the period, and leaves today out', () => {
+    // 21 whole days of a 31-day month.
+    expect(report(data, { from: '2026-12-20' }).forecast).toEqual({ monthEnd: '2026-12-31', days: 21, spend: 310, sales: 62 });
+    expect(report({ ...data, spend: null }).forecast).toMatchObject({ spend: null, sales: 62 });
+  });
+
+  it('says nothing about a finished period or the first days of a month', () => {
+    expect(report(data, { to: '2026-12-21' }).forecast).toBeNull();
+    expect(report(data, {}, [], '2026-12-03').forecast).toBeNull();
+    expect(report(data, {}, [], '2027-02-04').forecast).toMatchObject({ monthEnd: '2027-02-28', days: 3 });
+  });
+});
+
+describe('dailyRows', () => {
+  it('has a row per day and campaign that adds up to the page', () => {
+    const data = {
+      spend: [spendRow('2026-12-01', '1', 10), spendRow('2026-12-02', '1', 20), spendRow('2026-11-30', '1', 99)],
+      sales: [sale('2026-12-02', '1', 5), sale('2026-12-02', null, 7)],
+    };
+    const rows = dailyRows({ ...NONE, ...data }, optionsFor(data, { from: '2026-12-01' }, []));
+    expect(rows.map((r) => [r.day, r.id, r.spend, r.sales])).toEqual([['2026-12-01', '1', 10, 0], ['2026-12-02', '1', 20, 5], ['2026-12-02', null, null, 7]]);
   });
 });
 
@@ -291,6 +330,25 @@ describe('AdsAndSalesService', () => {
   };
   const NOW = new Date('2026-12-22T06:00:00Z');
 
+  it('writes the CSV in rupees with blanks for unknown spend, and refuses when Google does not answer', async () => {
+    const { filename, content } = await service([spendRow('2026-12-21', '24185962743', 1.239)]).s.csv({ from: '2026-12-20' }, NOW);
+    expect(filename).toBe('ads-and-sales-in-2026-12-20-to-2026-12-22.csv');
+    expect(content.split('\r\n')).toEqual([
+      'date,campaign_id,campaign,spend,clicks,signups,ads_posted,payments,sales,refunds,currency',
+      '2026-12-20,24185962743,C24185962743,0,0,0,0,1,199,0,INR',
+      '2026-12-20,,Not from a Google campaign,,,0,0,1,50,0,INR',
+      '2026-12-21,24185962743,C24185962743,1.24,1,0,0,0,0,0,INR',
+      '',
+    ]);
+    await expect(service(null).s.csv({}, NOW)).rejects.toThrow('Google Ads did not answer');
+    expect((await service(null, false).s.csv({ from: '2026-12-20' }, NOW)).content).toContain('2026-12-20,24185962743,Metro-Rent Out Property (Owners),,,');
+  });
+
+  it('puts a refund on the day it was given back, in the market\'s time zone', () => {
+    const { sql } = refundsSql(NOW, NOW);
+    expect(sql).toContain('"refundedAt" AT TIME ZONE');
+  });
+
   it('turns paise into rupees and leaves Meta campaigns out of the Google rows', async () => {
     const r = await service([]).s.report({ from: '2026-12-20' }, NOW);
     expect(r.campaigns.map((c) => [c.name, c.sales])).toEqual([['Metro-Rent Out Property (Owners)', 199], ['Not from a Google campaign', 50]]);
@@ -320,8 +378,9 @@ describe('AdsAndSalesService', () => {
     expect(values).toContain('9000000002');
   });
 
-  it('counts only money received', () => {
+  it('counts only money received, and a refunded sale only when its refund is on record to set against it', () => {
     const { sql } = salesSql(NOW, NOW);
-    expect(sql).toContain(`p."status" = 'paid' AND p."amount" > 0`);
+    expect(sql).toContain(`(p."status" = 'paid' OR (p."status" = 'refunded' AND EXISTS (SELECT 1 FROM "PaymentRefund"`);
+    expect(sql).toContain('AND p."amount" > 0');
   });
 });

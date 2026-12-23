@@ -1125,12 +1125,15 @@ export class PaymentsService {
     await this.fulfilPaidPayment(payment);
   }
 
-  /** A refund changes nothing a payment bought. A sale reported to Google Play has its refund reported too. */
+  /** A refund changes nothing a payment bought: it is recorded for net sales, and reported to Google Play if the sale was. */
   private async handleRefund(event: RazorpayRefundPayload): Promise<void> {
     const refund = event.payload.refund.entity;
     const payment = await this.prisma.payment.findUnique({ where: { razorpayPaymentId: refund.payment_id } });
-    if (!payment?.googleBillingToken) return;
-    await this.googlePlay.recordRefund(payment.id, {
+    if (!payment) {
+      this.logger.warn(`Refund ${refund.id} is of an unknown payment ${refund.payment_id} — ignoring`);
+      return;
+    }
+    await this.googlePlay.recordRefund(payment, {
       id: refund.id,
       amount: refund.amount,
       refundedAt: new Date(refund.created_at * 1000),

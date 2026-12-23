@@ -1,9 +1,12 @@
 # Admin "Ads and sales" analytics: spend, sales and campaigns over time
 
-## Status: phases 1 and 2 built; the last part of phase 2 (2026-12-23) is not deployed yet
+## Status: phases 1 and 2 live in India and the US (2026-12-23); phase 3 built, not deployed
 
-Live in India and the US: phase 1 (2026-12-22) and sales by type, source, platform and buyer (sections 8, 9, 13; 2026-12-23). Built, not deployed:
-hour of day, click figures and Google's conversions (10 to 12). Phase 3 is not started.
+Phase 1 went live on 2026-12-22 and both parts of phase 2 on 2026-12-23 (`sha-0ed6ab80`, `bff` and `admin`). After it, the live report on both
+servers had spend by device equal to total spend, and Google's conversions next to ours. The page has not been checked signed in on the live admin sites.
+
+**Needed from the owner for phase 3:** the `refund.processed` event switched on in the Razorpay webhook of both accounts. Without it, refunds are never
+recorded and net sales equal sales. Not confirmed for either account.
 
 A new admin page with graphs of Google Ads spend, sales, and spend by campaign: by day, week, month, year to date and day of week.
 It adds the time dimension that [`admin-campaign-analytics.md`](admin-campaign-analytics.md) lacks: that page totals one date range in a
@@ -71,15 +74,14 @@ Every chart has a hover value and a table view of the same numbers, and works in
 - **Today is incomplete:** shown lighter, and left out of averages, comparisons and the forecast.
 - **If Google does not answer,** sales still show, with a message instead of spend. Spend is never shown as 0 for that reason.
 
-### Refunds are not in the data (affects accuracy)
+### Refunds
 
-- Razorpay refunds are recorded only for Android sales reported to Google Play (`handleRefund` in `payments.service.ts` returns early
-  otherwise). A refunded India web payment stays `paid`.
-- Apple refunds change the payment to `refunded` with no refund date, so the sale disappears from its original day.
-
-Phase 1 labels sales "before refunds and payment fees". Phase 3 records every Razorpay refund in the existing `PaymentRefund` table and
-adds net sales. The Google Play retry job reads that table, so it must first be limited to payments with a `googleBillingToken`. Past
-refunds need a one-time import from Razorpay, which writes to live data and needs separate approval.
+- A sale stays on the day it was paid; its refund counts on the day the money was given back. **Net sales** are sales minus refunds, and are what is held
+  against ad spend ("Sales ÷ spend", "Sales minus spend"). The splits, averages, year to date, forecast and Google comparison are before refunds.
+- Every Razorpay refund is stored in `PaymentRefund` from the `refund.processed` webhook; before phase 3 only those of Android sales reported to
+  Google Play were. An Apple refund is stored there too (`apple:<transaction id>`), as the full amount, and still marks the payment `refunded`.
+- The Google Play retry job reads the same table, so it takes only refunds of payments with a `googleBillingToken`.
+- **No import of past refunds was needed:** on 2026-12-23 both Razorpay accounts listed no refund at all, and neither database had a refunded payment.
 
 ## How it is built
 
@@ -196,3 +198,16 @@ Sections 10 to 12: "Clicks", "Time of day" and "What Google Ads recorded". No mi
   a direct count on made-up sales, and the live query still totals 73,006 from 324 payments; the queries work on the US account; the page in a browser, light and dark,
   desktop and phone, and for today only.
 - **What it showed (India, all time):** Google recorded 296 payments worth 65,228, against 303 worth 68,405 here from people whose first click was a campaign.
+
+## Built: phase 3 (2026-12-23)
+
+Refunds and net sales, the month-end estimate, and the CSV. No migration (`PaymentRefund` existed).
+
+- **Refunds** appear on the page (two cards, a table column, the main chart's hover) only when the period or the one before it has any.
+- **Estimate:** the month's daily average over its whole days, times the days in the month. Shown when the period ends today and at least three whole days
+  have passed. It follows the campaign filter, not the period.
+- **CSV:** `GET /admin/analytics/ads-and-sales/export`, one row per day and campaign with the page's period and campaigns. No personal details. Refused when
+  Google does not answer, because a saved file without spend would mislead later.
+- **Checked:** five made-up refunds, each sent twice through the real recording code, were stored once each and not sent to Google Play; page, CSV and
+  a direct count agree on sales, payments and refunds; the live queries still give 73,006 from 324 payments (India) and 5 from 1 (US), with no refunds; the
+  page in a browser with and without refunds, light and dark, desktop and phone. **Not checked:** a real refund end to end.
