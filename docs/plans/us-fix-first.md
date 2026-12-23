@@ -28,6 +28,8 @@ inquiry endpoint answers 404. Live check: 1,157 active listings, 155 hidden, 1,0
 - An inquiry is an email only. It is not in the owner's Messages, and the owner is told so.
 - **sitemap.xml** leaves out the hidden listings (155), and the browse pages that only they filled, since 2026-12-23, at the owner's request. The listings'
   own pages still open and carry no `noindex`. They return to the sitemap by themselves once a contact is added.
+  Live 2026-12-23 (`sha-241f361f`, US web only): 1,554 addresses to 1,355, being the 155 listings and 44 area or category pages. Those 44 had turned
+  `noindex` when the listings were hidden on 22 December, because too few listings were left on them; this was not noticed at the time.
 - The hiding falls mostly on rentals: 118 of 252 imported rentals (47%) against 37 of 905 for sale (4%), read 2026-12-23. The import had no agent phone or
   email for them.
 - Fixed 2026-12-22: Preview no longer arrives with Featured ($20) selected in the US ([us-listing-fee-5-dollars.md](us-listing-fee-5-dollars.md)).
