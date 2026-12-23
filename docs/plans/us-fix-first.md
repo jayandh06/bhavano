@@ -1,8 +1,9 @@
 # US "fix first" changes
 
 Date: 2026-12-22. The five items under "Fix first" in [us-growth-plan-2027.md](us-growth-plan-2027.md). US only; India is unchanged.
-Status: live in the US since 2026-12-22 (`sha-e1250013`: bff, web, admin; migration `20261222090000_add_guest_enquiries` applied). Not deployed to India,
-where nothing changes. Live check: 1,157 active listings, 155 hidden, 1,002 in browse.
+Status: live in the US since 2026-12-22 (`sha-e1250013`: bff, web, admin; migration `20261222090000_add_guest_enquiries` applied). Deployed to India
+2026-12-23 (`sha-43ec47df`: bff, web, admin; same migration), where only the first-screen taps and their admin table are new: no listing is hidden and the
+inquiry endpoint answers 404. Live check: 1,157 active listings, 155 hidden, 1,002 in browse.
 
 ## What changed
 

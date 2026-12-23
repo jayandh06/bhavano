@@ -1,8 +1,8 @@
 # US listing fee: $5 per ad
 
 Date: 2026-12-22. Status: **items 1 to 5 live in the US since 2026-12-22 (`sha-b56ad438`, bff and web; no migration), with the fee still at $0.**
-The owner approved the Terms and refund wording that day. Checked live: "Free to post", and Preview says "Post ad" with nothing pre-selected. Not deployed to
-India, where nothing changes. Items 6 to 8 are open: do not set the fee before they are done.
+The owner approved the Terms and refund wording that day. Checked live: "Free to post", and Preview says "Post ad" with nothing pre-selected. Deployed to India
+2026-12-23 (`sha-43ec47df`), where nothing changes: the ₹99 fee, its page wording and the pre-selected Featured stay. Items 6 to 8 are open: do not set the fee before they are done.
 Asked by the owner: a US platform fee comparable to what competitors charge to post.
 
 ## The fee
