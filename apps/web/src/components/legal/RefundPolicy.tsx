@@ -5,9 +5,9 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
 
 /** The date shown on both pages. Change it with the wording. */
 export const POLICY_UPDATED = "29 November 2026";
-/** The US refund page, which gained the iPhone app's wording after the shared date. */
-export const US_REFUND_UPDATED = "3 December 2026";
-/** India's refund page, which names the platform fee. The US charges none. */
+/** The US refund page, which gained the iPhone app's wording, then the platform fee's, after the shared date. */
+export const US_REFUND_UPDATED = "22 December 2026";
+/** India's refund page, which names the platform fee. */
 export const INDIA_REFUND_UPDATED = "5 December 2026";
 
 const contact = (
@@ -28,7 +28,7 @@ export function RefundPolicy({ marketId }: { marketId: MarketId }) {
         <p className="m-0">{ENTITY_TAGLINE}.</p>
         <p className="m-0 mt-2">
           Paid features bought on the Bhavano website{androidSells ? " or Android app" : ""}: Featured ads, Instant Alerts, plans and
-          contact credits.{marketId === "in" && " Also the platform fee for publishing an ad, where one applies."}
+          contact credits. Also the platform fee for publishing an ad, where one applies.
         </p>
       </PageSection>
 
@@ -37,12 +37,10 @@ export function RefundPolicy({ marketId }: { marketId: MarketId }) {
           Each is a digital service that starts when your payment is confirmed. Once it has started, the payment is not refundable,
           including when you sell or rent the property, close your ad, or do not use the whole period or all credits.
         </p>
-        {marketId === "in" && (
-          <p className="m-0 mt-2">
-            The platform fee is a one-time charge to publish one ad, and its service starts when the ad is published. It does not make
-            the ad Featured, and it does not promise any enquiry, sale or rental.
-          </p>
-        )}
+        <p className="m-0 mt-2">
+          The platform fee is a one-time charge to publish one ad, and its service starts when the ad is published. It does not make
+          the ad Featured, and it does not promise any {marketId === "us" ? "inquiry" : "enquiry"}, sale or rental.
+        </p>
       </PageSection>
 
       <PageSection heading="When we refund">

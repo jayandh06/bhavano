@@ -1,5 +1,5 @@
 import { readablePageViewQuery, type PublishedBy } from "@bhavano/types/pageViewQuery";
-import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX, postFieldTargetLabel } from "@bhavano/types/postFieldEvents";
+import { parsePostFieldEventPath, POST_FIELD_PATH_PREFIX, postFieldTargetLabel, startChoiceLabel } from "@bhavano/types/postFieldEvents";
 import { marketPath, type MarketId } from "@bhavano/types/market";
 
 /** Which on-site link sent a visitor to `/post` — decodes the `?from=` query param every
@@ -254,6 +254,14 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
       const how = { search: "from search", tap: "by tapping the map", drag: "by dragging the pin", gps: "from current location" }[e.field ?? ""];
       return {
         text: `Details \u2014 set the map pin${how ? ` ${how}` : ""}${e.ms !== null ? ` (after ${Math.round(e.ms / 1000)}s)` : ""}`,
+        isError: false,
+      };
+    }
+    if (e.event === "start_tap" || e.event === "start_exit") {
+      const seconds = e.ms !== null ? ` (after ${Math.round(e.ms / 1000)}s)` : "";
+      const choice = startChoiceLabel(e.field);
+      return {
+        text: e.event === "start_tap" ? `First screen \u2014 tapped ${choice}${seconds}` : `First screen \u2014 left, ${e.field ? `last tapped ${choice}` : "nothing tapped"}${seconds}`,
         isError: false,
       };
     }

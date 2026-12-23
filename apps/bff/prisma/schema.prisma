@@ -682,6 +682,7 @@ model Listing {
   /// created from, so the real business's phone number can be checked against whoever tries to
   /// claim ownership (POST /listings/:id/claim). @unique: one claimable listing per contact.
   claimContactId       String?                  @unique
+  guestEnquiries       GuestEnquiry[]
   claimContact         OutreachContact?         @relation(fields: [claimContactId], references: [id])
   /// Null until a real claim succeeds — see ListingsService.claimListing. Distinguishes "never
   /// claimable" (claimContactId null) from "claimable but not yet claimed" (claimedAt null) from
@@ -2940,4 +2941,27 @@ model SponsorStat {
   clicks      Int      @default(0)
 
   @@id([day, projectSlug, placement])
+}
+
+/// An enquiry from a visitor without an account (US, docs/plans/us-fix-first.md). Delivered to the owner by email only after the
+/// visitor types the code sent to theirs. Rows are deleted by GuestEnquiriesService.purgeOld.
+model GuestEnquiry {
+  id          String    @id @default(cuid())
+  listingId   String
+  listing     Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  /// Rentals only.
+  moveInDate  DateTime? @db.Date
+  message     String?
+  codeHash    String
+  codeExpires DateTime
+  attempts    Int       @default(0)
+  /// When the owner's email went out. Null until the code is confirmed.
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([listingId])
+  @@index([createdAt])
 }

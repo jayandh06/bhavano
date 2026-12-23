@@ -72,6 +72,34 @@ export interface AdsAndSalesListings {
     /** Every category posted in the period or the one it is compared with, most posted first. */
     rows: AdsAndSalesListingRow[];
 }
+/** What was bought, in the order shown. A posting fee and Featured paid together are one payment, so they are a group of their own. */
+export declare const SALES_TYPES: readonly ["fee_and_featured", "featured", "fee", "plan", "extras"];
+/** Where the buyer first came from (their first landing, saved at sign-up). */
+export declare const SALES_SOURCES: readonly ["google_ads", "meta_ads", "app_store", "other_link", "direct"];
+/** Where they paid. Website orders do not record it and neither did old Android versions, so those two share a group. */
+export declare const SALES_PLATFORMS: readonly ["web_or_unknown", "android", "ios"];
+/** Whether it was the person's first payment ever, not just in the period. */
+export declare const SALES_BUYERS: readonly ["new", "repeat"];
+export type SalesType = (typeof SALES_TYPES)[number];
+export type SalesSource = (typeof SALES_SOURCES)[number];
+export type SalesPlatform = (typeof SALES_PLATFORMS)[number];
+export type SalesBuyer = (typeof SALES_BUYERS)[number];
+/** Total sales split one way. The groups add up to the total. */
+export interface AdsAndSalesBreakdown<K extends string> {
+    /** Groups with a payment in the period or the one it is compared with, in the fixed order above. */
+    rows: {
+        key: K;
+        sales: number;
+        payments: number;
+        /** Sales over the two halves of `comparison`; null when there is none. */
+        compared: {
+            current: number;
+            previous: number;
+        } | null;
+    }[];
+    /** One entry per `points`: sales for `rows` in order. */
+    byPoint: number[][];
+}
 export interface AdsAndSalesDto {
     from: string;
     to: string;
@@ -100,6 +128,12 @@ export interface AdsAndSalesDto {
     };
     campaigns: AdsAndSalesCampaignRow[];
     listings: AdsAndSalesListings;
+    salesBy: {
+        type: AdsAndSalesBreakdown<SalesType>;
+        source: AdsAndSalesBreakdown<SalesSource>;
+        platform: AdsAndSalesBreakdown<SalesPlatform>;
+        buyer: AdsAndSalesBreakdown<SalesBuyer>;
+    };
     /** Every campaign that can be chosen in the filter. */
     campaignOptions: {
         id: string;

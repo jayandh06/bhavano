@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthGate } from "./AuthGateProvider";
 import { useBuyCredits } from "./BuyCreditsProvider";
@@ -12,6 +13,7 @@ import type { ListingCardDto } from "@bhavano/types";
 import { ownerEnquiryText, whatsAppChatUrl } from "@bhavano/types/whatsapp";
 import { toggleGuestSave, useGuestSaves } from "@/lib/guestSaves";
 import { Icon } from "./Icon";
+import { GUEST_ENQUIRIES, GuestEnquiryDialog } from "./LazyGuestEnquiryDialog";
 import { spell } from "@/lib/marketCopy";
 import { buildMarket } from "@/lib/marketRobots";
 
@@ -24,6 +26,9 @@ export function ListingDetailActions({
   isOwner,
   ownerUnverified,
   contactUnavailable,
+  fromPublicAd,
+  askMoveIn,
+  similarHref,
   isLoggedIn,
   initialContactRevealed,
   initialOwnerPhone,
@@ -51,6 +56,12 @@ export function ListingDetailActions({
    * Independent of ownerUnverified: an unclaimed listing can still have a real scraped phone/
    * email to show, in which case this stays false even though ownerUnverified is true. */
   contactUnavailable: boolean;
+  /** US: added from an agent's public ad (ListingCardDto.fromPublicAd). */
+  fromPublicAd?: boolean;
+  /** A rental, so an enquiry without an account asks for the move-in date. */
+  askMoveIn: boolean;
+  /** Where to send a visitor when nobody can be contacted about this one: the city's page. */
+  similarHref: string;
   /** Logged-in non-owners get a short disclosure that viewing notifies the advertiser. */
   isLoggedIn: boolean;
   initialContactRevealed: boolean;
@@ -80,6 +91,7 @@ export function ListingDetailActions({
   const [revealPending, setRevealPending] = useState(false);
   const [revealError, setRevealError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const whatsAppHref = ownerPhone ? whatsAppChatUrl(ownerPhone, ownerEnquiryText(listingTitle)) : null;
   const canViewContact = !contactUnavailable;
 
@@ -97,7 +109,8 @@ export function ListingDetailActions({
   async function onMessage() {
     const signedIn = await hasSessionAction();
     if (!signedIn) {
-      requireLogin({ onSuccess: () => void onMessage() });
+      if (GUEST_ENQUIRIES) setEnquiryOpen(true);
+      else requireLogin({ onSuccess: () => void onMessage() });
       return;
     }
     pushDataLayerEvent("contact_owner", { listingId });
@@ -197,10 +210,33 @@ export function ListingDetailActions({
 
       {!isOwner && ownerUnverified && (
         <p className="m-0 mt-3 text-[13px] text-text-soft">
-          {canViewContact
+          {fromPublicAd
+            ? canViewContact
+              ? "We added this listing from an agent's public ad. The agent hasn't joined Bhavano, so they can't be messaged here, but you can view their contact details."
+              : "We added this listing from an agent's public ad and have no contact details for it, so nobody can be reached about it here."
+            : canViewContact
             ? "This business hasn't claimed its listing on Bhavano yet, so it can't be messaged here — but you can view its contact details below."
             : "The owner hasn't verified this listing on Bhavano yet, so they can't be contacted here."}
         </p>
+      )}
+
+      {fromPublicAd && !canViewContact && (
+        <Link href={similarHref} className="mt-2 inline-block text-[13px] font-bold text-green">
+          See listings you can ask about
+        </Link>
+      )}
+
+      {enquiryOpen && (
+        <GuestEnquiryDialog
+          listingId={listingId}
+          listingTitle={listingTitle}
+          askMoveIn={askMoveIn}
+          onClose={() => setEnquiryOpen(false)}
+          onSignIn={() => {
+            setEnquiryOpen(false);
+            requireLogin({ onSuccess: () => void onMessage() });
+          }}
+        />
       )}
 
       {!isOwner && !ownerUnverified && isLoggedIn && (

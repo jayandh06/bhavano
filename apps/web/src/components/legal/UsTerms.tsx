@@ -7,7 +7,7 @@ import { MARKETS } from "@bhavano/types/market";
 /** The US Terms of Service (draft for counsel review, docs/plans/us-legal-pages.md). India's terms are app/terms/page.tsx and name Indian law, OTP sign-in and Razorpay. */
 export function UsTerms() {
   return (
-    <StaticPageLayout title="Terms of Service" updated="30 November 2026">
+    <StaticPageLayout title="Terms of Service" updated="22 December 2026">
       <DraftNotice />
 
       <PageSection heading="1. Acceptance of these terms">
@@ -119,6 +119,10 @@ export function UsTerms() {
             <p className="m-0">
               Some features are paid: Featured ads (a one-time payment for a fixed number of days), Instant Alerts, plans and contact
               credits. The price in US dollars and the length are shown before you pay.
+            </p>
+            <p className="m-0 mt-2">
+              Posting an ad may carry a platform fee, a one-time payment for each ad. Where one applies, you see the amount before you pay,
+              and the ad is not shown to others until it is paid.
             </p>
             <p className="m-0 mt-2">
               Payments are processed by Razorpay, and you are charged by {LEGAL_ENTITY.legalName}, a company registered in India, so your

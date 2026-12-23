@@ -5,11 +5,12 @@ import { StaticPageLayout, PageSection } from "@/components/home/StaticPageLayou
  * stack runs yet, so this page claims none of them. Add each statement here only when the US product does it. */
 export function UsTrust() {
   return (
-    <StaticPageLayout title="Trust & Safety" updated="26 November 2026">
+    <StaticPageLayout title="Trust & Safety" updated="22 December 2026">
       <PageSection heading="What to know">
         <p className="m-0">
-          Listings on Bhavano are posted by owners and agents. We do not inspect properties, we do not verify ownership of a listing, and we
-          do not check listings before they appear. Treat every listing as something to confirm for yourself.
+          Some listings on Bhavano are posted by owners and agents. Others we add from agents&apos; public ads; those are labeled, and the
+          agent has not joined Bhavano. We do not inspect properties, we do not verify ownership of a listing, and we do not check listings
+          before they appear. Treat every listing as something to confirm for yourself.
         </p>
       </PageSection>
 

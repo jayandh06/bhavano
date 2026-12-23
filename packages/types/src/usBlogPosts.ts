@@ -60,7 +60,7 @@ export const US_POSTS: BlogPost[] = [
       },
       {
         type: "note",
-        text: "Listings on Bhavano are posted by owners and agents, and we do not verify them before they appear. Read [Trust & Safety](/trust) and confirm everything yourself.",
+        text: "Listings on Bhavano are posted by owners and agents or added from agents' public ads (these are labeled), and we do not verify them before they appear. Read [Trust & Safety](/trust) and confirm everything yourself.",
       },
     ],
   },

@@ -912,14 +912,14 @@ export function PostAdWizard({
   const showPublishPanelOnReview = !!previewBoostDisplay && !!planPricingSettings && (showBoostOnReview || platformFeeDue);
   const boostIntent = showBoostOnReview ? selectedBoostPlan : null;
 
-  // Featured starts selected at the default duration (15 days where offered) until the seller makes their own choice; when
-  // Admin → Plans requires Featured it is selected whatever happened before.
+  // Featured starts selected at the default duration (15 days where offered) until the seller makes their own choice, except
+  // where the market leaves it to them (`preselectFeatured`); when Admin → Plans requires Featured it is selected whatever happened before.
   useEffect(() => {
     if (!previewBoostDisplay || selectedBoostPlan) return;
-    if (featuredChoiceMadeRef.current && previewBoostDisplay.allowSkippingBoost !== false) return;
+    if ((featuredChoiceMadeRef.current || !market.preselectFeatured) && previewBoostDisplay.allowSkippingBoost !== false) return;
     const duration = defaultBoostDuration(offeredBoostDurations(previewBoostDisplay)) as BoostPlanSelection["duration"];
     setSelectedBoostPlan({ duration, includeInstantAlerts: true });
-  }, [previewBoostDisplay, selectedBoostPlan]);
+  }, [previewBoostDisplay, selectedBoostPlan, market.preselectFeatured]);
 
   const publishTotalRupees =
     showPublishPanelOnReview && category && planPricingSettings && !planPricingSettings.platformFee.allowLivePublishWithPendingPayment

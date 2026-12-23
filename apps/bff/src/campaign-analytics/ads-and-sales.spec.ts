@@ -1,11 +1,22 @@
 import type { GoogleAdsSpendProvider } from '../ads/google-ads-spend.provider';
 import type { PrismaService } from '../prisma/prisma.service';
-import { bucketStart, buildReport, chartCampaigns, resolveRange, weekdayOf, yearStart, type ReportData } from './ads-and-sales.report';
+import { bucketStart, buildReport, chartCampaigns, resolveRange, weekdayOf, yearStart, type DailySales, type ReportData } from './ads-and-sales.report';
 import { AdsAndSalesService, postsSql, salesSql } from './ads-and-sales.service';
 
 const TODAY = '2026-12-22'; // a Tuesday
 const spendRow = (day: string, campaignId: string, spend: number, clicks = 1) => ({ day, campaignId, campaignName: `C${campaignId}`, spend, clicks });
-const sale = (day: string, campaignId: string | null, amount: number, currency = 'INR') => ({ day, campaignId, currency, amount, payments: 1 });
+const sale = (day: string, campaignId: string | null, amount: number, currency = 'INR', split: Partial<DailySales> = {}): DailySales => ({
+  day,
+  campaignId,
+  currency,
+  amount,
+  payments: 1,
+  type: 'fee',
+  source: 'direct',
+  platform: 'web_or_unknown',
+  buyer: 'new',
+  ...split,
+});
 const NONE: ReportData = { spend: [], sales: [], signups: [], posts: [] };
 
 const report = (data: Partial<ReportData>, q: Parameters<typeof resolveRange>[0] = {}, campaignIds: string[] = []) =>
@@ -130,6 +141,38 @@ describe('buildReport', () => {
   });
 });
 
+describe('sales split by type, source, platform and buyer', () => {
+  const sales = [
+    sale('2026-12-20', '1', 300, 'INR', { type: 'fee_and_featured', source: 'google_ads' }),
+    sale('2026-12-21', null, 50, 'INR', { type: 'fee', source: 'direct', buyer: 'repeat' }),
+    sale('2026-12-21', null, 100, 'INR', { type: 'plan', source: 'app_store', platform: 'ios' }),
+    sale('2026-12-21', null, 9, 'USD', { type: 'extras', source: 'meta_ads', platform: 'android' }),
+    sale('2026-12-18', null, 70, 'INR', { type: 'featured' }),
+  ];
+
+  it('adds up to total sales every way, per day too, without the other currency', () => {
+    const r = report({ sales }, { from: '2026-12-20' });
+    for (const split of Object.values(r.salesBy)) {
+      expect(split.rows.reduce((s, row) => s + row.sales, 0)).toBe(r.totals.sales);
+      expect(split.rows.reduce((s, row) => s + row.payments, 0)).toBe(r.totals.payments);
+      expect(split.byPoint.map((values) => values.reduce((s, v) => s + v, 0))).toEqual(r.points.map((p) => p.sales));
+    }
+    expect(r.salesBy.source.rows.map((row) => [row.key, row.sales])).toEqual([['google_ads', 300], ['app_store', 100], ['direct', 50]]);
+    expect(r.salesBy.buyer.rows.map((row) => [row.key, row.payments])).toEqual([['new', 2], ['repeat', 1]]);
+  });
+
+  it('keeps a group that sold only in the period before', () => {
+    const { type } = report({ sales }, { from: '2026-12-20' }).salesBy;
+    expect(type.rows.map((row) => row.key)).toEqual(['fee_and_featured', 'featured', 'fee', 'plan']);
+    expect(type.rows[1]).toEqual({ key: 'featured', sales: 0, payments: 0, compared: { current: 0, previous: 70 } });
+    expect(type.byPoint[0]).toEqual([300, 0, 0, 0]);
+  });
+
+  it('follows the campaign filter', () => {
+    expect(report({ sales }, { from: '2026-12-20' }, ['1']).salesBy.source.rows.map((row) => row.key)).toEqual(['google_ads']);
+  });
+});
+
 describe('listings by category', () => {
   const post = (day: string, category: ReportData['posts'][number]['category'], count: number, campaignId: string | null = null) => ({ day, category, count, campaignId });
 
@@ -184,8 +227,8 @@ describe('AdsAndSalesService', () => {
     const queryRaw = jest
       .fn()
       .mockResolvedValueOnce([
-        { day: '2026-12-20', campaignId: '24185962743', currency: 'INR', amount: 19900n, count: 1n },
-        { day: '2026-12-20', campaignId: '120210000000000001', currency: 'INR', amount: 5000n, count: 1n },
+        { day: '2026-12-20', campaignId: '24185962743', currency: 'INR', amount: 19900n, count: 1n, type: 'fee', source: 'google_ads', platform: 'web_or_unknown', buyer: 'new' },
+        { day: '2026-12-20', campaignId: '120210000000000001', currency: 'INR', amount: 5000n, count: 1n, type: 'fee', source: 'google_ads', platform: 'web_or_unknown', buyer: 'new' },
       ])
       .mockResolvedValue([]);
     const dailySpend = jest.fn().mockResolvedValue(daily);

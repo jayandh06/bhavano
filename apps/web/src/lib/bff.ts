@@ -273,8 +273,9 @@ export function fetchListingsSitemap(): Promise<ListingSitemapEntry[]> {
 }
 
 /** The same entries the sitemap uses, cached for 10 minutes, for deciding which internal links point at pages that have listings (see linkInventory.ts). */
-export function fetchListingInventory(): Promise<ListingSitemapEntry[]> {
-  return bffFetch<ListingSitemapEntry[]>("/listings/sitemap", { next: { revalidate: 600 } });
+export async function fetchListingInventory(): Promise<ListingSitemapEntry[]> {
+  const entries = await bffFetch<ListingSitemapEntry[]>("/listings/sitemap", { next: { revalidate: 600 } });
+  return entries.filter((entry) => !entry.hiddenFromBrowse);
 }
 
 export function fetchPopularSearches(cityId?: string): Promise<PopularSearchDto[]> {
@@ -1299,4 +1300,26 @@ export async function submitProjectEnquiry(
   const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
   const message = Array.isArray(body.message) ? body.message.join(", ") : body.message;
   throw new Error(res.status === 429 ? "Too many enquiries just now. Please try again in a minute." : (message ?? "Couldn't send your enquiry."));
+}
+
+async function guestEnquiryFetch<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`${BFF_URL}/guest-enquiries${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.ok) return (await res.json()) as T;
+  const error = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+  const message = Array.isArray(error.message) ? error.message[0] : error.message;
+  throw new Error(res.status === 429 ? "Too many requests just now. Please try again in a minute." : (message ?? "Something went wrong. Please try again."));
+}
+
+/** An enquiry without an account: sends a code to the visitor's email (docs/plans/us-fix-first.md). */
+export function createGuestEnquiry(enquiry: Record<string, unknown>): Promise<{ id: string }> {
+  return guestEnquiryFetch("", enquiry);
+}
+
+/** Delivers it to the owner once the code is right. */
+export function confirmGuestEnquiry(id: string, code: string): Promise<{ delivered: true }> {
+  return guestEnquiryFetch(`/${encodeURIComponent(id)}/confirm`, { code });
 }

@@ -69,6 +69,8 @@ const FIELD_QUESTIONS: FieldQuestionDef[] = [
   { id: "facing", keys: ["entranceFacing"], label: "Facing", prompt: "Which way does the main door face?" },
 ];
 
+const US_FIRST_QUESTIONS = ["location", "price", "rooms", "photos"];
+
 const POSTER_KEY = "fromBroker";
 
 const EXTRA_PROMPTS: Partial<Record<FieldSection | "other", string>> = {
@@ -188,7 +190,10 @@ export function requiredPostQuestions(input: PostQuestionInput): PostQuestion[] 
     fields: [],
     targets: ["title", "description"],
   });
-  return out;
+  if (marketId !== "us") return out;
+  // US: address, price, rooms and photos first, so the ad already looks like an ad before the smaller questions (docs/plans/us-fix-first.md).
+  const first = US_FIRST_QUESTIONS.flatMap((id) => out.filter((q) => q.id === id));
+  return [...first, ...out.filter((q) => !US_FIRST_QUESTIONS.includes(q.id))];
 }
 
 /** The optional questions, one per section, for whatever the required ones did not cover. Never one per field: an apartment

@@ -10,7 +10,7 @@ export function UsPrivacy() {
   const analytics = !!process.env.NEXT_PUBLIC_GTM_ID;
 
   return (
-    <StaticPageLayout title="Privacy Policy" updated="8 December 2026">
+    <StaticPageLayout title="Privacy Policy" updated="22 December 2026">
       <DraftNotice />
 
       <PageSection heading="Who we are">
@@ -47,6 +47,11 @@ export function UsPrivacy() {
           <li>
             <strong>Activity:</strong> listings you save, messages you send and receive through the Platform, saved searches and property
             requirements you post.
+          </li>
+          <li>
+            <strong>Inquiries without an account:</strong> your name, email address, message and, for a rental, your move-in date. We confirm
+            your email with a code, send the inquiry to the person who posted the listing, and delete our copy within 180 days (7 days if
+            you never confirm it).
           </li>
           <li>
             <strong>Device and technical data:</strong> your IP address, browser and device type, the pages you visit, and an approximate city

@@ -54,6 +54,13 @@ export interface PostGuidedQuestionDto {
   medianSeconds: number | null;
 }
 
+/** One choice on the first screen (docs/plans/us-fix-first.md). */
+export interface PostStartChoiceDto {
+  /** `intent:rent`, `category:apartment`, `draft:continue`, ... */
+  choice: string;
+  sessions: number;
+}
+
 /** Field-level view of the Details step (docs/plans/post-details-step-experience.md, Phase 0), built from the
  * `/post/field` events the wizards write. */
 export interface PostDetailsBlockersDto {
@@ -73,6 +80,9 @@ export interface PostDetailsBlockersDto {
   exits: PostDetailsExitDto[];
   /** Guided sessions only; empty for the two forms. In the order sellers met them (most finished first). */
   questions: PostGuidedQuestionDto[];
+  /** The first screen: what was tapped, and sessions that left the site from it having tapped nothing / something. */
+  startChoices: PostStartChoiceDto[];
+  startExits: { nothingTapped: number; afterTapping: number; medianSeconds: number | null };
 }
 
 function median(values: number[]): number | null {
@@ -93,7 +103,7 @@ export function summarizePostFieldEvents(
   previewSessionIds: ReadonlySet<string>,
 ): Pick<
   PostDetailsBlockersDto,
-  "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions"
+  "sessionsTouched" | "sessionsBlocked" | "medianSecondsToFirstTouch" | "sessionsPinSet" | "pinMethods" | "blockers" | "exits" | "questions" | "startChoices" | "startExits"
 > {
   const touched = new Set<string>();
   const blocked = new Set<string>();
@@ -103,12 +113,18 @@ export function summarizePostFieldEvents(
   const pinSessions = new Set<string>();
   const pinMethodMap = new Map<string, Set<string>>();
   const questionMap = new Map<string, Record<"done" | "skipped" | "changed" | "switched", Set<string>> & { ms: number[] }>();
+  const startMap = new Map<string, Set<string>>();
+  const startLeft = new Map<string, number | null>();
   const QUESTION_EVENTS = { question_done: "done", question_skipped: "skipped", question_back: "changed", switched_to_form: "switched" } as const;
 
   for (const { sessionId, path } of events) {
     const e = parse(path);
     if (!e) continue;
-    if (e.event === "first_touch") {
+    if (e.event === "start_tap" && e.field) {
+      startMap.set(e.field, (startMap.get(e.field) ?? new Set<string>()).add(sessionId));
+    } else if (e.event === "start_exit") {
+      startLeft.set(sessionId, e.ms);
+    } else if (e.event === "first_touch") {
       touched.add(sessionId);
       if (e.ms !== null) firstTouchMs.push(e.ms);
     } else if (e.event === "preview_blocked") {
@@ -141,7 +157,18 @@ export function summarizePostFieldEvents(
   }
 
   const firstTouch = median(firstTouchMs);
+  // A session that tapped on an earlier visit to the screen is not one that tapped nothing.
+  const tapped = new Set([...startMap.values()].flatMap((sessions) => [...sessions]));
+  const startExitMs = median([...startLeft.values()].filter((ms): ms is number => ms !== null));
   return {
+    startChoices: [...startMap.entries()]
+      .map(([choice, sessions]) => ({ choice, sessions: sessions.size }))
+      .sort((a, b) => b.sessions - a.sessions),
+    startExits: {
+      nothingTapped: [...startLeft.keys()].filter((id) => !tapped.has(id)).length,
+      afterTapping: [...startLeft.keys()].filter((id) => tapped.has(id)).length,
+      medianSeconds: startExitMs === null ? null : Math.round(startExitMs / 1000),
+    },
     sessionsTouched: touched.size,
     sessionsBlocked: blocked.size,
     medianSecondsToFirstTouch: firstTouch === null ? null : Math.round(firstTouch / 1000),

@@ -1,4 +1,15 @@
+import {
+  SALES_BUYERS,
+  SALES_PLATFORMS,
+  SALES_SOURCES,
+  SALES_TYPES,
+  type SalesBuyer,
+  type SalesPlatform,
+  type SalesSource,
+  type SalesType,
+} from '@bhavano/types/adsAndSales';
 import type {
+  AdsAndSalesBreakdown,
   AdsAndSalesBucket,
   AdsAndSalesCampaignRow,
   AdsAndSalesComparison,
@@ -106,6 +117,10 @@ export interface DailySales {
   currency: string;
   amount: number;
   payments: number;
+  type: SalesType;
+  source: SalesSource;
+  platform: SalesPlatform;
+  buyer: SalesBuyer;
 }
 
 export interface DailyCount {
@@ -260,8 +275,32 @@ export function buildReport(all: ReportData, options: ReportOptions): AdsAndSale
     yearToDate: { from: range.yearFrom, points: yearPoints },
     campaigns: campaignRows(inView, from, to, nameOf),
     listings: listingsByCategory(all.posts, inView.posts, range, points, weekdayDates),
+    salesBy: {
+      type: breakdown(inView.sales, SALES_TYPES, (r) => r.type, range, points),
+      source: breakdown(inView.sales, SALES_SOURCES, (r) => r.source, range, points),
+      platform: breakdown(inView.sales, SALES_PLATFORMS, (r) => r.platform, range, points),
+      buyer: breakdown(inView.sales, SALES_BUYERS, (r) => r.buyer, range, points),
+    },
     campaignOptions: [...everyId].map((id) => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name)),
     otherCurrencies: otherCurrencies(within(all.sales, from, to).filter((r) => r.currency !== currency && keep(r.campaignId))),
+  };
+}
+
+/** Sales split one way, over the same buckets as everything else. */
+function breakdown<K extends string>(sales: DailySales[], order: readonly K[], keyOf: (row: DailySales) => K, range: ReportRange, points: AdsAndSalesPoint[]): AdsAndSalesBreakdown<K> {
+  const { from, to, compare } = range;
+  const amount = (rows: DailySales[], start: string, end: string) => sum(within(rows, start, end), (r) => r.amount);
+  const groups = order
+    .map((key) => ({ key, own: sales.filter((r) => keyOf(r) === key) }))
+    .filter(({ own }) => within(own, from, to).length > 0 || (compare && within(own, compare.previousFrom, compare.previousTo).length > 0));
+  return {
+    rows: groups.map(({ key, own }) => ({
+      key,
+      sales: amount(own, from, to),
+      payments: sum(within(own, from, to), (r) => r.payments),
+      compared: compare && { current: amount(own, compare.from, compare.to), previous: amount(own, compare.previousFrom, compare.previousTo) },
+    })),
+    byPoint: points.map(({ start, end }) => groups.map(({ own }) => amount(own, start, end))),
   };
 }
 
