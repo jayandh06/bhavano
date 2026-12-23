@@ -1,6 +1,7 @@
 # Faster location pin step when posting an ad
 
-Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is built, not deployed, and off until its share is raised (section 9).**
+Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is live in both
+since 2026-12-23: every website seller there gets it (section 9).**
 Phases 3 and 4 are proposals. Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
@@ -159,6 +160,9 @@ Website, guided questions and redesigned form only. The original form, editing a
   counts spots set on the large map. Admin sessions carry neither.
 - **Checked:** type checks and unit tests; `post-ad-location-pin.spec.ts` for both steps, desktop and phone; and the real Google map on an
   emulated Pixel 7: moving the map did no lookups and did not scroll the page, and the address changed on "Set location here".
-- **Not checked:** a real phone, the US, the current-location path with real GPS, the admin screens in a browser.
-- **To start the test:** deploy bff (with its migration) first, then web and admin, then set the share to 50 in the admin. Phase 1 went live
-  the same day, so compare the two shares with each other, not with the numbers in section 1.
+- **Deployed 2026-12-23**, bff (with the migration), web and admin, `sha-ad9e4b7b` (PR 406), India then the US, share 0 on both. Checked on both live
+  sites with an emulated Pixel 7: `?map=move` finds a place, moves the map and sets the new spot; without it the old map still shows.
+- **Not checked:** a real phone, the current-location path with real GPS, the admin screens in a browser.
+- **Set to 100% on 2026-12-23** (owner's decision), India about 10:15 IST and the US about 10:18, instead of the half-and-half test in section 5. With
+  no sellers left on the old map there is nothing to compare side by side: read the results against section 1, knowing that phase 1 went live
+  the same morning, so the two cannot be told apart. Setting the share back to 0 in the admin returns the old map within about a minute.
