@@ -87,6 +87,7 @@ import { INDIAN_LANGUAGE_LABELS, INDIAN_LANGUAGES, type AiGenerateUsageDto, type
 import { getAnalyticsSessionId, recordAppPageView } from "../../lib/analyticsSession";
 import { detailsPartOfTarget, issueCountForFields, postDetailsIssues, previewButtonLabel } from "@bhavano/types/postDetailsIssues";
 import { reuseAttributes, type LastListingDetailsDto } from "@bhavano/types/listingReuse";
+import { pinSettledDetail, recordPinMove, type PinTrack } from "@bhavano/types/pinTrack";
 import { postFieldEventPath, type PinSetMethod, type PostFieldEvent } from "@bhavano/types/postFieldEvents";
 import { GUIDED_SUMMARY, NEW_GUIDED_PROGRESS, type GuidedProgress } from "@bhavano/types/guidedPost";
 import { optionalPostQuestions, questionForTarget, requiredPostQuestions } from "@bhavano/types/postQuestions";
@@ -110,7 +111,7 @@ import { platformFeeApplies } from "@bhavano/types/platformFeePricing";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { fetchListingById, fetchMyListing, releasePostedConfirmation } from "../../lib/bffClient";
 import { BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
-import { LocationMapPicker } from "./LocationMapPicker";
+import { LocationSpotPicker } from "./LocationSpotPicker";
 import { GuidedPostFlow } from "./GuidedPostFlow";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { ScreenHeader } from "./ScreenHeader";
@@ -434,7 +435,7 @@ export function PostAdWizard({
     // `loggedIn` rides along too — mirrors web StepTracker's own addition. Approximated from the
     // `accessToken` prop rather than re-reading SecureStore, same as every other `loggedIn` check
     // in this component.
-    if (path) void recordAppPageView(`${path}?from=${encodeURIComponent(entry)}&loggedIn=${accessToken ? 1 : 0}${formPart}`);
+    if (path) void recordAppPageView(`${path}?from=${encodeURIComponent(entry)}&loggedIn=${accessToken ? 1 : 0}${formPart}${forcedForm === null ? "&map=move" : ""}`);
   }, [step, entry, accessToken, forcedForm]);
   const [category, setCategory] = useState<ListingCategory | null>(null);
   const [transactionType, setTransactionType] = useState<TransactionType | null>(null);
@@ -450,6 +451,11 @@ export function PostAdWizard({
   // comes from the pin, never typed).
   const [pinNoCity, setPinNoCity] = useState(false);
   const [pinLookingUp, setPinLookingUp] = useState(false);
+  /** The pin is set, but its city and area could not be looked up. */
+  const [pinLookupFailed, setPinLookupFailed] = useState(false);
+  /** Set by a pin the seller just placed: a restored pin looked up again, or a retry, is not a move. */
+  const pinPlacedRef = useRef(false);
+  const pinTrackRef = useRef<PinTrack | null>(null);
   const cityOptions = useMemo(
     () => [...cities, ...pinResolvedCities.filter((p) => !cities.some((c) => c.id === p.id))],
     [cities, pinResolvedCities],
@@ -1488,6 +1494,9 @@ export function PostAdWizard({
   function onPinChange(nextPin: { lat: number; lng: number }, suggestion: ReverseGeocodeResultDto | null) {
     setPin(nextPin);
     setPinLookingUp(!suggestion);
+    setPinLookupFailed(false);
+    if (pinPlacedRef.current) pinTrackRef.current = recordPinMove(pinTrackRef.current, nextPin, Date.now());
+    pinPlacedRef.current = false;
     if (!suggestion) return;
     setPinNoCity(!suggestion.cityId);
     // Outside every city we list: make the seller choose, rather than keeping a stale default.
@@ -1609,6 +1618,7 @@ export function PostAdWizard({
   const issues = postDetailsIssues({
     hasPin: !!pin,
     pinLookingUp,
+    pinLookupFailed,
     hasCity: !!cityId,
     areaText: areaQuery,
     areaIsExisting: !!areaId,
@@ -1738,7 +1748,23 @@ export function PostAdWizard({
     reportFieldEvent("first_touch", { ms: Date.now() - detailsStartRef.current });
     return false;
   }
+  /** The seller goes on from the location: how far the pin moved after it first landed, and how often. */
+  function reportPinSettled() {
+    if (!pinTrackRef.current) return;
+    reportFieldEvent("pin_settled", pinSettledDetail(pinTrackRef.current, Date.now()));
+    pinTrackRef.current = null;
+  }
+  function onPinLookupFailed() {
+    setPinLookingUp(false);
+    setPinLookupFailed(true);
+    // The last area belongs to an earlier pin. Empty, a saved draft looks the pin up again when it is reopened.
+    setAreaQuery("");
+    setAreaId(null);
+    setAreaAlternatives([]);
+    reportFieldEvent("pin_lookup_failed");
+  }
   function onPinMethod(method: PinSetMethod) {
+    pinPlacedRef.current = true;
     lastTouchedRef.current = "location";
     if (pinMethodsSentRef.current.has(method)) return;
     pinMethodsSentRef.current.add(method);
@@ -1761,6 +1787,7 @@ export function PostAdWizard({
   /** Preview with things left does not do nothing: it takes the seller to the first problem. */
   function onPreviewTap() {
     if (issues.length === 0) {
+      reportPinSettled();
       leftViaPreviewRef.current = true;
       void onPreview();
       return;
@@ -2347,7 +2374,7 @@ export function PostAdWizard({
               <RequiredPill done={!issues.some((i) => i.target === "location")} />
             </Text>
             <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 6 }}>
-              Search an address, or tap the map where the property is. City and area are set from the pin, and buyers see the map on your ad.
+              City and area are set from the pin, and buyers see the map on your ad.
             </Text>
           </>
         )}
@@ -2362,12 +2389,18 @@ export function PostAdWizard({
             </Text>
           }
         >
-          <LocationMapPicker
-            defaultCenter={cityOptions.find((c) => c.id === cityId) ?? cities[0] ?? { lat: 20.5937, lng: 78.9629 }}
+          <LocationSpotPicker
+            // Not `cityId`, which falls back to the first city in the list and must not steer the search.
+            chosenCity={cities.find((c) => c.id === defaultCityId)}
+            defaultCenter={market.id === "us" ? { lat: 39.8, lng: -98.6 } : { lat: 22.5, lng: 79 }}
             initialPin={pin}
+            lookupPending={pinLookingUp || pinLookupFailed || !areaQuery.trim()}
+            closeIsEnough={market.id !== "us"}
             onPinChange={onPinChange}
             onPinMethod={onPinMethod}
-            forPosting
+            onLookupFailed={onPinLookupFailed}
+            // Once the keyboard is up, so the suggestions under the box are above it.
+            onSearchFocus={() => setTimeout(() => scrollToTarget("location"), 350)}
           />
         </ErrorBoundary>
         {pinLookupNote ? (
@@ -2380,13 +2413,13 @@ export function PostAdWizard({
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 12, color: colors.muted }}>City</Text>
                 <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>
-                  {pinNoCity ? "Choose the nearest city below" : cityOptions.find((c) => c.id === cityId)?.name ?? "…"}
+                  {pinLookingUp ? "Looking up…" : pinLookupFailed ? "Not found yet" : pinNoCity ? "Choose the nearest city below" : cityOptions.find((c) => c.id === cityId)?.name ?? "…"}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 12, color: colors.muted }}>Area / locality</Text>
                 <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>
-                  {pinLookingUp ? "Looking up…" : areaQuery.trim() || "Move the pin a little"}
+                  {pinLookingUp ? "Looking up…" : pinLookupFailed ? "Not found yet" : areaQuery.trim() || "Move the pin a little"}
                 </Text>
               </View>
             </View>
@@ -2958,7 +2991,10 @@ export function PostAdWizard({
         onQuestion={(id) => {
           lastTouchedRef.current = id;
         }}
-        onEvent={reportFieldEvent}
+        onEvent={(event, detail) => {
+          if (event === "question_done" && detail.field === "location") reportPinSettled();
+          reportFieldEvent(event, detail);
+        }}
         onChangeSubject={() => setStep("category")}
         onUseFullForm={() => {
           reportFieldEvent("switched_to_form", { field: guided.current, left: issues.length });
@@ -2972,6 +3008,8 @@ export function PostAdWizard({
     <KeyboardAwareScrollView
       ref={scrollRef as never /* the library types this ref as `never` on React Native 0.88 */}
       style={{ flex: 1 }}
+      // Or the first tap on an address suggestion only closes the keyboard.
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.container}
     >
       {step !== "success" && step !== "offer" && (

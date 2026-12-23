@@ -541,14 +541,15 @@ export class LocationsService {
    * client-side with a referrer-restricted key, which a distributed app binary can't do, same
    * reasoning as `getStaticMapImage`). `components=country:<market>` (India for the India deployment): the deployment serves one country, and
    * without it a search for a common street name returns predictions from anywhere in the world
-   * before the relevant Indian one. */
-  async placeAutocomplete(query: string): Promise<PlaceAutocompletePrediction[]> {
+   * before the relevant Indian one. `near` puts places within about 40 km of it first, without leaving the others out. */
+  async placeAutocomplete(query: string, near: { lat: number; lng: number } | null = null): Promise<PlaceAutocompletePrediction[]> {
     const apiKey = this.config.get<string>('GOOGLE_MAPS_SERVER_KEY');
     if (!apiKey) {
       throw new ServiceUnavailableException('Location lookup is not configured on this server yet');
     }
 
-    const url = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&components=country:${MARKET.countryCode.toLowerCase()}&language=en&key=${apiKey}`;
+    const bias = near ? `&location=${near.lat.toFixed(2)},${near.lng.toFixed(2)}&radius=40000` : '';
+    const url = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&components=country:${MARKET.countryCode.toLowerCase()}&language=en${bias}&key=${apiKey}`;
     const maskedUrl = maskUrlParam(url, 'key');
     const res = await fetch(url);
     const responseText = await res.text();

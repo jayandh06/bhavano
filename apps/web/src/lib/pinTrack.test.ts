@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceMeters, pinSettledDetail, recordPinMove } from "./pinTrack";
+import { distanceMeters, pinSettledDetail, recordPinMove } from "@bhavano/types/pinTrack";
 
 const start = { lat: 12.9716, lng: 77.5946 };
 

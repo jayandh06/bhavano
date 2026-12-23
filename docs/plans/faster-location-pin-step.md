@@ -2,7 +2,8 @@
 
 Status: **phase 1 live in India and the US since 2026-12-23 (section 8).** **Phase 2 is live in both
 since 2026-12-23: every website seller there gets it (section 9).**
-**Phase 3 is live in both since 2026-12-23 (section 10).** Phase 4 is a proposal. Builds on
+**Phase 3 is live in both since 2026-12-23 (section 10).**
+**Phase 4 (the apps) is built, not released (section 11).** Builds on
 [post-preview-confirmation-ux-plan.md](post-preview-confirmation-ux-plan.md) (section 7, first location fixes),
 [post-ad-guided-conversation.md](post-ad-guided-conversation.md) and
 [mandatory-pin-and-owner-location-edit.md](mandatory-pin-and-owner-location-edit.md). The pin stays required.
@@ -190,3 +191,26 @@ Website, both countries, every category: a farmhouse or a house in a new layout 
 - **Not checked:** pasting on a real phone.
 - **Phases 1 to 3 went live the same day**, so the numbers from about 2027-01-06 show all three together. The `link` way of `pin_set` shows how
   many sellers paste one.
+
+## 11. Phase 4 as built (2026-12-23)
+
+The apps, Android and iPhone, both countries, both forms (guided questions and full). Built the same day as phases 1 to 3 at the owner's
+request, not after phase 2 had proved itself. No database change, no share setting.
+
+- **Same step as the website** (`apps/mobile/src/components/home/LocationSpotPicker.tsx`): search, a pasted Google Maps link or coordinates, or the current
+  location (asked first) places the pin; then a small map, the address and "Is this the right spot?". **Adjust on the map** is a full-screen map
+  under a fixed pin, with Satellite. Another city is questioned; "Close is good enough" is India only.
+- **Search** (`PlaceSearchBox.tsx`): the city being browsed comes first, the keyboard's Search button takes the first suggestion, and the box moves up when
+  the keyboard opens so suggestions stay visible. In the full form one tap now picks a suggestion; the first used to only close the keyboard.
+- **Failed lookups** offer Try again, after 12 seconds at most. A draft saved without an address is looked up when reopened.
+- **Editing a listing** keeps its tap-or-drag map, with the new search box, links and Try again.
+- **Server:** `GET /locations/place-autocomplete` takes an optional `lat` and `lng`. Older apps send none and get what they got before; the new app
+  works with an older server, without the city preference.
+- **Measuring:** the app now sends `pin_settled`, `pin_lookup_failed`, `pin_set` by `map` and `link`, and `map=move` on its steps, so the Post-ad
+  funnel's Location step filter tells updated apps from older ones.
+- **Checked:** type checks and unit tests; Android and iPhone bundles; and the step in a browser with a stand-in map and stand-in lookups (India, US, full
+  form): search, Search key, short link, refused link, coordinates, moving the map, satellite, failed lookup, current location, reopened draft.
+- **Not checked, because a browser cannot:** the real maps, moving them by finger, the keyboard, real current location, Android Back. **Try it on a real
+  Android phone and an iPhone before releasing.**
+- **To release:** deploy bff, then the apps. There is no native change since 1.7.0 and none here, so either a store release (raise the version first) or an
+  over-the-air update to 1.7.0 can carry it. Both would also carry the other app changes merged since 1.7.0, such as viewing the app as a user.

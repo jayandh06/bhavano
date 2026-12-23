@@ -1,11 +1,11 @@
-import { pinShiftBand } from "@bhavano/types/postFieldEvents";
+import { pinShiftBand } from "./postFieldEvents";
 
 interface LatLng {
   lat: number;
   lng: number;
 }
 
-/** The pin moves of one visit to the location question, kept in memory only: what is reported is a distance band and a count. */
+/** The pin moves of one visit to the location question, kept in memory only by the website and the app: what is reported is a distance band and a count. */
 export interface PinTrack {
   first: LatLng;
   last: LatLng;
