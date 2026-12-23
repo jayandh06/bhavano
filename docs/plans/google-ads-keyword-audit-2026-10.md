@@ -485,3 +485,11 @@ stay where their history is. A move is a copy in the new group (same text and ma
 - Bids, budgets and the shared target CPA are unchanged. `--rollback` pauses the new groups and extra ads and re-enables the originals.
 - **Judge about 2027-01-06:** ad relevance and Quality Score of the moved keywords, impression share lost to rank, cost per posted ad against 24 Oct to 22 Dec.
 - **Status when written:** groups created paused; ads in Google review; keywords not switched yet.
+
+### Ad relevance gap headlines, applied 2026-12-23
+Owner keywords rated below average: 6,689 impressions in 30 days, of which 4,586 already had a matching headline (added 2026-12-21 and 22; the
+rating had not caught up). Most of the rest cannot be a headline (over 30 characters, a city name, or a "best" claim).
+`ads_relevance_gap_headlines_2026_12_23.py` edited one older ad in place in three groups (Metro Generic "Ad group 1", Metro Sell
+House/Property, T3A Rent Out Commercial): 5 headlines added, 5 that matched no keyword removed; old lines are in the backup file
+(`--rollback`). **Still to do:** Metro Rent Out House/Apartment (6 phrases) was skipped because all its ads were in review; run `--apply`
+again once they are approved. Judge ad relevance about 2027-01-05.
