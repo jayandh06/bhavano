@@ -10,6 +10,7 @@ import type { BoostPriceSettings } from "@bhavano/types/boostPricing";
 import type { AppVersionSettingsDto } from "@bhavano/types/appVersion";
 import type { SubscriptionPlanSettings } from "@bhavano/types/subscriptionPricing";
 import type { InstantAlertsPriceSettings } from "@bhavano/types/instantAlertsPricing";
+import type { ApplePrices } from "@bhavano/types/applePrices";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import type { UnpaidAdReleaseInput, UnpaidAdReleaseSettings } from "@bhavano/types/unpaidAdRelease";
 import type {
@@ -77,6 +78,8 @@ import {
   updateReminderSettings,
   updateSavedSearchSettings,
   updateInstantAlertsPricingSettings,
+  fetchApplePrices,
+  updateApplePrices,
   updatePlatformFeeSettings,
   updateUnpaidAdReleaseSettings,
   updateListingAsAdmin,
@@ -521,6 +524,28 @@ export async function updatePlatformFeeAction(input: PlatformFeeSettings): Promi
     return { success: true };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Failed to update platform fee" };
+  }
+}
+
+export type ApplePricesResult = { success: true; prices: ApplePrices } | { success: false; error: string };
+
+/** What Apple charges now, next to what the given fees would make it. Changes nothing. */
+export async function checkApplePricesAction(fees?: { property: number; other: number }): Promise<ApplePricesResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    return { success: true, prices: await fetchApplePrices(accessToken, fees) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to read the iPhone prices" };
+  }
+}
+
+/** Sets the iPhone prices at Apple from the saved fee: all that differ, or one product's. */
+export async function updateApplePricesAction(productId?: string): Promise<ApplePricesResult> {
+  const { accessToken } = await requireAdmin();
+  try {
+    return { success: true, prices: await updateApplePrices(accessToken, productId) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Failed to update the iPhone prices" };
   }
 }
 

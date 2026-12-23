@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import type { ApplePrices } from "@bhavano/types/applePrices";
 import type { PlatformFeeSettings } from "@bhavano/types/platformFeePricing";
 import { getMarket, type MarketId } from "@bhavano/types/market";
 import { tierLabels } from "@/lib/priceTiers";
-import { updatePlatformFeeAction } from "@/app/actions/admin";
+import { checkApplePricesAction, updateApplePricesAction, updatePlatformFeeAction, type ApplePricesResult } from "@/app/actions/admin";
+import { ApplePricesPanel } from "@/components/ApplePricesPanel";
 
 export function PlatformFeeSettingsForm({ initial, marketId }: { initial: PlatformFeeSettings; marketId: MarketId }) {
   const currency = getMarket(marketId).currencySymbol;
@@ -22,6 +24,12 @@ export function PlatformFeeSettingsForm({ initial, marketId }: { initial: Platfo
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  // The fees as saved: Apple gets these, never what is only typed.
+  const [saved, setSaved] = useState({ property: initial.propertyListingFee, other: initial.coworkingPgStorageListingFee });
+  const [prices, setPrices] = useState<ApplePrices | null>(null);
+  const [priceError, setPriceError] = useState<string | null>(null);
+  const [pricesBusy, setPricesBusy] = useState(false);
+
   const parsed: PlatformFeeSettings = {
     propertyListingFee: Number(propertyListingFee || "0"),
     coworkingPgStorageListingFee: Number(coworkingPgStorageListingFee || "0"),
@@ -32,6 +40,17 @@ export function PlatformFeeSettingsForm({ initial, marketId }: { initial: Platfo
     (n) => Number.isInteger(n) && n >= 0,
   );
 
+  const feesUnsaved = parsed.propertyListingFee !== saved.property || parsed.coworkingPgStorageListingFee !== saved.other;
+
+  async function withApple(run: () => Promise<ApplePricesResult>) {
+    setPricesBusy(true);
+    setPriceError(null);
+    const result = await run();
+    setPricesBusy(false);
+    if (result.success) setPrices(result.prices);
+    else setPriceError(result.error);
+  }
+
   async function onSave() {
     setSaving(true);
     setMessage(null);
@@ -40,6 +59,9 @@ export function PlatformFeeSettingsForm({ initial, marketId }: { initial: Platfo
     setMessage(
       result.success ? { type: "success", text: "Platform fee updated." } : { type: "error", text: result.error },
     );
+    if (!result.success || !feesUnsaved) return;
+    setSaved({ property: parsed.propertyListingFee, other: parsed.coworkingPgStorageListingFee });
+    await withApple(() => updateApplePricesAction());
   }
 
   return (
@@ -108,7 +130,7 @@ export function PlatformFeeSettingsForm({ initial, marketId }: { initial: Platfo
 
       <button
         onClick={onSave}
-        disabled={saving || !feeAmountsValid}
+        disabled={saving || pricesBusy || !feeAmountsValid}
         style={{
           background: "var(--green-fill)",
           color: "var(--on-green)",
@@ -123,6 +145,22 @@ export function PlatformFeeSettingsForm({ initial, marketId }: { initial: Platfo
       >
         {saving ? "Saving…" : "Save platform fee"}
       </button>
+
+      <ApplePricesPanel
+        prices={prices}
+        error={priceError}
+        busy={pricesBusy}
+        unsaved={feesUnsaved}
+        currency={currency}
+        labels={labels}
+        onCheck={() =>
+          withApple(() =>
+            checkApplePricesAction({ property: parsed.propertyListingFee, other: parsed.coworkingPgStorageListingFee }),
+          )
+        }
+        checkDisabled={saving || !feeAmountsValid}
+        onUpdate={(productId) => withApple(() => updateApplePricesAction(productId))}
+      />
     </div>
   );
 }
