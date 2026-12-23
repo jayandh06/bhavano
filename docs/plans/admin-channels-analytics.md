@@ -9,6 +9,7 @@ in December) and with nothing over time.
 ## What it shows (`/analytics/channels`, Analytics menu)
 
 - Filters as on [Ads and sales](admin-ads-and-sales-analytics.md): period or custom dates, by day, week or month, compared with the days before.
+- Ads and sales links here from its intro, keeping the same dates, grouping and comparison. A campaign filter is not carried over.
 - One bar each for visits, sign-ups, listings posted, payments and sales, split by channel.
 - The same five over time, stacked by channel, and Google Ads' share of sign-ups as a line.
 - A table with each channel's share, change and sign-ups per visit, and "All but ads" together.
