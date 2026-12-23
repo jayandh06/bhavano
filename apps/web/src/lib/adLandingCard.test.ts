@@ -17,6 +17,15 @@ describe("ad landing card by market", () => {
     expect(card("206554643721")).toBe("sell_property");
   });
 
+  it("gives the groups split by intent the card of the group their keywords came from", () => {
+    const ids = ["206861993470", "204040170178", "202385847825", "203345964455", "203726589115", "203726589355"];
+    for (const adgroupid of ids) expect(resolveAdLandingIntent({ gclid: "x", adgroupid }, "in")?.intent).toBe("rent_home");
+    expect(resolveAdLandingIntent({ gclid: "x", adgroupid: "203463452776" }, "in")?.intent).toBe("sell_property");
+    expect(resolveAdLandingIntent({ gclid: "x", adgroupid: "203103266396" }, "in")?.intent).toBe("sell_property");
+    expect(resolveAdLandingIntent({ gclid: "x", adgroupid: "203463453736" }, "in")?.intent).toBe("sell_apartment");
+    expect(resolveAdLandingIntent({ gclid: "x", adgroupid: "200251911102" }, "in")?.intent).toBe("rent_home");
+  });
+
   it("shows nothing without an ad click", () => {
     expect(resolveAdLandingIntent({}, "us")).toBeNull();
   });
