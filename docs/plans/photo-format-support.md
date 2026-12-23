@@ -131,7 +131,7 @@ background step with a pixel limit, behind the byte check.
 **A now, then B**, with the server staying a strict gate that reads the real bytes and explains itself. Keep R2 and the
 variant pipeline as they are.
 
-## "Unreadable" photos on Android browsers (2026-12-23; fix built, not deployed, not tried on a phone)
+## "Unreadable" photos on Android browsers (2026-12-23; fix live in India, not tried on a phone)
 
 **Size (India, 14 days to 23 Dec, read-only query):** 14 of 523 Android browser visits that reached Details had a photo refused as
 `unreadable` (2.7%); none on iPhone or desktop. 6 of the 14 created no ad in that visit. The refusals came one at a time, seconds
@@ -166,6 +166,8 @@ refused by our own logic. Empty, all-zero and non-image `.jpg` files give `unrea
 
 **Tests:** `shrinkPhoto.test.ts`, `pageTrail.test.ts` and `e2e/post-ad-photo-files-fallback.spec.ts`, which makes the read fail, as no
 desktop browser does it by itself.
+
+**Deployed:** India web and admin, 2026-12-23, `sha-5435f6fc` (PR 427). Not deployed to the US.
 
 **Still to check on an Android 13+ phone:** that the button opens the Files app, and that a photo that exists only in Google Photos can
 be picked there. Deploy admin with web, or its page trail shows the new events as raw paths. The Android and iPhone apps are unchanged.
