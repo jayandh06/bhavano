@@ -1,13 +1,19 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { BffAuthError, fetchCities, fetchMyListing, fetchProfile } from "@/lib/bff";
 import { EditListingForm } from "@/components/home/EditListingForm";
 import { PageHeader } from "@/components/home/PageHeader";
 import { RequireLoginPrompt } from "@/components/home/RequireLoginPrompt";
 
-export default async function EditListingPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function EditListingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const session = await auth();
 
   return (
@@ -22,14 +28,14 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
         {!session?.accessToken ? (
           <RequireLoginPrompt message="Log in to edit this listing." />
         ) : (
-          <EditListingFields accessToken={session.accessToken} id={id} />
+          <EditListingFields accessToken={session.accessToken} id={id} addPhotos={sp.add === "photos"} />
         )}
       </div>
     </div>
   );
 }
 
-async function EditListingFields({ accessToken, id }: { accessToken: string; id: string }) {
+async function EditListingFields({ accessToken, id, addPhotos }: { accessToken: string; id: string; addPhotos: boolean }) {
   let listing;
   try {
     listing = await fetchMyListing(accessToken, id);
@@ -39,6 +45,8 @@ async function EditListingFields({ accessToken, id }: { accessToken: string; id:
     }
     notFound();
   }
+  // The link sent to a seller who saved an ad to add photos later (addPhotosPath): straight to the page that only asks for those.
+  if (addPhotos && listing.photosPending) redirect(`/my-listings/${id}/photos`);
   // Best-effort: a profile fetch hiccup should never block editing a listing. Used only to pre-fill
   // an unanswered "Posted by" from the account's own answer, same as PostAdWizard — never to force
   // a default when neither the listing nor the profile actually says.

@@ -268,6 +268,8 @@ export interface ListingDetailDto extends ListingCardDto {
     publishState: ListingPublishState;
     /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
     previewOnly?: boolean;
+    /** Saved to add photos later: hidden, and not payable, until it has MIN_PHOTOS. */
+    photosPending?: boolean;
     /** When the ad actually went live — null while `publishState` is `pending_checkout` or `scheduled`. */
     publishedAt: string | null;
     /** When a `scheduled` ad is due to go live (Posted confirmation time); null otherwise. */
@@ -831,6 +833,8 @@ export interface AdminListingRowDto {
     publishState: ListingPublishState;
     /** Saved from the Preview step and not posted by the seller yet (`publishState` is `pending_checkout`). */
     previewOnly?: boolean;
+    /** Saved to add photos later: hidden, and not payable, until it has MIN_PHOTOS. */
+    photosPending?: boolean;
     /** When a `scheduled` ad goes live (ISO); null for every other state. */
     publishAt?: string | null;
     /** Only for an ad in `pending_checkout`. */

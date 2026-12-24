@@ -184,7 +184,7 @@ export class PendingCheckoutReminderJob {
       if (postedAnother > 0) return 'posted_another';
 
       // Said only while it is still ahead: an ad past its time is released by the next run, not promised a day that has gone.
-      const releaseAt = autoReleaseTime(listing.createdAt, listing.previewOnly, settings);
+      const releaseAt = listing.photosPending ? null : autoReleaseTime(listing.createdAt, listing.previewOnly, settings);
       const channels = await this.notifications.notifyPendingCheckoutReminder(
         listing.owner.id,
         listing.owner,
@@ -193,6 +193,7 @@ export class PendingCheckoutReminderJob {
         listing.previewOnly,
         stage,
         releaseAt && releaseAt.getTime() > now.getTime() ? goLiveDay(releaseAt) : null,
+        listing.photosPending,
       );
       if (channels.length === 0) return 'unreachable';
       // One row per channel — an owner reached on push, email, AND WhatsApp gets three, same

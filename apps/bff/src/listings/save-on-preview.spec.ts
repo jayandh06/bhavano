@@ -91,6 +91,111 @@ const input = {
   ],
 } as unknown as CreateListingInput;
 
+const noPhotos = { ...input, photos: [] } as unknown as CreateListingInput;
+
+/** docs/plans/save-ad-add-photos-later.md */
+describe('saving an ad to add photos later', () => {
+  type Held = Record<string, unknown>;
+  const held: Held = { id: 'l1', ownerId: 'u1', category: 'apartment', status: 'active', moderationState: 'approved', publishState: 'pending_checkout', previewOnly: true, photosPending: true };
+
+  it('saves it without photos, hidden and marked as waiting for them', async () => {
+    const { service, internals } = makeService();
+    await service.create(noPhotos, 'u1', undefined, undefined, undefined, true, true);
+    const [{ listingData }] = internals.insertListingWithMedia.mock.calls[0] as [{ listingData: Held }];
+    expect(listingData).toMatchObject({ publishState: 'pending_checkout', previewOnly: true, photosPending: true, publishedAt: null });
+  });
+
+  it('is an ordinary Preview save when the photos are there after all', async () => {
+    const { service, internals } = makeService();
+    await service.create(input, 'u1', undefined, undefined, undefined, true, true);
+    const [{ listingData }] = internals.insertListingWithMedia.mock.calls[0] as [{ listingData: Held }];
+    expect(listingData).toMatchObject({ photosPending: false, previewOnly: true });
+  });
+
+  it('still refuses to post, or save at Preview, without photos', async () => {
+    const { service } = makeService();
+    await expect(service.create(noPhotos, 'u1')).rejects.toThrow('At least 3 photos are required');
+    await expect(service.create(noPhotos, 'u1', undefined, undefined, undefined, true)).rejects.toThrow('At least 3 photos are required');
+  });
+
+  it('never goes live while it waits, whoever asks', async () => {
+    const { service, internals } = makeService({ existing: held });
+    for (const by of ['seller', 'staff', 'auto', 'payment'] as const) {
+      expect(await service.completePendingPublish('l1', undefined, by)).toBe(false);
+    }
+    expect(internals.runPostLiveSideEffects).not.toHaveBeenCalled();
+    await expect(service.markSubmitted(held as never)).rejects.toThrow('Add at least 3 photos first');
+  });
+
+  function finishing(photos: number, opts: { fee?: number; flipped?: number; slotsFull?: boolean } = {}) {
+    const { service, prisma, slots } = makeService();
+    const updateMany = jest.fn().mockResolvedValue({ count: opts.flipped ?? 1 });
+    Object.assign(prisma.listing, { updateMany });
+    const fee = opts.fee ?? 0;
+    Object.assign(prisma, {
+      listingPhoto: { count: jest.fn().mockResolvedValue(photos) },
+      platformFeeSetting: {
+        findUnique: jest.fn().mockResolvedValue({
+          propertyListingFee: fee,
+          coworkingPgStorageListingFee: fee,
+          furnitureInteriorsListingFee: fee,
+          allowLivePublishWithPendingPayment: false,
+        }),
+      },
+    });
+    if (opts.slotsFull) slots.assertCanPublish.mockRejectedValue(new Error('limit reached'));
+    const publish = jest.spyOn(service, 'completePendingPublish').mockResolvedValue(true);
+    const run = () => (service as unknown as { finishPhotosPending: (l: unknown) => Promise<void> }).finishPhotosPending(held);
+    return { run, publish, updateMany };
+  }
+
+  it('goes live with the third photo when it owes nothing', async () => {
+    const early = finishing(2);
+    await early.run();
+    expect(early.updateMany).not.toHaveBeenCalled();
+    expect(early.publish).not.toHaveBeenCalled();
+
+    const done = finishing(3);
+    await done.run();
+    expect(done.updateMany).toHaveBeenCalledWith({ where: { id: 'l1', photosPending: true }, data: { photosPending: false } });
+    expect(done.publish).toHaveBeenCalledWith('l1');
+  });
+
+  it('waits for its fee instead when one is due', async () => {
+    const { run, publish, updateMany } = finishing(3, { fee: 99 });
+    await run();
+    expect(updateMany).toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('finishes once when photos arrive together, and keeps the photos when the ad limit is reached', async () => {
+    const second = finishing(3, { flipped: 0 });
+    await second.run();
+    expect(second.publish).not.toHaveBeenCalled();
+    const full = finishing(3, { slotsFull: true });
+    await expect(full.run()).resolves.toBeUndefined();
+    expect(full.publish).not.toHaveBeenCalled();
+  });
+
+  it('sends the link once, and logs it as the first reminder', async () => {
+    const { service, prisma } = makeService();
+    const count = jest.fn().mockResolvedValue(0);
+    const createMany = jest.fn();
+    const notify = jest.fn().mockResolvedValue([{ channel: 'whatsapp', messageId: 'm1' }]);
+    Object.assign(prisma, { listingNotificationLog: { count, createMany } });
+    Object.assign(service, { notificationsService: { notifyPendingCheckoutReminder: notify } });
+    const send = () => (service as unknown as { sendPhotosLink: (...a: string[]) => Promise<void> }).sendPhotosLink('l1', 'Flat', 'u1');
+    await send();
+    expect(notify).toHaveBeenCalledWith('u1', expect.anything(), 'Flat', 'l1', true, 1, null, true);
+    expect(createMany).toHaveBeenCalledWith({
+      data: [{ listingId: 'l1', kind: 'pending_checkout_reminder', channel: 'whatsapp', providerMessageId: 'm1' }],
+    });
+    count.mockResolvedValue(1);
+    await send();
+    expect(notify).toHaveBeenCalledTimes(1);
+  });
+});
+
 const saved = { id: 'l1', ownerId: 'u1', publishState: 'pending_checkout', previewOnly: true };
 
 describe('saving an ad at Preview', () => {

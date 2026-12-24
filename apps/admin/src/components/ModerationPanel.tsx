@@ -25,6 +25,7 @@ export function ModerationPanel({
   adminReviewed,
   publishState,
   previewOnly,
+  photosPending,
   messages,
   currentUserId,
   ownerId,
@@ -37,6 +38,8 @@ export function ModerationPanel({
   publishState: ListingPublishState;
   /** The seller saw Preview and never asked to post this ad. */
   previewOnly?: boolean;
+  /** Saved to add photos later: cannot be published by anyone until it has them. */
+  photosPending?: boolean;
   messages: MessageDto[];
   currentUserId: string;
   /** Messages from anyone other than the owner are staff messages and show whether the owner has
@@ -180,7 +183,12 @@ export function ModerationPanel({
         </button>
       </div>
 
-      {(publishState === "pending_checkout" || publishState === "scheduled") && (
+      {photosPending && (
+        <p style={{ fontSize: 13, color: "var(--text-soft)", margin: 0 }}>
+          This ad is <strong>not live</strong>: the seller saved it to add photos later. It can be published once it has them.
+        </p>
+      )}
+      {!photosPending && (publishState === "pending_checkout" || publishState === "scheduled") && (
         <div
           style={{
             border: "1.5px solid var(--danger)",

@@ -39,7 +39,7 @@ Before choosing, measure how many Details leavers were in fact logged in (return
 | 1a | **Measure v2's location row first.** v2 (search first, one-tap "Use my current location") went to 100% on 14 Nov. | 29% of Details exits | none | Compare map exits before and after 14 Nov with the Country: India filter. Only build more if it hasn't moved. |
 | 1b | If the map is still the main exit: **"Pin it later"**. Pick city and area, publish with the pin placed at the area's centre and flagged approximate; ask for the exact pin on the success screen and in a reminder. | map exits | 2-3 days | Revisits the mandatory-pin decision ([`mandatory-pin-and-owner-location-edit.md`](mandatory-pin-and-owner-location-edit.md)); needs owner's OK. |
 | 1c | **Title and description written for them.** Prefill the title from category, BHK and area; make "Write it for me" (AI, already built) the main action instead of an option. | title, description blockers | 1-2 days | Section 4.3 of the simpler-form plan, not built yet. |
-| 1d | **Photos:** clearer "take photos now" on phones (open the camera directly), and allow **posting with fewer than the minimum, hidden until photos are added**. | 40% of Preview blocks | 1 day / 3 days | The second half changes a listing-quality rule; owner decision. |
+| 1d | **Photos** (saving without them built 2026-12-24, [save-ad-add-photos-later.md](save-ad-add-photos-later.md)): clearer "take photos now" on phones (open the camera directly), and allow **posting with fewer than the minimum, hidden until photos are added**. | 40% of Preview blocks | 1 day / 3 days | The second half changes a listing-quality rule; owner decision. |
 
 ## 4. Layer 2: reach them before they go
 

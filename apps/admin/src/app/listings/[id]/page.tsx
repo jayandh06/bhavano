@@ -352,6 +352,7 @@ export default async function ListingModerationPage({
           adminReviewed={listing.adminReviewed}
           publishState={listing.publishState}
           previewOnly={listing.previewOnly}
+          photosPending={listing.photosPending}
           messages={messages}
           currentUserId={userId}
           ownerId={owner?.id}

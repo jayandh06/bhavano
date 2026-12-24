@@ -96,7 +96,7 @@ plot, 1 for coworking, storage, furniture and interiors (India, current config).
 **The four that matter most**
 - **Location:** search box first, city already set, then the address in words with "Yes, that's it" / "Adjust". Warn
   when the pin is far from the city. Say the exact address is not needed, only the spot. (Designed twice before, never built.)
-- **Photos:** "I'll add photos later" moves the card to the end instead of blocking. Photos stay required for Preview.
+- **Photos:** "I'll add photos later" moves the card to the end instead of blocking. Photos stay required for Preview. Since 2026-12-24 the ad can also be saved without them ([save-ad-add-photos-later.md](save-ad-add-photos-later.md)).
 - **Title:** already written from the answers (`suggestListingTitle`); the seller only confirms.
 - **Description:** ask "Anything a visitor would love about the place?" and combine the reply with the answers. The AI
   writer needs sign-in today, so see decision 3.

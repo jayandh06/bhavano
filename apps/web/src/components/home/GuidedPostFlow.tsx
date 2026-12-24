@@ -64,6 +64,8 @@ export function GuidedPostFlow({
   onChangeSubject,
   onUseFullForm,
   onPreview,
+  onSaveForPhotosLater,
+  savingForPhotosLater,
 }: {
   category: ListingCategory;
   transactionType: TransactionType;
@@ -108,6 +110,9 @@ export function GuidedPostFlow({
   onChangeSubject: () => void;
   onUseFullForm: () => void;
   onPreview: () => void;
+  /** Given only when photos are all that is missing: saves the ad without them. */
+  onSaveForPhotosLater?: () => void;
+  savingForPhotosLater: boolean;
 }) {
   const market = useMarket();
   const input = { category, transactionType, attributes, marketId: market.id, askSellerType };
@@ -503,10 +508,25 @@ export function GuidedPostFlow({
                     I&rsquo;ll add them later
                   </button>
                 )}
+                {question.kind === "photos" && onSaveForPhotosLater && (
+                  <button
+                    type="button"
+                    onClick={onSaveForPhotosLater}
+                    disabled={savingForPhotosLater || preparingMedia}
+                    className={`${outlineButtonClass} min-h-[48px]`}
+                  >
+                    {savingForPhotosLater ? "Saving your ad…" : "Save my ad, add photos later"}
+                  </button>
+                )}
                 <button type="button" onClick={back} className={`${secondaryButtonClass} min-h-[48px] px-2 ml-auto`}>
                   ← Back
                 </button>
               </div>
+              {question.kind === "photos" && onSaveForPhotosLater && (
+                <p className="m-0 text-[13px] text-text-soft">
+                  No photos with you? Save your ad and we&rsquo;ll send you a link to add them. It stays hidden until then.
+                </p>
+              )}
             </>
           ) : (
             <>

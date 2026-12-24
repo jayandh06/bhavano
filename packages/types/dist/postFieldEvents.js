@@ -54,6 +54,8 @@ exports.POST_FIELD_EVENTS = [
     "start_exit",
     /** Left the guided questions for the full form, from question `field`. */
     "switched_to_form",
+    /** Saved the ad to add photos later (docs/plans/save-ad-add-photos-later.md). `field` is always `photos`. */
+    "saved_without_photos",
 ];
 /** How a pin was placed, for `pin_set`. */
 exports.PIN_SET_METHODS = ["search", "tap", "drag", "gps", "map", "link"];

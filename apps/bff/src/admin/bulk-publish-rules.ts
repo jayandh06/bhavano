@@ -3,6 +3,7 @@ import type { BulkPublishKind } from '@bhavano/types/bulkPublish';
 export interface BulkPublishFacts {
   publishState: 'live' | 'pending_checkout' | 'awaiting_claim' | 'scheduled';
   previewOnly: boolean;
+  photosPending: boolean;
   status: string;
   moderationState: string;
   ownerDeleted: boolean;
@@ -19,6 +20,7 @@ export function bulkPublishEligibility(
   if (ad.ownerDeleted) return skip("The owner's account is deleted");
   if (ad.moderationState === 'flagged') return skip('Flagged');
   if (ad.status !== 'active') return skip(`Marked ${ad.status}`);
+  if (ad.photosPending) return skip('Waiting for photos');
   if (ad.publishState === 'scheduled') return { kind: 'scheduled', skipReason: null };
   return { kind: ad.previewOnly ? 'preview' : 'payment', skipReason: null };
 }

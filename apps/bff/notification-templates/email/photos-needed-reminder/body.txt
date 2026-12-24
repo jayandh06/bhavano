@@ -1,0 +1,5 @@
+Hi {{name}},
+
+Your ad "{{title}}" is saved on Bhavano. It needs at least {{minPhotos}} photos before people can see it.
+
+Tap below when you have them ready. Phone photos are fine, and nothing needs to be filled in again.

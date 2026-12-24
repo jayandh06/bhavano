@@ -8,6 +8,7 @@ import { BulkPublishRequestDto } from './dto/bulk-publish.dto';
 const pending: BulkPublishFacts = {
   publishState: 'pending_checkout',
   previewOnly: false,
+  photosPending: false,
   status: 'active',
   moderationState: 'approved',
   ownerDeleted: false,
@@ -26,6 +27,7 @@ describe('bulkPublishEligibility', () => {
     ['Already live', { publishState: 'live' as const }],
     ['Waiting for the seller to claim it', { publishState: 'awaiting_claim' as const }],
     ["The owner's account is deleted", { ownerDeleted: true }],
+    ['Waiting for photos', { previewOnly: true, photosPending: true }],
     ['Flagged', { moderationState: 'flagged' }],
     ['Marked sold', { status: 'sold' }],
   ])('skips: %s', (skipReason, over) => {

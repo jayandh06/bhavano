@@ -56,7 +56,7 @@ describe('UnpaidAdAutoReleaseJob', () => {
     await job.releaseDue(now);
     const { where } = prisma.listing.findMany.mock.calls[0][0];
     expect(where.createdAt).toEqual({ gte: new Date(on.autoReleaseFrom), lte: new Date(now.getTime() - 72 * hour) });
-    expect(where).toMatchObject({ publishState: 'pending_checkout', status: 'active', moderationState: 'approved', previewOnly: false });
+    expect(where).toMatchObject({ publishState: 'pending_checkout', status: 'active', moderationState: 'approved', photosPending: false, previewOnly: false });
   });
 
   it('includes preview-only ads when the admin says so', async () => {

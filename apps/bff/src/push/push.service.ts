@@ -1,3 +1,4 @@
+import { addPhotosPath, MIN_PHOTOS } from '@bhavano/types/photoLimits';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { MessageDto } from '@bhavano/types';
@@ -337,8 +338,9 @@ export class PushService {
     previewOnly = false,
     stage: 1 | 2 | 3 = 1,
     goLiveDay: string | null = null,
+    photosPending = false,
   ): Promise<void> {
-    const { title, body } = pendingCheckoutPushCopy(listingTitle, previewOnly, stage, goLiveDay);
+    const { title, body } = photosPending ? photosNeededPushCopy(listingTitle, stage) : pendingCheckoutPushCopy(listingTitle, previewOnly, stage, goLiveDay);
     await this.sendToUser(recipientId, {
       title,
       body,
@@ -349,7 +351,7 @@ export class PushService {
       tag: 'pending-checkout-reminder',
       data: {
         kind: 'pending_checkout_reminder',
-        path: `/my-listings?openPublishCheckout=${listingId}`,
+        path: photosPending ? addPhotosPath(listingId) : `/my-listings?openPublishCheckout=${listingId}`,
       },
     });
   }
@@ -486,6 +488,13 @@ export class PushService {
       return false;
     }
   }
+}
+
+/** Push copy for an ad saved to add photos later — docs/plans/save-ad-add-photos-later.md. */
+export function photosNeededPushCopy(listingTitle: string, stage: 1 | 2 | 3): { title: string; body: string } {
+  if (stage === 1) return { title: 'Your ad is saved', body: `Add ${MIN_PHOTOS} photos to "${listingTitle}" so it can go live.` };
+  if (stage === 2) return { title: 'Your ad is waiting for photos', body: `"${listingTitle}" needs ${MIN_PHOTOS} photos. Phone photos are fine.` };
+  return { title: 'Last reminder', body: `"${listingTitle}" still isn't live. Add ${MIN_PHOTOS} photos, or ask us to help.` };
 }
 
 /** Push copy per reminder stage — see docs/plans/unpublished-preview-reminder-sequence.md. */

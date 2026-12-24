@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ListingDetailDto, ListingStatus, MyReferralsDto } from "@bhavano/types";
 import { ownerStatusLabel } from "@bhavano/types/listingStatusInfo";
 import { requirementMatchHref, requirementMatchText } from "@/lib/requirementMatchLink";
@@ -84,6 +85,7 @@ async function MyListingsGrid({
   accessToken,
   cityName,
   openBoostId,
+  openPublishCheckoutId,
 }: {
   accessToken: string;
   cityName?: string;
@@ -107,6 +109,11 @@ async function MyListingsGrid({
       return <RequireLoginPrompt message="Log in to view and edit the ads you've posted." />;
     }
     throw error;
+  }
+
+  // The WhatsApp reminder's button always comes here; an ad waiting for photos has nothing to pay for yet.
+  if (openPublishCheckoutId && listings.some((item) => item.id === openPublishCheckoutId && item.photosPending)) {
+    redirect(`/my-listings/${openPublishCheckoutId}/photos`);
   }
 
   if (listings.length === 0) {
@@ -270,7 +277,7 @@ function MyListingRow({
           </span>
           {isPendingPublish && (
             <span className="text-[11px] font-bold rounded-md px-2 py-0.5 border border-danger text-danger">
-              {item.previewOnly ? "Not posted yet" : "Not live — payment pending"}
+              {item.photosPending ? "Waiting for photos" : item.previewOnly ? "Not posted yet" : "Not live — payment pending"}
             </span>
           )}
           {item.publishState === "scheduled" && item.publishAt && (
@@ -287,7 +294,7 @@ function MyListingRow({
         </div>
         {isPendingPublish && (
           <p className="text-[12.5px] text-danger m-0 mt-1.5">
-            Not visible to buyers until you {item.previewOnly ? "post it" : "complete payment"}.
+            Not visible to buyers until you {item.photosPending ? "add photos" : item.previewOnly ? "post it" : "complete payment"}.
           </p>
         )}
         <div className="flex gap-3 text-[11.5px] text-muted mt-1.5">
@@ -323,7 +330,13 @@ function MyListingRow({
         * card instead of running off it. */}
       <div className="flex flex-wrap items-center gap-2.5">
         {isPendingPublish ? (
-          <CompletePublishPaymentButton listing={item} />
+          item.photosPending ? (
+            <Link href={`/my-listings/${item.id}/photos`} className="text-[12.5px] font-bold text-on-green bg-green rounded-lg px-3 py-2">
+              Add photos
+            </Link>
+          ) : (
+            <CompletePublishPaymentButton listing={item} />
+          )
         ) : (
           <>
             {canRenew && <RenewButton listingId={item.id} />}

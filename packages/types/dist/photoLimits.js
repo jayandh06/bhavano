@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PHOTO_LIMITS = exports.MAX_PHOTO_BYTES = exports.MIN_PHOTOS = exports.MAX_PHOTOS = void 0;
+exports.addPhotosPath = addPhotosPath;
 exports.resolvePhotoEntitlement = resolvePhotoEntitlement;
 /** Flat ceiling for every account, no per-tier concept — unlike video (see videoLimits.ts),
  * nothing in the app elevates a seller's photo count today. Enforced both client-side (the
@@ -11,6 +12,10 @@ exports.MAX_PHOTOS = 6;
  * deliberately left unrestricted (see its own doc comment), so an existing listing can still be
  * edited down below this without the edit flow itself blocking it. */
 exports.MIN_PHOTOS = 3;
+/** The link sent to a seller who saved an ad to add photos later. The app opens its own edit screen; the website shows its photos page. */
+function addPhotosPath(listingId) {
+    return `/my-listings/${listingId}/edit?add=photos`;
+}
 /** Enforced by multer, configured before any request or user is known — same reasoning as
  * MAX_VIDEO_BYTES. */
 exports.MAX_PHOTO_BYTES = 4 * 1024 * 1024;

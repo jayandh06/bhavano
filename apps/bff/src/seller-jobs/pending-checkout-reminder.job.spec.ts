@@ -19,6 +19,7 @@ describe('PendingCheckoutReminderJob', () => {
       ownerId: 'owner1',
       title: 'Nice flat',
       previewOnly: false,
+      photosPending: false,
       createdAt: new Date(now.getTime() - 5 * hour),
       owner: {
         id: 'owner1',
@@ -78,6 +79,7 @@ describe('PendingCheckoutReminderJob', () => {
       false,
       1,
       null,
+      false,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
       data: [
@@ -190,10 +192,10 @@ describe('PendingCheckoutReminderJob', () => {
       .mockResolvedValueOnce([stubListing({ id: 'l3' })]);
     await job.sendReminders(now);
     expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
-      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2, null,
+      1, 'owner1', expect.anything(), 'Nice flat', 'l2', true, 2, null, false,
     );
     expect(notifications.notifyPendingCheckoutReminder).toHaveBeenNthCalledWith(
-      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3, null,
+      2, 'owner1', expect.anything(), 'Nice flat', 'l3', false, 3, null, false,
     );
     expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(1, {
       data: [{ listingId: 'l2', kind: 'pending_checkout_reminder_2', channel: 'email', providerMessageId: null }],
@@ -201,6 +203,12 @@ describe('PendingCheckoutReminderJob', () => {
     expect(prisma.listingNotificationLog.createMany).toHaveBeenNthCalledWith(2, {
       data: [{ listingId: 'l3', kind: 'pending_checkout_reminder_3', channel: 'email', providerMessageId: null }],
     });
+  });
+
+  it('says an ad waiting for photos needs photos, and never that it goes live by itself', async () => {
+    const { job, notifications } = makeJob([stubListing({ previewOnly: true, photosPending: true })]);
+    await job.sendReminders(now);
+    expect(notifications.notifyPendingCheckoutReminder).toHaveBeenCalledWith('owner1', expect.anything(), 'Nice flat', 'listing1', true, 1, null, true);
   });
 
   it('skips (and does not log) an ad whose owner has published a different ad since saving it', async () => {
@@ -247,7 +255,7 @@ describe('PendingCheckoutReminderJob', () => {
     ])('sends the %s reminder next and logs it', async (_name, notificationLogs, stage, kind) => {
       const { job, prisma, notifications } = makeSendNow([{ id: 'a', notificationLogs }]);
       expect(await job.sendNow(['a', 'a'], now)).toEqual({ sent: 1, failed: 0, results: [{ listingId: 'a', success: true }] });
-      expect(notifications.notifyPendingCheckoutReminder).toHaveBeenCalledWith('owner1', expect.anything(), 'Nice flat', 'a', false, stage, null);
+      expect(notifications.notifyPendingCheckoutReminder).toHaveBeenCalledWith('owner1', expect.anything(), 'Nice flat', 'a', false, stage, null, false);
       expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
         data: [{ listingId: 'a', kind, channel: 'email', providerMessageId: null }],
       });
