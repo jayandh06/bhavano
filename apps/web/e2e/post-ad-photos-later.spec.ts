@@ -8,8 +8,7 @@ import { signInAs } from "./support/signIn";
 test("an ad can be saved without photos, and waits for them", async ({ page, context, baseURL }) => {
   await context.clearCookies();
   await signInAs(context, NEW_SELLER_PHONE, baseURL);
-  const title = `Storage room, photos to follow ${Date.now()}`;
-  await seedPostAdDraft(page, { title, resumeInThisTab: true });
+  await seedPostAdDraft(page, { resumeInThisTab: true });
   await page.goto("/post?form=v2");
 
   const owner = page.getByRole("button", { name: "Owner", exact: true });
@@ -30,6 +29,6 @@ test("an ad can be saved without photos, and waits for them", async ({ page, con
   await expect(page).toHaveURL(new RegExp(`/my-listings/${id}/photos$`));
 
   await page.goto("/my-listings");
-  await expect(page.getByText(title)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add photos" }).and(page.locator(`[href="/my-listings/${id}/photos"]`))).toBeVisible();
   await expect(page.getByText("Waiting for photos").first()).toBeVisible();
 });
