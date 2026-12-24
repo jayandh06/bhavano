@@ -83,4 +83,5 @@ admin form saves. To undo: Admin, Settings, Plans, "Unpaid ads", untick automati
 - **Not covered:** the 71 ads already waiting (13 posted, 58 stopped at Preview), which need releasing by hand. With Preview ads left out, most unpaid ads
   still stay off the site.
 - **Released by hand 2026-12-23, about 14:50 to 15:00 IST:** the 11 ads saved on 19 Dec (5 posted, 6 at Preview), then the 9 posted ones saved from 20 to 23 Dec, through admin Listings, at the owner's word.
+- **Released by hand 2026-12-24, about 10:40 IST:** the 10 ads left at Preview for over 72 hours (saved 20 Dec to 21 Dec 00:29), at the owner's word.
 - **Baseline for the comparison:** 29% of ads saved by Google Ads visitors on 19 to 22 Dec were paid for. Compare around 2027-01-06.
