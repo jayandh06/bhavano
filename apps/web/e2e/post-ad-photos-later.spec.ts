@@ -1,9 +1,13 @@
 import { test, expect } from "./support/fixtures";
+import { NEW_SELLER_PHONE } from "./support/constants";
 import { seedPostAdDraft } from "./support/postAd";
+import { signInAs } from "./support/signIn";
 
 /** A seller with no photos ready saves the ad and adds them later (docs/plans/save-ad-add-photos-later.md). Adding the photos needs
  * storage, which the test server has not got, so this stops at the page that asks for them. */
-test("an ad can be saved without photos, and waits for them", async ({ page }) => {
+test("an ad can be saved without photos, and waits for them", async ({ page, context, baseURL }) => {
+  await context.clearCookies();
+  await signInAs(context, NEW_SELLER_PHONE, baseURL);
   const title = `Storage room, photos to follow ${Date.now()}`;
   await seedPostAdDraft(page, { title, resumeInThisTab: true });
   await page.goto("/post?form=v2");

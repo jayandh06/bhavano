@@ -1855,9 +1855,13 @@ export function PostAdWizard({
           />
         )}
         {fieldMessage("photos")}
-        {error && (
+        {slotCap ? (
+          <div className="mt-2">
+            <ListingSlotCapPrompt slotCap={slotCap} where="review" onCheckAgain={() => setSlotCap(null)} />
+          </div>
+        ) : error ? (
           <p className="text-danger text-[13px] mt-2">{error}</p>
-        )}
+        ) : null}
       </div>
     );
   }

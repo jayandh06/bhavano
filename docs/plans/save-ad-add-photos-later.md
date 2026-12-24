@@ -24,7 +24,8 @@ and us a way to reach them. It is item 1d of
 
 ## How it works
 
-- `Listing.photosPending`, true together with `publishState: pending_checkout` and `previewOnly`. It takes no ad slot until it is posted.
+- `Listing.photosPending`, true together with `publishState: pending_checkout` and `previewOnly`. It takes no ad slot
+  until it is posted, but a seller already at their ad limit cannot save one, as at Preview.
 - `POST /listings/photos-later` saves it (`ListingsService.saveForPhotosLater`). `addPhoto` calls `finishPhotosPending`.
 - **Nothing can put it live early:** `completePendingPublish`, which every held ad goes through, refuses it. Payment orders (Razorpay, Stripe,
   Apple, Featured) refuse it before taking money. Staff publishing, bulk publishing and the automatic release skip it.
