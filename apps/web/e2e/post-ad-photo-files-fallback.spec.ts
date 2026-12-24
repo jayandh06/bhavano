@@ -23,7 +23,8 @@ test.describe("photos the phone will not hand over", () => {
       };
     });
     await seedPostAdDraft(page, { resumeInThisTab: true });
-    await page.goto("/post");
+    // The form version is otherwise drawn at random per browser, and the original one has no `data-req` to check.
+    await page.goto("/post?form=v2");
     await expect(page.getByText("We restored the ad you were writing on this device")).toBeVisible();
     const fallback = page.locator("[data-photo-files-fallback]");
     await expect(fallback).toHaveCount(0);
