@@ -58,3 +58,23 @@ Spend is by where the person who clicked was; sales are for ads posted in that c
 2. **Keep the rest unchanged until about 6 January.** The target dropped to Rs 80 (click cap Rs 30) on 21 December and ad groups are being split.
 3. **Do not raise budgets:** the owner campaigns lose 56 to 86% of impressions to ad rank and about none to budget (T3A 14 to 19%).
 4. **Look again on 6 January at** Other-Metro-Sell, Metro Rent Out Commercial (Rs 3,942 for Rs 1,276), Lucknow and Coimbatore, and T3A. Too few payments now.
+
+## Why impressions fell on 23 December (read 2026-12-24, 10:33 IST, analysis only)
+
+Owner campaigns: 1,922 impressions on 22 Dec, 1,209 on 23 Dec (-713, -37%). Spend Rs 3,213 to Rs 1,704. Shares below are estimates and overlap.
+
+| Cause | Impressions lost | Evidence |
+|---|---|---|
+| Delhi NCR taken out at 12:47 (deliberate) | about 250 (35%) | NCR 329 to 82 |
+| Fewer eligible auctions | about 260 (36%) | in the campaigns without NCR or its removal (Other-Metro and T3A Sell and Rent Out), eligible impressions fell 18% |
+| Lower bids | about 160 (23%) | same campaigns: impression share 42% to 37%, all lost to rank; average click Rs 18.8 to Rs 15.6 |
+| Owner keyword split at 13:05 | about 40 (5%) | moved keywords -47%, untouched ones -35% |
+
+- **It started before the changes of 23 Dec:** 00:00 to 12:59 was already 32% below 22 Dec.
+- **Why bids are lower:** the target went to Rs 80 and the click cap to Rs 30 on 21 Dec, and recorded cost per conversion was Rs 188 and Rs 227 on 20 and
+  21 Dec, when unpaid ads had stopped going live. Which of the two weighs more cannot be separated. All nine owner campaigns also show "learning".
+- **Fewer eligible auctions looks like Christmas, not proven:** unpaid Google visits fell too, 35 to 31, too few to be sure.
+- **Not explained:** Metro-Seeker, 723 to 561. It has its own bidding and now loses to rank instead of budget.
+- **24 Dec, 00:00 to 09:59:** 175 against 224 the day before, close to what losing NCR alone would give. The fall does not look to be deepening.
+- **Advice:** no more bid, keyword or ad changes until the learning status clears and automatic release has run for some days (first ads 26 Dec);
+  look again about 2027-01-02, with 6 January as planned. Compare without NCR.
