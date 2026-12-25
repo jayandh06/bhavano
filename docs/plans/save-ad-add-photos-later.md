@@ -1,6 +1,11 @@
 # Save the ad now, add photos later
 
-Status: **built 2026-12-24, not deployed.** Website, server and admin. The mobile app's posting form is unchanged.
+Status: **deployed to India and the US 2026-12-25**, `sha-951f1444` (PR 433): website, server and admin, with the migration. The mobile
+app's posting form is unchanged.
+
+Checked after the deploy: both sites, APIs and admins answer, and the button shows on both live posting pages when only photos are missing
+(signed out, nothing saved). **Not checked in production:** saving a real ad, uploading its photos, or receiving the link. The US server also
+took callback requests with this release, which stay off there.
 
 Decided by the owner on 2026-12-24, from three choices: save offline without photos and send a link (chosen), lower the minimum to
 one photo, or let ads go live with none.
