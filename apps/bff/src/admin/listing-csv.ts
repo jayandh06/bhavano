@@ -73,7 +73,7 @@ export function listingCsvRow(ad: AdminListingRowDto, timeZone: string): string 
     ad.price,
     ad.priceQualifier,
     ad.status,
-    ad.publishState === 'pending_checkout' && ad.previewOnly ? 'saved at Preview' : PUBLISH_STATE_WORDS[ad.publishState],
+    ad.photosPending ? 'waiting for photos' : ad.publishState === 'pending_checkout' && ad.previewOnly ? 'saved at Preview' : PUBLISH_STATE_WORDS[ad.publishState],
     when(ad.publishAt),
     ad.moderationState,
     ad.adminReviewed,

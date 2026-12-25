@@ -7,6 +7,8 @@ export declare const MAX_PHOTOS = 6;
  * deliberately left unrestricted (see its own doc comment), so an existing listing can still be
  * edited down below this without the edit flow itself blocking it. */
 export declare const MIN_PHOTOS = 3;
+/** The link sent to a seller who saved an ad to add photos later. The app opens its own edit screen; the website shows its photos page. */
+export declare function addPhotosPath(listingId: string): string;
 /** Enforced by multer, configured before any request or user is known — same reasoning as
  * MAX_VIDEO_BYTES. */
 export declare const MAX_PHOTO_BYTES: number;

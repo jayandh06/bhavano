@@ -1,0 +1,5 @@
+Hi {{name}},
+
+Your ad "{{title}}" is still saved, but nobody can see it until it has at least {{minPhotos}} photos.
+
+The front, the main room and the kitchen or bathroom are a good start. Phone photos are fine.

@@ -1,0 +1,5 @@
+Hi {{name}},
+
+This is our last reminder: your ad "{{title}}" is saved, but it still needs at least {{minPhotos}} photos to go live.
+
+If you are stuck, we can help you finish it: {{helpUrl}}

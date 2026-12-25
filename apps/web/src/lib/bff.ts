@@ -580,6 +580,11 @@ export function savePreviewListing(input: CreateListingInput, accessToken: strin
   return authedBffFetch(accessToken, "/listings/preview", { method: "POST", body: JSON.stringify(input) });
 }
 
+/** The seller has no photos ready: save the ad, hidden, and send them a link to add them. A server without this route answers 404. */
+export function saveListingForPhotosLater(input: CreateListingInput, accessToken: string): Promise<ListingDetailDto> {
+  return authedBffFetch(accessToken, "/listings/photos-later", { method: "POST", body: JSON.stringify(input) });
+}
+
 /** The wizard reached the live screen: send the held-back "your ad is posted" message now. */
 export function releasePostedConfirmation(accessToken: string, listingId: string): Promise<{ success: true }> {
   return authedBffFetch(accessToken, `/listings/${listingId}/posted-confirmation`, { method: "POST" });

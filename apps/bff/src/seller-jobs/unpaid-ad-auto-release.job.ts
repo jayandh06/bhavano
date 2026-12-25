@@ -48,6 +48,7 @@ export class UnpaidAdAutoReleaseJob {
         publishState: 'pending_checkout',
         status: 'active',
         moderationState: 'approved',
+        photosPending: false,
         createdAt: {
           gte: new Date(settings.autoReleaseFrom),
           lte: new Date(now.getTime() - settings.autoReleaseAfterHours * 60 * 60 * 1000),

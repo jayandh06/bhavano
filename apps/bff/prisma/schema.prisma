@@ -716,6 +716,9 @@ model Listing {
   /// True while the ad has only been saved from the Preview step: publishState is pending_checkout, but the seller has
   /// not asked to post it. Such an ad takes no listing slot. Cleared when they post, pay, or it goes live.
   previewOnly          Boolean                  @default(false)
+  /// The seller saved the ad to add photos later: it is pending_checkout and previewOnly too, and nothing may put it live or take money
+  /// for it. Cleared when it has MIN_PHOTOS. See docs/plans/save-ad-add-photos-later.md.
+  photosPending        Boolean                  @default(false)
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   expiresAt            DateTime

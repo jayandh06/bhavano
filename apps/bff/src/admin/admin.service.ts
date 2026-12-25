@@ -664,9 +664,10 @@ export class AdminService {
   private async publishAsStaff(id: string, adminId: string, options: { skipFacebook?: boolean } = {}): Promise<boolean> {
     const existing = await this.prisma.listing.findUnique({
       where: { id },
-      select: { id: true, publishState: true, previewOnly: true },
+      select: { id: true, publishState: true, previewOnly: true, photosPending: true },
     });
     if (!existing) throw new NotFoundException(`Listing ${id} not found`);
+    if (existing.photosPending) throw new BadRequestException('This ad is waiting for photos, so it cannot go live yet.');
 
     const wentLive = await this.listingsService.completePendingPublish(id, undefined, 'staff', options);
     if (!wentLive) return false;
@@ -718,6 +719,7 @@ export class AdminService {
           category: true,
           publishState: true,
           previewOnly: true,
+          photosPending: true,
           status: true,
           moderationState: true,
           owner: { select: { deletedAt: true } },

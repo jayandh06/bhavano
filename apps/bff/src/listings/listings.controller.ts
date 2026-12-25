@@ -136,6 +136,15 @@ export class ListingsController {
     return this.listingsService.create(dto, user.id, undefined, undefined, undefined, true);
   }
 
+  /** Saves an ad whose seller has no photos ready: hidden until they add enough, with a link sent to do it. Unlike `preview`, it does
+   * not depend on payments: the seller asked for the save. docs/plans/save-ad-add-photos-later.md. */
+  @Post('photos-later')
+  @UseGuards(AuthGuard)
+  async savePhotosLater(@Body() dto: CreateListingDto, @CurrentUser() user: RequestUser): Promise<ListingDetailDto> {
+    await this.listingsService.assertOwnerPhoneVerified(user.id);
+    return this.listingsService.saveForPhotosLater(dto, user.id);
+  }
+
   @Patch(':id')
   @UseGuards(AuthGuard)
   update(

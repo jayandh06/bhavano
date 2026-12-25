@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { ListingCategory } from '@bhavano/types';
 import { platformFeeApplies, platformFeeFor, type PlatformFeeSettings } from '@bhavano/types/platformFeePricing';
+import { MIN_PHOTOS } from '@bhavano/types/photoLimits';
 import { MARKET } from '../market/market-config';
 import { PLATFORM_FEE_SETTINGS_ID } from '../plans/plans.constants';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -22,6 +23,13 @@ export function unpaidFeeFor(listing: { publishState: string; category: ListingC
 }
 
 export const UNPAID_FEE_MESSAGE = "This ad's platform fee is not paid yet. Pay it to publish the ad first.";
+
+export const PHOTOS_NEEDED_MESSAGE = `Add at least ${MIN_PHOTOS} photos first. Your ad is saved, and can go live once they are added.`;
+
+/** Guards every purchase that would put a held ad live: no money is taken for one saved to add photos later until they are there. */
+export function assertHasPhotos(listing: { photosPending?: boolean }): void {
+  if (listing.photosPending) throw new BadRequestException(PHOTOS_NEEDED_MESSAGE);
+}
 
 /** Whether a held ad is waiting for its platform fee, as the settings stand now. A paid fee publishes the ad, so a held ad in a
  * category with a fee has not paid it. */

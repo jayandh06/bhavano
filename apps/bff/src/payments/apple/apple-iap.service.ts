@@ -13,7 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CONTACT_REVEAL_SETTINGS_ID, DEFAULT_CONTACT_REVEAL_SETTINGS } from '../../contact-reveal/contact-reveal.constants';
 import { PaymentsService } from '../payments.service';
 import { assertIosPaymentsEnabled } from '../../market/payments-available';
-import { assertNoUnpaidFee, owesPlatformFee } from '../../listings/holds-for-payment';
+import { assertHasPhotos, assertNoUnpaidFee, owesPlatformFee } from '../../listings/holds-for-payment';
 import { appleRootCertificates } from './apple-root-certificates';
 import {
   APPLE_PRODUCT_PREFIX,
@@ -137,6 +137,7 @@ export class AppleIapService {
       const boostDays = input.type === 'listing_fee_boost' ? (input.boostDays as BoostDurationDays) : undefined;
       if (boostDays !== undefined && !BOOST_DURATIONS.includes(boostDays)) throw new BadRequestException('Unsupported boost duration');
       const held = await this.ownListing(userId, input.listingId);
+      assertHasPhotos(held);
       if (!(await owesPlatformFee(this.prisma, held))) throw new BadRequestException('No platform fee is due for this ad.');
       const feeTier = boostTierFor(held.category as ListingCategory);
       const feeProduct = feeTier
@@ -149,6 +150,7 @@ export class AppleIapService {
     const boostDays = input.boostDays as BoostDurationDays;
     if (!BOOST_DURATIONS.includes(boostDays)) throw new BadRequestException('Unsupported boost duration');
     const listing = await this.ownListing(userId, input.listingId);
+    assertHasPhotos(listing);
     // Refused before StoreKit takes any money: a paid boost would publish a held ad without its fee.
     await assertNoUnpaidFee(this.prisma, listing);
     const tier = boostTierFor(listing.category as ListingCategory);

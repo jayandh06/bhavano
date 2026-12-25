@@ -60,7 +60,7 @@ function helpFor(reason: ExitReason, minPhotos: number, guided: boolean): string
     case "location":
       return "Type the street, building or area name in the search box, or tap Use my current location if you are at the property.";
     case "photos":
-      return `You need at least ${minPhotos} photos. Phone photos are fine, from the camera or your gallery.`;
+      return `You need at least ${minPhotos} photos. Phone photos are fine. No photos with you? Answer the other questions, save your ad, and add them later.`;
     case "fields":
       if (guided) return "Only these questions are needed. Anything after them is optional, and your answers so far are saved.";
       return "Only the fields marked * are needed to post. You can leave the rest blank and add them later.";

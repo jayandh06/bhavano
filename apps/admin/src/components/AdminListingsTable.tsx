@@ -234,6 +234,7 @@ export function AdminListingsTable({
           publishState={item.publishState}
           publishAt={item.publishAt ?? null}
           previewOnly={!!item.previewOnly}
+          photosPending={!!item.photosPending}
         />
       ),
       defaultVisible: true,
@@ -1080,11 +1081,13 @@ function ListingStatusBadge({
   publishState,
   publishAt,
   previewOnly,
+  photosPending,
 }: {
   status: ListingStatus;
   publishState: ListingPublishState;
   publishAt: string | null;
   previewOnly: boolean;
+  photosPending: boolean;
 }) {
   const statusLabel = LISTING_STATUS_LABELS[status];
   const statusColor =
@@ -1098,7 +1101,7 @@ function ListingStatusBadge({
     <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
       <Badge label={statusLabel} color={statusColor} />
       {publishState === "pending_checkout" && (
-        <Badge label={previewOnly ? "Not live — previewed, not posted" : "Not live — payment pending"} color="var(--danger)" />
+        <Badge label={photosPending ? "Not live — waiting for photos" : previewOnly ? "Not live — previewed, not posted" : "Not live — payment pending"} color="var(--danger)" />
       )}
       {publishState === "scheduled" && (
         <Badge

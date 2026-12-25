@@ -13,6 +13,13 @@ async function main() {
     create: { phone: '9999999999', name: 'Seed Owner', phoneVerifiedAt: new Date() },
   });
 
+  // A seller with no ads, for browser tests that save one: the demo owner's ads are already over the free limit.
+  const newSeller = await prisma.user.upsert({
+    where: { phone: '9999999998' },
+    update: {},
+    create: { phone: '9999999998', name: 'Seed New Seller', phoneVerifiedAt: new Date() },
+  });
+
   const { cityRecords, areaRecords } = await seedCities(prisma);
 
   const blr = cityRecords.get('Bengaluru')!;
@@ -29,7 +36,7 @@ async function main() {
   };
 
   // Demo listings only — never run this against production, unlike the city/area seed above.
-  await prisma.listing.deleteMany({ where: { ownerId: owner.id } });
+  await prisma.listing.deleteMany({ where: { ownerId: { in: [owner.id, newSeller.id] } } });
 
   await prisma.listing.createMany({
     data: [

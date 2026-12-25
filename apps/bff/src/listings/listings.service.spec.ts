@@ -3317,7 +3317,7 @@ describe('ListingsService.completePendingPublish — recovering the posting sess
     await service.completePendingPublish('listing1');
 
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: 'listing1', publishState: { not: 'live' } },
+      where: { id: 'listing1', publishState: { not: 'live' }, photosPending: false },
       data: expect.objectContaining({ publishState: 'live', publishAt: null }),
     });
   });

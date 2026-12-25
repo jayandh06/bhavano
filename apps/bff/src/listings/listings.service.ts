@@ -140,7 +140,7 @@ import { postAdValueRupees } from '../ads/post-ad-value';
 import { websiteUrl, WEBSITE_URL_MESSAGE } from '@bhavano/types/websiteUrl';
 import { ContactRevealService, type ContactRevealState } from '../contact-reveal/contact-reveal.service';
 import { PlatformFeeSettingsService } from '../plans/platform-fee-settings.service';
-import { holdsForPayment, unpaidFeeFor } from './holds-for-payment';
+import { assertHasPhotos, holdsForPayment, owesPlatformFee, unpaidFeeFor } from './holds-for-payment';
 import { PENDING_CHECKOUT_REMINDER_KINDS } from '../seller-jobs/pending-checkout-reminder.job';
 import type { LastListingDetailsDto } from '@bhavano/types/listingReuse';
 import { scrubPhonesInText } from './scrub-listing-phones';
@@ -1331,6 +1331,7 @@ export class ListingsService {
       status: listing.status,
       publishState: listing.publishState,
       previewOnly: listing.previewOnly,
+      photosPending: listing.photosPending,
       publishAt: listing.publishAt?.toISOString() ?? null,
       moderationState: listing.moderationState,
       adminReviewed: listing.adminReviewed,
@@ -1859,12 +1860,14 @@ export class ListingsService {
       include: { city: true, area: true, ...LISTING_MEDIA_INCLUDE },
     });
     if (!listing || listing.publishState === 'live') return false;
+    // The one door every held ad goes live through, so the photo rule is kept here whoever is asking.
+    if (listing.photosPending) return false;
 
     const publishedAt = new Date();
     // Conditional, so the scheduled-publish job and a payment webhook that arrive together cannot
     // both run the post-live side effects: only the one that actually flips the row carries on.
     const flipped = await this.prisma.listing.updateMany({
-      where: { id: listingId, publishState: { not: 'live' } },
+      where: { id: listingId, publishState: { not: 'live' }, photosPending: false },
       data: { publishState: 'live', publishedAt, publishAt: null, previewOnly: false },
     });
     if (flipped.count === 0) return false;
@@ -1941,6 +1944,9 @@ export class ListingsService {
     // Saved because the seller reached the Preview step, not because they asked to post: held off the site whatever
     // the settings say, until they post it. See docs/plans/consolidate-fee-and-featured-placement.md.
     asPreview = false,
+    // The seller has no photos ready and asked to save the ad and add them later. Always with asPreview: held off the
+    // site until it has MIN_PHOTOS. See docs/plans/save-ad-add-photos-later.md.
+    photosLater = false,
   ): Promise<ListingDetailDto> {
     // An assisted listing is hidden until claimed, so nothing that belongs to going live applies
     // yet: no checkout, no session trail. Videos are left for the seller to add once it's theirs,
@@ -1948,7 +1954,8 @@ export class ListingsService {
     const input: CreateListingInput = assisted
       ? { ...rawInput, checkoutIntent: undefined, videos: [], sessionId: undefined, claimContactId: undefined }
       : rawInput;
-    if (!skipMinPhotos && input.photos.length < MIN_PHOTOS)
+    const photosPending = photosLater && asPreview && input.photos.length < MIN_PHOTOS;
+    if (!skipMinPhotos && !photosPending && input.photos.length < MIN_PHOTOS)
       throw new BadRequestException(`At least ${MIN_PHOTOS} photos are required`);
     if (input.photos.length > MAX_PHOTOS)
       throw new BadRequestException(`No more than ${MAX_PHOTOS} photos are allowed`);
@@ -2121,7 +2128,9 @@ export class ListingsService {
       // Set unconditionally, not just for the publishes-immediately branch below — see this
       // column's own schema comment for why a pending_checkout listing needs it preserved too.
       createSessionId: input.sessionId ?? null,
-      previewOnly,
+      // Back to waiting for photos means not posted, whatever it was before.
+      previewOnly: previewOnly || photosPending,
+      photosPending,
       ...(assisted
         ? {
             publishState: 'awaiting_claim' as const,
@@ -2194,6 +2203,55 @@ export class ListingsService {
     if (!existing) await this.logEdit(listing.id, isBulkImportOwner ? 'system' : 'owner', ownerId, 'created', null);
 
     return this.toDetailDto(listing, undefined, true, true);
+  }
+
+  /** Saves an ad whose seller has no photos ready, held off the site, and sends them the link to add them. It goes live from
+   * `addPhoto`. The link is sent once: saving the same ad again does not repeat it. */
+  async saveForPhotosLater(input: CreateListingInput, ownerId: string): Promise<ListingDetailDto> {
+    const saved = await this.create(input, ownerId, undefined, undefined, undefined, true, true);
+    if (saved.photosPending) {
+      this.sendPhotosLink(saved.id, saved.title, ownerId).catch((error: unknown) =>
+        this.logger.warn(`Failed to send the add-photos link for ${saved.id}: ${String(error)}`),
+      );
+    }
+    return saved;
+  }
+
+  /** Logged as the first unpublished-ad reminder, so PendingCheckoutReminderJob goes on with the second and third, or sends the
+   * first itself if nothing got through here. */
+  private async sendPhotosLink(listingId: string, title: string, ownerId: string): Promise<void> {
+    const kind = 'pending_checkout_reminder';
+    if ((await this.prisma.listingNotificationLog.count({ where: { listingId, kind } })) > 0) return;
+    const owner = await this.prisma.user.findUnique({
+      where: { id: ownerId },
+      select: { id: true, name: true, email: true, phone: true },
+    });
+    if (!owner) return;
+    const channels = await this.notificationsService.notifyPendingCheckoutReminder(ownerId, owner, title, listingId, true, 1, null, true);
+    if (channels.length === 0) return;
+    await this.prisma.listingNotificationLog.createMany({
+      data: channels.map(({ channel, messageId }) => ({ listingId, kind, channel, providerMessageId: messageId ?? null })),
+    });
+  }
+
+  /** Called after each photo is added to an ad saved to add them later. With enough of them it becomes an ordinary held ad: it goes
+   * live now if it owes nothing, and otherwise waits for its fee like any ad saved at Preview. */
+  private async finishPhotosPending(listing: Listing): Promise<void> {
+    if ((await this.prisma.listingPhoto.count({ where: { listingId: listing.id } })) < MIN_PHOTOS) return;
+    // Conditional, so photos arriving together finish it once.
+    const { count } = await this.prisma.listing.updateMany({
+      where: { id: listing.id, photosPending: true },
+      data: { photosPending: false },
+    });
+    if (count === 0 || listing.status !== 'active' || listing.moderationState !== 'approved') return;
+    if (await owesPlatformFee(this.prisma, listing)) return;
+    try {
+      await this.markSubmitted({ ...listing, photosPending: false });
+      await this.completePendingPublish(listing.id);
+    } catch (error) {
+      // Most often the seller's ad limit. The photos are saved, and "Finish posting" on My listings tells them why.
+      this.logger.warn(`Ad ${listing.id} has its photos but could not go live: ${String(error)}`);
+    }
   }
 
   /** Admin-assisted posting: `create` under the Bulk Import account, hidden until the seller
@@ -2405,7 +2463,8 @@ export class ListingsService {
 
   /** The seller asking to publish an ad that was only saved at Preview, from a path that does not save it again (paying
    * from My listings). It starts counting towards their ad limit here. */
-  async markSubmitted(listing: { id: string; ownerId: string; previewOnly?: boolean }): Promise<void> {
+  async markSubmitted(listing: { id: string; ownerId: string; previewOnly?: boolean; photosPending?: boolean }): Promise<void> {
+    assertHasPhotos(listing);
     if (!listing.previewOnly) return;
     await this.listingSlotsService.assertCanPublish(listing.ownerId);
     await this.prisma.listing.update({ where: { id: listing.id }, data: { previewOnly: false } });
@@ -2625,6 +2684,7 @@ export class ListingsService {
     ]);
 
     await this.logEdit(listingId, 'owner', ownerId, 'photo_added', null);
+    if (listing.photosPending) await this.finishPhotosPending(listing);
 
     return this.getMine(ownerId, listingId);
   }
@@ -4664,6 +4724,7 @@ export class ListingsService {
       status: listing.status,
       publishState: listing.publishState,
       previewOnly: listing.previewOnly,
+      photosPending: listing.photosPending,
       publishedAt: listing.publishedAt?.toISOString() ?? null,
       publishAt: listing.publishAt?.toISOString() ?? null,
       moderationState: listing.moderationState,

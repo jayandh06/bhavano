@@ -1,3 +1,4 @@
+import { addPhotosPath, MIN_PHOTOS } from '@bhavano/types/photoLimits';
 import type { OwnerAlertKind } from '@bhavano/types/ownerAlerts';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -917,13 +918,19 @@ export class NotificationsService {
     // The day the ad will go live without payment, when the admin has automatic release on; said by email and push. The
     // approved WhatsApp templates are status-only and cannot carry it.
     goLiveDay: string | null = null,
+    // Saved to add photos later (always previewOnly too): what is missing is photos, so the copy and the link are about those.
+    photosPending = false,
   ): Promise<Array<{ channel: 'push' | 'email' | 'whatsapp'; messageId?: string | null }>> {
     user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
-    const base = previewOnly ? 'email/preview-saved-reminder' : 'email/pending-checkout-reminder';
+    const base = photosPending
+      ? 'email/photos-needed-reminder'
+      : previewOnly
+        ? 'email/preview-saved-reminder'
+        : 'email/pending-checkout-reminder';
     const tpl = loadTemplate(stage === 1 ? base : `${base}-${stage}`);
-    const vars = { name: user.name ?? 'there', title: listingTitle, helpUrl: `${site}${POST_FOR_ME_PATH}` };
+    const vars = { name: user.name ?? 'there', title: listingTitle, minPhotos: String(MIN_PHOTOS), helpUrl: `${site}${POST_FOR_ME_PATH}` };
     const paragraphs = tpl.paragraphs.map((p) => renderTemplate(p, vars));
     if (goLiveDay) {
       // After the greeting, ahead of the stage's own text.
@@ -932,7 +939,8 @@ export class NotificationsService {
     const buttonLabel = tpl.buttonLabel
       ? renderTemplate(tpl.buttonLabel, vars)
       : undefined;
-    const link = `${site}/my-listings?openPublishCheckout=${listingId}`;
+    // The edit path, not the website's own photos page: the Android app opens every bhavano.com link, and has this one.
+    const link = photosPending ? `${site}${addPhotosPath(listingId)}` : `${site}/my-listings?openPublishCheckout=${listingId}`;
     const html = renderEmail({
       heading: renderTemplate(tpl.heading, vars),
       preheader: renderTemplate(tpl.preheader, vars),
@@ -952,7 +960,7 @@ export class NotificationsService {
       select: { id: true },
     });
     if (hasPush) {
-      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly, stage, goLiveDay);
+      await this.push.notifyPendingCheckoutReminder(userId, vars.title, listingId, previewOnly, stage, goLiveDay, photosPending);
       channels.push({ channel: 'push' });
     }
 
@@ -979,7 +987,8 @@ export class NotificationsService {
 
     // A preview has its own status-only template, sent only when nothing else reached the seller: most sellers who
     // sign in by WhatsApp have no email and no app, and before this got no reminder at all.
-    if (user.phone && previewOnly && channels.length === 0) {
+    // Someone who saved an ad to add photos later is always sent it at once: the photos are usually on their phone.
+    if (user.phone && previewOnly && (channels.length === 0 || (photosPending && stage === 1))) {
       const result = await this.msg91.sendPreviewSavedReminder(
         user.phone,
         { name: vars.name, title: vars.title },

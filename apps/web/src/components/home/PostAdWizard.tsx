@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -73,6 +74,7 @@ import {
   createAssistedListingAction,
   releasePostedConfirmationAction,
   createListingAction,
+  savePhotosLaterListingAction,
   savePreviewListingAction,
   fetchMyListingAction,
   updateListingAction,
@@ -550,6 +552,7 @@ export function PostAdWizard({
   const [guidedBackToPreview, setGuidedBackToPreview] = useState(false);
   const [postedAs, setPostedAs] = useState<SellerType | null>(null);
   const [sellerTypeMissing, setSellerTypeMissing] = useState(false);
+  const router = useRouter();
   /** Photos already stored on an earlier attempt of this same submit, by the picked file and the
    * slot (`photoNo`) it went into. When one photo of several fails (a weak connection, a damaged
    * file), tapping Post ad again sends only the photos that did not make it, instead of every photo
@@ -1852,9 +1855,13 @@ export function PostAdWizard({
           />
         )}
         {fieldMessage("photos")}
-        {error && (
+        {slotCap ? (
+          <div className="mt-2">
+            <ListingSlotCapPrompt slotCap={slotCap} where="review" onCheckAgain={() => setSlotCap(null)} />
+          </div>
+        ) : error ? (
           <p className="text-danger text-[13px] mt-2">{error}</p>
-        )}
+        ) : null}
       </div>
     );
   }
@@ -2117,6 +2124,8 @@ export function PostAdWizard({
     descriptionMin: DESCRIPTION_MIN_LENGTH,
     marketId: market.id,
   });
+  /** Photos are all that is missing: the ad can be saved without them and finished later. Never for an ad staff post for a seller. */
+  const canSaveForPhotosLater = !assistedMode && issues.length > 0 && issues.every((issue) => issue.target === "photos");
   // The AI copy helper writes the title and description, so only the other problems stop it.
   // In the guided flow photos can be put off until after the text, and the writer does not look at them.
   const firstOtherIssue = issues.find((issue) => issue.group === "other" && !(guidedActive && issue.target === "photos")) ?? null;
@@ -2574,10 +2583,27 @@ export function PostAdWizard({
     }
   }
 
+  /** "Save my ad and add photos later": keeps it on the server, hidden, and goes to the page where the photos are added. */
+  async function onSaveForPhotosLater() {
+    try {
+      setPending(true);
+      // A save made on an earlier visit to Preview may still be on its way.
+      await previewSaveRef.current;
+      await publish("photosLater");
+    } catch (saveError) {
+      setPending(false);
+      reportPostError("photos_later_exception", saveError instanceof Error ? saveError.message : String(saveError));
+      setError("Your ad couldn't be saved. Check your internet connection and try again.");
+    }
+  }
+
   /** "preview" saves the ad, hidden, behind the Preview screen: it asks for nothing and reports only what the seller
-   * has to change. "post" is the Post button, which saves over that same ad and publishes it. */
-  async function publish(mode: "preview" | "post") {
-    const posting = mode === "post";
+   * has to change. "post" is the Post button, which saves over that same ad and publishes it.
+   * "photosLater" is a button too, so it asks and reports like "post", but needs no photos and publishes nothing. */
+  async function publish(mode: "preview" | "post" | "photosLater") {
+    const posting = mode !== "preview";
+    const photosLater = mode === "photosLater";
+    const resume = () => void (photosLater ? onSaveForPhotosLater() : onSubmit());
     if (!category || !transactionType) return;
     if (!posting && ((askSellerType && !postedAs) || photos.length < MIN_PHOTOS)) return;
     if (askSellerType && !postedAs) {
@@ -2597,7 +2623,7 @@ export function PostAdWizard({
     // photo-add/remove UI of its own — a dead end that only ever fails the same way again. Sending
     // the visitor back to Details with something to actually do about it, instead of a repeatable
     // server error, is what turned one real session into four identical failures over 40 minutes.
-    if (photos.length < MIN_PHOTOS) {
+    if (!photosLater && photos.length < MIN_PHOTOS) {
       backToPhotos();
       setPhotoNotice({
         kind: "file",
@@ -2632,7 +2658,7 @@ export function PostAdWizard({
       setPending(false);
       pushDataLayerEvent("post_login_required", { step });
       reportLoginRequired(step);
-      requireLogin({ onSuccess: () => void onSubmit() });
+      requireLogin({ onSuccess: resume });
       return;
     }
 
@@ -2746,7 +2772,7 @@ export function PostAdWizard({
     if (publisher && !publisher.phone) {
       if (!posting) return;
       setPending(false);
-      requireVerifiedPhone({ onSuccess: () => void onSubmit() });
+      requireVerifiedPhone({ onSuccess: resume });
       return;
     }
 
@@ -2764,7 +2790,7 @@ export function PostAdWizard({
       // rather than leaving the advertiser looking at a plain error for something a login
       // fixes. onSuccess resumes the whole submit, same as the upfront check's own requireLogin.
       if (failure.kind === "needsLogin") {
-        requireLogin({ onSuccess: () => void onSubmit() });
+        requireLogin({ onSuccess: resume });
       } else if (failure.kind === "unreadable") {
         setError(`Photo ${failure.photoNo} can no longer be read. Remove it, add it again, then try again.`);
       } else {
@@ -2842,8 +2868,9 @@ export function PostAdWizard({
     }
 
     setUploadProgress({ phase: "creating", current: 1, total: 1 });
-    const result =
-      assistedMode && assistedSeller.sellerType
+    const result = photosLater
+      ? await savePhotosLaterListingAction({ ...listingInput, checkoutIntent: undefined })
+      : assistedMode && assistedSeller.sellerType
         ? await createAssistedListingAction({
             ...listingInput,
             // A "Posted by Broker / Agent" answer pre-filled from the admin's own profile would
@@ -2861,12 +2888,12 @@ export function PostAdWizard({
     if (!result.success) {
       setPending(false);
       if (result.error === NEEDS_LOGIN_ERROR) {
-        requireLogin({ onSuccess: () => void onSubmit() });
+        requireLogin({ onSuccess: resume });
         return;
       }
       // Backstop for a phone that went missing between the check above and this request.
       if (result.error?.includes(PHONE_VERIFICATION_REQUIRED_MESSAGE)) {
-        requireVerifiedPhone({ onSuccess: () => void onSubmit() });
+        requireVerifiedPhone({ onSuccess: resume });
         return;
       }
       // Same "bounce back to Details with something to actually do about it" reasoning as the
@@ -2888,6 +2915,14 @@ export function PostAdWizard({
     // The listing exists now (even if payment is still pending), so a retry must not recreate it.
     draftSavingRef.current = false;
     void clearPostAdDraft();
+
+    if (photosLater) {
+      leftViaPreviewRef.current = true;
+      reportPostFieldEvent("saved_without_photos", { field: "photos", category });
+      // Left "pending", so the button can't be tapped again while the page changes.
+      router.push(`/my-listings/${result.listing.id}/photos?saved=1`);
+      return;
+    }
 
     // Not a conversion, and nothing to pay: the seller publishes it when they claim it.
     if (assistedMode) {
@@ -3610,6 +3645,8 @@ export function PostAdWizard({
               window.scrollTo(0, 0);
             }}
             onPreview={onPreviewTap}
+            onSaveForPhotosLater={canSaveForPhotosLater ? () => void onSaveForPhotosLater() : undefined}
+            savingForPhotosLater={pending}
           />
           {renderPostForMe()}
           <PostExitPrompt enabled={!isAdmin && issues.length > 0} minPhotos={MIN_PHOTOS} guided />
@@ -3788,6 +3825,16 @@ export function PostAdWizard({
               To preview: {detailsIssue.text}
               {issues.length > 1 ? ` (and ${issues.length - 1} more)` : ""}
             </p>
+          )}
+          {canSaveForPhotosLater && (
+            <button
+              type="button"
+              onClick={() => void onSaveForPhotosLater()}
+              disabled={pending || preparingMedia}
+              className={`${outlineButtonClass} max-w-[720px] self-start min-h-[48px]`}
+            >
+              {pending ? "Saving your ad…" : "Save my ad, add photos later"}
+            </button>
           )}
           {renderPostForMe()}
           <PostExitPrompt enabled={!isAdmin && issues.length > 0} minPhotos={MIN_PHOTOS} />

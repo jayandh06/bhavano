@@ -1,0 +1,1 @@
+Add photos to put "{{title}}" live

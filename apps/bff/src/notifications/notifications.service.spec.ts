@@ -363,7 +363,7 @@ describe('NotificationsService.notifyPendingCheckoutReminder', () => {
     const channels = await service.notifyPendingCheckoutReminder('owner1', OWNER, 'Nice flat', 'listing1');
 
     expect(channels).toEqual([{ channel: 'push' }, { channel: 'email' }]);
-    expect(notifyPendingCheckoutReminderPush).toHaveBeenCalledWith('owner1', 'Nice flat', 'listing1', false, 1, null);
+    expect(notifyPendingCheckoutReminderPush).toHaveBeenCalledWith('owner1', 'Nice flat', 'listing1', false, 1, null, false);
     expect(emailSend).toHaveBeenCalledTimes(1);
   });
 
@@ -419,6 +419,30 @@ describe('NotificationsService.notifyPendingCheckoutReminder', () => {
     const [to, , , options] = emailSend.mock.calls[0];
     expect(to).toBe('priya@example.com');
     expect(options).not.toHaveProperty('bcc');
+  });
+
+  describe('an ad saved to add photos later (photosPending)', () => {
+    it('sends the first one by WhatsApp as well as email, about photos and linking to them', async () => {
+      const { service, emailSend, sendPreviewSavedReminder, sendPendingCheckoutReminder } = make();
+      const channels = await service.notifyPendingCheckoutReminder('owner3', BOTH_OWNER, 'Nice flat', 'listing1', true, 1, null, true);
+      expect(channels.map((c) => c.channel)).toEqual(['email', 'whatsapp']);
+      const [, subject, text] = emailSend.mock.calls[0] as [string, string, string];
+      expect(subject).toBe('Add photos to put "Nice flat" live');
+      expect(text).toContain('at least 3 photos');
+      expect(text).toContain('/my-listings/listing1/edit?add=photos');
+      expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+      expect(sendPendingCheckoutReminder).not.toHaveBeenCalled();
+    });
+
+    it('sends later ones by WhatsApp only when nothing else got through', async () => {
+      for (const stage of [2, 3] as const) {
+        const { service, sendPreviewSavedReminder } = make();
+        await service.notifyPendingCheckoutReminder('owner3', BOTH_OWNER, 'Nice flat', 'listing1', true, stage, null, true);
+        expect(sendPreviewSavedReminder).not.toHaveBeenCalled();
+        await service.notifyPendingCheckoutReminder('owner2', PHONE_OWNER, 'Nice flat', 'listing1', true, stage, null, true);
+        expect(sendPreviewSavedReminder).toHaveBeenCalledTimes(1);
+      }
+    });
   });
 
   describe('a Preview-only save (previewOnly)', () => {

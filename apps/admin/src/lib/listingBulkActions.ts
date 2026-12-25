@@ -6,7 +6,7 @@ export type ListingBulkAction = "review" | "publish" | "remind" | "posted" | "pr
 /** What the bulk bar needs to know about a ticked ad. */
 export type BulkAd = Pick<
   AdminListingRowDto,
-  "id" | "title" | "status" | "publishState" | "moderationState" | "adminReviewed" | "isBoosted" | "postedNotificationSent"
+  "id" | "title" | "status" | "publishState" | "photosPending" | "moderationState" | "adminReviewed" | "isBoosted" | "postedNotificationSent"
 > & { awaitingPayment?: Pick<AwaitingPaymentDto, "remindersSent"> };
 
 const buyersCanSee = (ad: BulkAd) =>
@@ -14,7 +14,7 @@ const buyersCanSee = (ad: BulkAd) =>
 
 const FITS: Record<ListingBulkAction, (ad: BulkAd) => boolean> = {
   review: (ad) => !ad.adminReviewed,
-  publish: (ad) => ad.publishState !== "live" && ad.publishState !== "awaiting_claim" && ad.moderationState !== "flagged",
+  publish: (ad) => !ad.photosPending && ad.publishState !== "live" && ad.publishState !== "awaiting_claim" && ad.moderationState !== "flagged",
   remind: (ad) =>
     ad.publishState === "pending_checkout" &&
     ad.status === "active" &&

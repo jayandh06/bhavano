@@ -23,6 +23,7 @@ import {
   claimListing,
   createAssistedListing,
   createListing,
+  saveListingForPhotosLater,
   savePreviewListing,
   releasePostedConfirmation,
   searchUsersAsAdmin,
@@ -62,6 +63,11 @@ export async function createListingAction(input: CreateListingInput): Promise<Cr
 /** Saves the ad when its seller reaches Preview; createListingAction with the same id posts it. */
 export async function savePreviewListingAction(input: CreateListingInput): Promise<CreateListingResult> {
   return submitListing(input, savePreviewListing);
+}
+
+/** Saves the ad without its photos; the seller adds them at `/my-listings/<id>/photos`, now or from the link we send. */
+export async function savePhotosLaterListingAction(input: CreateListingInput): Promise<CreateListingResult> {
+  return submitListing(input, saveListingForPhotosLater);
 }
 
 async function submitListing(

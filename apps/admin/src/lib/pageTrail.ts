@@ -274,6 +274,7 @@ export function trailEntry(path: string): { text: string; isError: boolean } {
       const [reason, cause] = (e.field ?? "unknown").split(":");
       return { text: `Photo refused (${reason}${cause ? `: ${photoRefusalCause(cause)}` : ""})`, isError: true };
     }
+    if (e.event === "saved_without_photos") return { text: "Saved the ad to add photos later", isError: false };
     if (e.event === "photo_files_opened") return { text: "Photos \u2014 tapped Choose from Files instead", isError: false };
     if (e.event === "photo_files_used") {
       const failed = e.field === "failed";
