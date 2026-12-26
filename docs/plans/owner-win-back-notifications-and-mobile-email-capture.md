@@ -79,6 +79,7 @@ each touched app — is clean.
   **Update (2026-12-26): none of these had ever been delivered on WhatsApp.** `WHATSAPP_TEMPLATE_LANGUAGE` is blank on the server, `sendTemplate` sent the
   blank as the language, and Meta answered 400 every time (about 420 times from late November to 26 December). It now falls back to English, as
   `sendTemplateComponents` already did. Owners who missed a reminder are not sent a late one.
+  Deployed to India 2026-12-26, 10:50 IST (`sha-7f90a6b5`, PR 440); US not yet. First real sends are due 27 December, 08:00 and 09:00 IST: not yet verified.
   **Update (2026-10-13):** Part C's digest is now a Featured-only benefit. Email and push copy
   identify it as Featured activity. The updated WhatsApp template is `daily_activity_digest_v2`;
   it must be submitted/approved and configured in `WHATSAPP_DAILY_ACTIVITY_DIGEST_TEMPLATE`
