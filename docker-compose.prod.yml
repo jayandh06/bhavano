@@ -197,6 +197,8 @@ services:
       GOOGLE_ADS_CLIENT_ID: ${GOOGLE_ADS_CLIENT_ID}
       GOOGLE_ADS_CLIENT_SECRET: ${GOOGLE_ADS_CLIENT_SECRET}
       GOOGLE_ADS_REFRESH_TOKEN: ${GOOGLE_ADS_REFRESH_TOKEN}
+      # "true": report an ad to Google Ads when it is saved, not only when it goes live (docs/plans/count-saved-ads-in-google-ads.md).
+      GOOGLE_ADS_COUNT_SAVED_ADS: ${GOOGLE_ADS_COUNT_SAVED_ADS:-}
       # Meta (Facebook / Instagram) Conversions API (apps/bff/src/ads/meta-capi.ts): dataset id and access token from Events Manager; both unset = off.
       META_PIXEL_ID: ${META_PIXEL_ID:-}
       META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}

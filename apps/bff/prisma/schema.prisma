@@ -719,6 +719,12 @@ model Listing {
   /// The seller saved the ad to add photos later: it is pending_checkout and previewOnly too, and nothing may put it live or take money
   /// for it. Cleared when it has MIN_PHOTOS. See docs/plans/save-ad-add-photos-later.md.
   photosPending        Boolean                  @default(false)
+  /// The seller's app said they refused tracking when this ad was saved. Kept because a held ad goes live later, from a job, staff or a
+  /// webhook that knows nothing of it: such an ad is never reported to Google Ads or Meta.
+  adsTrackingRefused   Boolean                  @default(false)
+  /// When Google accepted this ad's "Post ad success" conversion; null until then, so a failed report is tried again when the ad goes
+  /// live. See docs/plans/count-saved-ads-in-google-ads.md.
+  postAdReportedAt     DateTime?
   createdAt            DateTime                 @default(now())
   updatedAt            DateTime                 @updatedAt
   expiresAt            DateTime

@@ -263,3 +263,109 @@ describe('saving an ad at Preview', () => {
     await expect(service.create(input, 'u1', undefined, undefined, undefined, true)).rejects.toThrow(BadRequestException);
   });
 });
+
+/** docs/plans/count-saved-ads-in-google-ads.md */
+describe('telling Google Ads about a saved ad', () => {
+  const row = {
+    id: 'l1', ownerId: 'u1', category: 'plot', transactionType: 'sell', status: 'active', moderationState: 'approved',
+    publishState: 'pending_checkout',     createdAt: new Date('2026-12-26T06:00:00Z'), publishedAt: null, postAdReportedAt: null, adsTrackingRefused: false,
+  };
+  const seller = { deletedAt: null, phone: '9876543210', email: null, acquisitionGclid: 'g1', sellerType: 'owner' };
+
+  function reporting(opts: { on?: boolean; accepted?: boolean; fee?: number; row?: object; existing?: Record<string, unknown> } = {}) {
+    const made = makeService({ existing: opts.existing, fee: opts.fee });
+    const upload = jest.fn().mockResolvedValue(opts.accepted ?? true);
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    Object.assign(made.service, {
+      googleAdsConversionProvider: { uploadClickConversion: upload },
+      config: { get: (name: string) => (name === 'GOOGLE_ADS_COUNT_SAVED_ADS' && opts.on !== false ? 'true' : undefined) },
+    });
+    made.prisma.user.findUnique.mockResolvedValue(seller);
+    made.prisma.listing.findUniqueOrThrow.mockResolvedValue({ ...row, ...opts.row });
+    Object.assign(made.prisma.listing, { updateMany });
+    const preview = (tracking?: boolean) => made.service.create(input, 'u1', tracking, undefined, undefined, true);
+    return { ...made, upload, updateMany, preview };
+  }
+  const settled = () => new Promise((resolve) => setImmediate(resolve));
+  const savedData = (internals: Record<string, jest.Mock>) =>
+    (internals.insertListingWithMedia.mock.calls[0] as [{ listingData: Record<string, unknown> }])[0].listingData;
+
+  it('reports an ad saved at Preview, dated when it was saved, and remembers that it did', async () => {
+    const { preview, upload, updateMany } = reporting();
+    await preview();
+    await settled();
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload).toHaveBeenCalledWith(
+      expect.objectContaining({ gclid: 'g1', transactionId: 'listing-l1', eventTimestamp: row.createdAt }),
+    );
+    expect(updateMany).toHaveBeenCalledWith({ where: { id: 'l1' }, data: { postAdReportedAt: expect.any(Date) } });
+  });
+
+  it('reports an ad posted and waiting for its fee', async () => {
+    const { service, upload } = reporting({ fee: 99 });
+    await service.create(input, 'u1');
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing at saving while the setting is off', async () => {
+    const { preview, upload } = reporting({ on: false });
+    await preview();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('reports it once: not when saved again, nor when it goes live', async () => {
+    const { service, preview, upload } = reporting({ existing: saved, row: { postAdReportedAt: new Date() } });
+    await preview();
+    const report = (service as unknown as { reportPostAd: (...a: unknown[]) => void }).reportPostAd.bind(service);
+    report({ ...row, postAdReportedAt: new Date() }, seller, undefined, false);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('leaves a report that failed to be tried again at go-live', async () => {
+    const { preview, upload, updateMany } = reporting({ accepted: false });
+    await preview();
+    await settled();
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps a refusal of tracking with the ad, whatever the setting, and never clears it', async () => {
+    for (const on of [true, false]) {
+      const { preview, upload, internals } = reporting({ on });
+      await preview(false);
+      expect(upload).not.toHaveBeenCalled();
+      expect(savedData(internals).adsTrackingRefused).toBe(true);
+    }
+    const allowed = reporting();
+    await allowed.preview();
+    expect(savedData(allowed.internals).adsTrackingRefused).toBeUndefined();
+  });
+
+  it('does not report a refused ad when something else puts it live later', () => {
+    const { service, upload } = reporting();
+    const report = (service as unknown as { reportPostAd: (...a: unknown[]) => void }).reportPostAd.bind(service);
+    report({ ...row, adsTrackingRefused: true }, seller, undefined, false);
+    expect(upload).not.toHaveBeenCalled();
+    report(row, seller, undefined, true);
+    expect(upload).not.toHaveBeenCalled();
+    report(row, seller, undefined, false);
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the photos of an ad saved to add them later', async () => {
+    const { service, prisma, upload } = reporting();
+    await service.saveForPhotosLater(noPhotos, 'u1');
+    expect(upload).not.toHaveBeenCalled();
+
+    Object.assign(prisma, {
+      listingPhoto: { count: jest.fn().mockResolvedValue(3) },
+      platformFeeSetting: {
+        findUnique: jest.fn().mockResolvedValue({
+          propertyListingFee: 99, coworkingPgStorageListingFee: 99, furnitureInteriorsListingFee: 99, allowLivePublishWithPendingPayment: false,
+        }),
+      },
+    });
+    await (service as unknown as { finishPhotosPending: (l: unknown) => Promise<void> }).finishPhotosPending({ ...row, photosPending: true });
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+});

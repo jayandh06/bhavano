@@ -130,19 +130,27 @@ export class ListingsController {
    * A separate route, so a server that predates it answers 404 instead of publishing. */
   @Post('preview')
   @UseGuards(AuthGuard)
-  async savePreview(@Body() dto: CreateListingDto, @CurrentUser() user: RequestUser): Promise<ListingDetailDto> {
+  async savePreview(
+    @Body() dto: CreateListingDto,
+    @CurrentUser() user: RequestUser,
+    @Headers('x-tracking-authorized') trackingAuthorizedHeader?: string,
+  ): Promise<ListingDetailDto> {
     if (!MARKET.paymentsEnabled) throw new BadRequestException('Ads are not saved at Preview here');
     await this.listingsService.assertOwnerPhoneVerified(user.id);
-    return this.listingsService.create(dto, user.id, undefined, undefined, undefined, true);
+    return this.listingsService.create(dto, user.id, parseTrackingAuthorized(trackingAuthorizedHeader), undefined, undefined, true);
   }
 
   /** Saves an ad whose seller has no photos ready: hidden until they add enough, with a link sent to do it. Unlike `preview`, it does
    * not depend on payments: the seller asked for the save. docs/plans/save-ad-add-photos-later.md. */
   @Post('photos-later')
   @UseGuards(AuthGuard)
-  async savePhotosLater(@Body() dto: CreateListingDto, @CurrentUser() user: RequestUser): Promise<ListingDetailDto> {
+  async savePhotosLater(
+    @Body() dto: CreateListingDto,
+    @CurrentUser() user: RequestUser,
+    @Headers('x-tracking-authorized') trackingAuthorizedHeader?: string,
+  ): Promise<ListingDetailDto> {
     await this.listingsService.assertOwnerPhoneVerified(user.id);
-    return this.listingsService.saveForPhotosLater(dto, user.id);
+    return this.listingsService.saveForPhotosLater(dto, user.id, parseTrackingAuthorized(trackingAuthorizedHeader));
   }
 
   @Patch(':id')

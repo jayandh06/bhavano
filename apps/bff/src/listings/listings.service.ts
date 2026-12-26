@@ -1676,6 +1676,47 @@ export class ListingsService {
     };
   }
 
+  /** Tells Google Ads about an ad ("Post ad success"), once per ad. Called when it goes live, and with GOOGLE_ADS_COUNT_SAVED_ADS on
+   * also when it is saved and held: see docs/plans/count-saved-ads-in-google-ads.md. Never blocks or fails the post. */
+  private reportPostAd(
+    listing: Pick<
+      Listing,
+      'id' | 'category' | 'transactionType' | 'publishedAt' | 'createdAt' | 'postAdReportedAt' | 'adsTrackingRefused'
+    >,
+    owner: { email: string | null; phone: string | null; acquisitionGclid: string | null } | null,
+    trackingAuthorized: boolean | undefined,
+    isBulkImportOwner: boolean,
+  ): void {
+    if (listing.postAdReportedAt || listing.adsTrackingRefused || trackingAuthorized === false || isBulkImportOwner) return;
+    if (!owner?.acquisitionGclid && !owner?.email && !owner?.phone) return;
+    this.googleAdsConversionProvider
+      .uploadClickConversion({
+        gclid: owner.acquisitionGclid ?? undefined,
+        conversionActionId: POST_AD_SUCCESS_CONVERSION_ACTION_ID,
+        transactionId: `listing-${listing.id}`,
+        eventTimestamp: listing.publishedAt ?? listing.createdAt,
+        email: owner.email,
+        phone: owner.phone,
+        // Phase 2 of the conversion-value model (docs/plans/server-side-google-ads-conversion-
+        // upload.md) — expected revenue per poster in this category/transactionType, not a ₹0
+        // placeholder. Target CPA bidding (what every poster campaign actually uses today)
+        // optimizes toward conversion count, not value, so this is purely observational for now
+        // — visible in the Ads UI, not yet driving bids. See post-ad-value.ts's own doc comment.
+        // The estimate is India's, in rupees: no value is sent for another market.
+        ...(MARKET.id === 'in' ? { value: postAdValueRupees(listing.category, listing.transactionType), currency: 'INR' } : {}),
+      })
+      .then(async (accepted) => {
+        if (!accepted) return;
+        await this.prisma.listing.updateMany({ where: { id: listing.id }, data: { postAdReportedAt: new Date() } });
+      })
+      .catch((error: unknown) => this.logger.warn(`Could not report ad ${listing.id} to Google Ads: ${String(error)}`));
+  }
+
+  /** Whether an ad that is saved but held off the site is reported to Google Ads already. India only, off unless switched on. */
+  private countsSavedAds(): boolean {
+    return MARKET.id === 'in' && this.config.get<string>('GOOGLE_ADS_COUNT_SAVED_ADS') === 'true';
+  }
+
   private async runPostLiveSideEffects(
     listing: Listing & { city: City; area: Area },
     owner: {
@@ -1710,33 +1751,12 @@ export class ListingsService {
 
     this.savedSearchesService.notifyMatchingBuyers(listing).catch(() => undefined);
 
-    if (
-      trackingAuthorized !== false &&
-      !isBulkImportOwner &&
-      (owner?.acquisitionGclid || owner?.email || owner?.phone)
-    ) {
-      void this.googleAdsConversionProvider
-        .uploadClickConversion({
-          gclid: owner!.acquisitionGclid ?? undefined,
-          conversionActionId: POST_AD_SUCCESS_CONVERSION_ACTION_ID,
-          transactionId: `listing-${listing.id}`,
-          eventTimestamp: listing.publishedAt ?? listing.createdAt,
-          email: owner!.email,
-          phone: owner!.phone,
-          // Phase 2 of the conversion-value model (docs/plans/server-side-google-ads-conversion-
-          // upload.md) — expected revenue per poster in this category/transactionType, not a ₹0
-          // placeholder. Target CPA bidding (what every poster campaign actually uses today)
-          // optimizes toward conversion count, not value, so this is purely observational for now
-          // — visible in the Ads UI, not yet driving bids. See post-ad-value.ts's own doc comment.
-          // The estimate is India's, in rupees: no value is sent for another market.
-          ...(MARKET.id === 'in' ? { value: postAdValueRupees(listing.category, listing.transactionType), currency: 'INR' } : {}),
-        })
-        .catch(() => undefined);
-    }
+    this.reportPostAd(listing, owner, trackingAuthorized, isBulkImportOwner);
 
     // Meta: a poster who arrived from a Meta ad. Independent of the Google report above; nothing leaves unless the Conversions API is configured.
     if (
       trackingAuthorized !== false &&
+      !listing.adsTrackingRefused &&
       !isBulkImportOwner &&
       owner &&
       isMetaTraffic({ source: owner.acquisitionSource, medium: owner.acquisitionMedium, fbclid: owner.acquisitionFbclid })
@@ -2131,6 +2151,8 @@ export class ListingsService {
       // Back to waiting for photos means not posted, whatever it was before.
       previewOnly: previewOnly || photosPending,
       photosPending,
+      // Only ever set, never cleared by a later save: `undefined` leaves the saved answer alone.
+      adsTrackingRefused: trackingAuthorized === false ? true : undefined,
       ...(assisted
         ? {
             publishState: 'awaiting_claim' as const,
@@ -2193,6 +2215,8 @@ export class ListingsService {
         input.sessionId,
         input.deferPostedConfirmation === true,
       );
+    } else if (pendingCheckout && !assisted && !photosPending && this.countsSavedAds()) {
+      this.reportPostAd(listing, owner, trackingAuthorized, isBulkImportOwner);
     }
 
     if (assisted) {
@@ -2207,8 +2231,8 @@ export class ListingsService {
 
   /** Saves an ad whose seller has no photos ready, held off the site, and sends them the link to add them. It goes live from
    * `addPhoto`. The link is sent once: saving the same ad again does not repeat it. */
-  async saveForPhotosLater(input: CreateListingInput, ownerId: string): Promise<ListingDetailDto> {
-    const saved = await this.create(input, ownerId, undefined, undefined, undefined, true, true);
+  async saveForPhotosLater(input: CreateListingInput, ownerId: string, trackingAuthorized?: boolean): Promise<ListingDetailDto> {
+    const saved = await this.create(input, ownerId, trackingAuthorized, undefined, undefined, true, true);
     if (saved.photosPending) {
       this.sendPhotosLink(saved.id, saved.title, ownerId).catch((error: unknown) =>
         this.logger.warn(`Failed to send the add-photos link for ${saved.id}: ${String(error)}`),
@@ -2244,7 +2268,16 @@ export class ListingsService {
       data: { photosPending: false },
     });
     if (count === 0 || listing.status !== 'active' || listing.moderationState !== 'approved') return;
-    if (await owesPlatformFee(this.prisma, listing)) return;
+    if (await owesPlatformFee(this.prisma, listing)) {
+      if (this.countsSavedAds()) {
+        const owner = await this.prisma.user.findUnique({
+          where: { id: listing.ownerId },
+          select: { deletedAt: true, email: true, phone: true, acquisitionGclid: true },
+        });
+        if (owner && !owner.deletedAt) this.reportPostAd(listing, owner, undefined, owner.phone === BULK_IMPORT_OWNER_PHONE);
+      }
+      return;
+    }
     try {
       await this.markSubmitted({ ...listing, photosPending: false });
       await this.completePendingPublish(listing.id);
