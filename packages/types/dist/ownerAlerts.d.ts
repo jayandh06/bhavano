@@ -49,6 +49,8 @@ export declare const NO_FREE_AD_CHANNELS: FreeAdChannels;
 export interface OwnerAlertSettingsDto {
     whatsappForFreeAds: boolean;
     smsForFreeAds: boolean;
+    /** Tell owners of ads that are not Featured, by WhatsApp and at most once a day per ad, that someone viewed the ad while signed in. */
+    interestForFreeAds: boolean;
 }
 /** Whether this channel may be used for an ad: always for the free ones; for WhatsApp / SMS when the ad is Featured or the admin opened it to all ads. */
 export declare function paidChannelOpen(channel: OwnerAlertChannel, featured: boolean, freeAds?: FreeAdChannels): boolean;

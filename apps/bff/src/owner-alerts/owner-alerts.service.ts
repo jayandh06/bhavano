@@ -14,6 +14,7 @@ import { getOwnerAlertSettings } from './owner-alert-settings';
 import { Msg91Provider } from '../notifications/providers/msg91.provider';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from '../push/push.service';
+import { isBulkImportOwner } from '../listings/bulk-import-owner';
 
 export interface OwnerAlert {
   kind: OwnerAlertKind;
@@ -29,7 +30,13 @@ export interface OwnerAlert {
   detail?: string;
   /** The ad has Instant Alerts running (every boost includes it). WhatsApp and SMS cost per message, so they are used for Featured ads only; push and email are free for all. */
   featured: boolean;
+  /** Use only these channels, still in the owner's order and never one they switched off. Absent = all four. */
+  only?: readonly OwnerAlertChannel[];
 }
+
+/** Alerts that already told the owner of an ad about a seeker; one of these by WhatsApp or SMS within the day means no interest alert for a free ad. */
+const SEEKER_ALERT_LOG_KINDS = ['listing_interest', 'contact_revealed', 'new_message', 'callback_request'];
+const FREE_AD_INTEREST_GAP_MS = 24 * 60 * 60 * 1000;
 
 export interface OwnerAlertResult {
   channel: OwnerAlertChannel;
@@ -43,6 +50,8 @@ export interface OwnerAlertResult {
 @Injectable()
 export class OwnerAlertsService {
   private readonly logger = new Logger(OwnerAlertsService.name);
+  /** Ads whose free-ad interest alert is being sent now, so two viewers in the same moment do not both pass the once-a-day check. */
+  private readonly freeAdInterestInFlight = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -95,7 +104,7 @@ export class OwnerAlertsService {
       const order = pref ? normalizeOwnerAlertOrder(pref.channels) : [...DEFAULT_OWNER_ALERT_ORDER];
       for (const channel of order) {
         // A switched-off channel is passed over, so the next one the owner left on is tried instead.
-        if (off.has(channel)) continue;
+        if (off.has(channel) || (alert.only && !alert.only.includes(channel))) continue;
         const sent = await this.trySend(channel, ownerId, user, alert, freeAds);
         if (sent) return { channel, messageId: typeof sent === 'string' ? sent : null };
       }
@@ -103,6 +112,46 @@ export class OwnerAlertsService {
     } catch (err) {
       this.logger.error(`Owner alert (${alert.kind}) failed for listing ${alert.listingId}`, err);
       return null;
+    }
+  }
+
+  /** "Someone viewed your ad" for an ad that is not Featured: WhatsApp only, while the admin switch is on, at most once per ad in 24 hours, and not when the
+   * owner heard about a seeker on this ad by WhatsApp or SMS in that time. An owner with the app has had the push already, so gets nothing more (unless
+   * they ranked WhatsApp above the app). Writes its own log row, because the once-a-day check reads it. Never throws; a failed check sends nothing. */
+  async alertInterestOnFreeAd(ownerId: string, seekerId: string, ad: { listingId: string; listingTitle: string; name: string }): Promise<void> {
+    const { listingId } = ad;
+    if (this.freeAdInterestInFlight.has(listingId)) return;
+    this.freeAdInterestInFlight.add(listingId);
+    try {
+      if (!(await getOwnerAlertSettings(this.prisma)).interestForFreeAds) return;
+      const [listing, recent, unlocked] = await Promise.all([
+        this.prisma.listing.findUnique({
+          where: { id: listingId },
+          select: { status: true, moderationState: true, owner: { select: { phone: true } } },
+        }),
+        this.prisma.listingNotificationLog.findFirst({
+          where: {
+            listingId,
+            kind: { in: SEEKER_ALERT_LOG_KINDS },
+            channel: { in: ['whatsapp', 'sms'] },
+            sentAt: { gt: new Date(Date.now() - FREE_AD_INTEREST_GAP_MS) },
+          },
+          select: { id: true },
+        }),
+        this.prisma.contactReveal.findUnique({ where: { listingId_userId: { listingId, userId: seekerId } }, select: { id: true } }),
+      ]);
+      if (!listing || listing.status !== 'active' || listing.moderationState !== 'approved' || isBulkImportOwner(listing.owner)) return;
+      if (recent || unlocked) return;
+      // `featured: true` opens the paid channel: the switch checked above is what allows it here, not "WhatsApp for all ads".
+      const sent = await this.alert(ownerId, { kind: 'interest', ...ad, featured: true, only: ['push', 'whatsapp'] });
+      if (sent?.channel !== 'whatsapp') return;
+      await this.prisma.listingNotificationLog.create({
+        data: { listingId, kind: 'listing_interest', channel: 'whatsapp', providerMessageId: sent.messageId },
+      });
+    } catch (err) {
+      this.logger.error(`Free-ad interest alert failed for listing ${listingId}`, err);
+    } finally {
+      this.freeAdInterestInFlight.delete(listingId);
     }
   }
 

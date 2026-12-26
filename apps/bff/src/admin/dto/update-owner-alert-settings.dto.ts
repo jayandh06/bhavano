@@ -1,4 +1,4 @@
-import { IsBoolean } from 'class-validator';
+import { IsBoolean, IsOptional } from 'class-validator';
 
 export class UpdateOwnerAlertSettingsDto {
   @IsBoolean()
@@ -6,4 +6,8 @@ export class UpdateOwnerAlertSettingsDto {
 
   @IsBoolean()
   smsForFreeAds!: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  interestForFreeAds?: boolean;
 }

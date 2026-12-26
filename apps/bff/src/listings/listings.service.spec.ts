@@ -67,7 +67,7 @@ function makeService() {
   } as unknown as ReferralsService;
   // Defaults to "no device" (undefined/falsy), matching every existing test's expectation that
   // the real-time push leg never logs by default — override per-test to exercise the logging.
-  const ownerAlerts = { alert: jest.fn().mockResolvedValue(null) };
+  const ownerAlerts = { alert: jest.fn().mockResolvedValue(null), alertInterestOnFreeAd: jest.fn().mockResolvedValue(undefined) };
   const pushService = {
     notifyListingInterest: jest.fn().mockResolvedValue(undefined),
     notifyListingFavourite: jest.fn().mockResolvedValue(undefined),
@@ -1973,6 +1973,21 @@ describe('ListingsService', () => {
       expect(prisma.listingInterest.upsert).toHaveBeenCalled();
       await new Promise((r) => setImmediate(r));
       expect(ownerAlerts.alert).toHaveBeenCalledWith('owner1', expect.objectContaining({ kind: 'interest', name: 'Riya' }));
+    });
+
+    it('uses the capped free-ad alert, not the Featured one, when Instant Alerts is not active', async () => {
+      const { service, prisma, ownerAlerts } = makeService();
+      (prisma.listing.findUnique as jest.Mock).mockResolvedValue(stubListing({ instantAlertsUntil: null }));
+      (prisma.listingInterest.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.listingInterest.upsert as jest.Mock).mockResolvedValue({});
+      (prisma.user.findUnique as jest.Mock)
+        .mockResolvedValueOnce({ email: null, phone: '9876543210' })
+        .mockResolvedValueOnce({ name: 'Riya' });
+
+      await service.recordInterest('listing1', 'buyer1', 'view');
+      await new Promise((r) => setImmediate(r));
+      expect(ownerAlerts.alert).not.toHaveBeenCalled();
+      expect(ownerAlerts.alertInterestOnFreeAd).toHaveBeenCalledWith('owner1', 'buyer1', { listingId: 'listing1', listingTitle: 'Nice flat', name: 'Riya' });
     });
 
     it('logs the WhatsApp message id so delivery and read reports can be matched to the interest alert', async () => {

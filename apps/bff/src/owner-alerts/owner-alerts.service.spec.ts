@@ -1,3 +1,5 @@
+import { BULK_IMPORT_OWNER_PHONE } from '../listings/bulk-import-owner';
+import { setOwnerAlertSettings } from './owner-alert-settings';
 import { OwnerAlertsService, type OwnerAlert } from './owner-alerts.service';
 
 function setup(opts: { channels?: string[] | null; off?: string[]; phone?: string | null; email?: string | null; device?: boolean; whatsapp?: boolean; sms?: boolean; emailOk?: boolean; whatsappForFree?: boolean; smsForFree?: boolean }) {
@@ -107,6 +109,89 @@ describe('OwnerAlertsService.alert', () => {
     const t = setup({});
     t.prisma.user.findUnique.mockRejectedValue(new Error('db down'));
     await expect(t.service.alert('o1', message)).resolves.toBeNull();
+  });
+});
+
+describe('OwnerAlertsService.alertInterestOnFreeAd', () => {
+  const ad = { listingId: 'l1', listingTitle: 'Flat', name: 'Riya' };
+  function freeAd(
+    o: { on?: boolean; recent?: boolean; unlocked?: boolean; listing?: Record<string, unknown> } & Parameters<typeof setup>[0] = {},
+  ) {
+    const t = setup({ phone: '9876543210', email: 'a@b.com', whatsapp: true, ...o });
+    const logs = {
+      findFirst: jest.fn().mockResolvedValue(o.recent ? { id: 'n1' } : null),
+      create: jest.fn().mockResolvedValue({}),
+    };
+    Object.assign(t.prisma, {
+      ownerAlertSetting: { findUnique: jest.fn().mockResolvedValue({ interestForFreeAds: o.on ?? true }) },
+      listing: { findUnique: jest.fn().mockResolvedValue({ status: 'active', moderationState: 'approved', owner: { phone: '9876543210' }, ...o.listing }) },
+      listingNotificationLog: logs,
+      contactReveal: { findUnique: jest.fn().mockResolvedValue(o.unlocked ? { id: 'r1' } : null) },
+    });
+    return { ...t, logs };
+  }
+
+  it('sends one WhatsApp and logs it, without "WhatsApp for all ads" being on', async () => {
+    const t = freeAd();
+    t.msg91.sendOwnerAlert.mockResolvedValue({ sent: true, messageId: 'wamid.B' });
+    await t.service.alertInterestOnFreeAd('o1', 's1', ad);
+    expect(t.msg91.sendOwnerAlert).toHaveBeenCalledWith('9876543210', 'interest', { title: 'Flat', name: 'Riya', buttonSuffix: 'my-listings' });
+    expect(t.logs.create).toHaveBeenCalledWith({ data: { listingId: 'l1', kind: 'listing_interest', channel: 'whatsapp', providerMessageId: 'wamid.B' } });
+  });
+
+  it.each([
+    ['the switch is off', { on: false }],
+    ['the owner heard about a seeker on this ad within the day', { recent: true }],
+    ['this seeker already unlocked the number', { unlocked: true }],
+    ['the ad is closed', { listing: { status: 'sold' } }],
+    ['the ad is flagged', { listing: { moderationState: 'flagged' } }],
+    ['the owner is the bulk-import placeholder', { listing: { owner: { phone: BULK_IMPORT_OWNER_PHONE } } }],
+    ['the owner has the app', { device: true }],
+    ['the owner switched WhatsApp off', { off: ['whatsapp'] }],
+  ])('sends nothing when %s', async (_why, o) => {
+    const t = freeAd(o);
+    await t.service.alertInterestOnFreeAd('o1', 's1', ad);
+    expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
+    expect(t.logs.create).not.toHaveBeenCalled();
+  });
+
+  it('never falls back to email or SMS, and logs nothing when WhatsApp fails', async () => {
+    const t = freeAd({ whatsapp: false, sms: true });
+    await t.service.alertInterestOnFreeAd('o1', 's1', ad);
+    expect(t.notifications.sendOwnerAlertEmail).not.toHaveBeenCalled();
+    expect(t.msg91.sendOwnerAlertSms).not.toHaveBeenCalled();
+    expect(t.logs.create).not.toHaveBeenCalled();
+  });
+
+  it('looks back 24 hours at WhatsApp and SMS alerts only, so an app push does not use up the day', async () => {
+    const t = freeAd();
+    await t.service.alertInterestOnFreeAd('o1', 's1', ad);
+    const { where } = t.logs.findFirst.mock.calls[0][0];
+    expect(where.channel).toEqual({ in: ['whatsapp', 'sms'] });
+    expect(Math.abs(Date.now() - 24 * 3600_000 - where.sentAt.gt.getTime())).toBeLessThan(5000);
+  });
+
+  it('two viewers at the same moment produce one message, and the next day works again', async () => {
+    const t = freeAd();
+    await Promise.all([t.service.alertInterestOnFreeAd('o1', 's1', ad), t.service.alertInterestOnFreeAd('o1', 's2', ad)]);
+    expect(t.msg91.sendOwnerAlert).toHaveBeenCalledTimes(1);
+    await t.service.alertInterestOnFreeAd('o1', 's3', ad);
+    expect(t.msg91.sendOwnerAlert).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends nothing and does not throw when a check fails', async () => {
+    const t = freeAd();
+    t.logs.findFirst.mockRejectedValue(new Error('db down'));
+    await expect(t.service.alertInterestOnFreeAd('o1', 's1', ad)).resolves.toBeUndefined();
+    expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
+  });
+});
+
+describe('setOwnerAlertSettings', () => {
+  it('keeps the interest switch as stored when an older admin page leaves it out', async () => {
+    const prisma = { ownerAlertSetting: { upsert: jest.fn(), findUnique: jest.fn().mockResolvedValue({ interestForFreeAds: true }) } };
+    await setOwnerAlertSettings(prisma as never, { whatsappForFreeAds: true, smsForFreeAds: false });
+    expect(prisma.ownerAlertSetting.upsert.mock.calls[0][0].update).toEqual({ whatsappForFreeAds: true, smsForFreeAds: false });
   });
 });
 

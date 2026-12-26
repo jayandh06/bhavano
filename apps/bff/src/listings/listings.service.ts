@@ -4096,7 +4096,11 @@ export class ListingsService {
       })
       .catch(() => undefined);
 
-    if ((instantAlertsUntil?.getTime() ?? 0) <= Date.now()) return;
+    if ((instantAlertsUntil?.getTime() ?? 0) <= Date.now()) {
+      // Not Featured: at most one WhatsApp a day per ad, and only while Admin -> Settings -> Owner alerts allows it.
+      await this.ownerAlerts?.alertInterestOnFreeAd(ownerId, interestedUserId, { listingId, listingTitle, name: interestedName });
+      return;
+    }
 
     // The owner's chosen channel, not email-first: a phone-only owner used to get nothing here. Push was sent above, so "push" counts as delivered for
     // anyone with a device and the alert only goes further for those without.
