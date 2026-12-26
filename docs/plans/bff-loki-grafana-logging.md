@@ -220,7 +220,8 @@ org-wide `GF_DATE_FORMATS_DEFAULT_TIMEZONE` setting above.
 
 ## Limits on disk use (2026-12-26)
 
-**Status: built, not deployed.** On 2026-12-26 the India server held 621 log files, 11 GB of a 38 GB disk, going back to October: nothing ever deleted one. Loki
+**Status: deployed to India 2026-12-26 (`sha-8a1ec0b2`, PR 438). US not yet.** The first run, 10:20 IST, deleted 511 files (9.2 GB) and left 111 back to 18 December; disk
+use went from 60% to 37%. On 2026-12-26 the India server held 621 log files, 11 GB of a 38 GB disk, going back to October: nothing ever deleted one. Loki
 held 1.7 GB, more than its intended 30 days, because `retention_period` deletes nothing unless the compactor has `retention_enabled`.
 
 | Copy | Limit | How |

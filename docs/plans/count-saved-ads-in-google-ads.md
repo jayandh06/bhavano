@@ -1,6 +1,6 @@
 # Tell Google Ads about an ad when it is saved, not when it goes live
 
-## Status: approved and built 2026-12-26, switched off. Not deployed
+## Status: deployed to India and switched on 2026-12-26, 09:30 IST (`sha-ddb4e2ae`, PR 437). US not deployed
 
 Asked by the owner after the first weekly ads review. Spend figures are kept out of this file because the repository is public.
 
@@ -73,10 +73,10 @@ this does not change directly.
 
 **No catch-up for ads already saved.** For the roughly 50 held since 23 December we did not store who refused tracking. They count when they go live, as today.
 
-## Switching it on
+## Switching it on (done 2026-12-26)
 
 1. Deploy `bff` to India with the migration, and copy the updated `docker-compose.prod.yml` to the server: it passes the setting to the program.
-2. Add `GOOGLE_ADS_COUNT_SAVED_ADS=true` to the server's `.env.production` and recreate `bff`.
+2. Add `GOOGLE_ADS_COUNT_SAVED_ADS=true` to the server's `.env` and recreate `bff`.
 
 The US needs the migration when its `bff` is next deployed. The setting does nothing there.
 

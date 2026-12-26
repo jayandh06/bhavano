@@ -53,7 +53,7 @@ Templates (approval takes days) in parallel with the model and dispatcher (about
 - **Live setting on 2026-10-29:** WhatsApp on for all ads, SMS off.
 
 ## Interest alerts for ads that are not Featured: separate switch, off by default (2026-12-26)
-**Status:** deployed to India 2026-12-26 (PR 435, `sha-10caf2ee`, `bff` and `admin`, migration applied), switch **off**. US not deployed. No real message sent yet. Asked by the owner 2026-12-26. This changes the 29 Oct choice above; the once-a-day cap answers the "too frequent" worry.
+**Status:** deployed to India 2026-12-26 (PR 435, `sha-10caf2ee`, `bff` and `admin`, migration applied); switched **on** by the owner the same day, 09:03 IST. US not deployed. First hour: 3 WhatsApp alerts, all delivered within 3 seconds; one ad correctly skipped because its owner had a WhatsApp about it in the last 24 hours. Asked by the owner 2026-12-26. This changes the 29 Oct choice above; the once-a-day cap answers the "too frequent" worry.
 **Why:** in the 30 days to 26 Dec, an interest on a Featured ad was followed by a logged alert within an hour for 142 of 149, on other ads for 26 of 407. Owners opened
 33 of 556 interested people, although each owner has 3 free unlocks.
 **What:** `OwnerAlertSetting.interestForFreeAds`, Admin -> Settings -> Owner alerts. `ListingsService.notifyOwnerOfInterest` calls `OwnerAlertsService.alertInterestOnFreeAd`

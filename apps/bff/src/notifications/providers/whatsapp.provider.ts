@@ -59,7 +59,7 @@ export class WhatsappProvider {
       return { ok: false, status: 503, responseText: '{"error":"WhatsApp not configured"}', messageId: null };
     }
     const version = this.config.get<string>('WHATSAPP_API_VERSION')?.trim() || DEFAULT_API_VERSION;
-    const language = this.config.get<string>('WHATSAPP_TEMPLATE_LANGUAGE') || DEFAULT_TEMPLATE_LANGUAGE;
+    const language = this.config.get<string>('WHATSAPP_TEMPLATE_LANGUAGE')?.trim() || DEFAULT_TEMPLATE_LANGUAGE;
     const to = whatsAppRecipient(phone);
     const url = `https://graph.facebook.com/${version}/${phoneNumberId}/messages`;
     try {
@@ -145,7 +145,7 @@ export class WhatsappProvider {
     const phoneNumberId = this.config.get<string>('WHATSAPP_PHONE_NUMBER_ID');
     if (!token || !phoneNumberId) {
       this.logger.warn(
-        `WhatsApp not configured (WHATSAPP_ACCESS_TOKEN/WHATSAPP_PHONE_NUMBER_ID) — skipping "${templateName}" to ${phone}`,
+        `WhatsApp not configured (WHATSAPP_ACCESS_TOKEN/WHATSAPP_PHONE_NUMBER_ID) — skipping "${templateName}" to ${maskPhone(phone)}`,
       );
       return false;
     }
@@ -155,7 +155,7 @@ export class WhatsappProvider {
       this.config.get<string>('WHATSAPP_API_VERSION')?.trim() ||
       DEFAULT_API_VERSION;
     const language =
-      this.config.get<string>('WHATSAPP_TEMPLATE_LANGUAGE') ??
+      this.config.get<string>('WHATSAPP_TEMPLATE_LANGUAGE')?.trim() ||
       DEFAULT_TEMPLATE_LANGUAGE;
 
     // E.164 without the leading "+". Callers store bare national numbers of the deployment's market
@@ -240,14 +240,14 @@ export class WhatsappProvider {
         // Meta's error body names the actual cause (expired token, unapproved template, wrong
         // id, number not on WhatsApp) and is far more useful than the status alone.
         this.logger.error(
-          `WhatsApp send failed (${res.status}) for "${templateName}" to ${phone}: ${responseText}`,
+          `WhatsApp send failed (${res.status}) for "${templateName}" to ${maskPhone(to)}: ${responseText}`,
         );
         return false;
       }
       return true;
     } catch (error) {
       this.logger.error(
-        `WhatsApp send threw for "${templateName}" to ${phone}: ${error instanceof Error ? error.message : error}`,
+        `WhatsApp send threw for "${templateName}" to ${maskPhone(to)}: ${error instanceof Error ? error.message : error}`,
       );
       return false;
     }
