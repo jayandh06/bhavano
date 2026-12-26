@@ -43,6 +43,9 @@ export function switchableChannelsFor(phoneAlerts: boolean): OwnerAlertChannel[]
   return SWITCHABLE_OWNER_CHANNELS.filter((c) => phoneAlerts || !isPaidOwnerAlertChannel(c));
 }
 
+/** Said on the alert card: someone with the app gets both free channels, whichever of them they put first (OwnerAlertsService.alert). */
+export const APP_AND_EMAIL_NOTE = "With the app installed, you get an app notification and an email.";
+
 /** The card's one-line note: the paid-channel explanation where WhatsApp and SMS exist, a plain one elsewhere. */
 export function ownerAlertNoteFor(phoneAlerts: boolean, freeAds: FreeAdChannels = NO_FREE_AD_CHANNELS): string {
   return phoneAlerts ? ownerAlertPricingNote(freeAds) : "App notifications and email are free.";

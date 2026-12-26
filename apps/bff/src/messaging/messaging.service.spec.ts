@@ -3,7 +3,7 @@ import { MessagingService } from './messaging.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OwnerAlertsService } from '../owner-alerts/owner-alerts.service';
 
-const notNotified = { alert: jest.fn().mockResolvedValue(null) } as unknown as OwnerAlertsService;
+const notNotified = { alert: jest.fn().mockResolvedValue([]), emailReplyToSeeker: jest.fn().mockResolvedValue(undefined) } as unknown as OwnerAlertsService;
 
 const HOUR_MS = 60 * 60 * 1000;
 const future = (hours = 1) => new Date(Date.now() + hours * HOUR_MS);
@@ -346,6 +346,19 @@ describe('MessagingService.sendMessage', () => {
     expect(result.senderName).toBe('Asha');
     expect(result.message.id).toBe('m1');
     expect(result.listingTitle).toBe('2 BHK for rent');
+  });
+
+  it('emails the seeker about an owner reply, on the first unread message only, and never about their own message', async () => {
+    const email = notNotified.emailReplyToSeeker as jest.Mock;
+    email.mockClear();
+    const thread = { id: 'c1', posterId: 'poster1', inquirerId: 'buyer1', listingId: 'l1', type: 'inquiry' };
+    const { service, prisma } = makeSendService(thread, { name: 'Asha', phone: null });
+    await service.sendMessage('c1', 'poster1', 'hi');
+    expect(email).toHaveBeenCalledWith('buyer1', { listingId: 'l1', listingTitle: '2 BHK for rent', name: 'Asha', conversationId: 'c1' });
+    (prisma.message.count as jest.Mock).mockResolvedValue(1);
+    await service.sendMessage('c1', 'poster1', 'hi again');
+    await makeSendService({ ...thread, type: 'moderation' }, { name: 'Asha', phone: null }).service.sendMessage('c1', 'poster1', 'hi');
+    expect(email).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to a role label, never the sender\'s phone, when there is no name', async () => {

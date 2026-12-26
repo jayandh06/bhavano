@@ -67,7 +67,7 @@ function makeService() {
   } as unknown as ReferralsService;
   // Defaults to "no device" (undefined/falsy), matching every existing test's expectation that
   // the real-time push leg never logs by default — override per-test to exercise the logging.
-  const ownerAlerts = { alert: jest.fn().mockResolvedValue(null), alertInterestOnFreeAd: jest.fn().mockResolvedValue(undefined) };
+  const ownerAlerts = { alert: jest.fn().mockResolvedValue([]), alertInterestOnFreeAd: jest.fn().mockResolvedValue(undefined) };
   const pushService = {
     notifyListingInterest: jest.fn().mockResolvedValue(undefined),
     notifyListingFavourite: jest.fn().mockResolvedValue(undefined),
@@ -1965,7 +1965,7 @@ describe('ListingsService', () => {
       (prisma.user.findUnique as jest.Mock)
         .mockResolvedValueOnce({ email: 'owner@example.com', phone: null })
         .mockResolvedValueOnce({ name: 'Riya' });
-      ownerAlerts.alert.mockResolvedValue({ channel: 'email', messageId: null });
+      ownerAlerts.alert.mockResolvedValue([{ channel: 'email', messageId: null }]);
       (prisma.listingNotificationLog.create as jest.Mock).mockResolvedValue({});
 
       const result = await service.recordInterest('listing1', 'buyer1', 'view');
@@ -1998,7 +1998,7 @@ describe('ListingsService', () => {
       (prisma.user.findUnique as jest.Mock)
         .mockResolvedValueOnce({ email: null, phone: '9876543210' })
         .mockResolvedValueOnce({ name: 'Riya' });
-      ownerAlerts.alert.mockResolvedValue({ channel: 'whatsapp', messageId: 'wamid.X' });
+      ownerAlerts.alert.mockResolvedValue([{ channel: 'whatsapp', messageId: 'wamid.X' }]);
       (prisma.listingNotificationLog.create as jest.Mock).mockResolvedValue({});
 
       await service.recordInterest('listing1', 'buyer1', 'view');
@@ -2025,7 +2025,7 @@ describe('ListingsService', () => {
         (prisma.user.findUnique as jest.Mock)
           .mockResolvedValueOnce({ email: 'owner@example.com', phone: null })
           .mockResolvedValueOnce(seeker);
-        ownerAlerts.alert.mockResolvedValue({ channel: 'email', messageId: null });
+        ownerAlerts.alert.mockResolvedValue([{ channel: 'email', messageId: null }]);
         return ctx;
       }
 

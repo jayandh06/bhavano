@@ -26,6 +26,7 @@ function make() {
   const pushTokenFindFirst = jest.fn().mockResolvedValue(null);
   const notifyListingPostedReminderPush = jest.fn().mockResolvedValue(undefined);
   const notifyDailyActivityDigestPush = jest.fn().mockResolvedValue(undefined);
+  const notifySavedSearchMatchPush = jest.fn().mockResolvedValue(false);
   const notifyPendingCheckoutReminderPush = jest.fn().mockResolvedValue(undefined);
   // No row = nothing switched off.
   const offChannelsFind = jest.fn().mockResolvedValue(null);
@@ -46,6 +47,7 @@ function make() {
       notifyListingPostedReminder: notifyListingPostedReminderPush,
       notifyDailyActivityDigest: notifyDailyActivityDigestPush,
       notifyPendingCheckoutReminder: notifyPendingCheckoutReminderPush,
+      notifySavedSearchMatch: notifySavedSearchMatchPush,
     } as unknown as PushService,
   );
   return {
@@ -61,6 +63,7 @@ function make() {
     notifyListingPostedReminderPush,
     notifyDailyActivityDigestPush,
     notifyPendingCheckoutReminderPush,
+    notifySavedSearchMatchPush,
     offChannelsFind,
   };
 }
@@ -282,15 +285,24 @@ const OWNER = { id: 'owner1', name: 'Ravi', email: 'ravi@example.com', phone: nu
 const PHONE_OWNER = { id: 'owner2', name: 'Priya', email: null, phone: '+919876543210' };
 
 describe('NotificationsService.notifyListingPostedReminder', () => {
-  it('sends push and skips email/WhatsApp entirely when the user has a push token', async () => {
+  it('sends the push and the email, and no WhatsApp, when the user has a push token', async () => {
     const { service, pushTokenFindFirst, notifyListingPostedReminderPush, emailSend } = make();
     pushTokenFindFirst.mockResolvedValue({ id: 'token1' });
 
     const channel = await service.notifyListingPostedReminder('owner1', OWNER, 'Nice flat', false);
 
-    expect(channel).toBe('push');
+    expect(channel).toEqual(['push', 'email']);
     expect(notifyListingPostedReminderPush).toHaveBeenCalledWith('owner1', 'Nice flat', false);
-    expect(emailSend).not.toHaveBeenCalled();
+    expect(emailSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('never uses WhatsApp for an app user, and still reports the push when the email throws', async () => {
+    const { service, pushTokenFindFirst, emailSend, sendTemplate } = make();
+    pushTokenFindFirst.mockResolvedValue({ id: 'token1' });
+    await expect(service.notifyListingPostedReminder('owner2', PHONE_OWNER, 'Nice flat', false)).resolves.toEqual(['push']);
+    expect(sendTemplate).not.toHaveBeenCalled();
+    emailSend.mockRejectedValue(new Error('smtp'));
+    await expect(service.notifyListingPostedReminder('owner1', OWNER, 'Nice flat', false)).resolves.toEqual(['push']);
   });
 
   it('falls back to email when there is no push token and the user has an email', async () => {
@@ -299,7 +311,7 @@ describe('NotificationsService.notifyListingPostedReminder', () => {
 
     const channel = await service.notifyListingPostedReminder('owner1', OWNER, 'Nice flat', false);
 
-    expect(channel).toBe('email');
+    expect(channel).toEqual(['email']);
     expect(emailSend).toHaveBeenCalledWith(
       'ravi@example.com',
       expect.stringContaining('Nice flat'),
@@ -322,13 +334,13 @@ describe('NotificationsService.notifyListingPostedReminder', () => {
     expect(text.toLowerCase()).not.toContain('feature your ad');
   });
 
-  it('skips WhatsApp cleanly (returns null) for a phone-only user when no template env var is set', async () => {
+  it('skips WhatsApp cleanly (reports nothing) for a phone-only user when no template env var is set', async () => {
     const { service, sendTemplate } = make();
     (service as unknown as { config: { get: jest.Mock } }).config.get = jest.fn((key: string) =>
       key === 'PUBLIC_SITE_URL' ? 'https://www.bhavano.com' : undefined,
     );
     const channel = await service.notifyListingPostedReminder('owner2', PHONE_OWNER, 'Nice flat', false);
-    expect(channel).toBeNull();
+    expect(channel).toEqual([]);
     expect(sendTemplate).not.toHaveBeenCalled();
   });
 
@@ -338,7 +350,7 @@ describe('NotificationsService.notifyListingPostedReminder', () => {
       key === 'WHATSAPP_LISTING_POSTED_REMINDER_TEMPLATE' ? 'listing_posted_reminder_v1' : 'https://www.bhavano.com',
     );
     const channel = await service.notifyListingPostedReminder('owner2', PHONE_OWNER, 'Nice flat', false);
-    expect(channel).toBe('whatsapp');
+    expect(channel).toEqual(['whatsapp']);
     expect(sendTemplate).toHaveBeenCalledWith(
       '+919876543210',
       'listing_posted_reminder_v1',
@@ -613,7 +625,7 @@ describe('NotificationsService owner on/off switches', () => {
 });
 
 describe('NotificationsService.notifyDailyActivityDigest', () => {
-  it('sends push when the user has a token', async () => {
+  it('sends the push and the email when the user has a token', async () => {
     const { service, pushTokenFindFirst, notifyDailyActivityDigestPush } = make();
     pushTokenFindFirst.mockResolvedValue({ id: 'token1' });
 
@@ -623,7 +635,7 @@ describe('NotificationsService.notifyDailyActivityDigest', () => {
       messages: 2,
     });
 
-    expect(channel).toBe('push');
+    expect(channel).toEqual(['push', 'email']);
     expect(notifyDailyActivityDigestPush).toHaveBeenCalledWith('owner1', { views: 12, favourites: 3, messages: 2 });
   });
 
@@ -747,5 +759,25 @@ describe('NotificationsService — branded HTML + no support BCC for the former 
 
     const [, subject] = emailSend.mock.calls[0];
     expect(subject).toBe('Someone is looking for a property like yours');
+  });
+});
+
+describe('NotificationsService.notifySavedSearchMatch', () => {
+  const ad = { ...LISTING, category: 'apartment', transactionType: 'rent', cityName: 'Bengaluru', area: 'Koramangala', title: '2 BHK' } as never;
+
+  it('sends a seeker with the app the push and the email', async () => {
+    const { service, notifySavedSearchMatchPush, emailSend } = make();
+    notifySavedSearchMatchPush.mockResolvedValue(true);
+    await expect(service.notifySavedSearchMatch({ id: 's1', email: 's@b.com', phone: null }, ad, 'Flats')).resolves.toEqual(['push', 'email']);
+    expect(notifySavedSearchMatchPush).toHaveBeenCalledWith('s1', { listingId: 'abc123', listingTitle: '2 BHK', savedSearchName: 'Flats' });
+    expect(emailSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('emails a seeker without the app, and reaches an app user who has no email by push', async () => {
+    const web = make();
+    await expect(web.service.notifySavedSearchMatch({ id: 's1', email: 's@b.com', phone: null }, ad, 'Flats')).resolves.toEqual(['email']);
+    const app = make();
+    app.notifySavedSearchMatchPush.mockResolvedValue(true);
+    await expect(app.service.notifySavedSearchMatch({ id: 's1', email: null, phone: '9876543210' }, ad, 'Flats')).resolves.toEqual(['push']);
   });
 });

@@ -45,7 +45,7 @@ export interface OwnerAlertResult {
 }
 
 /** Walks the owner's channels in the order they chose and stops at the first one that delivers: the app (free, fastest), then WhatsApp / SMS / email as
- * available. A channel that cannot reach the account (no device, no phone, no address) or whose template is not configured yet is skipped silently, so
+ * available. An owner with the app always gets the app notification, and the email with it unless a paid channel they ranked higher was used: both are free. A channel that cannot reach the account (no device, no phone, no address) or whose template is not configured yet is skipped silently, so
  * enabling WhatsApp is just setting the template env vars once Meta approves them. See docs/plans/owner-notification-channel-preferences.md. */
 @Injectable()
 export class OwnerAlertsService {
@@ -89,9 +89,10 @@ export class OwnerAlertsService {
   }
 
   /** Fire-and-forget for callers: never throws, never delays the action that caused it. Resolves to the channel that delivered and, for WhatsApp, the
-   * provider's message id (both for the caller's ListingNotificationLog row: the id is what the WhatsApp status webhooks match delivered/read
-   * reports to), or null when nothing could. */
-  async alert(ownerId: string, alert: OwnerAlert): Promise<OwnerAlertResult | null> {
+   * provider's message id (both for the caller's ListingNotificationLog rows: the id is what the WhatsApp status webhooks match delivered/read
+   * reports to), one entry per channel, or an empty list when nothing could. */
+  async alert(ownerId: string, alert: OwnerAlert): Promise<OwnerAlertResult[]> {
+    const delivered: OwnerAlertResult[] = [];
     try {
       const [pref, user, settings] = await Promise.all([
         this.prisma.ownerAlertPreference.findUnique({ where: { userId: ownerId }, select: { channels: true, offChannels: true } }),
@@ -100,18 +101,49 @@ export class OwnerAlertsService {
       ]);
       const off = new Set(normalizeOffChannels(pref?.offChannels));
       const freeAds: FreeAdChannels = { whatsapp: settings.whatsappForFreeAds, sms: settings.smsForFreeAds };
-      if (!user) return null;
+      if (!user) return delivered;
       const order = pref ? normalizeOwnerAlertOrder(pref.channels) : [...DEFAULT_OWNER_ALERT_ORDER];
+      const send = async (channel: OwnerAlertChannel): Promise<boolean> => {
+        if (off.has(channel) || (alert.only && !alert.only.includes(channel))) return false;
+        const sent = await this.trySend(channel, ownerId, user, alert, freeAds);
+        if (sent) delivered.push({ channel, messageId: typeof sent === 'string' ? sent : null });
+        return !!sent;
+      };
+      let first: OwnerAlertChannel | null = null;
       for (const channel of order) {
         // A switched-off channel is passed over, so the next one the owner left on is tried instead.
-        if (off.has(channel) || (alert.only && !alert.only.includes(channel))) continue;
-        const sent = await this.trySend(channel, ownerId, user, alert, freeAds);
-        if (sent) return { channel, messageId: typeof sent === 'string' ? sent : null };
+        if (await send(channel)) {
+          first = channel;
+          break;
+        }
       }
-      return null;
+      // A callback request has its own push and always goes to one more channel, so it is left as it is.
+      if (first === null || alert.kind === 'callback') return delivered;
+      if (first === 'push') await send('email');
+      else await send('push');
     } catch (err) {
       this.logger.error(`Owner alert (${alert.kind}) failed for listing ${alert.listingId}`, err);
-      return null;
+    }
+    return delivered;
+  }
+
+  /** The email that goes with the app notification when an owner replies to a seeker who has the app. A seeker without the app gets none, as before.
+   * Never throws. Writes its own log row, naming the seeker as the recipient. */
+  async emailReplyToSeeker(seekerId: string, reply: { listingId: string; listingTitle: string; name: string; conversationId: string }): Promise<void> {
+    try {
+      const [user, device] = await Promise.all([
+        this.prisma.user.findUnique({ where: { id: seekerId }, select: { phone: true, email: true } }),
+        this.prisma.pushToken.findFirst({ where: { userId: seekerId }, select: { id: true } }),
+      ]);
+      if (!user?.email || !device) return;
+      const reachable = await this.notifications.withChannelSwitches(seekerId, user);
+      const sent = await this.notifications.sendOwnerAlertEmail(reachable, 'message', { title: reply.listingTitle, name: reply.name }, reply.conversationId);
+      if (!sent) return;
+      await this.prisma.listingNotificationLog.create({
+        data: { listingId: reply.listingId, kind: 'new_message', channel: 'email', userId: seekerId },
+      });
+    } catch (err) {
+      this.logger.error(`Reply email to a seeker failed for listing ${reply.listingId}`, err);
     }
   }
 
@@ -144,9 +176,10 @@ export class OwnerAlertsService {
       if (recent || unlocked) return;
       // `featured: true` opens the paid channel: the switch checked above is what allows it here, not "WhatsApp for all ads".
       const sent = await this.alert(ownerId, { kind: 'interest', ...ad, featured: true, only: ['push', 'whatsapp'] });
-      if (sent?.channel !== 'whatsapp') return;
+      const whatsapp = sent.find((s) => s.channel === 'whatsapp');
+      if (!whatsapp) return;
       await this.prisma.listingNotificationLog.create({
-        data: { listingId, kind: 'listing_interest', channel: 'whatsapp', providerMessageId: sent.messageId },
+        data: { listingId, kind: 'listing_interest', channel: 'whatsapp', providerMessageId: whatsapp.messageId },
       });
     } catch (err) {
       this.logger.error(`Free-ad interest alert failed for listing ${listingId}`, err);

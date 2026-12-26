@@ -1,6 +1,6 @@
 import { addPhotosPath, MIN_PHOTOS } from '@bhavano/types/photoLimits';
 import type { OwnerAlertKind } from '@bhavano/types/ownerAlerts';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ListingDetailDto } from '@bhavano/types';
 import { POST_FOR_ME_PATH } from '@bhavano/types/support';
@@ -36,6 +36,8 @@ function interestNextStep(phone?: string | null): string {
 
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
   constructor(
     private readonly emailProvider: EmailProvider,
     private readonly whatsapp: WhatsappProvider,
@@ -415,12 +417,12 @@ export class NotificationsService {
    * owner-facing "demand matches your inventory". Links straight to the matching listing (same
    * `buildListingPath` every other listing-carrying email in this file uses), not a generic
    * browse page — the seeker already knows what they're looking for, so the button should open
-   * exactly the thing that matched. */
+   * exactly the thing that matched. A seeker with the app gets the app notification as well as the email. */
   async notifySavedSearchMatch(
-    user: NotifiableUser,
+    user: NotifiableUser & { id: string },
     listing: Pick<ListingDetailDto, 'id' | 'slug' | 'category' | 'transactionType' | 'cityName' | 'area' | 'title'>,
     savedSearchName: string,
-  ): Promise<'email' | 'whatsapp' | null> {
+  ): Promise<Array<'push' | 'email' | 'whatsapp'>> {
     const site = this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
     const link = `${site}${buildListingPath(listing)}`;
     const vars = { title: listing.title, savedSearchName };
@@ -437,7 +439,9 @@ export class NotificationsService {
     const text = `${paragraphs.join('\n\n')}\n\n` + (buttonLabel ? `${buttonLabel}: ${link}` : link);
     const subject = renderTemplate(tpl.subject, vars);
 
-    return this.dispatchEmailPreferWhatsapp(user, { subject, text, html });
+    const pushed = await this.push.notifySavedSearchMatch(user.id, { listingId: listing.id, listingTitle: listing.title, savedSearchName });
+    const other = await this.dispatchEmailPreferWhatsapp(user, { subject, text, html });
+    return [...(pushed ? (['push'] as const) : []), ...(other ? [other] : [])];
   }
 
   /** Fired once, on a user's first-ever login (see AuthService.verifyOtp/loginWithGoogle) —
@@ -792,7 +796,8 @@ export class NotificationsService {
   }
 
   /**
-   * Push first, then the same email-else-WhatsApp rule as everywhere else in this file. Unlike
+   * Push and email for a user with the app (both are free; WhatsApp is not used for them), else the same
+   * email-else-WhatsApp rule as everywhere else in this file. Unlike
    * `dispatchEmailPreferWhatsapp`, this is not yet the universal rule for every notification here
    * — only the two new ones that call it (`notifyListingPostedReminder`,
    * `notifyDailyActivityDigest` — see docs/plans/, the owner win-back plan). Every existing
@@ -818,16 +823,22 @@ export class NotificationsService {
       params: string[] | Record<string, string>;
       buttonUrlSuffix?: string;
     },
-  ): Promise<'push' | 'email' | 'whatsapp' | null> {
+  ): Promise<Array<'push' | 'email' | 'whatsapp'>> {
     const hasPush = await this.prisma.pushToken.findFirst({
       where: { userId },
       select: { id: true },
     });
     if (hasPush) {
       await pushSend();
-      return 'push';
+      const emailed = await this.dispatchEmailPreferWhatsapp(user, email).catch((error: unknown) => {
+        // The push has gone, so the caller must still log it: an unlogged reminder would be sent again.
+        this.logger.warn(`Email alongside a push failed for user ${userId}: ${String(error)}`);
+        return null;
+      });
+      return emailed ? ['push', emailed] : ['push'];
     }
-    return this.dispatchEmailPreferWhatsapp(user, email, whatsapp);
+    const channel = await this.dispatchEmailPreferWhatsapp(user, email, whatsapp);
+    return channel ? [channel] : [];
   }
 
   /** "You posted recently" — a return nudge a few days after posting (see
@@ -841,7 +852,7 @@ export class NotificationsService {
     user: NotifiableUser & { name?: string | null },
     listingTitle: string,
     isBoosted: boolean,
-  ): Promise<'push' | 'email' | 'whatsapp' | null> {
+  ): Promise<Array<'push' | 'email' | 'whatsapp'>> {
     user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';
@@ -1009,7 +1020,7 @@ export class NotificationsService {
     userId: string,
     user: NotifiableUser & { name?: string | null },
     counts: { views: number; favourites: number; messages: number },
-  ): Promise<'push' | 'email' | 'whatsapp' | null> {
+  ): Promise<Array<'push' | 'email' | 'whatsapp'>> {
     user = await this.withChannelSwitches(userId, user);
     const site =
       this.config.get<string>('PUBLIC_SITE_URL') ?? 'https://www.bhavano.com';

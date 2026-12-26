@@ -26,10 +26,10 @@ describe('ListingPostedReminderJob', () => {
   function makeJob(listings: ReturnType<typeof stubListing>[]) {
     const prisma = {
       listing: { findMany: jest.fn().mockResolvedValue(listings) },
-      listingNotificationLog: { create: jest.fn().mockResolvedValue({}) },
+      listingNotificationLog: { createMany: jest.fn().mockResolvedValue({}) },
     };
     const notifications = {
-      notifyListingPostedReminder: jest.fn().mockResolvedValue('email'),
+      notifyListingPostedReminder: jest.fn().mockResolvedValue(['email']),
     };
     const job = new ListingPostedReminderJob(
       prisma as unknown as PrismaService,
@@ -67,12 +67,12 @@ describe('ListingPostedReminderJob', () => {
       'Nice flat',
       false,
     );
-    expect(prisma.listingNotificationLog.create).toHaveBeenCalledWith({
-      data: {
+    expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
+      data: [{
         listingId: 'listing1',
         kind: 'listing_posted_reminder',
         channel: 'email',
-      },
+      }],
     });
   });
 
@@ -89,11 +89,11 @@ describe('ListingPostedReminderJob', () => {
     );
   });
 
-  it('does not write a log row when the notification channel is null', async () => {
+  it('does not write a log row when the notification no channel was used', async () => {
     const { job, prisma, notifications } = makeJob([stubListing()]);
-    notifications.notifyListingPostedReminder.mockResolvedValue(null);
+    notifications.notifyListingPostedReminder.mockResolvedValue([]);
     await job.sendReminders(now);
-    expect(prisma.listingNotificationLog.create).not.toHaveBeenCalled();
+    expect(prisma.listingNotificationLog.createMany).not.toHaveBeenCalled();
   });
 
   it('continues to the next listing if one throws', async () => {
@@ -103,15 +103,15 @@ describe('ListingPostedReminderJob', () => {
     ]);
     notifications.notifyListingPostedReminder
       .mockRejectedValueOnce(new Error('boom'))
-      .mockResolvedValueOnce('whatsapp');
+      .mockResolvedValueOnce(['whatsapp']);
     await job.sendReminders(now);
-    expect(prisma.listingNotificationLog.create).toHaveBeenCalledTimes(1);
-    expect(prisma.listingNotificationLog.create).toHaveBeenCalledWith({
-      data: {
+    expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.listingNotificationLog.createMany).toHaveBeenCalledWith({
+      data: [{
         listingId: 'good',
         kind: 'listing_posted_reminder',
         channel: 'whatsapp',
-      },
+      }],
     });
   });
 });

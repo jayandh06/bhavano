@@ -62,15 +62,15 @@ export class ListingPostedReminderJob {
       try {
         const isBoosted =
           (listing.boostedUntil?.getTime() ?? 0) > now.getTime();
-        const channel = await this.notifications.notifyListingPostedReminder(
+        const channels = await this.notifications.notifyListingPostedReminder(
           listing.owner.id,
           listing.owner,
           listing.title,
           isBoosted,
         );
-        if (!channel) continue;
-        await this.prisma.listingNotificationLog.create({
-          data: { listingId: listing.id, kind: REMINDER_KIND, channel },
+        if (channels.length === 0) continue;
+        await this.prisma.listingNotificationLog.createMany({
+          data: channels.map((channel) => ({ listingId: listing.id, kind: REMINDER_KIND, channel })),
         });
       } catch (error) {
         this.logger.warn(

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NO_FREE_AD_CHANNELS = exports.PAID_OWNER_ALERT_CHANNELS = exports.SWITCHABLE_OWNER_CHANNELS = exports.OWNER_ALERT_CHANNEL_LABELS = exports.DEFAULT_OWNER_ALERT_ORDER = exports.OWNER_ALERT_CHANNELS = void 0;
+exports.NO_FREE_AD_CHANNELS = exports.PAID_OWNER_ALERT_CHANNELS = exports.APP_AND_EMAIL_NOTE = exports.SWITCHABLE_OWNER_CHANNELS = exports.OWNER_ALERT_CHANNEL_LABELS = exports.DEFAULT_OWNER_ALERT_ORDER = exports.OWNER_ALERT_CHANNELS = void 0;
 exports.ownerAlertChannelsFor = ownerAlertChannelsFor;
 exports.switchableChannelsFor = switchableChannelsFor;
 exports.ownerAlertNoteFor = ownerAlertNoteFor;
@@ -33,6 +33,8 @@ function ownerAlertChannelsFor(phoneAlerts) {
 function switchableChannelsFor(phoneAlerts) {
     return exports.SWITCHABLE_OWNER_CHANNELS.filter((c) => phoneAlerts || !isPaidOwnerAlertChannel(c));
 }
+/** Said on the alert card: someone with the app gets both free channels, whichever of them they put first (OwnerAlertsService.alert). */
+exports.APP_AND_EMAIL_NOTE = "With the app installed, you get an app notification and an email.";
 /** The card's one-line note: the paid-channel explanation where WhatsApp and SMS exist, a plain one elsewhere. */
 function ownerAlertNoteFor(phoneAlerts, freeAds = exports.NO_FREE_AD_CHANNELS) {
     return phoneAlerts ? ownerAlertPricingNote(freeAds) : "App notifications and email are free.";

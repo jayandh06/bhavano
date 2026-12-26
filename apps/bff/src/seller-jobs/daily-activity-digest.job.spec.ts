@@ -15,7 +15,7 @@ describe('DailyActivityDigestJob', () => {
     return {
       userNotificationLog: {
         findMany: jest.fn().mockResolvedValue([]),
-        create: jest.fn().mockResolvedValue({}),
+        createMany: jest.fn().mockResolvedValue({}),
       },
       listing: {
         findMany: jest
@@ -34,7 +34,7 @@ describe('DailyActivityDigestJob', () => {
 
   function makeJob(
     prisma: ReturnType<typeof makePrisma>,
-    notifyResult: 'push' | 'email' | 'whatsapp' | null = 'email',
+    notifyResult: Array<'push' | 'email' | 'whatsapp'> = ['email'],
   ) {
     const notifications = {
       notifyDailyActivityDigest: jest.fn().mockResolvedValue(notifyResult),
@@ -76,7 +76,7 @@ describe('DailyActivityDigestJob', () => {
     const sent = await job.sendDigests(now);
     expect(sent).toBe(0);
     expect(notifications.notifyDailyActivityDigest).not.toHaveBeenCalled();
-    expect(prisma.userNotificationLog.create).not.toHaveBeenCalled();
+    expect(prisma.userNotificationLog.createMany).not.toHaveBeenCalled();
   });
 
   it('aggregates activity for currently Featured listings and dispatches', async () => {
@@ -137,7 +137,7 @@ describe('DailyActivityDigestJob', () => {
     );
   });
 
-  it('writes a UserNotificationLog row only when the channel is non-null', async () => {
+  it('writes a UserNotificationLog row only when a channel was used', async () => {
     const prisma = makePrisma({
       listingView: {
         groupBy: jest
@@ -145,10 +145,10 @@ describe('DailyActivityDigestJob', () => {
           .mockResolvedValue([{ listingId: 'listing1', _count: { _all: 1 } }]),
       },
     });
-    const { job } = makeJob(prisma, null);
+    const { job } = makeJob(prisma, []);
     const sent = await job.sendDigests(now);
     expect(sent).toBe(0);
-    expect(prisma.userNotificationLog.create).not.toHaveBeenCalled();
+    expect(prisma.userNotificationLog.createMany).not.toHaveBeenCalled();
   });
 
   it('skips an owner already sent a digest today (same-day dedup)', async () => {
@@ -197,10 +197,12 @@ describe('DailyActivityDigestJob', () => {
     const { job, notifications } = makeJob(prisma);
     notifications.notifyDailyActivityDigest
       .mockRejectedValueOnce(new Error('boom'))
-      .mockResolvedValueOnce('push');
+      .mockResolvedValueOnce(['push', 'email']);
     const sent = await job.sendDigests(now);
     expect(sent).toBe(1);
-    expect(prisma.userNotificationLog.create).toHaveBeenCalledTimes(1);
+    expect(prisma.userNotificationLog.createMany).toHaveBeenCalledTimes(1);
+    // One row per channel, so the notification log shows both.
+    expect(prisma.userNotificationLog.createMany.mock.calls[0][0].data.map((r: { channel: string }) => r.channel)).toEqual(['push', 'email']);
   });
 
   it('bounds the view/favourite window to the trailing 24h ending at now', async () => {
