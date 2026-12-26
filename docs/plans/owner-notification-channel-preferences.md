@@ -46,11 +46,28 @@ Templates (approval takes days) in parallel with the model and dispatcher (about
 
 ## Paid channels for ads that are not Featured: admin switch (2026-10-29)
 **Why:** a free ad whose owner has only a phone (no app, no email) could not be alerted at all: on 29 Oct a buyer viewed and revealed the number on a free Bengaluru ad and nothing reached the owner, because WhatsApp / SMS were Featured-only and push / email had nobody to reach. A reveal is the strongest buying signal an owner ever gets, and the best moment to offer Featured.
-**What:** `OwnerAlertSetting` (id `default`; `whatsappForFreeAds`, `smsForFreeAds`, both default off), edited at **Admin -> Settings -> Owner alerts**. When on, the dispatcher uses that paid channel for any ad (not only while `instantAlertsUntil` is active) for the two events routed through it for every owner: **a message** and **a number reveal**. "Viewed your ad" (interest) alerts stay Featured-only: they are frequent and the login dialog will make them more so.
+**What:** `OwnerAlertSetting` (id `default`; `whatsappForFreeAds`, `smsForFreeAds`, both default off), edited at **Admin -> Settings -> Owner alerts**. When on, the dispatcher uses that paid channel for any ad (not only while `instantAlertsUntil` is active) for the two events routed through it for every owner: **a message** and **a number reveal**. "Viewed your ad" (interest) alerts stay Featured-only: they are frequent and the login dialog will make them more so. (Since 2026-12-26 they have a separate switch with a daily cap, below.)
 - Read failure counts as off (a settings fault must never start paid sends). The owner's own ranking still applies; unreachable channels are still skipped.
 - `GET /users/me/alert-preferences` now returns `freeAdChannels`, and the Preview card, Profile and Account cards stop calling an open channel a Featured benefit (`ownerAlertPricingNote`, `paidChannelOpen`, `effectiveOwnerAlertChannel(..., freeAds)` in `@bhavano/types/ownerAlerts`). An older app that does not send the field is unaffected.
 - Cost: a WhatsApp utility message is roughly 30 to 50 paise; SMS costs more. Watch `ListingNotificationLog` rows with channel `whatsapp` and kinds `new_message` / `contact_revealed` for volume.
 - **Live setting on 2026-10-29:** WhatsApp on for all ads, SMS off.
+
+## Interest alerts for ads that are not Featured: separate switch, off by default (2026-12-26)
+**Status:** built, not deployed, switch off. Asked by the owner 2026-12-26. This changes the 29 Oct choice above; the once-a-day cap answers the "too frequent" worry.
+**Why:** in the 30 days to 26 Dec, an interest on a Featured ad was followed by a logged alert within an hour for 142 of 149, on other ads for 26 of 407. Owners opened
+33 of 556 interested people, although each owner has 3 free unlocks.
+**What:** `OwnerAlertSetting.interestForFreeAds`, Admin -> Settings -> Owner alerts. `ListingsService.notifyOwnerOfInterest` calls `OwnerAlertsService.alertInterestOnFreeAd`
+when Instant Alerts is not active. Independent of `whatsappForFreeAds`.
+- WhatsApp only, with the existing `owner_alert_interest` template (its button opens My listings, where the free unlocks are). Never falls back to SMS or email.
+- At most one per ad in 24 hours, counted from `ListingNotificationLog` (WhatsApp and SMS rows of `listing_interest`, `contact_revealed`, `new_message`, `callback_request`).
+- Not sent when: the seeker already unlocked the number, the ad is closed or flagged, the owner is the bulk-import placeholder, the viewer is staff, or the owner
+  switched WhatsApp off. An owner with the app gets the push only, unless they ranked WhatsApp above the app.
+- A failed check sends nothing. The simultaneous-viewer guard is in memory, so it assumes one BFF container, as today.
+**Known limits:** a seeker who views and then unlocks causes two messages (the view comes first). No quiet hours, like the other owner alerts. An owner with several
+ads can get one message per ad. "Interested" includes simply viewing while signed in.
+**Before switching on:** it gives free ads part of what Featured sells, so note Featured purchases before and after. Check the message category and price on Meta's
+rate card. **Measure after four weeks:** interests opened within 24 hours (22 of 556 before), `LeadContactReveal` rows, Featured share, WhatsApp opt-outs.
+**Rollback:** switch it off; it applies to the next view. The column is additive.
 
 ## Staff never trigger owner alerts (2026-10-29)
 A listing-details view, a contact reveal or a favourite **by an admin account** (checking, testing, moderating) sends the owner nothing on any channel: no push, email, WhatsApp or SMS. Enforced in `ListingsService.notifyOwnerOfInterest` and `notifyOwnerOfLike` (the acting user's `role === 'admin'` returns before any send) and in `ContactRevealService.revealContact` (the alert is skipped when the revealer is an admin). The interest row is still recorded, so it can still appear in the owner's "interested" list; the one-off backfill scripts (24 h and 3 days, 2026-10-29) excluded admin accounts the same way.

@@ -10,18 +10,20 @@ const cardStyle = { border: "1px solid var(--border)", borderRadius: 10, padding
 export function OwnerAlertSettingsForm({ initial }: { initial: OwnerAlertSettingsDto }) {
   const [whatsapp, setWhatsapp] = useState(initial.whatsappForFreeAds);
   const [sms, setSms] = useState(initial.smsForFreeAds);
+  const [interest, setInterest] = useState(initial.interestForFreeAds);
   const [saved, setSaved] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const unchanged = whatsapp === saved.whatsappForFreeAds && sms === saved.smsForFreeAds;
+  const unchanged = whatsapp === saved.whatsappForFreeAds && sms === saved.smsForFreeAds && interest === saved.interestForFreeAds;
 
   async function onSave() {
     setSaving(true);
     setMessage(null);
-    const result = await updateOwnerAlertSettingsAction({ whatsappForFreeAds: whatsapp, smsForFreeAds: sms });
+    const next = { whatsappForFreeAds: whatsapp, smsForFreeAds: sms, interestForFreeAds: interest };
+    const result = await updateOwnerAlertSettingsAction(next);
     setSaving(false);
     if (result.success) {
-      setSaved({ whatsappForFreeAds: whatsapp, smsForFreeAds: sms });
+      setSaved(next);
       setMessage({ type: "success", text: "Saved. It applies to the next alert." });
     } else {
       setMessage({ type: "error", text: result.error });
@@ -45,10 +47,16 @@ export function OwnerAlertSettingsForm({ initial }: { initial: OwnerAlertSetting
         <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 10px", maxWidth: 680 }}>
           App notifications and email are always free for every ad. WhatsApp and SMS cost per message, so by default they go to Featured ads only. Turning one on here sends it
           for every ad when someone <strong>messages the owner</strong> or <strong>reveals their number</strong>, on whichever channel the owner ranked first that can reach them.
-          Plain &ldquo;viewed your ad&rdquo; alerts stay Featured-only, because they are frequent.
+          &ldquo;Viewed your ad&rdquo; alerts have their own switch below.
         </p>
         {row(whatsapp, setWhatsapp, "Send WhatsApp alerts for all ads", "Needs the approved WhatsApp templates. A WhatsApp utility message costs roughly 30 to 50 paise.")}
         {row(sms, setSms, "Send SMS alerts for all ads", "Needs the registered SMS templates. SMS costs more per message than WhatsApp.")}
+        {row(
+          interest,
+          setInterest,
+          "Send WhatsApp when someone views an ad that is not Featured",
+          "At most one message a day per ad, only when a signed-in person views it. Skipped if the owner has the app, switched WhatsApp off, or already heard about a seeker on that ad by WhatsApp or SMS that day. Works on its own, whatever the first switch says. Featured ads are not affected.",
+        )}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <button
