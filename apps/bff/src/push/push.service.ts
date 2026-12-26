@@ -250,6 +250,21 @@ export class PushService {
     });
   }
 
+  /** Seeker push when a new ad matches their saved search. Opens the ad. Returns whether a send was attempted, like the owner pushes. */
+  async notifySavedSearchMatch(recipientId: string, params: { listingId: string; listingTitle: string; savedSearchName: string }): Promise<boolean> {
+    return this.sendToUser(recipientId, {
+      title: `New match for "${params.savedSearchName}"`,
+      body: `🏠 ${params.listingTitle}`,
+      channelId: PUSH_CHANNEL_LISTING_ACTIVITY,
+      priority: 'high',
+      interruptionLevel: 'active',
+      collapseId: `match:${params.listingId}`,
+      tag: `match:${params.listingId}`,
+      threadId: 'saved_search_match',
+      data: { kind: 'saved_search_match', path: `/listing/${params.listingId}`, listingId: params.listingId },
+    });
+  }
+
   /** Owner push when someone favourites their listing — all ads, not only boosted (email/WhatsApp
    * for likes stays boost-gated). Returns whether a send was attempted — the caller
    * (`ListingsService.notifyOwnerOfLike`) logs a `liked` row to `ListingNotificationLog`

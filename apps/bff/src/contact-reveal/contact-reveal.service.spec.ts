@@ -65,7 +65,7 @@ function makeService(
     },
     $transaction: (run: (t: typeof tx) => unknown) => run(tx),
   } as unknown as PrismaService;
-  const ownerAlerts = { alert: jest.fn().mockResolvedValue(null) };
+  const ownerAlerts = { alert: jest.fn().mockResolvedValue([]) };
   const ads = { uploadClickConversion: jest.fn().mockResolvedValue(undefined) };
   return { service: new ContactRevealService(prisma, ownerAlerts as never, ads as never), tx, ownerAlerts, ads };
 }

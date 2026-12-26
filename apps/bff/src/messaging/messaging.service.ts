@@ -659,6 +659,14 @@ export class MessagingService {
         conversationId,
         wasUnread,
       });
+    } else if (conversation.type === 'inquiry' && wasUnread === 0) {
+      // The owner replied: the app notification is sent by the controller, and an app user gets the email with it. First unread message only, as above.
+      void this.ownerAlerts.emailReplyToSeeker(recipientId, {
+        listingId: conversation.listingId,
+        listingTitle: listing?.title ?? '',
+        name: senderName,
+        conversationId,
+      });
     }
 
     return {
@@ -723,10 +731,11 @@ export class MessagingService {
       conversationId: params.conversationId,
       featured,
     });
-    // The push itself is logged by the controller; this row is for the channels the alert actually reached.
-    if (sent && sent.channel !== 'push') {
+    // The push itself is logged by the controller; these rows are for the other channels the alert actually reached.
+    for (const { channel, messageId } of sent) {
+      if (channel === 'push') continue;
       await this.prisma.listingNotificationLog.create({
-        data: { listingId: params.listingId, kind: 'new_message', channel: sent.channel, providerMessageId: sent.messageId },
+        data: { listingId: params.listingId, kind: 'new_message', channel, providerMessageId: messageId },
       });
     }
   }

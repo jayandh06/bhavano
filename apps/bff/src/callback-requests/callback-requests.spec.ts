@@ -49,7 +49,7 @@ function make(
     },
   };
   const auth = { sendOtp: jest.fn().mockResolvedValue('whatsapp'), consumeOtp: jest.fn().mockResolvedValue(undefined) };
-  const alerts = { alert: jest.fn().mockResolvedValue({ channel: 'whatsapp', messageId: 'm1' }) };
+  const alerts = { alert: jest.fn().mockResolvedValue([{ channel: 'whatsapp', messageId: 'm1' }]) };
   const push = { notifyCallbackRequest: jest.fn().mockResolvedValue(opts.pushed ?? false) };
   const service = new CallbackRequestsService(prisma as never, auth as never, alerts as never, push as never);
   return { service, prisma, auth, alerts, push };

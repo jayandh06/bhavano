@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  APP_AND_EMAIL_NOTE,
   OWNER_ALERT_CHANNEL_LABELS,
   ownerAlertChannelsFor,
   ownerAlertNoteFor,
@@ -83,7 +84,7 @@ function AlertPreferenceCardInner({ accessToken }: { accessToken: string }) {
         </Text>
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, marginBottom: 8 }}>
-        When someone messages you, shows interest or views your number. {ownerAlertNoteFor(market.phoneAlerts, preference.freeAdChannels)}
+        When someone messages you, shows interest or views your number. {ownerAlertNoteFor(market.phoneAlerts, preference.freeAdChannels)} {APP_AND_EMAIL_NOTE}
       </Text>
       {options.map((channel) => {
         const switchedOff = off.includes(channel);

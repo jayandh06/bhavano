@@ -296,11 +296,13 @@ export class ContactRevealService {
                   featured: (listing.instantAlertsUntil?.getTime() ?? 0) > Date.now(),
                 })
                 .then((sent) =>
-                  sent
-                    ? this.prisma.listingNotificationLog.create({
-                        data: { listingId, kind: 'contact_revealed', channel: sent.channel, providerMessageId: sent.messageId },
-                      })
-                    : undefined,
+                  Promise.all(
+                    sent.map(({ channel, messageId }) =>
+                      this.prisma.listingNotificationLog.create({
+                        data: { listingId, kind: 'contact_revealed', channel, providerMessageId: messageId },
+                      }),
+                    ),
+                  ),
                 );
         })
         .catch(() => undefined);

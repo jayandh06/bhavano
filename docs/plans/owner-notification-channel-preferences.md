@@ -69,5 +69,23 @@ ads can get one message per ad. "Interested" includes simply viewing while signe
 rate card. **Measure after four weeks:** interests opened within 24 hours (22 of 556 before), `LeadContactReveal` rows, Featured share, WhatsApp opt-outs.
 **Rollback:** switch it off; it applies to the next view. The column is additive.
 
+## App users get the push and the email (2026-12-26)
+Status: **built, not deployed.** Asked for by the owner on 2026-12-26: someone with the app should get the app notification along with the free
+email, whether they are an owner or a seeker. An owner who had put email first got emails only for a number reveal; one who left the default got the
+push only. On that day 233 accounts had the app, 153 of them with an email; 94 had saved an order and 75 of those did not have the app first.
+
+"With the app" means a registered device (`PushToken`). Nobody's saved order or off switches are changed.
+- **Owner alerts** (message, interest on a Featured ad, number reveal): `OwnerAlertsService.alert` now returns every channel used. App first: push, then
+  email. Email first: email, then push. WhatsApp or SMS ranked first and used: that, then push, no email. Email switched off: push only. No paid message is
+  added for anyone, and those without the app are unchanged. A view of an ad that is not Featured stays push only (or the once-a-day WhatsApp).
+- **Callback requests** are unchanged: they already send the push and one more channel (WhatsApp unless the owner chose otherwise).
+- **Posted reminder and Featured daily digest:** push and email instead of push only.
+- **Seekers:** a saved-search match now pushes as well (opens the ad; it was email only), and an owner's reply now emails as well (it was push only),
+  on the first unread message of the thread. The Email off switch stops the reply email.
+- Log rows: one per channel. The reply email's row names the seeker (`ListingNotificationLog.userId`).
+- The alert card on web Profile says so now; the app's card says it after the next store build. No app update is needed for the notifications.
+- **Not covered:** a seeker without the app still gets nothing when an owner replies. Moderation, payment, approval and expiry messages stay email or
+  WhatsApp, with no push.
+
 ## Staff never trigger owner alerts (2026-10-29)
 A listing-details view, a contact reveal or a favourite **by an admin account** (checking, testing, moderating) sends the owner nothing on any channel: no push, email, WhatsApp or SMS. Enforced in `ListingsService.notifyOwnerOfInterest` and `notifyOwnerOfLike` (the acting user's `role === 'admin'` returns before any send) and in `ContactRevealService.revealContact` (the alert is skipped when the revealer is an admin). The interest row is still recorded, so it can still appear in the owner's "interested" list; the one-off backfill scripts (24 h and 3 days, 2026-10-29) excluded admin accounts the same way.

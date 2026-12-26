@@ -159,14 +159,14 @@ export class DailyActivityDigestJob {
       if (!owner) continue;
 
       try {
-        const channel = await this.notifications.notifyDailyActivityDigest(
+        const channels = await this.notifications.notifyDailyActivityDigest(
           ownerId,
           owner,
           counts,
         );
-        if (!channel) continue;
-        await this.prisma.userNotificationLog.create({
-          data: { userId: ownerId, kind: DIGEST_KIND, channel },
+        if (channels.length === 0) continue;
+        await this.prisma.userNotificationLog.createMany({
+          data: channels.map((channel) => ({ userId: ownerId, kind: DIGEST_KIND, channel })),
         });
         sent += 1;
       } catch (error) {

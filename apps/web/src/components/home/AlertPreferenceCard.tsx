@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import {
+  APP_AND_EMAIL_NOTE,
   OWNER_ALERT_CHANNEL_LABELS,
   ownerAlertChannelsFor,
   ownerAlertNoteFor,
@@ -68,7 +69,7 @@ export function AlertPreferenceCard({ preference }: { preference: OwnerAlertPref
         <Icon name="bell" /> How should we alert you?
       </div>
       <p className="text-[13px] text-muted m-0 mb-3">
-        When someone messages you, shows interest or views your number, we tell you here first. {ownerAlertNoteFor(market.phoneAlerts, current.freeAdChannels)}
+        When someone messages you, shows interest or views your number, we tell you here first. {ownerAlertNoteFor(market.phoneAlerts, current.freeAdChannels)} {APP_AND_EMAIL_NOTE}
       </p>
       <div className="flex flex-col gap-2" role="radiogroup" aria-label="First alert channel">
         {marketChannels.map((channel) => {

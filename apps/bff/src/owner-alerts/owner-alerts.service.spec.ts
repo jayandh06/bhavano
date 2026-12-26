@@ -17,7 +17,10 @@ function setup(opts: { channels?: string[] | null; off?: string[]; phone?: strin
     sendOwnerAlert: jest.fn().mockResolvedValue({ sent: !!opts.whatsapp, messageId: null }),
     sendOwnerAlertSms: jest.fn().mockResolvedValue(!!opts.sms),
   };
-  const notifications = { sendOwnerAlertEmail: jest.fn().mockResolvedValue(!!opts.email) };
+  const notifications = {
+    sendOwnerAlertEmail: jest.fn().mockResolvedValue(!!opts.email),
+    withChannelSwitches: jest.fn(async (_id: string, user: object) => (opts.off?.includes('email') ? { ...user, email: null } : user)),
+  };
   const service = new OwnerAlertsService(prisma as never, push as never, msg91 as never, notifications as never);
   return { service, prisma, push, msg91, notifications };
 }
@@ -27,66 +30,98 @@ const message: OwnerAlert = { kind: 'message', listingId: 'l1', listingTitle: 'F
 describe('OwnerAlertsService.alert', () => {
   it('stops at the app when the owner has a device (default order)', async () => {
     const t = setup({ device: true, phone: '9876543210', whatsapp: true });
-    await expect(t.service.alert('o1', message)).resolves.toEqual({ channel: 'push', messageId: null });
+    await expect(t.service.alert('o1', message)).resolves.toEqual([{ channel: 'push', messageId: null }]);
     expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
   });
 
   it('falls to WhatsApp for a phone-only owner with no app', async () => {
     const t = setup({ phone: '9876543210', whatsapp: true });
-    await expect(t.service.alert('o1', message)).resolves.toEqual({ channel: 'whatsapp', messageId: null });
+    await expect(t.service.alert('o1', message)).resolves.toEqual([{ channel: 'whatsapp', messageId: null }]);
     expect(t.msg91.sendOwnerAlert).toHaveBeenCalledWith('9876543210', 'message', { title: 'Flat', name: 'Riya', buttonSuffix: 'c1' });
   });
 
   it("returns WhatsApp's message id so the caller can log it for delivery/read tracking", async () => {
     const t = setup({ phone: '9876543210', whatsapp: true });
     t.msg91.sendOwnerAlert.mockResolvedValue({ sent: true, messageId: 'wamid.A' });
-    await expect(t.service.alert('o1', message)).resolves.toEqual({ channel: 'whatsapp', messageId: 'wamid.A' });
+    await expect(t.service.alert('o1', message)).resolves.toEqual([{ channel: 'whatsapp', messageId: 'wamid.A' }]);
   });
 
   it('skips WhatsApp while its template is not configured, then SMS, and ends on email', async () => {
     const t = setup({ phone: '9876543210', email: 'a@b.com' });
-    await expect(t.service.alert('o1', message)).resolves.toEqual({ channel: 'email', messageId: null });
+    await expect(t.service.alert('o1', message)).resolves.toEqual([{ channel: 'email', messageId: null }]);
     expect(t.notifications.sendOwnerAlertEmail).toHaveBeenCalledWith(expect.anything(), 'message', { title: 'Flat', name: 'Riya' }, 'c1');
   });
 
   it('never spends WhatsApp or SMS on an ad that is not Featured, and uses the free channels instead', async () => {
     const t = setup({ channels: ['whatsapp', 'sms', 'email'], phone: '9876543210', email: 'a@b.com', whatsapp: true, sms: true });
-    await expect(t.service.alert('o1', { ...message, featured: false })).resolves.toEqual({ channel: 'email', messageId: null });
+    await expect(t.service.alert('o1', { ...message, featured: false })).resolves.toEqual([{ channel: 'email', messageId: null }]);
     expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
     expect(t.msg91.sendOwnerAlertSms).not.toHaveBeenCalled();
     const phoneOnly = setup({ phone: '9876543210', whatsapp: true });
-    await expect(phoneOnly.service.alert('o1', { ...message, featured: false })).resolves.toBeNull();
+    await expect(phoneOnly.service.alert('o1', { ...message, featured: false })).resolves.toEqual([]);
   });
 
   it('sends WhatsApp for an ad that is not Featured once the admin opens it, but still not SMS', async () => {
     const t = setup({ channels: ['whatsapp', 'sms'], phone: '9876543210', whatsapp: true, sms: true, whatsappForFree: true });
-    await expect(t.service.alert('o1', { ...message, featured: false })).resolves.toEqual({ channel: 'whatsapp', messageId: null });
+    await expect(t.service.alert('o1', { ...message, featured: false })).resolves.toEqual([{ channel: 'whatsapp', messageId: null }]);
     expect(t.msg91.sendOwnerAlert).toHaveBeenCalled();
     const smsOnly = setup({ channels: ['sms'], phone: '9876543210', sms: true, whatsappForFree: true });
-    await expect(smsOnly.service.alert('o1', { ...message, featured: false })).resolves.toBeNull();
+    await expect(smsOnly.service.alert('o1', { ...message, featured: false })).resolves.toEqual([]);
     expect(smsOnly.msg91.sendOwnerAlertSms).not.toHaveBeenCalled();
   });
 
   it('opening SMS for all ads lets a free ad use SMS', async () => {
     const t = setup({ channels: ['sms'], phone: '9876543210', sms: true, smsForFree: true });
-    await expect(t.service.alert('o1', { ...message, featured: false })).resolves.toEqual({ channel: 'sms', messageId: null });
+    await expect(t.service.alert('o1', { ...message, featured: false })).resolves.toEqual([{ channel: 'sms', messageId: null }]);
   });
 
   it('returns null when nothing can reach the owner', async () => {
     const t = setup({ phone: '9876543210' });
-    await expect(t.service.alert('o1', message)).resolves.toBeNull();
+    await expect(t.service.alert('o1', message)).resolves.toEqual([]);
+  });
+
+  it('sends an app user the push and the email, and no WhatsApp, in either order', async () => {
+    for (const channels of [null, ['email', 'whatsapp', 'push'], ['push']]) {
+      const t = setup({ channels, device: true, phone: '9876543210', email: 'a@b.com', whatsapp: true });
+      const sent = await t.service.alert('o1', message);
+      expect(sent.map((s) => s.channel).sort()).toEqual(['email', 'push']);
+      expect(t.notifications.sendOwnerAlertEmail).toHaveBeenCalledTimes(1);
+      expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
+    }
+  });
+
+  it('pushes a number reveal to an app user who put email first', async () => {
+    const t = setup({ channels: ['email'], device: true, email: 'a@b.com' });
+    await t.service.alert('o1', { kind: 'reveal', listingId: 'l1', listingTitle: 'Flat', featured: false });
+    expect(t.push.notifyContactRevealed).toHaveBeenCalledTimes(1);
+    expect(t.notifications.sendOwnerAlertEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps WhatsApp for an app user who ranked it first, with the push but no email', async () => {
+    const t = setup({ channels: ['whatsapp', 'push', 'email'], device: true, phone: '9876543210', email: 'a@b.com', whatsapp: true });
+    expect((await t.service.alert('o1', message)).map((s) => s.channel)).toEqual(['whatsapp', 'push']);
+    expect(t.notifications.sendOwnerAlertEmail).not.toHaveBeenCalled();
+  });
+
+  it('does not email an app user who switched email off, and still reports the push when the email fails', async () => {
+    const off = setup({ off: ['email'], device: true, email: 'a@b.com' });
+    await expect(off.service.alert('o1', message)).resolves.toEqual([{ channel: 'push', messageId: null }]);
+    expect(off.notifications.sendOwnerAlertEmail).not.toHaveBeenCalled();
+    const broken = setup({ device: true, email: 'a@b.com' });
+    broken.notifications.sendOwnerAlertEmail.mockRejectedValue(new Error('smtp'));
+    await expect(broken.service.alert('o1', message)).resolves.toEqual([{ channel: 'push', messageId: null }]);
   });
 
   it('honours the chosen order: email first beats WhatsApp', async () => {
     const t = setup({ channels: ['email', 'whatsapp'], phone: '9876543210', email: 'a@b.com', whatsapp: true });
-    await expect(t.service.alert('o1', message)).resolves.toEqual({ channel: 'email', messageId: null });
+    await expect(t.service.alert('o1', message)).resolves.toEqual([{ channel: 'email', messageId: null }]);
     expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
   });
 
   it('sends the reveal push itself, and the reveal WhatsApp points at My listings', async () => {
     const reveal: OwnerAlert = { kind: 'reveal', listingId: 'l1', listingTitle: 'Flat', featured: true };
     const withApp = setup({ device: true });
-    await expect(withApp.service.alert('o1', reveal)).resolves.toEqual({ channel: 'push', messageId: null });
+    await expect(withApp.service.alert('o1', reveal)).resolves.toEqual([{ channel: 'push', messageId: null }]);
     expect(withApp.push.notifyContactRevealed).toHaveBeenCalled();
     const phoneOnly = setup({ phone: '9876543210', whatsapp: true });
     await phoneOnly.service.alert('o1', reveal);
@@ -95,20 +130,20 @@ describe('OwnerAlertsService.alert', () => {
 
   it('passes over a switched-off channel and uses the next one left on', async () => {
     const t = setup({ channels: ['whatsapp', 'email'], off: ['whatsapp'], phone: '9876543210', email: 'a@b.com', whatsapp: true });
-    await expect(t.service.alert('o1', message)).resolves.toEqual({ channel: 'email', messageId: null });
+    await expect(t.service.alert('o1', message)).resolves.toEqual([{ channel: 'email', messageId: null }]);
     expect(t.msg91.sendOwnerAlert).not.toHaveBeenCalled();
   });
 
   it('sends nothing when every channel that could reach the owner is switched off', async () => {
     const t = setup({ off: ['whatsapp', 'sms', 'email'], phone: '9876543210', email: 'a@b.com', whatsapp: true, sms: true });
-    await expect(t.service.alert('o1', message)).resolves.toBeNull();
+    await expect(t.service.alert('o1', message)).resolves.toEqual([]);
     expect(t.notifications.sendOwnerAlertEmail).not.toHaveBeenCalled();
   });
 
   it('never throws', async () => {
     const t = setup({});
     t.prisma.user.findUnique.mockRejectedValue(new Error('db down'));
-    await expect(t.service.alert('o1', message)).resolves.toBeNull();
+    await expect(t.service.alert('o1', message)).resolves.toEqual([]);
   });
 });
 
@@ -245,7 +280,7 @@ describe('OwnerAlertsService callback requests', () => {
 
   it('goes to WhatsApp even when the owner has the app, with the number and the answers', async () => {
     const t = setup({ device: true, phone: '9876543210', whatsapp: true });
-    await expect(t.service.alert('o1', callback)).resolves.toEqual({ channel: 'whatsapp', messageId: null });
+    await expect(t.service.alert('o1', callback)).resolves.toEqual([{ channel: 'whatsapp', messageId: null }]);
     expect(t.msg91.sendOwnerAlert).toHaveBeenCalledWith('9876543210', 'callback', {
       title: 'Flat', name: 'Riya', phone: '9876500000', detail: 'Wants to visit', buttonSuffix: 'my-listings',
     });
@@ -253,6 +288,38 @@ describe('OwnerAlertsService callback requests', () => {
 
   it('respects a channel the owner switched off', async () => {
     const t = setup({ off: ['whatsapp', 'sms'], phone: '9876543210', email: 'a@b.com', whatsapp: true });
-    await expect(t.service.alert('o1', callback)).resolves.toEqual({ channel: 'email', messageId: null });
+    await expect(t.service.alert('o1', callback)).resolves.toEqual([{ channel: 'email', messageId: null }]);
+  });
+});
+
+describe('OwnerAlertsService.emailReplyToSeeker', () => {
+  const reply = { listingId: 'l1', listingTitle: 'Flat', name: 'Asha', conversationId: 'c1' };
+  const withLog = (opts: Parameters<typeof setup>[0]) => {
+    const t = setup(opts);
+    const create = jest.fn().mockResolvedValue({});
+    Object.assign(t.prisma, { listingNotificationLog: { create } });
+    return { ...t, create };
+  };
+
+  it('emails a seeker who has the app and logs them as the recipient', async () => {
+    const t = withLog({ device: true, email: 's@b.com' });
+    await t.service.emailReplyToSeeker('s1', reply);
+    expect(t.notifications.sendOwnerAlertEmail).toHaveBeenCalledWith(expect.objectContaining({ email: 's@b.com' }), 'message', { title: 'Flat', name: 'Asha' }, 'c1');
+    expect(t.create).toHaveBeenCalledWith({ data: { listingId: 'l1', kind: 'new_message', channel: 'email', userId: 's1' } });
+  });
+
+  it('sends nothing without the app or an email', async () => {
+    for (const opts of [{ email: 's@b.com' }, { device: true }]) {
+      const t = withLog(opts);
+      await t.service.emailReplyToSeeker('s1', reply);
+      expect(t.notifications.sendOwnerAlertEmail).not.toHaveBeenCalled();
+    }
+  });
+
+  it('never throws', async () => {
+    const t = withLog({ device: true, email: 's@b.com' });
+    t.notifications.sendOwnerAlertEmail.mockRejectedValue(new Error('smtp'));
+    await expect(t.service.emailReplyToSeeker('s1', reply)).resolves.toBeUndefined();
+    expect(t.create).not.toHaveBeenCalled();
   });
 });

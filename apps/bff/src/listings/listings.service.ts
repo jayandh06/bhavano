@@ -4136,7 +4136,7 @@ export class ListingsService {
     }
 
     // The owner's chosen channel, not email-first: a phone-only owner used to get nothing here. Push was sent above, so "push" counts as delivered for
-    // anyone with a device and the alert only goes further for those without.
+    // anyone with a device, who then gets only the free email as well.
     const sent = await this.ownerAlerts?.alert(ownerId, {
       kind: 'interest',
       listingId,
@@ -4145,9 +4145,10 @@ export class ListingsService {
       phone,
       featured: true, // this point is only reached while Instant Alerts is active
     });
-    if (sent && sent.channel !== 'push') {
+    for (const { channel, messageId } of sent ?? []) {
+      if (channel === 'push') continue;
       await this.prisma.listingNotificationLog.create({
-        data: { listingId, kind: 'listing_interest', channel: sent.channel, providerMessageId: sent.messageId },
+        data: { listingId, kind: 'listing_interest', channel, providerMessageId: messageId },
       });
     }
   }

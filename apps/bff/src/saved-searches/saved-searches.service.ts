@@ -281,7 +281,7 @@ export class SavedSearchesService {
 
     await Promise.all(
       matches.map(async (s) => {
-        const channel = await this.notificationsService.notifySavedSearchMatch(
+        const channels = await this.notificationsService.notifySavedSearchMatch(
           s.user,
           {
             id: listing.id,
@@ -294,12 +294,12 @@ export class SavedSearchesService {
           },
           s.name,
         );
-        if (channel) {
-          await this.prisma.listingNotificationLog.create({
+        if (channels.length > 0) {
+          await this.prisma.listingNotificationLog.createMany({
             // userId: the actual recipient (the seeker whose alert matched), not the listing's
             // own owner — see ListingNotificationLog.userId's own doc comment for why this is the
             // one kind that sets it.
-            data: { listingId: listing.id, kind: 'saved_search_match', channel, userId: s.user.id },
+            data: channels.map((channel) => ({ listingId: listing.id, kind: 'saved_search_match', channel, userId: s.user.id })),
           });
         }
         await this.prisma.savedSearch.update({ where: { id: s.id }, data: { lastNotifiedAt: new Date() } });

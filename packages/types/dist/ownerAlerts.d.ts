@@ -26,6 +26,8 @@ export declare const SWITCHABLE_OWNER_CHANNELS: readonly OwnerAlertChannel[];
 export declare function ownerAlertChannelsFor(phoneAlerts: boolean): OwnerAlertChannel[];
 /** The on/off switches a market shows: WhatsApp, SMS and email where phone alerts exist, else email only. */
 export declare function switchableChannelsFor(phoneAlerts: boolean): OwnerAlertChannel[];
+/** Said on the alert card: someone with the app gets both free channels, whichever of them they put first (OwnerAlertsService.alert). */
+export declare const APP_AND_EMAIL_NOTE = "With the app installed, you get an app notification and an email.";
 /** The card's one-line note: the paid-channel explanation where WhatsApp and SMS exist, a plain one elsewhere. */
 export declare function ownerAlertNoteFor(phoneAlerts: boolean, freeAds?: FreeAdChannels): string;
 /** Keeps only switchable channel names, once each, in a fixed order. */

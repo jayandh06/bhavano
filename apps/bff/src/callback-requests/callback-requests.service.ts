@@ -275,7 +275,7 @@ export class CallbackRequestsService {
         // Callback alerts are free on every ad, so the paid channels are open whether or not it is Featured.
         featured: true,
       });
-      if (sent) await this.logAlert(listing.id, kind, sent.channel, sent.messageId);
+      for (const { channel, messageId } of sent) await this.logAlert(listing.id, kind, channel, messageId);
     } catch (err) {
       this.logger.error(`Could not tell the owner about callback request ${id}`, err);
     }
