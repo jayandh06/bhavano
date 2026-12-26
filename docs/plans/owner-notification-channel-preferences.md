@@ -71,8 +71,9 @@ rate card. **Measure after four weeks:** interests opened within 24 hours (22 of
 
 ## App users get the push and the email (2026-12-26)
 Status: **deployed to India and the US 2026-12-26 about 10:45 IST**, `sha-9b44a9ae` (PR 439): server, website and admin. Both sites, APIs and admins
-answered afterwards with no errors logged. **Not checked:** a real alert reaching a phone and an inbox together. **In the US app notifications are off**
-(`EXPO_PUSH_ENABLED` is empty on the server), so the 7 US accounts with the app get the email only.
+answered afterwards with no errors logged. **Not checked:** a real alert reaching a phone and an inbox together. **App notifications were never on in the
+US** until 2026-12-26 about 11:17 IST, when `EXPO_PUSH_ENABLED=true` and `EXPO_ACCESS_TOKEN` were set on that server (7 US accounts had the app). Expo accepts the
+token; no US notification has been seen on a phone yet.
 
 Asked for by the owner on 2026-12-26: someone with the app should get the app notification along with the free
 email, whether they are an owner or a seeker. An owner who had put email first got emails only for a number reveal; one who left the default got the
