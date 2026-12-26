@@ -70,7 +70,11 @@ rate card. **Measure after four weeks:** interests opened within 24 hours (22 of
 **Rollback:** switch it off; it applies to the next view. The column is additive.
 
 ## App users get the push and the email (2026-12-26)
-Status: **built, not deployed.** Asked for by the owner on 2026-12-26: someone with the app should get the app notification along with the free
+Status: **deployed to India and the US 2026-12-26 about 10:45 IST**, `sha-9b44a9ae` (PR 439): server, website and admin. Both sites, APIs and admins
+answered afterwards with no errors logged. **Not checked:** a real alert reaching a phone and an inbox together. **In the US app notifications are off**
+(`EXPO_PUSH_ENABLED` is empty on the server), so the 7 US accounts with the app get the email only.
+
+Asked for by the owner on 2026-12-26: someone with the app should get the app notification along with the free
 email, whether they are an owner or a seeker. An owner who had put email first got emails only for a number reveal; one who left the default got the
 push only. On that day 233 accounts had the app, 153 of them with an email; 94 had saved an order and 75 of those did not have the app first.
 
