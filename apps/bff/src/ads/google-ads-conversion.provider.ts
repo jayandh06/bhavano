@@ -132,12 +132,12 @@ export class GoogleAdsConversionProvider {
   /** Never throws — a failure here must never break the signup/listing-post flow it's reporting
    * on. Skip calling this entirely when there's neither a gclid nor any user-provided data —
    * nothing Google could match the event to either way, not worth a network round trip to find
-   * out. A gclid alone or email/phone alone are both enough to proceed. */
-  async uploadClickConversion(input: UploadClickConversionInput): Promise<void> {
+   * out. A gclid alone or email/phone alone are both enough to proceed. Resolves to whether Google accepted it. */
+  async uploadClickConversion(input: UploadClickConversionInput): Promise<boolean> {
     const userIdentifiers = buildUserIdentifiers(input.email, input.phone);
-    if (!input.gclid && !userIdentifiers) return;
+    if (!input.gclid && !userIdentifiers) return false;
     const destination = adsDestination(input.conversionActionId, (name) => this.config.get<string>(name));
-    if (!destination) return;
+    if (!destination) return false;
 
     let accessToken: string | null | undefined;
     try {
@@ -146,9 +146,9 @@ export class GoogleAdsConversionProvider {
       this.logger.warn(
         `Failed to mint an access token for Google Ads conversion upload: ${describeError(e)}`,
       );
-      return;
+      return false;
     }
-    if (!accessToken) return;
+    if (!accessToken) return false;
 
     const body = {
       destinations: [
@@ -211,8 +211,10 @@ export class GoogleAdsConversionProvider {
         }
         this.logOutcome(json);
       }
+      return res.ok;
     } catch (e) {
       this.logger.warn(`Google Ads conversion upload request failed: ${describeError(e)}`);
+      return false;
     }
   }
 

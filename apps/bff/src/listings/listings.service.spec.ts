@@ -3204,6 +3204,27 @@ describe('ListingsService.runPostLiveSideEffects — Post ad success conversion 
 
     expect(uploadClickConversion).not.toHaveBeenCalled();
   });
+
+  it('does not tell Google or Meta about an ad whose seller refused tracking when it was saved', async () => {
+    const { service, uploadClickConversion } = makeSideEffectsService();
+    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(new Response('{}'));
+    process.env.META_PIXEL_ID = 'p';
+    process.env.META_CAPI_ACCESS_TOKEN = 't';
+    const fromMeta = { ...owner, acquisitionFbclid: 'fb1' };
+    try {
+      await (service as any).runPostLiveSideEffects({ ...makeListing('plot', 'sell'), adsTrackingRefused: true }, fromMeta, undefined, 'owner1');
+      expect(uploadClickConversion).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      await (service as any).runPostLiveSideEffects(makeListing('plot', 'sell'), fromMeta, undefined, 'owner1');
+      expect(uploadClickConversion).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.META_PIXEL_ID;
+      delete process.env.META_CAPI_ACCESS_TOKEN;
+      fetchSpy.mockRestore();
+    }
+  });
 });
 
 describe('ListingsService.completePendingPublish — recovering the posting session for /post/success', () => {
