@@ -217,3 +217,18 @@ org-wide `GF_DATE_FORMATS_DEFAULT_TIMEZONE` setting above.
 - `observability/alloy-config.alloy`, `observability/loki-config.yaml`,
   `observability/grafana/provisioning/**` (all new)
 - `docs/deployment.md` (new section)
+
+## Limits on disk use (2026-12-26)
+
+**Status: built, not deployed.** On 2026-12-26 the India server held 621 log files, 11 GB of a 38 GB disk, going back to October: nothing ever deleted one. Loki
+held 1.7 GB, more than its intended 30 days, because `retention_period` deletes nothing unless the compactor has `retention_enabled`.
+
+| Copy | Limit | How |
+|---|---|---|
+| Log files (`bff_logs`) | 2 GB, about a week | `LogCleanupJob`, hourly at :50, deletes the longest-unwritten files |
+| Loki (what Grafana searches) | 30 days | `compactor` in `observability/loki-config.yaml` |
+
+- After both are live, **no log older than 30 days exists anywhere.**
+- pino-roll's own `limit` is not used: it deletes by file number, which does not follow time (`bff.1075.log` was written after `bff.1099.log`), and numbering can start again at 1.
+- The files job comes with the `bff` image, on both stacks. The Loki part needs the `loki` container recreated on the India server; the US stack has no Loki.
+- Not covered: Loki limits by age, not size. At about 1 GB a month it is not a concern now.

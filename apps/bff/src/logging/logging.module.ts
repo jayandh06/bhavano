@@ -5,6 +5,7 @@ import { LoggerModule } from 'nestjs-pino';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { RequestUser } from '../auth/guards/auth.guard';
 import { AllExceptionsFilter } from './all-exceptions.filter';
+import { LogCleanupJob } from './log-cleanup.job';
 
 type RequestWithUser = IncomingMessage & { user?: RequestUser };
 
@@ -61,6 +62,7 @@ function istTimestamp(): string {
                   // Rotation, not just a single ever-growing file — daily or every 20MB,
                   // whichever comes first. Written on pino's own worker thread, so this never
                   // blocks the request-handling event loop (the "asynchronous" requirement).
+                  // Old files are deleted by LogCleanupJob, not by this package's own `limit`.
                   target: 'pino-roll',
                   options: {
                     file: '/app/apps/bff/logs/bff',
@@ -77,6 +79,6 @@ function istTimestamp(): string {
       }),
     }),
   ],
-  providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
+  providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }, LogCleanupJob],
 })
 export class LoggingModule {}
