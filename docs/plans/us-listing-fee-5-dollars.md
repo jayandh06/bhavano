@@ -3,6 +3,15 @@
 Date: 2026-12-22. Status: **items 1 to 5 live in the US since 2026-12-22 (`sha-b56ad438`, bff and web; no migration), with the fee still at $0.**
 The owner approved the Terms and refund wording that day. Checked live: "Free to post", and Preview says "Post ad" with nothing pre-selected. Deployed to India
 2026-12-23 (`sha-43ec47df`), where nothing changes: the ₹99 fee, its page wording and the pre-selected Featured stay. Items 6 to 8 are open: do not set the fee before they are done.
+
+> **Fee switched on 2026-12-23, 08:06 UTC, at $10, not $5** (owner, in the US admin), for property and for coworking, PG and storage; furniture stays $0. Where this
+> document says $5, read $10. It is live before items 6 and 8 below were done. Checked the same day: the first posting screen says "$10 to post. No
+> commission." and that you pay only when you publish. The minimum app version is 1.6.1 on both, the first that can pay the fee on iPhone, so item 7 is
+> settled for the forced update. No US owner has saved or paid for an ad yet; the only US payment so far is one $5 Featured, 30 November.
+>
+> **Open:** (a) App Store Connect, US price: `listingfee.*` to $9.99 (iPhone charges Apple's price, not the admin's), and `publishfeature.*` on sale in the US at
+> about the $10 fee plus Featured: $20 / $30 / $40 (property), $15 / $15 / $20 (other). (b) One real paid test on the website, Android and iPhone.
+
 Asked by the owner: a US platform fee comparable to what competitors charge to post.
 
 ## The fee

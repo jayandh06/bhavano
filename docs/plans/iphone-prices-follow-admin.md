@@ -3,7 +3,8 @@
 Asked by the owner on 2026-12-23, after the fee went from ₹50 to ₹99 in India (19 Dec) and to $10 in the US (23 Dec) while the iPhone app kept its old
 price. The website and Android charge the admin's fee. The iPhone charges the price kept at Apple; the app shows that price live, so no app release is needed.
 
-**Status 2026-12-23:** built, tested only against a stand-in for Apple. **Not deployed, and never run against Apple's real API.** No App Store Connect key is on either server.
+**Status 2026-12-23:** deployed to India and the US (bff and admin, `sha-059ab133`; no migration). Tested only against a stand-in for Apple, **never run against
+Apple's real API**: no App Store Connect key is on either server, so nothing is sent yet. The admin panel was not opened while signed in on the live sites.
 
 ## What it does
 
@@ -36,7 +37,7 @@ price. The website and Android charge the admin's fee. The iPhone charges the pr
    more than prices, so make a separate one for the servers, which can be revoked on its own.
 2. On each server's env file set `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and `APP_STORE_CONNECT_PRIVATE_KEY_BASE64` (the `.p8` file in base64
    on one line). Never in chat or in this repo.
-3. Deploy bff and admin, India then the US.
+3. Recreate only the bff on each server so it reads the new values (`up -d --no-deps --no-build bff`).
 4. "Check iPhone prices", compare with App Store Connect, then Update **one** product and look at it in App Store Connect and the app before the rest.
 
 ## Not confirmed
