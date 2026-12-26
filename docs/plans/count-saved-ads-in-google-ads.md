@@ -83,6 +83,9 @@ The US needs the migration when its `bff` is next deployed. The setting does not
 ## Check after switching on
 
 1. Same day: uploads accepted in the log, one per new ad; no second upload when one goes live.
+   **Result, 26 December, 12:55 IST:** the first ad saved after the switch (12:31:54) was sent 3 seconds later, still unpaid, and Google answered 200; one upload.
+   An ad saved on 23 December, before the switch, was sent once when it was paid for at 11:51. Still to see: a new ad going live without a second upload, and
+   these uploads in Google's own figures, which ran to 25 December when checked.
 2. After 3 days: "Post ad success" against ads saved with a Google click, within about 10%.
 3. After 7 and 14 days: spend, cost per saved ad, and **payments per 100 saved ads** (28 on 23 to 25 December, 35 the week before).
 
@@ -90,6 +93,6 @@ The US needs the migration when its `bff` is next deployed. The setting does not
 
 ## Not verified
 
-- No real ad has been reported this way: covered by unit tests only.
+- Only one real ad has been reported on saving so far (26 December).
 - That Google ignores a repeat with the same `transactionId`. The code comments say so; the new column means we do not depend on it.
 - How much of the fall since 23 December is this and how much is Christmas and the learning period.
