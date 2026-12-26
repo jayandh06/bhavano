@@ -118,6 +118,8 @@ forward migration or a DB restore (`docs/deployment.md`, Postgres backups) — n
   `caddy reload`. Do not leave host files edited in place; the next `git pull --ff-only` will fail.
 - **`.env` on a host**: back it up first (`cp .env .env.bak-before-<change>`), edit, recreate only the affected service
   (`up -d --no-deps --no-build <svc>`). Never print secret values; compare lengths if you must check.
+  **On the US host run `export COMPOSE_PROJECT_NAME=bhavano-us` first.** Without it compose uses the folder's name and starts a second copy of the
+  service beside the real one, with its scheduled jobs (happened 2026-12-26; removed within a minute, nothing sent).
 - **`NEXT_PUBLIC_*` values** are baked into the web image at build time: change the GitHub Actions variables
   (`scripts/set-github-build-vars.ps1`, `US_NEXT_PUBLIC_*` for the US) and rebuild; editing the host `.env` does nothing for them.
 - **robots.txt / sitemap / indexability**: needs explicit user confirmation first.
