@@ -76,6 +76,9 @@ each touched app — is clean.
   has no `WHATSAPP_ACCESS_TOKEN`/`WHATSAPP_PHONE_NUMBER_ID`/`WHATSAPP_BUSINESS_ACCOUNT_ID` — the
   real Meta credentials live only on the production host, so WhatsApp sending for all three is
   still effectively off until those three env vars (and the template names) are set there too.
+  **Update (2026-12-26): none of these had ever been delivered on WhatsApp.** `WHATSAPP_TEMPLATE_LANGUAGE` is blank on the server, `sendTemplate` sent the
+  blank as the language, and Meta answered 400 every time (about 420 times from late November to 26 December). It now falls back to English, as
+  `sendTemplateComponents` already did. Owners who missed a reminder are not sent a late one.
   **Update (2026-10-13):** Part C's digest is now a Featured-only benefit. Email and push copy
   identify it as Featured activity. The updated WhatsApp template is `daily_activity_digest_v2`;
   it must be submitted/approved and configured in `WHATSAPP_DAILY_ACTIVITY_DIGEST_TEMPLATE`
