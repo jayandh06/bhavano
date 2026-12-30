@@ -1,7 +1,8 @@
 # Nudge unpaid sellers, then put the ad live on its own after a wait (2026-12-21)
 
 Status: **built and deployed to India 2026-12-21** (PR 357, `sha-cbd355b6`, `bff` and `admin`; migration applied). Everything is switched by admin settings. Automatic release is **off** until an
-admin turns it on, so deploying changes nothing about when ads go live.
+admin turns it on, so deploying changes nothing about when ads go live. **In India it is on since 2026-12-23, and covers ads saved at
+Preview since 2026-12-30** (last two sections).
 
 Asked 2026-12-21 by the owner: nudge sellers whose ad is waiting for payment, tell them it will not go live for three days,
 then take it live automatically after three days. Whether to release unpaid ads, how often to nudge and the rest must be
@@ -80,10 +81,27 @@ admin form saves. To undo: Admin, Settings, Plans, "Unpaid ads", untick automati
 - **Why now:** staff releases stopped after 21 Dec, and "Post ad success" in Google Ads fell with them
   ([figures](fee-and-featured-payment-dropoff-2026-12.md)).
 - **First release:** 26 Dec from 15:40 IST at the earliest. No ad has been released by the job yet.
-- **Not covered:** the 71 ads already waiting (13 posted, 58 stopped at Preview), which need releasing by hand. With Preview ads left out, most unpaid ads
+- **Not covered** (Preview ads were added on 2026-12-30, below)**:** the 71 ads already waiting (13 posted, 58 stopped at Preview), which need releasing by hand. With Preview ads left out, most unpaid ads
   still stay off the site.
 - **Released by hand 2026-12-23, about 14:50 to 15:00 IST:** the 11 ads saved on 19 Dec (5 posted, 6 at Preview), then the 9 posted ones saved from 20 to 23 Dec, through admin Listings, at the owner's word.
 - **Released by hand 2026-12-24, about 10:40 IST:** the 10 ads left at Preview for over 72 hours (saved 20 Dec to 21 Dec 00:29), at the owner's word.
 - **Released by hand 2026-12-24, about 10:50 IST:** 15 more ads left at Preview, saved 21 Dec (12:56 to 23:51), a few hours before their 72 hours, at the owner's word. Held back: the Bagnan plot (same owner, price, size and map position as an ad already live; deleted the same day at the owner's word) and the [TEST] ad.
 - **Released by hand 2026-12-26, about 09:00 IST:** 20 of the 23 ads left at Preview for over 72 hours (saved 22 Dec to 23 Dec 01:39), through admin Listings, at the owner's word. Held back: the [TEST] ad (removed from the site the same morning), a second copy of a T. Dasarahalli house by the same seller, and a plot titled Kalaburagi but pinned in Bengaluru.
 - **Baseline for the comparison:** 29% of ads saved by Google Ads visitors on 19 to 22 Dec were paid for. Compare around 2027-01-06.
+
+## Preview ads included in India (2026-12-30)
+
+The owner ticked "Also release ads saved at Preview that the seller never posted" in admin and reported it saved on 2026-12-30. The
+saved row was not checked from the session that wrote this. No code change or deploy.
+
+- **Covers:** Preview ads saved since `autoReleaseFrom` (2026-12-23 14:49 IST, unchanged as long as automatic release itself was not
+  switched off and on), once 72 hours old. Those already past 72 hours start going live at the next hourly run, up to 50 a run.
+- **Still by hand:** Preview ads saved before 2026-12-23 14:49 IST.
+- **Sellers:** the email and push nudges now give the go-live date for Preview ads too. Ads already past 72 hours may go live without
+  their seller having seen a date.
+- **Risk:** nobody looks at these ads first. The batches released by hand held back a test ad, duplicates and a plot pinned in the wrong
+  city; the job only skips an ad whose seller has published another since saving it, and does not check the location.
+- **Comparison:** the review around 2027-01-06 now spans two rules, so split ads saved before and after this change.
+- **Released by hand 2026-12-30, between about 09:00 and 09:35 IST:** the owner reported publishing the waiting Preview ads through admin
+  Listings, before the 09:40 run. How many, which ones and whether any were held back were not given, and production was not checked.
+  Leave these out when counting what the job released: their history says `published_by_staff`, the job's says `published_automatically`.
