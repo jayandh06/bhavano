@@ -102,3 +102,6 @@ saved row was not checked from the session that wrote this. No code change or de
 - **Risk:** nobody looks at these ads first. The batches released by hand held back a test ad, duplicates and a plot pinned in the wrong
   city; the job only skips an ad whose seller has published another since saving it, and does not check the location.
 - **Comparison:** the review around 2027-01-06 now spans two rules, so split ads saved before and after this change.
+- **Released by hand 2026-12-30, between about 09:00 and 09:35 IST:** the owner reported publishing the waiting Preview ads through admin
+  Listings, before the 09:40 run. How many, which ones and whether any were held back were not given, and production was not checked.
+  Leave these out when counting what the job released: their history says `published_by_staff`, the job's says `published_automatically`.
