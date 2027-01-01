@@ -667,6 +667,9 @@ export function setOwnListingCoverPhoto(
   return authedBffFetch(accessToken, `/listings/${listingId}/photos/${photoNo}/set-cover`, { method: "POST" });
 }
 
+/** The server looked at the photo and will not take it, so sending the same file again cannot help. */
+export class PhotoRefusedError extends Error {}
+
 /** A 4xx carries a message written for the person (a damaged or unsupported photo), so show that rather than the raw status line;
  * anything else keeps the detail, behind a "BFF … failed" prefix the screens swap for plain wording. */
 function uploadError(action: "upload" | "add photo", status: number, body: string): Error {
@@ -674,7 +677,7 @@ function uploadError(action: "upload" | "add photo", status: number, body: strin
     try {
       const parsed = JSON.parse(body) as { message?: string | string[] };
       const message = Array.isArray(parsed.message) ? parsed.message.join(", ") : parsed.message;
-      if (message) return new Error(message);
+      if (message) return status === 400 || status === 413 ? new PhotoRefusedError(message) : new Error(message);
     } catch {
       // Not JSON (a proxy's error page): fall through.
     }

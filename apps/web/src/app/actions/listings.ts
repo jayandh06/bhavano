@@ -45,6 +45,7 @@ import {
   importFavourites,
   updateListing,
   uploadPhoto,
+  PhotoRefusedError,
 } from "@/lib/bff";
 import { isAccessTokenValid } from "@/lib/session";
 import { NEEDS_LOGIN_ERROR } from "@/lib/postAdErrors";
@@ -98,7 +99,8 @@ async function submitListing(
   }
 }
 
-export async function uploadPhotoAction(formData: FormData): Promise<{ hash?: string; ext?: string; error?: string }> {
+/** `refused`: the photo itself is the problem (damaged, not a photo we take), not the connection or the session. */
+export async function uploadPhotoAction(formData: FormData): Promise<{ hash?: string; ext?: string; error?: string; refused?: boolean }> {
   const session = await auth();
   if (!session || !isAccessTokenValid(session.accessToken)) {
     return { error: NEEDS_LOGIN_ERROR };
@@ -107,7 +109,7 @@ export async function uploadPhotoAction(formData: FormData): Promise<{ hash?: st
   try {
     return await uploadPhoto(formData, session.accessToken);
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "Failed to upload photo" };
+    return { error: error instanceof Error ? error.message : "Failed to upload photo", refused: error instanceof PhotoRefusedError };
   }
 }
 

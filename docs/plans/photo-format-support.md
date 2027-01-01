@@ -172,6 +172,28 @@ desktop browser does it by itself.
 **Still to check on an Android 13+ phone:** that the button opens the Files app, and that a photo that exists only in Google Photos can
 be picked there. Deploy admin with web, or its page trail shows the new events as raw paths. The Android and iPhone apps are unchanged.
 
+## Damaged photos on the website (2027-01-01; not deployed, not tried on a phone)
+
+**Problem:** an Android browser seller got "Photo 1: This photo looks damaged or incomplete" on Preview. Only the server looked for
+damage: photos of 1.5 MB or less skipped the browser's check, and larger ones up to 4 MB were sent even when the browser could not open
+them. A cut-off JPEG still draws in an `<img>`, so the thumbnail can look normal. The message sat at the bottom of Preview with the photo
+not marked, and the save made on reaching Preview failed without saying anything.
+
+**What was built:**
+
+1. `preparePhoto` opens every photo, small ones included, with `createImageBitmap`, and refuses a broken one as `damaged` when it is
+   added (posting, editing and the contact form; `photo_rejected` records `damaged`). Checked in desktop Chromium: JPEGs cut to 98%, 60%,
+   20% and 1% all fail to open this way. A photo that opens is still sent untouched if it is small.
+2. A photo of 1.5 to 4 MB that cannot be opened may only be too much for the phone's memory, so it still goes to the server unless it is a
+   JPEG with no end marker. A browser without `createImageBitmap` leaves the check to the server.
+3. When the server refuses a photo (400 or 413, `PhotoRefusedError`), on Post or on Preview's own save, the seller is taken back to the
+   photos, as for a duplicate. Each bad photo is outlined in red with its message, and the mark follows the photo until it is removed. One
+   bad photo no longer stops the others, so all bad ones are named at once.
+4. A refusal found by Preview's own save is recorded as `/post/error?stage=preview`; before, it left no trace on the website.
+
+**Tests:** `shrinkPhoto.test.ts` and `e2e/post-ad-damaged-photo.spec.ts`. The apps are unchanged. Nothing tells us whether a damaged file
+came from the phone's picker or was cut off on the way.
+
 ## Phase 1 as built
 
 - Shared rules: `packages/types/src/photoFormats.ts` (accepted types, byte check, messages).

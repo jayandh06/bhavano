@@ -58,6 +58,23 @@ describe("preparePhoto", () => {
     expect(await preparePhoto(file(JPEG, "big.jpg", "image/jpeg", 5 * MB))).toMatchObject({ ok: false, reason: "too_large" });
   });
 
+  it("refuses a small photo the browser can't open, and leaves one it can open untouched", async () => {
+    browser({ opens: false });
+    expect(await preparePhoto(file(JPEG, "cut.jpg", "image/jpeg"))).toMatchObject({ ok: false, reason: "damaged" });
+    browser({ opens: true });
+    const picked = file(JPEG, "a.jpg", "image/jpeg");
+    expect(await preparePhoto(picked)).toEqual({ ok: true, file: picked });
+  });
+
+  it("refuses a larger JPEG only when it stops short: a whole one may just be too much for the phone", async () => {
+    browser({ opens: false });
+    const thumbnail = [0xff, 0xda, 1, 0xff, 0xd9];
+    const cutOff = file([...JPEG, ...thumbnail, 0xff, 0xda, 1, 2], "cut.jpg", "image/jpeg", 3 * MB);
+    const whole = file([...JPEG, ...thumbnail, 0xff, 0xda, 1, 2, 0xff, 0xd9], "whole.jpg", "image/jpeg", 3 * MB);
+    expect(await preparePhoto(cutOff)).toMatchObject({ ok: false, reason: "damaged" });
+    expect(await preparePhoto(whole)).toEqual({ ok: true, file: whole });
+  });
+
   it("refuses a file the phone will not hand over, and says which error it was", async () => {
     const picked = file(JPEG, "a.jpg", "image/jpeg");
     picked.arrayBuffer = () => Promise.reject(new DOMException("gone", "NotReadableError"));
