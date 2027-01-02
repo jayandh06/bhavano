@@ -172,7 +172,7 @@ desktop browser does it by itself.
 **Still to check on an Android 13+ phone:** that the button opens the Files app, and that a photo that exists only in Google Photos can
 be picked there. Deploy admin with web, or its page trail shows the new events as raw paths. The Android and iPhone apps are unchanged.
 
-## Damaged photos on the website (2027-01-01; not deployed, not tried on a phone)
+## Damaged photos on the website (2027-01-01; live in India and the US, not tried on a phone)
 
 **Problem:** an Android browser seller got "Photo 1: This photo looks damaged or incomplete" on Preview. Only the server looked for
 damage: photos of 1.5 MB or less skipped the browser's check, and larger ones up to 4 MB were sent even when the browser could not open
@@ -193,6 +193,13 @@ not marked, and the save made on reaching Preview failed without saying anything
 
 **Tests:** `shrinkPhoto.test.ts` and `e2e/post-ad-damaged-photo.spec.ts`. The apps are unchanged. Nothing tells us whether a damaged file
 came from the phone's picker or was cut off on the way.
+
+**Deployed:** India and US web, 2027-01-02, `sha-9f3caa4f` (PR 445). No server, admin or app change was needed for it. The running
+container was checked against that image in India; in the US the deploy output showed the container recreated and started. The previous
+web release on both was `9b44a9ae`.
+
+**Still to check on an Android phone:** that normal gallery photos are all accepted and Preview does not send the seller back. Watch "Photo
+refused (damaged)" in admin's page visits: many of them would mean good photos are being refused.
 
 ## Phase 1 as built
 
