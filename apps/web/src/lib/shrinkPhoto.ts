@@ -5,6 +5,7 @@ import {
   photoRejectMessage,
   photoRejectReason,
   sniffPhotoFormat,
+  type PhotoFormat,
   type PhotoRejectReason,
 } from "@bhavano/types/photoFormats";
 import { MAX_PHOTO_BYTES } from "@bhavano/types/photoLimits";
@@ -52,6 +53,24 @@ async function decode(file: File): Promise<ImageBitmap | null> {
   }
 }
 
+/** Whether a JPEG stops before its end marker: the last scan is never closed. Image data escapes 0xFF, so an end marker after the last
+ * scan header is the real one, not chance (and a thumbnail's own marker comes before it). */
+function isCutOffJpeg(bytes: Uint8Array): boolean {
+  let scan = -1;
+  let end = -1;
+  for (let i = bytes.indexOf(0xff); i !== -1; i = bytes.indexOf(0xff, i + 1)) {
+    if (bytes[i + 1] === 0xda) scan = i;
+    else if (bytes[i + 1] === 0xd9) end = i;
+  }
+  return end < scan;
+}
+
+/** Whether a photo the browser could not open is broken. A small one is: memory is no excuse. A larger one may only be too much for
+ * the phone, so it still goes to the server, unless it is a JPEG that visibly stops short. */
+function isDamaged(bytes: ArrayBuffer, format: PhotoFormat | null): boolean {
+  return bytes.byteLength <= SHRINK_ABOVE_BYTES || (format === "jpeg" && isCutOffJpeg(new Uint8Array(bytes)));
+}
+
 /** Null when the browser can't produce a JPEG under the upload limit from this bitmap. */
 async function toJpeg(bitmap: ImageBitmap, file: File): Promise<File | null> {
   for (const [longEdge, quality] of ATTEMPTS) {
@@ -84,7 +103,8 @@ async function toJpeg(bitmap: ImageBitmap, file: File): Promise<File | null> {
  * file carries no EXIF at all (location included). A GIF within the limit is left alone.
  *
  * The whole file is read first, so a phone that will not hand it over is found out here rather than at upload, and the result no longer
- * depends on the phone's copy. Never throws: every failure is a refusal with its cause.
+ * depends on the phone's copy. Every photo is also opened once, small ones included: a damaged one often still shows a normal thumbnail,
+ * and used to be found out only by the server, at Post. Never throws: every failure is a refusal with its cause.
  */
 export async function preparePhoto(picked: File): Promise<PreparedPhoto> {
   let bytes: ArrayBuffer;
@@ -110,17 +130,20 @@ async function prepareBytes(bytes: ArrayBuffer, picked: File): Promise<PreparedP
   // The same bytes under their real type, so a mislabelled photo is stored as what it is.
   const original = new File([bytes], picked.name, { type: mimeType ?? picked.type, lastModified: picked.lastModified });
   const fits = original.size <= MAX_PHOTO_BYTES;
-  if (mimeType && (original.size <= SHRINK_ABOVE_BYTES || (format === "gif" && fits))) return { ok: true, file: original };
+  const sendAsIs = mimeType !== null && (original.size <= SHRINK_ABOVE_BYTES || (format === "gif" && fits));
+  // A browser too old to open files this way says nothing about the photo; the server checks it.
+  if (sendAsIs && typeof createImageBitmap === "undefined") return { ok: true, file: original };
 
   const bitmap = await decode(original);
   if (!bitmap) {
-    // A format the server takes may still be fine there (and a damaged one gets the server's own message).
-    if (mimeType) return fits ? { ok: true, file: original } : refuse("unreadable", picked.name, "undecodable");
+    if (mimeType && !fits) return refuse("unreadable", picked.name, "undecodable");
+    if (mimeType) return typeof createImageBitmap !== "undefined" && isDamaged(bytes, format) ? refuse("damaged", picked.name) : { ok: true, file: original };
     const claimed = format ?? photoFormatFromName(picked.name);
     // Bytes we don't recognise under a photo's name are a broken file, not an unsupported one.
     return listingPhotoMimeType(claimed) ? refuse("unreadable", picked.name, "not_image") : refuse(photoRejectReason(claimed), picked.name);
   }
   try {
+    if (sendAsIs) return { ok: true, file: original };
     const jpeg = await toJpeg(bitmap, original);
     if (mimeType) {
       if (jpeg && jpeg.size < original.size) return { ok: true, file: jpeg };

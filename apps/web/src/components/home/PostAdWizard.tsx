@@ -682,6 +682,9 @@ export function PostAdWizard({
   // time (see onSubmit below) and would otherwise point at the wrong thumbnail once the list
   // changes shape.
   const [duplicatePhotoNos, setDuplicatePhotoNos] = useState<number[]>([]);
+  /** Photos the server would not take when the ad was saved or posted, with what to tell the seller. By file, not number, so the
+   * mark stays on the right photo when others are removed or moved, and goes when the photo does. */
+  const [refusedPhotos, setRefusedPhotos] = useState<ReadonlyMap<File, string>>(new Map());
   const [createdListing, setCreatedListing] = useState<ListingDetailDto | null>(
     null,
   );
@@ -1781,6 +1784,13 @@ export function PostAdWizard({
             already be in use on another listing — remove {duplicatePhotoNos.length === 1 ? "it" : "them"} or replace with a different photo.
           </p>
         )}
+        {photos.map(({ file, previewUrl }, i) =>
+          refusedPhotos.has(file) ? (
+            <p key={previewUrl} role="alert" data-refused-photo className="text-xs text-danger font-bold mt-1.5 mb-0">
+              Photo {i + 1} (outlined in red): {refusedPhotos.get(file)}
+            </p>
+          ) : null,
+        )}
         {(photos.length > 0 || photos.length < MIN_PHOTOS) && (
           <div className="flex flex-wrap gap-2.5 mt-2.5">
             {photos.map((photo, i) => (
@@ -1790,7 +1800,7 @@ export function PostAdWizard({
                   src={photo.previewUrl}
                   alt={`Photo ${i + 1}`}
                   className={`h-[100px] w-[100px] object-cover rounded-lg ${
-                    duplicatePhotoNos.includes(i + 1) ? "ring-2 ring-danger ring-offset-2" : ""
+                    duplicatePhotoNos.includes(i + 1) || refusedPhotos.has(photo.file) ? "ring-2 ring-danger ring-offset-2" : ""
                   }`}
                 />
                 {/* Top-left, same placement/style EditListingPhotos uses for the same job
@@ -2692,9 +2702,13 @@ export function PostAdWizard({
     // new workers from starting real work once set, though an upload already in flight when it's
     // set will still land — exactly zero extra uploads past a failure isn't achievable once work
     // is genuinely concurrent, which is the trade this makes for the speed.
-    type PhotoFailure = { kind: "unreadable" | "needsLogin" | "other"; photoNo: number; message?: string };
+    //
+    // A photo that is itself the problem does not stop the others: every bad one is then named at once, and the good ones are
+    // already stored for the next try.
+    type PhotoFailure = { kind: "needsLogin" | "other"; photoNo: number; message?: string };
     let photosCompleted = 0;
     let photoFailure: PhotoFailure | null = null;
+    const refused = new Map<File, string>();
     const photoResultsPromise = runWithConcurrency(photos, 3, async (picked, i) => {
       const photoNo = i + 1;
       if (photoFailure) return null;
@@ -2710,7 +2724,7 @@ export function PostAdWizard({
       try {
         file = await inMemoryCopy(picked.file);
       } catch {
-        photoFailure ??= { kind: "unreadable", photoNo };
+        refused.set(picked.file, "This photo can no longer be read. Remove it and add it again.");
         return null;
       }
       const formData = new FormData();
@@ -2718,6 +2732,10 @@ export function PostAdWizard({
       formData.set("listingId", listingId);
       formData.set("photoNo", String(photoNo));
       const uploadResult = await uploadPhotoAction(formData);
+      if (uploadResult.refused && uploadResult.error) {
+        refused.set(picked.file, uploadResult.error);
+        return null;
+      }
       if (uploadResult.error || !uploadResult.hash || !uploadResult.ext) {
         photoFailure ??= {
           kind: uploadResult.error === NEEDS_LOGIN_ERROR ? "needsLogin" : "other",
@@ -2782,6 +2800,20 @@ export function PostAdWizard({
     // `photoFailure` to `null` here regardless of the declared type, making every `.kind`/
     // `.photoNo`/`.message` access below a false "does not exist on type 'never'" error.
     const failure = photoFailure as PhotoFailure | null;
+    // Preview has no photo controls, so the seller is taken to the photos, as for a duplicate. Also when Preview's own save finds it:
+    // otherwise the ad is silently not saved, and Post fails later for the same reason. A lapsed session is dealt with first.
+    setRefusedPhotos(refused);
+    if (refused.size > 0 && failure?.kind !== "needsLogin") {
+      if (posting) setPending(false);
+      const [file, message] = [...refused][0];
+      reportPostError(posting ? "publish" : "preview", `Photo ${photos.findIndex((p) => p.file === file) + 1}: ${message}`);
+      // Preview's save runs behind the screen: a seller who has already gone back is not moved again.
+      if (posting || stepRef.current === "review") {
+        backToPhotos();
+        setTimeout(() => photoSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+      }
+      return;
+    }
     if (failure) {
       if (!posting) return;
       setPending(false);
@@ -2791,10 +2823,8 @@ export function PostAdWizard({
       // fixes. onSuccess resumes the whole submit, same as the upfront check's own requireLogin.
       if (failure.kind === "needsLogin") {
         requireLogin({ onSuccess: resume });
-      } else if (failure.kind === "unreadable") {
-        setError(`Photo ${failure.photoNo} can no longer be read. Remove it, add it again, then try again.`);
       } else {
-        // A message written for the person (a damaged photo, say) is shown as is, with the photo
+        // A message written for the person is shown as is, with the photo
         // named. Anything technical becomes a plain retry, which only resends what failed.
         const friendly = failure.message && !failure.message.startsWith("BFF upload failed") ? failure.message : null;
         setError(
