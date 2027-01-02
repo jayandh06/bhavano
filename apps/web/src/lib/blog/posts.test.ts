@@ -120,6 +120,15 @@ const KNOWN_ROUTES = new Set([
   "/blog/rental-income-tax-for-property-owners-india",
   "/blog/society-and-rwa-rules-for-residents-india",
   "/blog/co-living-and-student-housing-checklist-india",
+  // ownershipGuides.ts
+  "/blog/encumbrance-certificate-explained-india",
+  "/blog/agreement-to-sell-vs-sale-deed-india",
+  "/blog/resale-flat-buying-checklist-india",
+  "/blog/sell-a-flat-with-a-home-loan-india",
+  "/blog/home-loan-prepayment-and-balance-transfer-india",
+  "/blog/joint-ownership-and-co-borrowers-india",
+  "/blog/property-tax-india-explained",
+  "/blog/notice-period-and-lock-in-rent-agreement-india",
 ]);
 
 function textsOf(block: BlogBlock): string[] {

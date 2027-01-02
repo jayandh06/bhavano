@@ -21,6 +21,7 @@ const answerGuides_1 = require("./answerGuides");
 const builderGuides_1 = require("./builderGuides");
 const homeJourneyGuides_1 = require("./homeJourneyGuides");
 const landRecordGuides_1 = require("./landRecordGuides");
+const ownershipGuides_1 = require("./ownershipGuides");
 const topicGuides_1 = require("./topicGuides");
 exports.DEFAULT_BYLINE = "Bhavano Editorial Team";
 exports.POSTS = [
@@ -2319,6 +2320,8 @@ exports.POSTS = [
     ...landRecordGuides_1.LAND_RECORD_GUIDES,
     // GST, home insurance, rental income tax, society and RWA rules, co-living (topicGuides.ts).
     ...topicGuides_1.TOPIC_GUIDES,
+    // Loan prepayment, property tax, joint ownership, EC, agreement vs deed, resale, notice period (ownershipGuides.ts).
+    ...ownershipGuides_1.OWNERSHIP_GUIDES,
 ];
 function getPost(slug) {
     return exports.POSTS.find((p) => p.slug === slug);

@@ -321,6 +321,14 @@ const MOTIF_BY_SLUG = {
     "home-loan-process-and-documents-india": "calculator",
     "property-mutation-after-buying-india": "approvals",
     "villa-and-house-handover-checklist": "house",
+    "encumbrance-certificate-explained-india": "magnifier",
+    "agreement-to-sell-vs-sale-deed-india": "approvals",
+    "resale-flat-buying-checklist-india": "flats",
+    "sell-a-flat-with-a-home-loan-india": "key",
+    "home-loan-prepayment-and-balance-transfer-india": "calculator",
+    "joint-ownership-and-co-borrowers-india": "people",
+    "property-tax-india-explained": "calculator",
+    "notice-period-and-lock-in-rent-agreement-india": "boxes",
 };
 /** For an article that has no entry above (a new one): a sensible scene from words in its slug. */
 const MOTIF_RULES = [
