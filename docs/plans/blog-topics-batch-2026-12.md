@@ -24,5 +24,5 @@ tax posts say "the rate changes, ask in writing"), no invented author.
   Specific claims to check: GST on under-construction vs completed homes, GST on commercial rent, the
   deductions listed for house-property income, TDS interplay.
 - The society/RWA post is deliberately state-agnostic; confirm the NOC and transfer-fee wording.
-- Backlog ideas not yet written: home loan prepayment and balance transfer, property tax (municipal),
-  PG/hostel rules for women by city, joint ownership and co-borrowers.
+- Backlog: home loan prepayment and balance transfer, property tax and joint ownership were written in
+  `blog-topics-batch-2027-01.md`. Still open: PG/hostel rules for women by city.

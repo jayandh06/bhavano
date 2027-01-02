@@ -15,6 +15,7 @@ import { ANSWER_GUIDES } from "./answerGuides";
 import { BUILDER_GUIDES } from "./builderGuides";
 import { HOME_JOURNEY_GUIDES } from "./homeJourneyGuides";
 import { LAND_RECORD_GUIDES } from "./landRecordGuides";
+import { OWNERSHIP_GUIDES } from "./ownershipGuides";
 import { TOPIC_GUIDES } from "./topicGuides";
 
 export type BlogBlock =
@@ -2385,6 +2386,8 @@ export const POSTS: BlogPost[] = [
   ...LAND_RECORD_GUIDES,
   // GST, home insurance, rental income tax, society and RWA rules, co-living (topicGuides.ts).
   ...TOPIC_GUIDES,
+  // Loan prepayment, property tax, joint ownership, EC, agreement vs deed, resale, notice period (ownershipGuides.ts).
+  ...OWNERSHIP_GUIDES,
 ];
 
 export function getPost(slug: string): BlogPost | undefined {
