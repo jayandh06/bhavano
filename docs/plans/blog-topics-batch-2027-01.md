@@ -4,8 +4,10 @@ Eight India posts in `packages/types/src/ownershipGuides.ts` (appended to `POSTS
 slugs in `KNOWN_ROUTES` in `posts.test.ts` and in `apps/web/public/llms.txt`). Dated 2027-01-02, Bhavano Editorial
 Team byline, no reviewer set. India only, like the earlier batches.
 
-**Status: written and tested, not deployed.** Needs a merge to `master` and an India `web` deploy
-(`-Services web -SkipMigrate`; no migration). The app gets them in its next release.
+**Status: live in India since 2027-01-02, about 08:30 IST.** `web` only, `sha-9f3caa4f`, no migration; the release
+also carried the damaged-photo fix (PR 445). Checked on www.bhavano.com: all eight pages answer 200 with the right
+canonical and are in the blog index, `sitemap.xml` and `llms.txt`. The US was not deployed. The app gets the posts
+in its next release.
 
 | Slug | Theme |
 |---|---|
